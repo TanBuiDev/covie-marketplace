@@ -1,0 +1,832 @@
+/* CoVie Seller Billing - Fintech Design System */
+
+.billingContainer {
+  max-width: var(--ws-max-width-dashboard, 1680px);
+  width: 100%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ws-gap-page-sections, 20px);
+}
+
+/* 1. HERO PRIVILEGE STATUS CARD */
+.heroStatus {
+  border-radius: 20px;
+  padding: 24px 28px;
+  border: 1.5px solid var(--covie-border);
+  background: var(--covie-surface);
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.25s ease;
+}
+
+.heroStatusActive {
+  background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 70%, #f0fdf4 100%);
+  border-color: var(--covie-brand-border);
+  box-shadow: 0 6px 24px -4px rgba(4, 120, 87, 0.08);
+}
+
+.heroStatusWarning {
+  background: linear-gradient(135deg, #fffbeb 0%, #ffffff 70%, #fffbeb 100%);
+  border-color: var(--covie-warning-border);
+  box-shadow: 0 6px 24px -4px rgba(217, 119, 6, 0.06);
+}
+
+.heroStatusDanger {
+  background: linear-gradient(135deg, #fff1f2 0%, #ffffff 70%, #fff1f2 100%);
+  border-color: #fecdd3;
+  box-shadow: 0 6px 24px -4px rgba(225, 29, 72, 0.06);
+}
+
+.heroTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.heroMainInfo {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  flex: 1;
+  min-width: 280px;
+}
+
+.heroIconBadge {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.heroDetails {
+  flex: 1;
+}
+
+.heroTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.heroTitleRow h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--covie-text);
+}
+
+.heroStatusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.heroStatusBadgeActive {
+  background: var(--covie-brand-subtle);
+  color: var(--covie-accent);
+  border: 1px solid var(--covie-brand-border);
+}
+
+.heroStatusBadgeWarning {
+  background: var(--covie-warning-bg);
+  color: var(--covie-warning);
+  border: 1px solid var(--covie-warning-border);
+}
+
+.heroStatusBadgeDanger {
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+.heroDetails p {
+  margin: 0 0 6px 0;
+  color: var(--covie-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.heroNotice {
+  margin-top: 8px !important;
+  font-size: 13px !important;
+  color: var(--covie-muted) !important;
+}
+
+/* REFRESH CONTROLS */
+.heroActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.refreshButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--covie-border-strong);
+  background: var(--covie-surface);
+  color: var(--covie-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.refreshButton:hover:not(:disabled) {
+  border-color: var(--covie-accent);
+  color: var(--covie-accent);
+  background: var(--covie-brand-subtle);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(4, 120, 87, 0.12);
+}
+
+.refreshButton:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.refreshSuccessBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--covie-accent);
+  background: var(--covie-brand-subtle);
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--covie-brand-border);
+  animation: fadeIn 0.2s ease-out;
+}
+
+.lastRefreshedText {
+  font-size: 12px;
+  color: var(--covie-muted);
+}
+
+.spinning {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 2. TWO-COLUMN FINTECH BILLING GRID */
+.billingGrid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .billingGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* LEFT COLUMN: PLAN CATALOG */
+.planSection {
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-border);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.04);
+}
+
+.sectionHeader {
+  margin-bottom: 20px;
+}
+
+.sectionHeader h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--covie-text);
+  margin: 0 0 4px 0;
+}
+
+.sectionHeader p {
+  font-size: 13.5px;
+  color: var(--covie-muted);
+  margin: 0;
+}
+
+.planCardsList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.planCardModern {
+  border: 2px solid var(--covie-border);
+  border-radius: 16px;
+  padding: 20px;
+  background: var(--covie-surface);
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+  text-align: left;
+}
+
+.planCardModern:hover {
+  border-color: var(--covie-border-strong);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.08);
+}
+
+.planCardModernSelected {
+  border-color: var(--covie-accent);
+  background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
+  box-shadow: 0 4px 20px rgba(4, 120, 87, 0.12);
+}
+
+.planCardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.planCardInfo h3 {
+  margin: 0 0 4px 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--covie-text);
+}
+
+.planCardInfo p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--covie-muted);
+}
+
+.planRadioIndicator {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--covie-border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.planCardModernSelected .planRadioIndicator {
+  border-color: var(--covie-accent);
+  background: var(--covie-accent);
+}
+
+.planRadioDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--covie-surface);
+}
+
+.planPricingRow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  border-top: 1px solid var(--covie-border);
+  padding-top: 12px;
+}
+
+.planPriceLarge {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--covie-accent);
+  letter-spacing: -0.02em;
+}
+
+.planCycleTag {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--covie-muted);
+}
+
+.planFeaturesList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.planFeaturesList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--covie-text-secondary);
+}
+
+.planFeaturesList svg {
+  color: var(--covie-accent);
+  flex-shrink: 0;
+}
+
+/* RIGHT COLUMN: CHECKOUT & PAYMENT BOX */
+.checkoutCard {
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-border);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 6px 20px -2px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  position: sticky;
+  top: 80px;
+}
+
+.checkoutTitle {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--covie-text);
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--covie-border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkoutLineItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--covie-text-secondary);
+}
+
+.checkoutLineItem strong {
+  color: var(--covie-text);
+  font-weight: 600;
+}
+
+/* Voucher Input Group */
+.voucherGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  background: var(--covie-surface-muted);
+  border-radius: 12px;
+  border: 1px solid var(--covie-border);
+}
+
+.voucherGroupLabel {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--covie-text-secondary);
+}
+
+.voucherInputRow {
+  display: flex;
+  gap: 8px;
+}
+
+.voucherInput {
+  flex: 1;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--covie-border-strong);
+  background: var(--covie-surface);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--covie-text);
+  transition: border-color 0.15s ease;
+}
+
+.voucherInput:focus {
+  border-color: var(--covie-accent);
+  outline: none;
+}
+
+.voucherApplyButton {
+  padding: 0 14px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--covie-border-strong);
+  background: var(--covie-surface);
+  color: var(--covie-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.voucherApplyButton:hover:not(:disabled) {
+  border-color: var(--covie-accent);
+  color: var(--covie-accent);
+  background: var(--covie-brand-subtle);
+}
+
+.voucherApplyButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.voucherErrorBox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--covie-danger);
+  font-weight: 500;
+  margin-top: 4px;
+}
+
+.voucherResultBox {
+  padding: 10px 12px;
+  background: var(--covie-brand-subtle);
+  border: 1px solid var(--covie-brand-border);
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--covie-accent);
+  line-height: 1.4;
+}
+
+.voucherClearButton {
+  background: transparent;
+  border: none;
+  color: #be123c;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+}
+
+.voucherClearButton:hover {
+  background: var(--covie-danger-bg);
+  color: #9f1239;
+}
+
+.totalRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-top: 2px dashed var(--covie-border);
+  padding-top: 16px;
+  margin-top: 4px;
+}
+
+.totalLabel {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--covie-text);
+}
+
+.totalAmount {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--covie-accent);
+  letter-spacing: -0.02em;
+}
+
+.checkoutCtaButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 50px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 14px rgba(4, 120, 87, 0.25);
+}
+
+.checkoutCtaButton:hover:not(:disabled) {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(4, 120, 87, 0.35);
+}
+
+.checkoutCtaButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.trustNotice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--covie-muted);
+  text-align: center;
+}
+
+/* 3. ACTIVE PAYMENT BOX (VIETQR DETAILS) */
+.paymentBox {
+  border-radius: 20px;
+  border: 1.5px solid var(--covie-border);
+  background: var(--covie-surface);
+  box-shadow: 0 10px 30px -4px rgba(15, 23, 42, 0.06), 0 2px 8px -2px rgba(15, 23, 42, 0.04);
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  transition: all 0.25s ease;
+}
+
+.paymentBoxPaid {
+  border-color: var(--covie-brand-border);
+  background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 80px, #ffffff 100%);
+  box-shadow: 0 10px 30px -4px rgba(4, 120, 87, 0.08);
+}
+
+.paymentBoxPending {
+  border-color: var(--covie-warning-border);
+  background: linear-gradient(180deg, #fffdf2 0%, #ffffff 80px, #ffffff 100%);
+  box-shadow: 0 10px 30px -4px rgba(217, 119, 6, 0.08);
+}
+
+.paymentHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--covie-border);
+  padding-bottom: 16px;
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.statusPillPaid {
+  background: var(--covie-brand-subtle);
+  color: var(--covie-accent);
+  border: 1px solid var(--covie-brand-border);
+}
+
+.statusPillPending {
+  background: var(--covie-warning-bg);
+  color: var(--covie-warning);
+  border: 1px solid var(--covie-warning-border);
+}
+
+.statusPillExpired {
+  background: var(--covie-subtle);
+  color: var(--covie-muted);
+  border: 1px solid var(--covie-border);
+}
+
+.radarPulse {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #d97706;
+  box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.7);
+  animation: pulse 1.8s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.7);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 8px rgba(217, 119, 6, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0);
+  }
+}
+
+/* 4. INVOICE HISTORY SECTION */
+.historySection {
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-border);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.04);
+}
+
+.emptyInvoices {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 16px;
+  color: var(--covie-muted);
+  text-align: center;
+  gap: 8px;
+}
+
+.emptyInvoices p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--covie-muted);
+}
+
+/* 5. STACKED PERIODS & CYCLE BREAKDOWN */
+.stackedBanner {
+  margin-top: 14px;
+  padding: 16px 18px;
+  background: var(--covie-brand-subtle);
+  border: 1px solid var(--covie-brand-border);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stackedHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stackedTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--covie-accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cycleTimeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.cycleCard {
+  background: var(--covie-surface);
+  border: 1px solid #d1fae5;
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.cycleCardCurrent {
+  border-left: 4px solid var(--covie-accent);
+}
+
+.cycleCardQueued {
+  border-left: 4px solid #3b82f6;
+  background: var(--covie-surface-muted);
+  border-color: var(--covie-border);
+}
+
+.cycleTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cycleLabel {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--covie-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.cycleDates {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--covie-text);
+}
+
+.cycleSubtext {
+  font-size: 12px;
+  color: var(--covie-muted);
+}
+
+.stackedAssurance {
+  margin: 0 !important;
+  font-size: 13px !important;
+  color: var(--covie-accent) !important;
+  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.projectedPeriodNotice {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: var(--covie-surface-muted);
+  border: 1px dashed var(--covie-border-strong);
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--covie-text-secondary);
+  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.periodCell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.periodBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  width: fit-content;
+}
+
+.periodBadgeCurrent {
+  background: var(--covie-brand-subtle);
+  color: var(--covie-accent);
+  border: 1px solid var(--covie-brand-border);
+}
+
+.periodBadgeUpcoming {
+  background: var(--covie-info-bg);
+  color: var(--covie-info);
+  border: 1px solid var(--covie-info-border);
+}
+
+.gracePeriodAlert {
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: var(--covie-warning-bg);
+  border: 1px solid var(--covie-warning-border);
+  border-radius: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--covie-warning);
+  line-height: 1.5;
+}
+

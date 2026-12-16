@@ -116,11 +116,9 @@ it("distinguishes a successfully read empty ledger from a failed or forbidden re
 
 it.each(["price", "policy"] as const)("previews %s values before confirmation and never publishes on cancellation", async kind => {
   const reads = mocks.request.getMockImplementation()!;
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   mocks.request.mockImplementation(async (method: string, path: string, body: unknown) => {
     if (method === "GET") return reads(method, path);
     expect(path).toMatch(/\/preview$/);
-    expect(confirm).not.toHaveBeenCalled();
     return new Response(JSON.stringify({ previous: { priceVnd: 15000, cycleMonths: 1,
       revision: 1, onboardingMode: "PAY_BEFORE_SELL", trialDays: 0, graceDays: 3 }, proposed: body,
       referencingMerchants: 7, observedAt: createdAt }), { status: 200 });
@@ -130,19 +128,17 @@ it.each(["price", "policy"] as const)("previews %s values before confirmation an
   const effectiveAt = "2099-01-01T12:00";
   fireEvent.change(screen.getByLabelText("Có hiệu lực từ"), { target: { value: effectiveAt } });
   fireEvent.click(screen.getByRole("button", { name: kind === "price" ? "Công bố giá mới" : "Công bố chính sách mới" }));
-  await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
-  const message = confirm.mock.calls[0]?.[0];
-  expect(message).toContain("7");
-  expect(message).toContain("mọi trạng thái");
-  expect(message).toContain("Không tự thay đổi");
-  expect(message).toContain(formatAdminDate(new Date(effectiveAt).toISOString()));
+  const dialog = await screen.findByRole("alertdialog");
+  expect(dialog).toHaveTextContent("7");
+  expect(dialog).toHaveTextContent("mọi trạng thái");
+  expect(dialog).toHaveTextContent("Không tự thay đổi");
+  expect(dialog).toHaveTextContent(formatAdminDate(new Date(effectiveAt).toISOString()));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Hủy bỏ" }));
   expect(mocks.request.mock.calls.filter(([method]) => method === "POST")).toHaveLength(1);
-  confirm.mockRestore();
 });
 
 it("binds delayed preview confirmation and publication to the captured request and handles final revision conflicts", async () => {
   const reads = mocks.request.getMockImplementation()!;
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
   let finishPreview: (response: Response) => void = () => {};
   let previewBody: unknown;
   mocks.request.mockImplementation((method: string, path: string, body: unknown) => {
@@ -160,25 +156,25 @@ it("binds delayed preview confirmation and publication to the captured request a
   fireEvent.change(screen.getByLabelText("Giá mới (VND)"), { target: { value: "16000" } });
   fireEvent.click(screen.getByRole("button", { name: "Công bố giá mới" }));
   await waitFor(() => expect(previewBody).toBeDefined());
-  expect(confirm).not.toHaveBeenCalled();
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Giá mới (VND)"), { target: { value: "99000" } });
   await act(async () => finishPreview(new Response(JSON.stringify({ previous: { priceVnd: 15000,
     cycleMonths: 1, revision: 1 }, proposed: previewBody, referencingMerchants: 2, observedAt: createdAt }), { status: 200 })));
+  const dialog = await screen.findByRole("alertdialog");
+  expect(dialog).not.toHaveTextContent("99.000");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Xác nhận công bố" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Reload and review");
   const posts = mocks.request.mock.calls.filter(([method]) => method === "POST");
   expect(posts).toHaveLength(2);
   expect(posts[1]?.[1]).toBe("/api/v1/admin/billing/plans/MONTHLY/prices");
   expect(posts[1]?.[2]).toEqual(previewBody);
   expect(posts[1]?.[3]).toEqual({ "If-Match": '"1"' });
-  expect(confirm.mock.calls[0]?.[0]).not.toContain("99.000");
   expect(screen.getByLabelText("Giá mới (VND)")).toHaveValue(99000);
   expect(screen.getByRole("button", { name: "Tải lại phiên bản để xem lại" })).toBeInTheDocument();
-  confirm.mockRestore();
 });
 
 it("never confirms or publishes a rejected stale preview", async () => {
   const reads = mocks.request.getMockImplementation()!;
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
   mocks.request.mockImplementation((method: string, path: string) => method === "GET" ? reads(method, path)
     : Promise.resolve(new Response(JSON.stringify({ error: { code: "VALIDATION_FAILED",
       message: "Reload and review the latest revision." } }), { status: 409 })));
@@ -187,7 +183,6 @@ it("never confirms or publishes a rejected stale preview", async () => {
   fireEvent.change(screen.getByLabelText("Có hiệu lực từ"), { target: { value: "2099-01-01T12:00" } });
   fireEvent.click(screen.getByRole("button", { name: "Công bố chính sách mới" }));
   await screen.findByRole("alert");
-  expect(confirm).not.toHaveBeenCalled();
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   expect(mocks.request.mock.calls.filter(([method]) => method === "POST")).toHaveLength(1);
-  confirm.mockRestore();
 });

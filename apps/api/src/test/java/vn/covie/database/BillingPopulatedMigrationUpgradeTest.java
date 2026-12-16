@@ -44,6 +44,9 @@ class BillingPopulatedMigrationUpgradeTest {
             assertThat(latest.migrate().migrationsExecuted).isPositive();
             latest.validate();
             assertThat(snapshot(jdbc)).containsAllEntriesOf(before);
+            assertThat(jdbc.queryForObject("select count(*) from categories where id::text like 'c0000000-0000-0000-0000-000000000%'", Integer.class)).isEqualTo(22);
+            assertThat(jdbc.queryForObject("select count(*) from category_attributes where id::text like 'a0000000-0000-0000-0000-000000000%'", Integer.class)).isEqualTo(18);
+            assertThat(jdbc.queryForObject("select count(*) from category_attribute_options where id::text like 'b0000000-0000-0000-0000-000000000%'", Integer.class)).isEqualTo(24);
             if (version.equals("019")) {
                 for (String table : new String[]{"billing_invoices", "billing_payment_attempts", "billing_entitlement_grants", "merchant_subscriptions", "billing_trial_claims"}) {
                     assertThat(jdbc.queryForObject("select count(*) from " + table, Long.class)).as(table).isZero();
@@ -51,6 +54,9 @@ class BillingPopulatedMigrationUpgradeTest {
             }
             assertThat(latest.migrate().migrationsExecuted).isZero();
             assertThat(snapshot(jdbc)).containsAllEntriesOf(before);
+            assertThat(jdbc.queryForObject("select count(*) from categories where id::text like 'c0000000-0000-0000-0000-000000000%'", Integer.class)).isEqualTo(22);
+            assertThat(jdbc.queryForObject("select count(*) from category_attributes where id::text like 'a0000000-0000-0000-0000-000000000%'", Integer.class)).isEqualTo(18);
+            assertThat(jdbc.queryForObject("select count(*) from category_attribute_options where id::text like 'b0000000-0000-0000-0000-000000000%'", Integer.class)).isEqualTo(24);
             for (int valid : new int[]{1, 2, 60}) insertReminder(jdbc, merchant, valid);
             for (int invalid : new int[]{0, 61, -1}) {
                 assertThatThrownBy(() -> insertReminder(jdbc, merchant, invalid))
@@ -106,7 +112,13 @@ class BillingPopulatedMigrationUpgradeTest {
                 case "media_assets" -> "to_jsonb(existing)-'video_duration_ms'-'video_codec'-'storage_cleanup_attempted_at'-'storage_deleted_at'";
                 default -> "to_jsonb(existing)";
             };
-            rows.put(table, jdbc.queryForObject("select coalesce(jsonb_agg(row_data order by row_data::text),'[]'::jsonb)::text from (select " + originalFields + " row_data from \"" + table + "\" existing) all_rows", String.class));
+            String filter = switch (table) {
+                case "categories" -> " where id::text not like 'c0000000-0000-0000-0000-000000000%'";
+                case "category_attributes" -> " where id::text not like 'a0000000-0000-0000-0000-000000000%'";
+                case "category_attribute_options" -> " where id::text not like 'b0000000-0000-0000-0000-000000000%'";
+                default -> "";
+            };
+            rows.put(table, jdbc.queryForObject("select coalesce(jsonb_agg(row_data order by row_data::text),'[]'::jsonb)::text from (select " + originalFields + " row_data from \"" + table + "\" existing" + filter + ") all_rows", String.class));
         }
         return rows;
     }

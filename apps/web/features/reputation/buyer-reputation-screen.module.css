@@ -1,6 +1,6 @@
 .screen {
   min-height: calc(100dvh - var(--consumer-nav-height, 80px));
-  background: #ffffff;
+  background: var(--covie-surface);
   color: var(--semantic-text-primary, #0f172a);
 }
 
@@ -10,7 +10,7 @@
   align-items: center;
   gap: 12px;
   padding: 0 16px;
-  background: #ffffff;
+  background: var(--covie-surface);
   border-bottom: 1px solid var(--semantic-border-subtle, #f1f5f9);
 }
 
@@ -23,15 +23,15 @@
   padding: 0;
   border: 1px solid var(--semantic-border-subtle, #e2e8f0);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--covie-surface);
   color: var(--semantic-text-primary, #0f172a);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .appBar button:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: var(--covie-surface-muted);
+  border-color: var(--covie-border-strong);
 }
 
 .appBar h1 {
@@ -39,7 +39,7 @@
   font-size: 18px;
   font-weight: 700;
   line-height: 26px;
-  color: #0f172a;
+  color: var(--covie-text);
 }
 
 .content {
@@ -60,7 +60,7 @@
   font-size: 26px;
   font-weight: 800;
   line-height: 34px;
-  color: #0f172a;
+  color: var(--covie-text);
   letter-spacing: -0.02em;
 }
 
@@ -82,7 +82,7 @@
   flex-direction: column;
   gap: 16px;
   padding: 24px;
-  background: #ffffff;
+  background: var(--covie-surface);
   border: 1px solid var(--semantic-border-default, #e2e8f0);
   border-radius: 16px;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
@@ -101,7 +101,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #047857;
+  color: var(--covie-accent);
   margin-bottom: 2px;
 }
 
@@ -110,7 +110,7 @@
   font-size: 20px;
   font-weight: 700;
   line-height: 28px;
-  color: #0f172a;
+  color: var(--covie-text);
 }
 
 .tierBadgeHigh,
@@ -127,21 +127,21 @@
 }
 
 .tierBadgeHigh {
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #047857;
+  background: var(--covie-brand-subtle);
+  border: 1px solid var(--covie-brand-border);
+  color: var(--covie-accent);
 }
 
 .tierBadgeNormal {
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1d4ed8;
+  background: var(--covie-info-bg);
+  border: 1px solid var(--covie-info-border);
+  color: var(--covie-info);
 }
 
 .tierBadgeWarning {
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-  color: #92400e;
+  background: var(--covie-warning-bg);
+  border: 1px solid var(--covie-warning-border);
+  color: var(--covie-warning);
 }
 
 .metric {
@@ -154,7 +154,7 @@
 }
 
 .metric strong {
-  color: #047857;
+  color: var(--covie-accent);
   font-size: 36px;
   font-weight: 800;
   line-height: 44px;
@@ -165,8 +165,8 @@
   height: 10px;
   overflow: hidden;
   border-radius: 999px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-subtle);
+  border: 1px solid var(--covie-border);
 }
 
 .progress span {
@@ -181,14 +181,14 @@
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-  color: #334155;
+  color: var(--covie-text-secondary);
   line-height: 18px;
 }
 
 .publicNote {
   margin: 0;
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--covie-muted);
   line-height: 16px;
 }
 
@@ -197,10 +197,10 @@
   align-items: flex-start;
   gap: 10px;
   padding: 14px 16px;
-  border: 1px solid #fde68a;
+  border: 1px solid var(--covie-warning-border);
   border-radius: 12px;
-  background: #fffbeb;
-  color: #92400e;
+  background: var(--covie-warning-bg);
+  color: var(--covie-warning);
 }
 
 .warning p {
@@ -221,15 +221,15 @@
   gap: 6px;
   padding: 14px 16px;
   border-radius: 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-surface-muted);
+  border: 1px solid var(--covie-border);
 }
 
 .explanationHeader {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #0f172a;
+  color: var(--covie-text);
 }
 
 .explanationHeader h3 {
@@ -242,7 +242,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 19px;
-  color: #64748b;
+  color: var(--covie-muted);
 }
 
 /* 3 Trụ cột văn minh */
@@ -251,7 +251,7 @@
   flex-direction: column;
   gap: 16px;
   padding: 24px;
-  background: #ffffff;
+  background: var(--covie-surface);
   border: 1px solid var(--semantic-border-default, #e2e8f0);
   border-radius: 16px;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
@@ -261,7 +261,7 @@
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--covie-text);
 }
 
 .pillarsGrid {
@@ -275,8 +275,8 @@
   align-items: flex-start;
   gap: 14px;
   padding: 12px 14px;
-  background: #f8fafc;
-  border: 1px solid #f1f5f9;
+  background: var(--covie-surface-muted);
+  border: 1px solid var(--covie-border);
   border-radius: 12px;
 }
 
@@ -287,8 +287,8 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--covie-brand-subtle);
+  color: var(--covie-accent);
   flex-shrink: 0;
 }
 
@@ -296,14 +296,14 @@
   display: block;
   font-size: 13px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--covie-text);
   margin-bottom: 2px;
 }
 
 .pillarItem p {
   margin: 0;
   font-size: 12px;
-  color: #64748b;
+  color: var(--covie-muted);
   line-height: 18px;
 }
 
@@ -316,7 +316,7 @@
   gap: 12px;
   padding: 40px 24px;
   border-radius: 16px;
-  background: #ffffff;
+  background: var(--covie-surface);
   border: 1px solid var(--semantic-border-default, #e2e8f0);
   text-align: center;
 }
@@ -324,7 +324,7 @@
 .state p {
   margin: 0;
   font-size: 14px;
-  color: #64748b;
+  color: var(--covie-muted);
 }
 
 .errorIconWrap {
@@ -334,19 +334,19 @@
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background: #fef2f2;
-  color: #ef4444;
+  background: var(--covie-danger-bg);
+  color: var(--covie-danger);
 }
 
 .error strong {
   font-size: 16px;
-  color: #0f172a;
+  color: var(--covie-text);
 }
 
 .error p {
   margin: 0;
   font-size: 14px;
-  color: #64748b;
+  color: var(--covie-muted);
 }
 
 .error button {
@@ -354,16 +354,16 @@
   padding: 0 20px;
   border: 1px solid var(--semantic-border-default, #cbd5e1);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--covie-surface);
   font-weight: 600;
   font-size: 14px;
-  color: #0f172a;
+  color: var(--covie-text);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .error button:hover {
-  background: #f8fafc;
+  background: var(--covie-surface-muted);
 }
 
 .appBar button:focus-visible,

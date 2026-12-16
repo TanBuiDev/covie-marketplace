@@ -4,13 +4,24 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowsClockwise, ImageSquare } from "@phosphor-icons/react";
+import { ArrowsClockwise, ImageSquare, Package } from "@phosphor-icons/react";
 import { CovieApiError } from "@/lib/api/api-error";
 import { fetchAdminCatalog, fetchAdminCatalogCases, fetchAdminCatalogDetail, type AdminCatalogDetail, type AdminCatalogItem } from "./admin-catalog-api";
 import { openAdminCatalogCase } from "./admin-catalog-api";
 import { AdminPageHeader, AdminStatusChip, AdminSurface, formatAdminDate, presentModerationStatus } from "./admin-ui";
 import styles from "./admin-catalog-screen.module.css";
 import { SocialVideo } from "@/features/marketplace-view/social-video";
+import { SelectDropdown } from "@/components/ui/select-dropdown";
+import { Input } from "@/components/ui/input";
+import {
+  TableContainer,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
 
 const filterNames = ["q", "type", "listingKind", "listingStatus", "moderationStatus", "merchantId", "sort"] as const;
 const listingLabels = { DRAFT: "Bản nháp", ACTIVE: "Đang bán", PAUSED: "Tạm dừng", DELETED: "Đã xóa" };
@@ -77,8 +88,16 @@ function CaseOpeningForm({ itemId, onConflict, onDenied }: {
 
   return <form className={styles.caseOpening} onSubmit={event => void submit(event)}>
     <h3>Mở hồ sơ kiểm duyệt</h3>
-    <label className="admin-field"><span>Mã lý do</span><input required maxLength={60} disabled={busy}
-      value={reasonCode} onChange={event => { setReasonCode(event.target.value); setConfirmed(false); }} /></label>
+    <div style={{ marginBottom: 12 }}>
+      <Input
+        label="Mã lý do"
+        required
+        maxLength={60}
+        disabled={busy}
+        value={reasonCode}
+        onChange={event => { setReasonCode(event.target.value); setConfirmed(false); }}
+      />
+    </div>
     <label className="admin-field"><span>Ghi chú</span><textarea maxLength={2000} rows={3} disabled={busy}
       value={note} onChange={event => { setNote(event.target.value); setConfirmed(false); }} /></label>
     <label className={styles.confirmation}><input type="checkbox" checked={confirmed} disabled={busy}
@@ -193,22 +212,97 @@ export function AdminCatalogScreen({ caseOpeningEnabled = false }: { caseOpening
   const ready = list.key === requestKey;
   const selected = detail.key === detailKey ? detail.data : undefined;
   if (accessDenial?.attempt === attempt) return <div className="admin-page-stack">
-    <AdminPageHeader title="Nội dung đăng bán" subtitle="CoVie Admin · Quản trị vận hành" />
+    <AdminPageHeader
+      title="Nội dung đăng bán"
+      subtitle="CoVie Admin · Quản trị vận hành"
+      icon={<Package size={22} weight="duotone" />}
+    />
     <AdminSurface><p className="admin-error" role="alert">{accessDenial.message}</p>
       <button className="admin-button admin-button--secondary" onClick={() => setAttempt(value => value + 1)}>Thử lại</button>
     </AdminSurface>
   </div>;
   return <div className="admin-page-stack">
-    <AdminPageHeader title="Nội dung đăng bán" subtitle="CoVie Admin · Quản trị vận hành" />
+    <AdminPageHeader
+      title="Nội dung đăng bán"
+      subtitle="CoVie Admin · Quản trị vận hành"
+      icon={<Package size={22} weight="duotone" />}
+    />
     <AdminSurface>
       <form key={query} className={styles.filters} onSubmit={applyFilters}>
-        <label className="admin-field"><span>Tìm nội dung</span><input name="q" defaultValue={search.get("q") ?? ""} maxLength={220} placeholder="Tên, mã nội dung hoặc cửa hàng" /></label>
-        <label className="admin-field"><span>Loại nội dung</span><select name="type" defaultValue={search.get("type") ?? ""}><option value="">Tất cả</option><option value="PRODUCT">Sản phẩm</option><option value="SERVICE">Dịch vụ</option></select></label>
-        <label className="admin-field"><span>Kiểu tin</span><select name="listingKind" defaultValue={search.get("listingKind") ?? ""}><option value="">Tất cả</option><option value="STANDARD">Thông thường</option><option value="RESALE">Thanh lý</option></select></label>
-        <label className="admin-field"><span>Trạng thái bán</span><select name="listingStatus" defaultValue={search.get("listingStatus") ?? ""}><option value="">Tất cả</option>{Object.entries(listingLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <label className="admin-field"><span>Kiểm duyệt</span><select name="moderationStatus" defaultValue={search.get("moderationStatus") ?? ""}><option value="">Tất cả</option>{["NOT_REQUIRED", "PENDING", "APPROVED", "REJECTED", "HIDDEN"].map(value => <option key={value} value={value}>{presentModerationStatus(value).label}</option>)}</select></label>
-        <label className="admin-field"><span>Mã cửa hàng</span><input name="merchantId" defaultValue={search.get("merchantId") ?? ""} placeholder="UUID cửa hàng" /></label>
-        <label className="admin-field"><span>Sắp xếp</span><select name="sort" defaultValue={search.get("sort") ?? "UPDATED_DESC"}><option value="UPDATED_DESC">Mới cập nhật</option><option value="CREATED_DESC">Mới tạo</option><option value="CREATED_ASC">Tạo trước</option></select></label>
+        <Input
+          name="q"
+          label="Tìm nội dung"
+          defaultValue={search.get("q") ?? ""}
+          maxLength={220}
+          placeholder="Tên, mã nội dung hoặc cửa hàng"
+        />
+        <label className="admin-field">
+          <span>Loại nội dung</span>
+          <SelectDropdown
+            name="type"
+            defaultValue={search.get("type") ?? ""}
+            options={[
+              { value: "", label: "Tất cả" },
+              { value: "PRODUCT", label: "Sản phẩm" },
+              { value: "SERVICE", label: "Dịch vụ" },
+            ]}
+          />
+        </label>
+        <label className="admin-field">
+          <span>Kiểu tin</span>
+          <SelectDropdown
+            name="listingKind"
+            defaultValue={search.get("listingKind") ?? ""}
+            options={[
+              { value: "", label: "Tất cả" },
+              { value: "STANDARD", label: "Thông thường" },
+              { value: "RESALE", label: "Thanh lý" },
+            ]}
+          />
+        </label>
+        <label className="admin-field">
+          <span>Trạng thái bán</span>
+          <SelectDropdown
+            name="listingStatus"
+            defaultValue={search.get("listingStatus") ?? ""}
+            options={[
+              { value: "", label: "Tất cả" },
+              ...Object.entries(listingLabels).map(([value, label]) => ({ value, label })),
+            ]}
+          />
+        </label>
+        <label className="admin-field">
+          <span>Kiểm duyệt</span>
+          <SelectDropdown
+            name="moderationStatus"
+            defaultValue={search.get("moderationStatus") ?? ""}
+            options={[
+              { value: "", label: "Tất cả" },
+              ...["NOT_REQUIRED", "PENDING", "APPROVED", "REJECTED", "HIDDEN"].map(value => ({
+                value,
+                label: presentModerationStatus(value).label,
+              })),
+            ]}
+          />
+        </label>
+        <Input
+          name="merchantId"
+          label="Mã cửa hàng"
+          defaultValue={search.get("merchantId") ?? ""}
+          placeholder="UUID cửa hàng"
+        />
+        <label className="admin-field">
+          <span>Sắp xếp</span>
+          <SelectDropdown
+            name="sort"
+            defaultValue={search.get("sort") ?? "UPDATED_DESC"}
+            options={[
+              { value: "UPDATED_DESC", label: "Mới cập nhật" },
+              { value: "CREATED_DESC", label: "Mới tạo" },
+              { value: "CREATED_ASC", label: "Tạo trước" },
+            ]}
+          />
+        </label>
         <div className={styles.actions}><button className="admin-button admin-button--primary" type="submit">Áp dụng</button><button className="admin-button admin-button--secondary" type="button" onClick={() => navigate(new URLSearchParams())}>Xóa bộ lọc</button></div>
       </form>
     </AdminSurface>
@@ -217,13 +311,47 @@ export function AdminCatalogScreen({ caseOpeningEnabled = false }: { caseOpening
       {list.error && <AdminSurface><p className="admin-error" role="alert">{list.error}</p><button className="admin-button admin-button--secondary" disabled={loadingMore} onClick={() => list.items.length ? void loadMore() : setAttempt(value => value + 1)}>Thử lại</button></AdminSurface>}
       {!list.error && list.items.length === 0 && <AdminSurface><p>Không có nội dung phù hợp.</p></AdminSurface>}
       {list.items.length > 0 && <AdminSurface className={styles.tableSurface}>
-        <div className={styles.tableScroll}><table className={styles.table}><thead><tr><th>Nội dung</th><th>Cửa hàng</th><th>Trạng thái</th><th>Kiểm duyệt</th><th>Cập nhật</th><th>Chi tiết</th></tr></thead>
-          <tbody>{list.items.map(entry => { const moderation = presentModerationStatus(entry.moderationStatus); return <tr key={entry.id}>
-            <td><div className={styles.identity}><CatalogImage key={entry.primaryMedia?.id ?? entry.id} url={entry.primaryMedia?.url} name={entry.name ?? "Ảnh nội dung"} /><div><strong>{entry.name}</strong><small>{entry.listingKind === "RESALE" ? "Thanh lý" : entry.type === "SERVICE" ? "Dịch vụ" : "Sản phẩm"} · {entry.id}</small>{typeof entry.hasCaption === "boolean" && <small>{entry.hasCaption ? "Có caption" : "Chưa có caption"}</small>}{typeof entry.hasVideo === "boolean" && <small>{entry.hasVideo ? "Có video" : "Chưa có video"}</small>}</div></div></td>
-            <td>{entry.merchantName}</td><td>{entry.listingStatus ? listingLabels[entry.listingStatus] : "Trạng thái đã được cập nhật"}</td>
-            <td><AdminStatusChip label={moderation.label} tone={moderation.tone} /></td><td>{formatAdminDate(entry.updatedAt)}</td>
-            <td><button className="admin-button admin-button--secondary" aria-label={"Xem " + entry.name} onClick={() => entry.id && selectItem(entry.id)}>Xem</button></td>
-          </tr>; })}</tbody></table></div>
+        <TableContainer className={`${styles.tableScroll} admin-table-scroll`}>
+          <Table className={`${styles.table} admin-data-table`}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Nội dung</TableHead>
+                <TableHead>Cửa hàng</TableHead>
+                <TableHead>Trạng thái</TableHead>
+                <TableHead>Kiểm duyệt</TableHead>
+                <TableHead>Cập nhật</TableHead>
+                <TableHead>Chi tiết</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {list.items.map(entry => {
+                const moderation = presentModerationStatus(entry.moderationStatus);
+                return (
+                  <TableRow key={entry.id}>
+                    <TableCell>
+                      <div className={styles.identity}>
+                        <CatalogImage key={entry.primaryMedia?.id ?? entry.id} url={entry.primaryMedia?.url} name={entry.name ?? "Ảnh nội dung"} />
+                        <div>
+                          <strong>{entry.name}</strong>
+                          <small>{entry.listingKind === "RESALE" ? "Thanh lý" : entry.type === "SERVICE" ? "Dịch vụ" : "Sản phẩm"} · {entry.id}</small>
+                          {typeof entry.hasCaption === "boolean" && <small>{entry.hasCaption ? "Có caption" : "Chưa có caption"}</small>}
+                          {typeof entry.hasVideo === "boolean" && <small>{entry.hasVideo ? "Có video" : "Chưa có video"}</small>}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>{entry.merchantName}</TableCell>
+                    <TableCell>{entry.listingStatus ? listingLabels[entry.listingStatus] : "Trạng thái đã được cập nhật"}</TableCell>
+                    <TableCell><AdminStatusChip label={moderation.label} tone={moderation.tone} /></TableCell>
+                    <TableCell>{formatAdminDate(entry.updatedAt)}</TableCell>
+                    <TableCell>
+                      <button className="admin-button admin-button--secondary" aria-label={"Xem " + entry.name} onClick={() => entry.id && selectItem(entry.id)}>Xem</button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </TableContainer>
         <div className={styles.footer}><span>{list.items.length} / {list.total} nội dung</span>{list.items.length < list.total && <button className="admin-button admin-button--secondary" disabled={loadingMore} onClick={() => void loadMore()}>{loadingMore ? "Đang tải…" : "Xem thêm"}</button>}</div>
       </AdminSurface>}
       {itemId && !list.error && <AdminSurface>

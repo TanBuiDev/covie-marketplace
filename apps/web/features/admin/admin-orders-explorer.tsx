@@ -19,6 +19,8 @@ import {
   Scroll,
   Fingerprint,
 } from "@phosphor-icons/react/dist/ssr";
+import { Button } from "@/components/ui/button";
+import { SearchInput } from "@/components/ui/input";
 import {
   AdminPageHeader,
   AdminStatusChip,
@@ -27,6 +29,16 @@ import {
   formatAdminMoney,
   presentOrderStatus,
 } from "./admin-ui";
+import {
+  TableContainer,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  TableEmpty,
+} from "@/components/ui/table";
 import styles from "./admin-orders-explorer.module.css";
 
 type OrderRow = {
@@ -139,29 +151,32 @@ export function AdminOrdersExplorer() {
       <AdminPageHeader
         title="Tra cứu đơn hàng"
         subtitle="CoVie Admin · Tra cứu và giám sát tiến trình giao dịch toàn sàn"
+        icon={<Receipt size={22} weight="duotone" />}
       />
 
       <form className="admin-search-row" onSubmit={event => { event.preventDefault(); setPage(0); setAppliedQuery(query); }}>
-        <label className="admin-field admin-field--search">
-          <span>Mã đơn</span>
-          <input
+        <div className="admin-field--search">
+          <SearchInput
+            label="Mã đơn"
             value={query}
             onChange={event => setQuery(event.target.value)}
+            onSearch={val => { setPage(0); setAppliedQuery(val); }}
             placeholder="Nhập mã đơn, ví dụ #CV2048…"
+            clearable
+            onClear={() => { setQuery(""); setAppliedQuery(""); setPage(0); }}
           />
-        </label>
-        <button className="admin-button admin-button--secondary" type="submit">
-          <MagnifyingGlass size={16} weight="bold" />
-          <span>Tìm kiếm</span>
-        </button>
+        </div>
+        <Button variant="secondary" type="submit" iconLeft={<MagnifyingGlass size={16} weight="bold" />}>
+          Tìm kiếm
+        </Button>
         {appliedQuery ? (
-          <button
-            className="admin-button admin-button--secondary"
+          <Button
+            variant="secondary"
             type="button"
             onClick={() => { setQuery(""); setAppliedQuery(""); setPage(0); }}
           >
             Xoá lọc
-          </button>
+          </Button>
         ) : null}
       </form>
 
@@ -182,37 +197,37 @@ export function AdminOrdersExplorer() {
           {/* CỘT TRÁI: MASTER TABLE + PAGINATION */}
           <div className={styles.tableColumn}>
             <AdminSurface className={`admin-table-surface admin-orders-table ${styles.tableSurface}`}>
-              <div className={`admin-table-scroll ${styles.tableScroll}`}>
-                <table className="admin-data-table">
-                  <thead>
-                    <tr>
-                      <th>Mã đơn</th>
-                      <th>Người bán</th>
-                      <th>Trạng thái</th>
-                      <th>Cập nhật</th>
-                      <th>Tác vụ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <TableContainer className={`admin-table-scroll ${styles.tableScroll}`}>
+                <Table className="admin-data-table">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Mã đơn</TableHead>
+                      <TableHead>Người bán</TableHead>
+                      <TableHead>Trạng thái</TableHead>
+                      <TableHead>Cập nhật</TableHead>
+                      <TableHead>Tác vụ</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {items.length ? (
                       items.map(item => {
                         const status = presentOrderStatus(item.status);
                         const isRowSelected = item.id === selected?.id;
                         return (
-                          <tr key={item.id} data-selected={isRowSelected || undefined}>
-                            <td>
+                          <TableRow key={item.id} data-selected={isRowSelected || undefined}>
+                            <TableCell>
                               <strong style={{ color: isRowSelected ? "#047857" : "inherit" }}>
                                 {String(item.orderCode ?? item.id)}
                               </strong>
-                            </td>
-                            <td style={{ fontFamily: "monospace", fontSize: "12px" }}>
+                            </TableCell>
+                            <TableCell style={{ fontFamily: "monospace", fontSize: "12px" }}>
                               {String(item.merchantId ? `${item.merchantId.slice(0, 8)}…` : "—")}
-                            </td>
-                            <td>
+                            </TableCell>
+                            <TableCell>
                               <AdminStatusChip label={status.label} tone={status.tone} />
-                            </td>
-                            <td>{formatAdminDate(item.updatedAt ?? item.createdAt)}</td>
-                            <td>
+                            </TableCell>
+                            <TableCell>{formatAdminDate(item.updatedAt ?? item.createdAt)}</TableCell>
+                            <TableCell>
                               <button
                                 className="admin-row-action"
                                 type="button"
@@ -224,40 +239,36 @@ export function AdminOrdersExplorer() {
                               >
                                 {isRowSelected ? "Đang xem" : "Xem"}
                               </button>
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         );
                       })
                     ) : (
-                      <tr>
-                        <td colSpan={5} style={{ textAlign: "center", padding: "32px 0" }}>
-                          <span className="admin-muted">Không tìm thấy đơn phù hợp.</span>
-                        </td>
-                      </tr>
+                      <TableEmpty colSpan={5} message="Không tìm thấy đơn phù hợp." />
                     )}
-                  </tbody>
-                </table>
-              </div>
+                  </TableBody>
+                </Table>
+              </TableContainer>
 
               {/* DOCKED PAGINATION */}
               {totalPages > 1 ? (
                 <div className={styles.tablePagination}>
                   <span>Trang {page + 1} / {totalPages} · {total} đơn hàng</span>
                   <div className={styles.paginationButtons}>
-                    <button
-                      className="admin-button admin-button--secondary"
+                    <Button
+                      variant="secondary"
                       disabled={page === 0}
                       onClick={() => setPage(value => Math.max(0, value - 1))}
                     >
                       Trước
-                    </button>
-                    <button
-                      className="admin-button admin-button--secondary"
+                    </Button>
+                    <Button
+                      variant="secondary"
                       disabled={page + 1 >= totalPages}
                       onClick={() => setPage(value => value + 1)}
                     >
                       Sau
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : null}
@@ -430,7 +441,7 @@ export function AdminOrdersExplorer() {
                 </Link>
 
                 <div className={styles.contractBadge}>
-                  <ShieldCheck size={14} weight="fill" style={{ color: "#047857", flexShrink: 0 }} />
+                  <ShieldCheck size={14} weight="fill" style={{ color: "var(--covie-accent)", flexShrink: 0 }} />
                   <span>Dữ liệu đơn hàng chỉ đọc, không thể ép trạng thái trái luồng.</span>
                 </div>
               </div>

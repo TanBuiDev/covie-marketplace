@@ -52,7 +52,10 @@ class MigrationLineageIntegrationTest {
                 assertThat(snapshot(jdbc, columns)).as(stage + " old rows").isEqualTo(before);
                 assertThat(jdbc.queryForList("select * from flyway_schema_history where installed_rank <= ? order by installed_rank", history.size()))
                         .as(stage + " original history").isEqualTo(history);
-                assertThat(flyway.info().current().getVersion().toString()).isEqualTo("040");
+                assertThat(flyway.info().current().getVersion().toString()).isEqualTo("041");
+                assertThat(jdbc.queryForObject("select count(*) from categories where id::text like 'c0000000-0000-0000-0000-000000000%'", Integer.class)).isEqualTo(22);
+                assertThat(jdbc.queryForObject("select count(*) from category_attributes where id::text like 'a0000000-0000-0000-0000-000000000%'", Integer.class)).isEqualTo(18);
+                assertThat(jdbc.queryForObject("select count(*) from category_attribute_options where id::text like 'b0000000-0000-0000-0000-000000000%'", Integer.class)).isEqualTo(24);
                 assertThat(flyway.migrate().migrationsExecuted).isZero();
                 List<String> schema = jdbc.queryForList("""
                         select 'column:' || table_name || ':' || column_name || ':' || data_type || ':' || is_nullable || ':' || coalesce(column_default,'')
@@ -103,9 +106,17 @@ class MigrationLineageIntegrationTest {
 
     private Map<String, List<String>> snapshot(JdbcTemplate jdbc, Map<String, List<String>> columns) {
         Map<String, List<String>> result = new LinkedHashMap<>();
-        columns.forEach((table, fields) -> result.put(table, jdbc.queryForList("select to_jsonb(snapshot)::text from (select "
-                + String.join(",", fields.stream().map(field -> "\"" + field + "\"").toList())
-                + " from public.\"" + table + "\") snapshot order by 1", String.class)));
+        columns.forEach((table, fields) -> {
+            String filter = switch (table) {
+                case "categories" -> " where id::text not like 'c0000000-0000-0000-0000-000000000%'";
+                case "category_attributes" -> " where id::text not like 'a0000000-0000-0000-0000-000000000%'";
+                case "category_attribute_options" -> " where id::text not like 'b0000000-0000-0000-0000-000000000%'";
+                default -> "";
+            };
+            result.put(table, jdbc.queryForList("select to_jsonb(snapshot)::text from (select "
+                    + String.join(",", fields.stream().map(field -> "\"" + field + "\"").toList())
+                    + " from public.\"" + table + "\"" + filter + ") snapshot order by 1", String.class));
+        });
         return result;
     }
 }

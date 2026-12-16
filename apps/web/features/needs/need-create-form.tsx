@@ -5,6 +5,8 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CovieApiError } from "@/lib/api/api-error";
 import { SelectDropdown, type DropdownOption } from "@/components/ui/select-dropdown";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   createNeed,
   listNeedAddresses,
@@ -212,32 +214,36 @@ export function NeedCreateForm() {
             <div className="need-form__type-field">
               <span className="need-form__field-label">Loại nhu cầu</span>
               <div className={`need-type-segments ${styles.typeSegments}`} role="group" aria-label="Loại nhu cầu">
-                <button
+                <Button
+                  variant={type === "PRODUCT" ? "primary" : "secondary"}
+                  size="sm"
                   className={`need-type-segment ${styles.typeSegment} ${type === "PRODUCT" ? `need-type-segment--active ${styles.typeSegmentActive}` : ""}`}
                   type="button"
                   disabled={submitting}
                   aria-pressed={type === "PRODUCT"}
                   onClick={() => changeType("PRODUCT")}
+                  iconLeft={<Package size={17} weight={type === "PRODUCT" ? "fill" : "regular"} />}
                 >
-                  <Package size={17} weight={type === "PRODUCT" ? "fill" : "regular"} />
-                  <span>Sản phẩm</span>
-                </button>
-                <button
+                  Sản phẩm
+                </Button>
+                <Button
+                  variant={type === "SERVICE" ? "primary" : "secondary"}
+                  size="sm"
                   className={`need-type-segment ${styles.typeSegment} ${type === "SERVICE" ? `need-type-segment--active ${styles.typeSegmentActive}` : ""}`}
                   type="button"
                   disabled={submitting}
                   aria-pressed={type === "SERVICE"}
                   onClick={() => changeType("SERVICE")}
+                  iconLeft={<Wrench size={17} weight={type === "SERVICE" ? "fill" : "regular"} />}
                 >
-                  <Wrench size={17} weight={type === "SERVICE" ? "fill" : "regular"} />
-                  <span>Dịch vụ</span>
-                </button>
+                  Dịch vụ
+                </Button>
               </div>
               <small className={styles.help}>Chọn tìm sản phẩm hoặc đặt dịch vụ</small>
             </div>
 
             <div className="need-form__category-field">
-              <span style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: 6 }}>Danh mục</span>
+              <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--covie-text-secondary)", display: "block", marginBottom: 6 }}>Danh mục</span>
               <SelectDropdown
                 aria-label="Danh mục"
                 placeholder="Chọn danh mục"
@@ -254,47 +260,63 @@ export function NeedCreateForm() {
           </div>
 
           <div className="need-form__field-group">
-            <label>
-              <span>Tên / nhu cầu</span>
-              <input required maxLength={220} value={title} onChange={(event) => handleTitleChange(event.target.value)} placeholder="Bạn đang cần tìm gì?" />
-              <small className={styles.help}>Mô tả ngắn thứ bạn đang tìm</small>
-            </label>
+            <Input
+              label="Tên / nhu cầu"
+              required
+              maxLength={220}
+              value={title}
+              onChange={(event) => handleTitleChange(event.target.value)}
+              placeholder="Bạn đang cần tìm gì?"
+              hint="Mô tả ngắn thứ bạn đang tìm"
+            />
 
             <div className="need-form__quick-templates" aria-label="Gợi ý mẫu nhanh">
               <span className="need-form__templates-label">Gợi ý tìm nhanh:</span>
               <div className="need-form__template-chips">
                 {(type === "PRODUCT" ? productTemplates : serviceTemplates).map((item) => (
-                  <button
+                  <Button
                     key={item.label}
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     className="need-form__template-chip"
                     onClick={() => applyTemplate(item.title, item.query)}
+                    iconLeft={<Tag size={12} weight="bold" />}
                   >
-                    <Tag size={12} weight="bold" />
-                    <span>{item.label}</span>
-                  </button>
+                    {item.label}
+                  </Button>
                 ))}
               </div>
             </div>
           </div>
 
-          <label>
-            <span>Từ khóa tìm kiếm</span>
-            <input required maxLength={500} value={queryText} onChange={(event) => setQueryText(event.target.value)} placeholder="Ví dụ: rau hữu cơ, sửa máy lạnh..." />
-            <small className={styles.help}>Dùng để tìm catalog phù hợp (tự động điền theo tên món đồ)</small>
-          </label>
+          <Input
+            label="Từ khóa tìm kiếm"
+            required
+            maxLength={500}
+            value={queryText}
+            onChange={(event) => setQueryText(event.target.value)}
+            placeholder="Ví dụ: rau hữu cơ, sửa máy lạnh..."
+            hint="Dùng để tìm catalog phù hợp (tự động điền theo tên món đồ)"
+          />
 
           <div className={`need-form__grid ${styles.createFormGrid}`}>
             {type === "PRODUCT" ? (
-              <label>
-                <span>Số lượng</span>
-                <input required type="number" min={1} max={Number.MAX_SAFE_INTEGER} step={1} value={quantity} onChange={(event) => setQuantity(event.target.value)} />
-                <small className={styles.help}>Số lượng bạn muốn tìm</small>
-              </label>
+              <Input
+                label="Số lượng"
+                required
+                type="number"
+                min={1}
+                max={Number.MAX_SAFE_INTEGER}
+                step={1}
+                value={quantity}
+                onChange={(event) => setQuantity(event.target.value)}
+                hint="Số lượng bạn muốn tìm"
+              />
             ) : null}
 
             <div className="need-form__radius-field">
-              <span style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: 6 }}>Phạm vi tìm</span>
+              <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--covie-text-secondary)", display: "block", marginBottom: 6 }}>Phạm vi tìm</span>
               <SelectDropdown
                 aria-label="Phạm vi tìm"
                 value={radiusMeters}
@@ -308,7 +330,7 @@ export function NeedCreateForm() {
           </div>
 
           <div>
-            <span style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: 6 }}>Vị trí</span>
+            <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--covie-text-secondary)", display: "block", marginBottom: 6 }}>Vị trí</span>
             <SelectDropdown
               aria-label="Vị trí"
               placeholder="Chọn địa chỉ đã lưu"
@@ -325,31 +347,30 @@ export function NeedCreateForm() {
           {ready && !addresses.length ? <p className={`need-form__help ${styles.help}`}>Bạn cần một địa chỉ đã lưu. <Link href="/me/addresses">Quản lý địa chỉ</Link></p> : null}
 
           <div className="need-form__expiry-group">
-            <label>
-              <span>Thời hạn</span>
-              <input required type="datetime-local" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} />
-              <small className={styles.help}>Thời điểm bài đăng tự động kết thúc nếu chưa tìm được</small>
-            </label>
+            <Input
+              label="Thời hạn"
+              required
+              type="datetime-local"
+              value={expiresAt}
+              onChange={(event) => setExpiresAt(event.target.value)}
+              hint="Thời điểm bài đăng tự động kết thúc nếu chưa tìm được"
+            />
 
             <div className="need-form__quick-expiry-row" role="group" aria-label="Chọn nhanh thời hạn">
               <span className="need-form__templates-label">Chọn nhanh:</span>
               <div className="need-form__template-chips">
-                <button type="button" className="need-form__template-chip" onClick={() => setQuickExpiry(2)}>
-                  <Clock size={12} weight="bold" />
-                  <span>2 giờ tới</span>
-                </button>
-                <button type="button" className="need-form__template-chip" onClick={setTodayMidnightExpiry}>
-                  <Clock size={12} weight="bold" />
-                  <span>Hết hôm nay</span>
-                </button>
-                <button type="button" className="need-form__template-chip" onClick={() => setQuickExpiry(24)}>
-                  <Clock size={12} weight="bold" />
-                  <span>24 giờ tới</span>
-                </button>
-                <button type="button" className="need-form__template-chip" onClick={() => setQuickExpiry(72)}>
-                  <Clock size={12} weight="bold" />
-                  <span>3 ngày tới</span>
-                </button>
+                <Button type="button" variant="secondary" size="sm" className="need-form__template-chip" onClick={() => setQuickExpiry(2)} iconLeft={<Clock size={12} weight="bold" />}>
+                  2 giờ tới
+                </Button>
+                <Button type="button" variant="secondary" size="sm" className="need-form__template-chip" onClick={setTodayMidnightExpiry} iconLeft={<Clock size={12} weight="bold" />}>
+                  Hết hôm nay
+                </Button>
+                <Button type="button" variant="secondary" size="sm" className="need-form__template-chip" onClick={() => setQuickExpiry(24)} iconLeft={<Clock size={12} weight="bold" />}>
+                  24 giờ tới
+                </Button>
+                <Button type="button" variant="secondary" size="sm" className="need-form__template-chip" onClick={() => setQuickExpiry(72)} iconLeft={<Clock size={12} weight="bold" />}>
+                  3 ngày tới
+                </Button>
               </div>
             </div>
           </div>
@@ -364,14 +385,19 @@ export function NeedCreateForm() {
           {loadError ? <div role="alert">
             <p>{isAuthError ? "Phiên đăng nhập đã hết hạn hoặc bạn chưa đăng nhập." : loadError}</p>
             {isAuthError
-              ? <Link className="button-primary" href="/login?returnTo=%2Fneeds%2Fnew">Đăng nhập lại</Link>
-              : <button className="button-secondary" type="button" onClick={() => {setReadyType(undefined);setLoadError(undefined);setReloadKey(value => value + 1);}}>Thử lại</button>}
+              ? <Button variant="primary" href="/login?returnTo=%2Fneeds%2Fnew">Đăng nhập lại</Button>
+              : <Button variant="secondary" type="button" onClick={() => {setReadyType(undefined);setLoadError(undefined);setReloadKey(value => value + 1);}}>Thử lại</Button>}
           </div> : !ready ? <p role="status">Đang tải danh mục và địa chỉ…</p> : null}
           <div className={`need-form__actions ${styles.formActions}`}>
-            <button className="button-primary" disabled={!ready || submitting || !categoryId || !addressId} type="submit">
+            <Button
+              variant="primary"
+              disabled={!ready || submitting || !categoryId || !addressId}
+              loading={submitting}
+              type="submit"
+            >
               {submitting ? "Đang đăng…" : "Đăng Cần mua"}
-            </button>
-            <Link className="button-link" href="/needs">Hủy</Link>
+            </Button>
+            <Button variant="ghost" href="/needs">Hủy</Button>
           </div>
         </form>
       </div>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
+import { Button } from "@/components/ui/button";
 import { CovieApiError } from "@/lib/api/api-error";
 import { cancelNeed, getMyNeed, type NeedDetail as NeedDetailModel } from "./need-api";
 import { Package, Wrench } from "@phosphor-icons/react";
@@ -50,8 +51,8 @@ function NeedDetailContent({ needId }: { needId: string }) {
     title={isAuthError ? "Vui lòng đăng nhập lại" : "Không thể tải nhu cầu"}
     description={isAuthError ? "Phiên đăng nhập đã hết hạn hoặc bạn chưa đăng nhập." : error}
     action={isAuthError
-      ? <Link className="button-primary" href={`/login?returnTo=${encodeURIComponent(`/needs/${encodeURIComponent(needId)}`)}`}>Đăng nhập lại</Link>
-      : <button className="button-secondary" type="button" onClick={() => {setError(null);setReloadKey(value => value + 1);}}>Thử lại</button>}
+      ? <Button variant="primary" href={`/login?returnTo=${encodeURIComponent(`/needs/${encodeURIComponent(needId)}`)}`}>Đăng nhập lại</Button>
+      : <Button variant="secondary" type="button" onClick={() => {setError(null);setReloadKey(value => value + 1);}}>Thử lại</Button>}
   />;
   if (!need) return <LoadingState label="Đang tải nhu cầu…" />;
 
@@ -142,24 +143,41 @@ function NeedDetailContent({ needId }: { needId: string }) {
             {canCancel ? (
               <div className={`need-detail__cancel ${styles.cancelArea}`}>
                 {!confirmingCancel ? (
-                  <button
+                  <Button
+                    variant="danger"
+                    size="sm"
                     className={styles.cancelButton}
                     type="button"
                     aria-expanded="false"
                     onClick={() => setConfirmingCancel(true)}
                   >
                     Hủy yêu cầu
-                  </button>
+                  </Button>
                 ) : (
                   <div className={styles.cancelConfirmation} role="group" aria-label="Xác nhận hủy yêu cầu">
                     <p>Bạn có chắc muốn hủy yêu cầu này? Hành động này không thể hoàn tác.</p>
                     <div className={styles.cancelActions}>
-                      <button type="button" className={styles.keepButton} disabled={cancelling} onClick={() => setConfirmingCancel(false)}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        type="button"
+                        className={styles.keepButton}
+                        disabled={cancelling}
+                        onClick={() => setConfirmingCancel(false)}
+                      >
                         Giữ yêu cầu
-                      </button>
-                      <button type="button" className={styles.confirmCancelButton} disabled={cancelling} onClick={handleCancel}>
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        type="button"
+                        className={styles.confirmCancelButton}
+                        disabled={cancelling}
+                        loading={cancelling}
+                        onClick={handleCancel}
+                      >
                         {cancelling ? "Đang hủy…" : "Xác nhận hủy"}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}

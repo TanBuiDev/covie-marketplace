@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, UploadSimple, WarningCircle, X } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 
 export interface BarcodeCameraModalProps {
   onScan: (gtin: string) => void;
@@ -300,17 +301,18 @@ export function BarcodeCameraModal({
       >
         <header className="seller-camera-modal__header">
           <div className="seller-camera-modal__title">
-            <Camera size={20} weight="bold" color="#047857" aria-hidden="true" />
+            <Camera size={20} weight="bold" color="var(--covie-accent)" aria-hidden="true" />
             <span>Quét mã vạch sản phẩm</span>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             className="seller-camera-modal__close-btn"
             aria-label="Đóng máy quét"
             onClick={handleClose}
-          >
-            <X size={18} weight="bold" aria-hidden="true" />
-          </button>
+            iconLeft={<X size={18} weight="bold" />}
+          />
         </header>
 
         <div className="seller-camera-modal__body">
@@ -361,13 +363,14 @@ export function BarcodeCameraModal({
               onChange={handleFileUpload}
             />
           </label>
-          <button
+          <Button
             type="button"
-            className="seller-button seller-button--secondary"
+            variant="secondary"
+            size="md"
             onClick={handleClose}
           >
-            <span>{errorMessage ? "Đóng" : "Hủy quét"}</span>
-          </button>
+            {errorMessage ? "Đóng" : "Hủy quét"}
+          </Button>
         </footer>
       </div>
     </div>

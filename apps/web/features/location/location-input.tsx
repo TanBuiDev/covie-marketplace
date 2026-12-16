@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { SelectDropdown } from "@/components/ui/select-dropdown";
 import type { DiscoveryLocation } from "./location-context";
 
@@ -28,10 +30,10 @@ export function LocationInput({ value, onChange }: { value?: DiscoveryLocation; 
     onChange({ kind, lat: latitude, lng: longitude });
   }
 
-  return <form onSubmit={submit} aria-label="Ngữ cảnh vị trí khám phá">
-    <label>
-      Định vị theo
+  return (
+    <form onSubmit={submit} aria-label="Ngữ cảnh vị trí khám phá">
       <SelectDropdown<DiscoveryLocation["kind"]>
+        label="Định vị theo"
         aria-label="Định vị theo"
         value={kind}
         radius="md"
@@ -45,12 +47,16 @@ export function LocationInput({ value, onChange }: { value?: DiscoveryLocation; 
           setMessage(undefined);
         }}
       />
-    </label>
-    {kind === "coordinates" ? <>
-      <label>Vĩ độ <input name="lat" inputMode="decimal" value={lat} onChange={(event) => setLat(event.target.value)} /></label>
-      <label>Kinh độ <input name="lng" inputMode="decimal" value={lng} onChange={(event) => setLng(event.target.value)} /></label>
-    </> : <label>Mã địa chỉ <input name="addressId" value={addressId} onChange={(event) => setAddressId(event.target.value)} /></label>}
-    {message && <p role="alert">{message}</p>}
-    <button type="submit">Dùng vị trí này</button>
-  </form>;
+      {kind === "coordinates" ? (
+        <>
+          <Input label="Vĩ độ" name="lat" inputMode="decimal" value={lat} onChange={(event) => setLat(event.target.value)} />
+          <Input label="Kinh độ" name="lng" inputMode="decimal" value={lng} onChange={(event) => setLng(event.target.value)} />
+        </>
+      ) : (
+        <Input label="Mã địa chỉ" name="addressId" value={addressId} onChange={(event) => setAddressId(event.target.value)} />
+      )}
+      {message && <p role="alert">{message}</p>}
+      <Button variant="primary" type="submit">Dùng vị trí này</Button>
+    </form>
+  );
 }

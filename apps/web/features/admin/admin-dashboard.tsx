@@ -1,453 +1,465 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { requestBrowserApi } from "@/lib/api/api-client";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
 import {
+  ArrowClockwise,
   ArrowRight,
-  CheckCircle,
-  ClockCounterClockwise,
+  CreditCard,
+  CurrencyCircleDollar,
   DownloadSimple,
   Flag,
-  LockKey,
+  Package,
+  Receipt,
   ShieldCheck,
   Storefront,
-  ArrowClockwise,
+  Users,
 } from "@phosphor-icons/react";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
+import { DisplayId } from "@/components/ui/display-id";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatCard, type StatDeltaType } from "@/components/ui/stat-card";
+import { StatusChip, type StatusTone } from "@/components/ui/status-chip";
+import { CovieApiError } from "@/lib/api/api-error";
 import {
-  ClarityBreakdownPanel,
-  ClarityDetailDrawer,
-  ClarityKpiCard,
-  ClarityTopbar,
-  ClarityTransactionsTable,
-  ClarityTrendChart,
-  getActionableInsights,
-  getChannelBreakdown,
-  getKpiMetrics,
-  getSampleTransactions,
-  getTimeSeriesData,
-  exportTransactionsToCsv,
-} from "./clarity-ops";
-import type { DateRangeKey, KpiMetric, TransactionRecord, TransactionStatus } from "./clarity-ops";
-import styles from "./clarity-ops/clarity-ops.module.css";
+  buildRecentOrdersCsv,
+  downloadCsvFile,
+  fetchAdminAnalyticsOverview,
+  type AdminAnalyticsOverview,
+  type AdminAnalyticsRangeDays,
+  type RecentOrderSummary,
+} from "./admin-analytics-api";
+import styles from "./admin-dashboard.module.css";
 
-function countFromPayload(payload: unknown): number | undefined {
-  if (Array.isArray(payload)) return payload.length;
-  if (!payload || typeof payload !== "object") return undefined;
-  const record = payload as Record<string, unknown>;
-  if (typeof record.total === "number") return record.total;
-  if (typeof record.totalElements === "number") return record.totalElements;
-  if (Array.isArray(record.items)) return record.items.length;
-  if (Array.isArray(record.content)) return record.content.length;
-  return undefined;
+const AdminGmvAreaChart = dynamic(
+  () => import("./charts/admin-analytics-charts").then((m) => m.AdminGmvAreaChart),
+  { ssr: false, loading: () => <Skeleton variant="rounded" height={340} /> }
+);
+
+const AdminBreakdownBarChart = dynamic(
+  () => import("./charts/admin-analytics-charts").then((m) => m.AdminBreakdownBarChart),
+  { ssr: false, loading: () => <Skeleton variant="rounded" height={340} /> }
+);
+
+function formatVnd(amount: number): string {
+  return `${new Intl.NumberFormat("vi-VN").format(amount)} ₫`;
 }
 
-export function AdminDashboard() {
-  const [range, setRange] = useState<DateRangeKey>("30d");
-  const [showComparison, setShowComparison] = useState(true);
-  const [selectedKpi, setSelectedKpi] = useState<string>("revenue");
-  const [selectedRecord, setSelectedRecord] = useState<TransactionRecord | null>(null);
-  const [tableStatusFilter, setTableStatusFilter] = useState<"ALL" | TransactionStatus>("ALL");
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
-  // Live count state from CoVie backend
-  const [liveCounts, setLiveCounts] = useState<{
-    users?: number;
-    merchants?: number;
-    orders?: number;
-    cases?: number;
-  }>({});
-
-  const loadCounts = async () => {
-    try {
-      const [usersRes, merchantsRes, ordersRes, casesRes] = await Promise.allSettled([
-        requestBrowserApi("GET", "/api/v1/admin/users"),
-        requestBrowserApi("GET", "/api/v1/admin/merchants"),
-        requestBrowserApi("GET", "/api/v1/admin/orders"),
-        requestBrowserApi("GET", "/api/v1/admin/moderation-cases"),
-      ]);
-
-      return {
-        users:
-          usersRes.status === "fulfilled" && usersRes.value.ok
-            ? countFromPayload(await usersRes.value.json().catch(() => undefined))
-            : undefined,
-        merchants:
-          merchantsRes.status === "fulfilled" && merchantsRes.value.ok
-            ? countFromPayload(await merchantsRes.value.json().catch(() => undefined))
-            : undefined,
-        orders:
-          ordersRes.status === "fulfilled" && ordersRes.value.ok
-            ? countFromPayload(await ordersRes.value.json().catch(() => undefined))
-            : undefined,
-        cases:
-          casesRes.status === "fulfilled" && casesRes.value.ok
-            ? countFromPayload(await casesRes.value.json().catch(() => undefined))
-            : undefined,
-      };
-    } catch {
-      return {};
-    }
+function formatDelta(pct: number | null): { text?: string; type: StatDeltaType } {
+  if (pct == null) return { text: undefined, type: "neutral" };
+  const sign = pct > 0 ? "+" : "";
+  return {
+    text: `${sign}${pct.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`,
+    type: pct > 0 ? "positive" : pct < 0 ? "negative" : "neutral",
   };
+}
 
-  useEffect(() => {
-    let active = true;
-    void loadCounts().then((counts) => {
-      if (active) {
-        setLiveCounts(counts);
+function orderStatusTone(status: string): StatusTone {
+  if (status === "COMPLETED") return "success";
+  if (status.includes("CANCEL") || status === "REJECTED_BY_SELLER" || status === "EXPIRED") return "error";
+  if (status.includes("ISSUE") || status === "PENDING_CONFIRMATION") return "warning";
+  return "info";
+}
+
+function formatLocalTimestamp(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("vi-VN", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+/**
+ * CoVie Admin Operations Dashboard — OrbynAdmin (04-orbynadmin@6c2796f) visual & analytics composition
+ * backed 100% by real PostgreSQL aggregates from `GET /api/v1/admin/analytics/overview`.
+ * Zero fabricated datasets, zero mock transactions, zero fake profit/traffic zeros.
+ */
+export function AdminDashboard() {
+  const [rangeDays, setRangeDays] = useState<AdminAnalyticsRangeDays>(30);
+  const [data, setData] = useState<AdminAnalyticsOverview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<{ status?: number; message: string } | null>(null);
+
+  const loadAnalytics = useCallback(async (days: AdminAnalyticsRangeDays, isManual = false, signal?: AbortSignal) => {
+    if (isManual) setRefreshing(true);
+    else setLoading(true);
+    setError(null);
+    try {
+      const overview = await fetchAdminAnalyticsOverview(days, signal);
+      setData(overview);
+    } catch (cause) {
+      if (signal?.aborted) return;
+      if (cause instanceof CovieApiError) {
+        setError({
+          status: cause.status,
+          message:
+            cause.status === 403
+              ? "Tài khoản hiện tại không có quyền quản trị để xem thống kê sàn."
+              : cause.message || "Không thể tải dữ liệu phân tích từ máy chủ.",
+        });
+      } else {
+        setError({ message: "Không thể kết nối máy chủ phân tích. Vui lòng thử lại." });
       }
-    });
-    return () => {
-      active = false;
-    };
+    } finally {
+      if (!signal?.aborted) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    }
   }, []);
 
-  const handleManualRefresh = async () => {
-    setIsRefreshing(true);
-    try {
-      const counts = await loadCounts();
-      setLiveCounts(counts);
-    } finally {
-      setIsRefreshing(false);
-    }
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    void fetchAdminAnalyticsOverview(rangeDays, controller.signal)
+      .then((overview) => {
+        if (!active || controller.signal.aborted) return;
+        setData(overview);
+        setError(null);
+      })
+      .catch((cause) => {
+        if (!active || controller.signal.aborted) return;
+        if (cause instanceof CovieApiError) {
+          setError({
+            status: cause.status,
+            message:
+              cause.status === 403
+                ? "Tài khoản hiện tại không có quyền quản trị để xem thống kê sàn."
+                : cause.message || "Không thể tải dữ liệu phân tích từ máy chủ.",
+          });
+        } else {
+          setError({ message: "Không thể kết nối máy chủ phân tích. Vui lòng thử lại." });
+        }
+      })
+      .finally(() => {
+        if (active && !controller.signal.aborted) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [rangeDays]);
+
+  const handleExportCsv = () => {
+    if (!data?.recentOrders.length) return;
+    const csv = buildRecentOrdersCsv(data.recentOrders);
+    downloadCsvFile(`covie-admin-orders-${data.rangeDays}d.csv`, csv);
   };
 
-  // Clarity Ops dynamic datasets
-  const kpis = useMemo(() => getKpiMetrics(range, liveCounts), [range, liveCounts]);
-  const timeSeries = useMemo(() => getTimeSeriesData(range), [range]);
-  const channels = useMemo(() => getChannelBreakdown(), []);
-  const insights = useMemo(() => getActionableInsights(liveCounts.cases ?? 5), [liveCounts.cases]);
-  const transactions = useMemo(() => getSampleTransactions(), []);
+  const orderColumns = useMemo<ColumnDef<RecentOrderSummary, unknown>[]>(
+    () => [
+      {
+        id: "orderCode",
+        header: "Mã đơn",
+        cell: ({ row }) => (
+          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+            <Link
+              href={`/admin/orders/${encodeURIComponent(row.original.id)}/history`}
+              style={{ fontWeight: 700, color: "var(--covie-accent)", textDecoration: "none" }}
+            >
+              {row.original.orderCode}
+            </Link>
+            <DisplayId id={row.original.id} />
+          </div>
+        ),
+      },
+      {
+        id: "merchantName",
+        header: "Gian hàng",
+        accessorKey: "merchantName",
+      },
+      {
+        id: "orderType",
+        header: "Loại",
+        cell: ({ row }) => (row.original.orderType === "SERVICE" ? "Dịch vụ" : "Sản phẩm"),
+      },
+      {
+        id: "amountVnd",
+        header: "Giá trị",
+        cell: ({ row }) => <span className="tabular-nums" style={{ fontWeight: 700 }}>{formatVnd(row.original.amountVnd)}</span>,
+      },
+      {
+        id: "status",
+        header: "Trạng thái",
+        cell: ({ row }) => <StatusChip label={row.original.status} tone={orderStatusTone(row.original.status)} />,
+      },
+      {
+        id: "createdAt",
+        header: "Thời gian",
+        cell: ({ row }) => <span className="tabular-nums">{formatLocalTimestamp(row.original.createdAt)}</span>,
+      },
+    ],
+    []
+  );
 
-  const handleKpiSelect = (metric: KpiMetric) => {
-    setSelectedKpi(metric.id);
-    if (metric.targetFilter === "REFUNDED") {
-      setTableStatusFilter("REFUNDED");
-    } else {
-      setTableStatusFilter("ALL");
-    }
-  };
-
-  const handleTriggerInsightFilter = (status: TransactionStatus) => {
-    setTableStatusFilter(status);
-  };
-
-  const handleExportFullReport = () => {
-    exportTransactionsToCsv(transactions);
-  };
+  const gmvDelta = formatDelta(data?.gmvDeltaPct ?? null);
+  const billingDelta = formatDelta(data?.platformBillingRevenueDeltaPct ?? null);
+  const ordersDelta = formatDelta(data?.ordersDeltaPct ?? null);
 
   return (
-    <div className={styles.dashboardStack}>
-      {/* Topbar: Breadcrumb, Global Search, Theme Toggle, Notification Bell */}
-      <ClarityTopbar />
-
-      {/* Page Header with Context & Page Controls */}
-      <div className={styles.pageHeader}>
-        <div className={styles.pageHeaderInfo}>
-          <h1>Tổng quan vận hành sàn</h1>
-          <p>
-            Theo dõi sức khỏe dòng tiền, khối lượng giao dịch và hành động ưu tiên cộng đồng CoVie
+    <div className={styles.stack}>
+      <header className={styles.header}>
+        <div className={styles.headerInfo}>
+          <h1 className={styles.title}>Tổng quan vận hành sàn</h1>
+          <p className={styles.subtitle}>
+            Số liệu thời gian thực từ cơ sở dữ liệu CoVie (múi giờ Asia/Ho_Chi_Minh)
           </p>
         </div>
 
-        <div className={styles.pageHeaderControls}>
-          <div className={styles.rangeGroup} aria-label="Bộ chọn khoảng thời gian phân tích">
-            <button
-              type="button"
-              className={`${styles.rangeBtn} ${range === "7d" ? styles.rangeBtnActive : ""}`}
-              onClick={() => setRange("7d")}
-            >
-              7 ngày
-            </button>
-            <button
-              type="button"
-              className={`${styles.rangeBtn} ${range === "30d" ? styles.rangeBtnActive : ""}`}
-              onClick={() => setRange("30d")}
-            >
-              30 ngày
-            </button>
-            <button
-              type="button"
-              className={`${styles.rangeBtn} ${range === "90d" ? styles.rangeBtnActive : ""}`}
-              onClick={() => setRange("90d")}
-            >
-              90 ngày
-            </button>
+        <div className={styles.controls}>
+          <div className={styles.rangeGroup} role="group" aria-label="Chọn khoảng thời gian thống kê">
+            {([7, 30, 90] as const).map((days) => (
+              <Button
+                key={days}
+                type="button"
+                variant={rangeDays === days ? "primary" : "ghost"}
+                size="sm"
+                aria-pressed={rangeDays === days}
+                onClick={() => setRangeDays(days)}
+              >
+                {days} ngày
+              </Button>
+            ))}
           </div>
 
-          <button
+          <Button
             type="button"
-            className={styles.btnOutline}
-            onClick={handleManualRefresh}
-            disabled={isRefreshing}
-            title="Làm mới số liệu thực từ API"
+            variant="secondary"
+            size="sm"
+            loading={refreshing}
+            onClick={() => void loadAnalytics(rangeDays, true)}
+            iconLeft={<ArrowClockwise size={15} weight="bold" aria-hidden="true" />}
           >
-            <ArrowClockwise size={15} className={isRefreshing ? "spin-icon" : ""} />
-            <span>{isRefreshing ? "Đang đồng bộ…" : "Đồng bộ API"}</span>
-          </button>
+            Làm mới
+          </Button>
 
-          <button
+          <Button
             type="button"
-            className={styles.btnPrimary}
-            onClick={handleExportFullReport}
-            title="Xuất báo cáo tổng hợp ra tệp CSV"
+            variant="primary"
+            size="sm"
+            disabled={!data?.recentOrders.length}
+            onClick={handleExportCsv}
+            iconLeft={<DownloadSimple size={15} weight="bold" aria-hidden="true" />}
           >
-            <DownloadSimple size={16} weight="bold" />
-            <span>Xuất báo cáo</span>
-          </button>
+            Xuất CSV đơn gần đây
+          </Button>
         </div>
-      </div>
+      </header>
 
-      {/* LAYER 1: MONITOR — 4 KPI Cards */}
-      <div className={styles.kpiGrid}>
-        {kpis.map((metric) => (
-          <ClarityKpiCard
-            key={metric.id}
-            metric={metric}
-            isSelected={selectedKpi === metric.id}
-            onSelect={handleKpiSelect}
+      {error ? (
+        <Alert
+          tone="error"
+          title={error.status === 403 ? "Không đủ quyền truy cập" : "Không thể tải bảng điều khiển"}
+          action={
+            error.status !== 403 ? (
+              <Button type="button" variant="secondary" size="sm" onClick={() => void loadAnalytics(rangeDays, true)}>
+                Thử lại
+              </Button>
+            ) : undefined
+          }
+        >
+          {error.message}
+        </Alert>
+      ) : null}
+
+      {/* PRIMARY KPI ROW */}
+      <section className={styles.kpiGrid} aria-label="Chỉ số kinh doanh cốt lõi">
+        <StatCard
+          loading={loading}
+          title="GMV đơn hàng hợp lệ"
+          value={data ? formatVnd(data.gmvVnd) : "—"}
+          delta={gmvDelta.text}
+          deltaType={gmvDelta.type}
+          subtext={
+            data
+              ? data.previousGmvVnd > 0
+                ? `Kỳ trước: ${formatVnd(data.previousGmvVnd)}`
+                : "Chưa có kỳ so sánh trước đó"
+              : undefined
+          }
+          icon={<CurrencyCircleDollar size={20} weight="duotone" aria-hidden="true" />}
+        />
+
+        <StatCard
+          loading={loading}
+          title="Doanh thu thuê bao sàn (PAID)"
+          value={data ? formatVnd(data.platformBillingRevenueVnd) : "—"}
+          delta={billingDelta.text}
+          deltaType={billingDelta.type}
+          subtext="Ghi nhận từ hóa đơn Seller đã thanh toán"
+          icon={<CreditCard size={20} weight="duotone" aria-hidden="true" />}
+        />
+
+        <StatCard
+          loading={loading}
+          title={`Đơn hàng (${rangeDays} ngày)`}
+          value={data ? data.ordersCount.toLocaleString("vi-VN") : "—"}
+          delta={ordersDelta.text}
+          deltaType={ordersDelta.type}
+          subtext={
+            data
+              ? data.previousOrdersCount > 0
+                ? `Kỳ trước: ${data.previousOrdersCount.toLocaleString("vi-VN")} đơn`
+                : "Không có đơn kỳ trước"
+              : undefined
+          }
+          icon={<Package size={20} weight="duotone" aria-hidden="true" />}
+        />
+
+        <StatCard
+          loading={loading}
+          title="Gian hàng đang hoạt động"
+          value={data ? `${data.activeMerchants.toLocaleString("vi-VN")} / ${data.totalMerchants.toLocaleString("vi-VN")}` : "—"}
+          subtext="Trạng thái ACTIVE trên toàn hệ thống"
+          icon={<Storefront size={20} weight="duotone" aria-hidden="true" />}
+        />
+      </section>
+
+      {/* SNAPSHOT & UN-SOURCED METRICS TRANSPARENCY ROW */}
+      <section className={styles.snapshotGrid} aria-label="Ảnh chụp vận hành hiện tại">
+        <Link href="/admin/users" className={styles.snapshotCard}>
+          <span className={styles.snapshotLabel}>Tổng tài khoản người dùng</span>
+          <span className={styles.snapshotValue}>{data ? data.totalUsers.toLocaleString("vi-VN") : "—"}</span>
+          <span className={styles.snapshotHint}>Xem danh sách người dùng</span>
+        </Link>
+
+        <Link href="/admin/reports" className={styles.snapshotCard}>
+          <span className={styles.snapshotLabel}>Hồ sơ kiểm duyệt đang mở</span>
+          <span className={styles.snapshotValue}>{data ? data.openModerationCases.toLocaleString("vi-VN") : "—"}</span>
+          <span className={styles.snapshotHint}>Hàng đợi báo cáo cần xử lý</span>
+        </Link>
+
+        <Link href="/admin/needs" className={styles.snapshotCard}>
+          <span className={styles.snapshotLabel}>Nhu cầu cư dân đang mở</span>
+          <span className={styles.snapshotValue}>{data ? data.activeNeeds.toLocaleString("vi-VN") : "—"}</span>
+          <span className={styles.snapshotHint}>Trạng thái ACTIVE</span>
+        </Link>
+
+        <div className={styles.snapshotCard}>
+          <span className={styles.snapshotLabel}>Lợi nhuận ròng / Lưu lượng web</span>
+          <span className={styles.snapshotValue}>Chưa có dữ liệu</span>
+          <span className={styles.snapshotHint}>Chưa kết nối sổ chi phí &amp; telemetry</span>
+        </div>
+      </section>
+
+      {/* LAZY-LOADED RECHARTS VISUALIZATIONS */}
+      {data ? (
+        <div className={styles.chartsGrid}>
+          <AdminGmvAreaChart series={data.dailySeries} rangeDays={data.rangeDays} />
+          <AdminBreakdownBarChart
+            statusBreakdown={data.orderStatusBreakdown}
+            typeBreakdown={data.orderTypeBreakdown}
           />
-        ))}
-      </div>
+        </div>
+      ) : loading ? (
+        <div className={styles.chartsGrid}>
+          <Skeleton variant="rounded" height={340} />
+          <Skeleton variant="rounded" height={340} />
+        </div>
+      ) : null}
 
-      {/* LAYER 2: UNDERSTAND — Main Trend Chart (8 cols) + Breakdown/Insights (4 cols) */}
-      <div className={styles.understandRow}>
-        <ClarityTrendChart
-          data={timeSeries}
-          range={range}
-          onRangeChange={setRange}
-          showComparison={showComparison}
-          onToggleComparison={setShowComparison}
+      {/* RECENT REAL ORDERS TABLE */}
+      <section className={styles.tableSection} aria-labelledby="admin-recent-orders-title">
+        <div className={styles.sectionHeader}>
+          <h2 id="admin-recent-orders-title" className={styles.sectionTitle}>
+            Đơn hàng mới nhất trên sàn
+          </h2>
+          <Button
+            href="/admin/orders"
+            variant="ghost"
+            size="sm"
+            iconRight={<ArrowRight size={14} weight="bold" aria-hidden="true" />}
+          >
+            Xem toàn bộ đơn hàng
+          </Button>
+        </div>
+
+        <DataTable
+          caption="Danh sách 10 đơn hàng mới nhất trên toàn sàn"
+          columns={orderColumns}
+          data={data?.recentOrders ?? []}
+          getRowId={(row) => row.id}
+          isLoading={loading}
+          isError={Boolean(error && !data)}
+          errorMessage={error?.message}
+          onRetry={() => void loadAnalytics(rangeDays, true)}
+          emptyTitle="Chưa có đơn hàng nào"
+          emptyDescription="Đơn hàng thực tế từ cư dân sẽ tự động xuất hiện tại đây."
         />
+      </section>
 
-        <ClarityBreakdownPanel
-          channels={channels}
-          insights={insights}
-          onTriggerFilter={handleTriggerInsightFilter}
-        />
-      </div>
-
-      {/* LAYER 3: ACT — Data Table & Slide-over Detail Drawer */}
-      <ClarityTransactionsTable
-        records={transactions}
-        initialStatusFilter={tableStatusFilter}
-        onSelectRecord={(rec) => setSelectedRecord(rec)}
-      />
-
-      {/* Slide-over Detail Drawer (Progressive Disclosure) */}
-      <ClarityDetailDrawer
-        record={selectedRecord}
-        onClose={() => setSelectedRecord(null)}
-      />
-
-      {/* CoVie Operational Shortcuts (Lối tắt vận hành ưu tiên) */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "14px", marginTop: "8px" }}>
-        <h2 style={{ fontSize: "16px", fontWeight: 700, margin: 0, color: "var(--clarity-text-primary)" }}>
-          Lối tắt vận hành ưu tiên CoVie
-        </h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px" }}>
-          <Link
-            href="/admin/reports"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "14px",
-              padding: "16px",
-              background: "var(--clarity-surface)",
-              border: "1px solid var(--clarity-border)",
-              borderRadius: "var(--clarity-radius-card)",
-              textDecoration: "none",
-              boxShadow: "var(--clarity-shadow-card)",
-            }}
-          >
-            <div
-              style={{
-                width: "44px",
-                height: "44px",
-                borderRadius: "10px",
-                background: "var(--clarity-state-danger-subtle)",
-                color: "var(--clarity-state-danger)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-              }}
-            >
-              <Flag size={24} weight="duotone" />
+      {/* OPERATIONAL SHORTCUTS */}
+      <section aria-label="Lối tắt vận hành ưu tiên">
+        <div className={styles.shortcutsGrid}>
+          <Link href="/admin/reports" className={styles.shortcutCard}>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <Flag size={20} weight="duotone" color="var(--covie-danger)" aria-hidden="true" />
+              <div>
+                <div style={{ fontWeight: 700, fontSize: "14px" }}>Báo cáo &amp; Kiểm duyệt</div>
+                <div style={{ fontSize: "12px", color: "var(--covie-muted)" }}>Xử lý khiếu nại và vi phạm</div>
+              </div>
             </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <strong style={{ fontSize: "14px", color: "var(--clarity-text-primary)" }}>
-                Hàng đợi kiểm duyệt ({liveCounts.cases ?? 5})
-              </strong>
-              <p style={{ fontSize: "12px", color: "var(--clarity-text-secondary)", margin: "2px 0 0 0" }}>
-                Tiếp nhận và xử lý báo cáo vi phạm nội dung từ cư dân CoVie.
-              </p>
-            </div>
-            <ArrowRight size={16} weight="bold" style={{ color: "var(--clarity-text-muted)" }} />
+            <ArrowRight size={16} weight="bold" aria-hidden="true" />
           </Link>
 
-          <Link
-            href="/admin/merchants"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "14px",
-              padding: "16px",
-              background: "var(--clarity-surface)",
-              border: "1px solid var(--clarity-border)",
-              borderRadius: "var(--clarity-radius-card)",
-              textDecoration: "none",
-              boxShadow: "var(--clarity-shadow-card)",
-            }}
-          >
-            <div
-              style={{
-                width: "44px",
-                height: "44px",
-                borderRadius: "10px",
-                background: "var(--clarity-action-subtle)",
-                color: "var(--clarity-action-primary)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-              }}
-            >
-              <Storefront size={24} weight="duotone" />
+          <Link href="/admin/billing" className={styles.shortcutCard}>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <Receipt size={20} weight="duotone" color="var(--covie-accent)" aria-hidden="true" />
+              <div>
+                <div style={{ fontWeight: 700, fontSize: "14px" }}>Đối soát thuê bao Seller</div>
+                <div style={{ fontSize: "12px", color: "var(--covie-muted)" }}>Hóa đơn payOS &amp; cấp quyền</div>
+              </div>
             </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <strong style={{ fontSize: "14px", color: "var(--clarity-text-primary)" }}>
-                Người bán & Gian hàng ({liveCounts.merchants ?? "…"})
-              </strong>
-              <p style={{ fontSize: "12px", color: "var(--clarity-text-secondary)", margin: "2px 0 0 0" }}>
-                Quản lý hồ sơ đối tác, kiểm duyệt và điều chỉnh trạng thái hoạt động.
-              </p>
-            </div>
-            <ArrowRight size={16} weight="bold" style={{ color: "var(--clarity-text-muted)" }} />
+            <ArrowRight size={16} weight="bold" aria-hidden="true" />
           </Link>
 
-          <Link
-            href="/admin/audit"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "14px",
-              padding: "16px",
-              background: "var(--clarity-surface)",
-              border: "1px solid var(--clarity-border)",
-              borderRadius: "var(--clarity-radius-card)",
-              textDecoration: "none",
-              boxShadow: "var(--clarity-shadow-card)",
-            }}
-          >
-            <div
-              style={{
-                width: "44px",
-                height: "44px",
-                borderRadius: "10px",
-                background: "var(--clarity-state-success-subtle)",
-                color: "var(--clarity-state-success)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-              }}
-            >
-              <ClockCounterClockwise size={24} weight="duotone" />
+          <Link href="/admin/merchants" className={styles.shortcutCard}>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <ShieldCheck size={20} weight="duotone" color="var(--covie-info)" aria-hidden="true" />
+              <div>
+                <div style={{ fontWeight: 700, fontSize: "14px" }}>Quản lý Gian hàng</div>
+                <div style={{ fontSize: "12px", color: "var(--covie-muted)" }}>Phê duyệt &amp; trạng thái hoạt động</div>
+              </div>
             </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <strong style={{ fontSize: "14px", color: "var(--clarity-text-primary)" }}>
-                Nhật ký kiểm toán
-              </strong>
-              <p style={{ fontSize: "12px", color: "var(--clarity-text-secondary)", margin: "2px 0 0 0" }}>
-                Truy vết mọi can thiệp hệ thống và thao tác quản trị viên.
-              </p>
+            <ArrowRight size={16} weight="bold" aria-hidden="true" />
+          </Link>
+
+          <Link href="/admin/users" className={styles.shortcutCard}>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <Users size={20} weight="duotone" color="var(--covie-warning)" aria-hidden="true" />
+              <div>
+                <div style={{ fontWeight: 700, fontSize: "14px" }}>Người dùng &amp; Phân quyền</div>
+                <div style={{ fontSize: "12px", color: "var(--covie-muted)" }}>Tài khoản cư dân và quản trị</div>
+              </div>
             </div>
-            <ArrowRight size={16} weight="bold" style={{ color: "var(--clarity-text-muted)" }} />
+            <ArrowRight size={16} weight="bold" aria-hidden="true" />
           </Link>
         </div>
-      </div>
+      </section>
 
-      {/* Governance & Compliance Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "16px" }}>
-        <div
-          style={{
-            background: "var(--clarity-surface)",
-            border: "1px solid var(--clarity-border)",
-            borderRadius: "var(--clarity-radius-card)",
-            padding: "18px 20px",
-            boxShadow: "var(--clarity-shadow-card)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <ShieldCheck size={20} weight="duotone" style={{ color: "var(--clarity-state-success)" }} />
-              <strong style={{ fontSize: "15px", color: "var(--clarity-text-primary)" }}>
-                Trạng thái vận hành an toàn
-              </strong>
-            </div>
-            <span
-              style={{
-                fontSize: "11px",
-                fontWeight: 600,
-                padding: "3px 8px",
-                borderRadius: "999px",
-                background: "var(--clarity-state-success-subtle)",
-                color: "var(--clarity-state-success)",
-              }}
-            >
-              An toàn theo contract
-            </span>
-          </div>
-          <p style={{ fontSize: "13px", color: "var(--clarity-text-secondary)", margin: 0, lineHeight: "18px" }}>
-            Bảng điều khiển Clarity Ops tổng hợp trực tiếp từ các endpoint API hiện hữu, tích hợp mô hình dữ liệu chuỗi thời gian xác định và bảo vệ nguyên tắc phân quyền.
-          </p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "12px" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px", padding: "4px 8px", borderRadius: "6px", background: "var(--clarity-subtle)", border: "1px solid var(--clarity-border)", color: "var(--clarity-text-primary)" }}>
-              <CheckCircle size={14} weight="fill" style={{ color: "var(--clarity-state-success)" }} />
-              <span>Chống gửi lặp Idempotency-Key</span>
-            </span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px", padding: "4px 8px", borderRadius: "6px", background: "var(--clarity-subtle)", border: "1px solid var(--clarity-border)", color: "var(--clarity-text-primary)" }}>
-              <CheckCircle size={14} weight="fill" style={{ color: "var(--clarity-state-success)" }} />
-              <span>Phân quyền Spring Security ADMIN</span>
-            </span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px", padding: "4px 8px", borderRadius: "6px", background: "var(--clarity-subtle)", border: "1px solid var(--clarity-border)", color: "var(--clarity-text-primary)" }}>
-              <CheckCircle size={14} weight="fill" style={{ color: "var(--clarity-state-success)" }} />
-              <span>Rate limit /api/v1/admin/**</span>
-            </span>
-          </div>
+      {data ? (
+        <div className={styles.metaBar}>
+          <span>
+            Phiên bản chỉ số: {data.metricVersion} · Độ đầy đủ: {data.dataCompleteness} · Múi giờ: {data.timezone}
+          </span>
+          <span>Cập nhật lúc: {formatLocalTimestamp(data.generatedAt)}</span>
         </div>
-
-        <div
-          style={{
-            background: "var(--clarity-surface)",
-            border: "1px solid var(--clarity-border)",
-            borderRadius: "var(--clarity-radius-card)",
-            padding: "18px 20px",
-            boxShadow: "var(--clarity-shadow-card)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
-            <LockKey size={20} weight="duotone" style={{ color: "var(--clarity-action-primary)" }} />
-            <strong style={{ fontSize: "15px", color: "var(--clarity-text-primary)" }}>
-              Nguyên tắc thao tác & Quyền riêng tư
-            </strong>
-          </div>
-          <p style={{ fontSize: "13px", color: "var(--clarity-text-secondary)", margin: 0, lineHeight: "18px" }}>
-            Dữ liệu đơn hàng trong quản trị luôn được bảo vệ chỉ đọc. Mọi thao tác đình chỉ, kiểm duyệt nội dung và thay đổi cài đặt phải đi qua máy chủ xác thực và cơ chế kiểm toán.
-          </p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "12px" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px", padding: "4px 8px", borderRadius: "6px", background: "var(--clarity-subtle)", border: "1px solid var(--clarity-border)", color: "var(--clarity-text-primary)" }}>
-              <LockKey size={14} weight="fill" style={{ color: "var(--clarity-action-primary)" }} />
-              <span>Đơn hàng Read-only</span>
-            </span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px", padding: "4px 8px", borderRadius: "6px", background: "var(--clarity-subtle)", border: "1px solid var(--clarity-border)", color: "var(--clarity-text-primary)" }}>
-              <LockKey size={14} weight="fill" style={{ color: "var(--clarity-action-primary)" }} />
-              <span>Bảo vệ quyền riêng tư cư dân</span>
-            </span>
-          </div>
-        </div>
-      </div>
+      ) : null}
     </div>
   );
 }

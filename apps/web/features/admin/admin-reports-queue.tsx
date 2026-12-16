@@ -16,6 +16,8 @@ import {
   Tag,
   User,
 } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { DisplayId } from "@/components/ui/display-id";
 import {
   AdminPageHeader,
   AdminStatusChip,
@@ -112,6 +114,7 @@ export function AdminReportsQueue() {
       <AdminPageHeader
         title="Hàng đợi báo cáo"
         subtitle="CoVie Admin · Tiếp nhận và điều phối xử lý báo cáo vi phạm"
+        icon={<ShieldWarning size={22} weight="duotone" />}
       />
 
       {loading ? (
@@ -123,14 +126,14 @@ export function AdminReportsQueue() {
       {error ? (
         <AdminSurface>
           <p className="admin-error" role="alert">{error}</p>
-          <button
-            className="admin-button admin-button--secondary"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={reload}
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+            iconLeft={<ArrowsClockwise size={16} weight="bold" />}
           >
-            <ArrowsClockwise size={16} weight="bold" />
-            <span>Thử lại</span>
-          </button>
+            Thử lại
+          </Button>
         </AdminSurface>
       ) : null}
 
@@ -161,7 +164,10 @@ export function AdminReportsQueue() {
                         </div>
                         <div className="admin-report-card__identity">
                           <strong>Báo cáo #{item.id.slice(0, 8)}</strong>
-                          <small>{targetLabel(item.targetType)} · {item.targetId ?? "—"}</small>
+                          <small>
+                            {targetLabel(item.targetType)} ·{" "}
+                            {item.targetId ? <DisplayId id={item.targetId} /> : "—"}
+                          </small>
                         </div>
                       </div>
                       <AdminStatusChip label={status.label} tone={status.tone} />
@@ -205,20 +211,22 @@ export function AdminReportsQueue() {
             <div className="admin-pagination">
               <span>Trang {page + 1} / {pageInfo.totalPages} · {pageInfo.totalElements} hồ sơ</span>
               <div>
-                <button
-                  className="admin-button admin-button--secondary"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   disabled={pageInfo.first}
                   onClick={() => { setLoading(true); setError(undefined); setPage(value => Math.max(0, value - 1)); }}
                 >
                   Trước
-                </button>
-                <button
-                  className="admin-button admin-button--secondary"
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
                   disabled={pageInfo.last}
                   onClick={() => { setLoading(true); setError(undefined); setPage(value => value + 1); }}
                 >
                   Sau
-                </button>
+                </Button>
               </div>
             </div>
           ) : null}
@@ -226,7 +234,7 @@ export function AdminReportsQueue() {
           <div className="admin-report-safety">
             <AdminSurface>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
-                <ShieldCheck size={18} weight="duotone" style={{ color: "#047857" }} />
+                <ShieldCheck size={18} weight="duotone" style={{ color: "var(--covie-accent)" }} />
                 <h2 style={{ margin: 0 }}>Tóm tắt đối tượng an toàn</h2>
               </div>
               <p>
@@ -247,21 +255,22 @@ export function AdminReportsQueue() {
 
           <AdminSurface className="admin-warning-alert">
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <ShieldWarning size={18} weight="fill" style={{ color: "#b45309" }} />
+              <ShieldWarning size={18} weight="fill" style={{ color: "var(--covie-warning)" }} />
               <strong>Hồ sơ có thể đã thay đổi</strong>
             </div>
             <p>
               Trước khi thực hiện hành động, màn hình chi tiết tải lại case. Nếu máy chủ từ chối do trạng thái đã đổi, giao diện yêu cầu tải lại thay vì gửi lặp.
             </p>
-            <button
-              className="admin-inline-link admin-link-button"
+            <Button
+              variant="ghost"
+              size="sm"
               type="button"
               onClick={reload}
-              style={{ display: "inline-flex", alignItems: "center", gap: "6px", width: "fit-content", marginTop: "4px" }}
+              iconLeft={<ArrowsClockwise size={14} weight="bold" />}
+              style={{ width: "fit-content", marginTop: "4px" }}
             >
-              <ArrowsClockwise size={14} weight="bold" />
-              <span>Tải lại hàng đợi</span>
-            </button>
+              Tải lại hàng đợi
+            </Button>
           </AdminSurface>
         </>
       ) : null}

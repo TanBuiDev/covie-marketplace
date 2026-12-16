@@ -9,7 +9,7 @@ export function ConsumerShell({ children, showHeader = true }: { children: React
     <div className="consumer-shell">
       <BuyerDesktopHeader />
       {showHeader && <AppHeader />}
-      <main className="app-main">{children}</main>
+      <main id="main-content" className="app-main" tabIndex={-1}>{children}</main>
       <AppFooter />
       <ConsumerBottomNav />
     </div>

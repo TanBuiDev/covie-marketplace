@@ -8,7 +8,18 @@ import {
   MagnifyingGlass,
   ShieldCheck,
 } from "@phosphor-icons/react";
+import { SearchInput } from "@/components/ui/input";
 import { AdminPageHeader, AdminStatusChip, AdminSurface } from "./admin-ui";
+import {
+  TableContainer,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  TableEmpty,
+} from "@/components/ui/table";
 
 type Column = { key: string; label: string };
 
@@ -125,7 +136,7 @@ export function AdminReadOnlyCollection({
       <AdminSurface className="admin-contract-note">
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <LockKey size={18} weight="duotone" style={{ color: "#2563eb" }} />
+            <LockKey size={18} weight="duotone" style={{ color: "var(--covie-info)" }} />
             <strong>Contract hiện tại</strong>
           </div>
           <span style={{ fontSize: "12px", color: "var(--admin-text-secondary, #64748b)" }}>
@@ -135,11 +146,11 @@ export function AdminReadOnlyCollection({
         <p>{note}</p>
         <div className="admin-governance-pills" style={{ marginTop: "4px" }}>
           <span className="admin-governance-pill">
-            <ShieldCheck size={14} weight="fill" style={{ color: "#047857" }} />
+            <ShieldCheck size={14} weight="fill" style={{ color: "var(--covie-accent)" }} />
             <span>OpenAPI v1.0 Validated Endpoint</span>
           </span>
           <span className="admin-governance-pill">
-            <ShieldCheck size={14} weight="fill" style={{ color: "#047857" }} />
+            <ShieldCheck size={14} weight="fill" style={{ color: "var(--covie-accent)" }} />
             <span>Không mở mutation khi chưa có contract</span>
           </span>
         </div>
@@ -161,37 +172,38 @@ export function AdminReadOnlyCollection({
         <>
           {rows.length > 0 ? (
             <div className="admin-toolbar-row">
-              <div className="admin-search-box">
-                <MagnifyingGlass size={16} weight="bold" style={{ color: "#94a3b8" }} />
-                <input
-                  type="text"
+              <div style={{ flex: 1, minWidth: "260px", maxWidth: "420px" }}>
+                <SearchInput
                   value={filterText}
                   onChange={(e) => setFilterText(e.target.value)}
                   placeholder={`Lọc trong ${rows.length} ${title.toLowerCase()}…`}
+                  clearable
+                  onClear={() => setFilterText("")}
+                  size="md"
                 />
               </div>
             </div>
           ) : null}
 
           <AdminSurface className="admin-table-surface">
-            <div className="admin-table-scroll">
-              <table className="admin-data-table">
-                <thead>
-                  <tr>
+            <TableContainer className="admin-table-scroll">
+              <Table className="admin-data-table">
+                <TableHeader>
+                  <TableRow>
                     {columns.map(column => (
-                      <th key={column.key}>{column.label}</th>
+                      <TableHead key={column.key}>{column.label}</TableHead>
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {rows.length ? (
                     filteredRows.length ? (
                       filteredRows.map((row, index) => (
-                        <tr key={String(row.id ?? index)}>
+                        <TableRow key={String(row.id ?? index)}>
                           {columns.map(column => {
                             const value = row[column.key];
                             return (
-                              <td key={column.key}>
+                              <TableCell key={column.key}>
                                 {statusKey === column.key ? (() => {
                                   const status = statusPresentation(value);
                                   return <AdminStatusChip label={status.label} tone={status.tone} />;
@@ -200,28 +212,20 @@ export function AdminReadOnlyCollection({
                                 ) : (
                                   String(value ?? "—")
                                 )}
-                              </td>
+                              </TableCell>
                             );
                           })}
-                        </tr>
+                        </TableRow>
                       ))
                     ) : (
-                      <tr>
-                        <td colSpan={columns.length}>
-                          <span className="admin-muted">Không tìm thấy kết quả phù hợp.</span>
-                        </td>
-                      </tr>
+                      <TableEmpty colSpan={columns.length} message="Không tìm thấy kết quả phù hợp." />
                     )
                   ) : (
-                    <tr>
-                      <td colSpan={columns.length}>
-                        <span className="admin-muted">Chưa có dữ liệu.</span>
-                      </td>
-                    </tr>
+                    <TableEmpty colSpan={columns.length} message="Chưa có dữ liệu." />
                   )}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
+            </TableContainer>
           </AdminSurface>
         </>
       ) : null}

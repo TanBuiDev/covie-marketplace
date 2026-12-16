@@ -3,6 +3,8 @@
 import type { components } from "@covie/api-client";
 import { useRouter } from "next/navigation";
 import { FormEvent, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { CovieApiError } from "@/lib/api/api-error";
 import type { Etagged } from "./merchant-api";
 import { updateLocation } from "./merchant-api";
@@ -110,20 +112,18 @@ export function MinimumOrderForm({
 
           {enabled ? (
             <div className="seller-minimum-order-input-group">
-              <label>
-                Giá trị đơn tối thiểu <span aria-hidden="true">*</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min="1"
-                  step="1"
-                  value={minimum}
-                  disabled={pending || !canRoundTrip}
-                  required
-                  onChange={(event) => setMinimum(event.target.value)}
-                />
-                <small>Chỉ áp dụng cho giao hàng</small>
-              </label>
+              <Input
+                label="Giá trị đơn tối thiểu"
+                type="number"
+                inputMode="numeric"
+                min="1"
+                step="1"
+                value={minimum}
+                disabled={pending || !canRoundTrip}
+                required
+                onChange={(event) => setMinimum(event.target.value)}
+                hint="Chỉ áp dụng cho giao hàng"
+              />
 
               {/* Quick Amount Presets */}
               <div className="seller-radius-preset-pills" aria-hidden="true">
@@ -158,16 +158,21 @@ export function MinimumOrderForm({
           ) : null}
           {message ? <p role={message.startsWith("Đã") ? "status" : "alert"}>{message}</p> : null}
           {message?.startsWith("Điểm bán đã") ? (
-            <button type="button" disabled={pending} onClick={() => router.refresh()}>Tải dữ liệu mới</button>
+            <Button type="button" variant="secondary" size="md" disabled={pending} onClick={() => router.refresh()}>
+              Tải dữ liệu mới
+            </Button>
           ) : null}
-          <button
+          <Button
             type="submit"
+            variant="primary"
+            size="md"
+            loading={pending}
             disabled={pending || !canRoundTrip}
-            className="seller-button seller-button--primary seller-location-submit-btn"
+            iconLeft={!pending ? <FloppyDisk size={16} weight="bold" /> : undefined}
+            className="seller-location-submit-btn"
           >
-            <FloppyDisk size={16} weight="bold" aria-hidden="true" />
-            <span>{pending ? "Đang lưu…" : "Lưu đơn tối thiểu"}</span>
-          </button>
+            {pending ? "Đang lưu…" : "Lưu đơn tối thiểu"}
+          </Button>
         </form>
       </div>
 

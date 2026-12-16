@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LoadingState } from "@/components/ui/loading-state";
 import { CovieApiError } from "@/lib/api/api-error";
-import { ChatText, Package, Tag, Wrench } from "@phosphor-icons/react";
+import { ChatText, Package, Plus, Tag, Wrench } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 import { listMyNeeds, type NeedStatus, type NeedSummary } from "./need-api";
 import styles from "./buyer-needs-mobile.module.css";
 
@@ -110,15 +111,24 @@ export function NeedList() {
           })}
         </div>
 
-        <Link className={`button-primary need-list__create ${styles.createButton}`} href="/needs/new">
-          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M10 4V16M4 10H16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span>Tạo nhu cầu mới</span>
-        </Link>
+        <Button
+          variant="primary"
+          href="/needs/new"
+          className={`need-list__create ${styles.createButton}`}
+          iconLeft={<Plus size={16} weight="bold" />}
+        >
+          Tạo nhu cầu mới
+        </Button>
       </div>
 
-      {error && !isAuthError ? <div className="need-empty"><p className="form-alert" role="alert">{error}</p><button className="button-secondary" type="button" onClick={() => setReloadKey(value => value + 1)}>Thử lại</button></div> : null}
+      {error && !isAuthError ? (
+        <div className="need-empty">
+          <p className="form-alert" role="alert">{error}</p>
+          <Button variant="secondary" type="button" onClick={() => setReloadKey(value => value + 1)}>
+            Thử lại
+          </Button>
+        </div>
+      ) : null}
 
       {loading && !items.length ? (
         <div className={`need-loading ${styles.state}`}><LoadingState label="Đang tải nhu cầu…" /></div>
@@ -128,7 +138,7 @@ export function NeedList() {
         <div className={`need-empty ${styles.state}`}>
           <h2>Đăng nhập để xem nhu cầu</h2>
           <p>Vui lòng đăng nhập tài khoản CoVie để quản lý các nhu cầu cần mua và theo dõi phản hồi từ người bán.</p>
-          <Link className="button-primary" href="/login?returnTo=%2Fneeds">Đăng nhập ngay</Link>
+          <Button variant="primary" href="/login?returnTo=%2Fneeds">Đăng nhập ngay</Button>
         </div>
       ) : null}
 
@@ -143,7 +153,7 @@ export function NeedList() {
           </div>
           <h2>Chưa có nhu cầu phù hợp</h2>
           <p>Đăng điều bạn đang cần để nhận phản hồi từ người bán gần bạn.</p>
-          <Link className="button-primary" href="/needs/new">Tạo nhu cầu mới</Link>
+          <Button variant="primary" href="/needs/new">Tạo nhu cầu mới</Button>
 
           <div className="need-empty__community-suggestions">
             <span className="need-empty__suggestions-title">Gợi ý nhu cầu phổ biến trong khu dân cư:</span>
@@ -239,9 +249,14 @@ export function NeedList() {
               </div>
 
               <div className={`need-card__actions ${styles.cardActions}`}>
-                <Link className={`button-secondary need-card__detail ${styles.detail}`} href={`/needs/${need.id}`}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className={`need-card__detail ${styles.detail}`}
+                  href={`/needs/${need.id}`}
+                >
                   Xem chi tiết
-                </Link>
+                </Button>
               </div>
             </article>
           );
@@ -249,9 +264,16 @@ export function NeedList() {
       </div>
 
       {nextCursor ? (
-        <button className={`button-secondary need-list__more ${styles.more}`} disabled={loading} type="button" onClick={() => setCursor(nextCursor)}>
+        <Button
+          variant="secondary"
+          className={`need-list__more ${styles.more}`}
+          disabled={loading}
+          loading={loading}
+          type="button"
+          onClick={() => setCursor(nextCursor)}
+        >
           {loading ? "Đang tải…" : "Xem thêm"}
-        </button>
+        </Button>
       ) : null}
     </section>
   );

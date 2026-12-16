@@ -4,6 +4,10 @@ import { useRef, useState, type FormEvent } from "react";
 import type { components } from "@covie/api-client";
 import { requestBrowserApi } from "@/lib/api/api-client";
 import { readApiError } from "@/lib/api/api-error";
+import { Button } from "@/components/ui/button";
+import { SelectDropdown, type DropdownOption } from "@/components/ui/select-dropdown";
+import { ArrowsClockwise, CheckCircle, WarningCircle } from "@phosphor-icons/react";
+import styles from "./admin-billing-screen.module.css";
 
 type Invoice = components["schemas"]["Invoice"];
 type ReconciliationRequest = components["schemas"]["AdminBillingReconciliationRequest"];
@@ -51,37 +55,108 @@ export function AdminBillingReconciliation({ invoices, onComplete }: {
 
   if (eligible.length === 0) return null;
 
+  const invoiceOptions: DropdownOption<string>[] = eligible.map(invoice => ({
+    value: invoice.id || "",
+    label: invoice.invoiceNumber || invoice.id || "Hóa đơn",
+    hint: invoice.status,
+  }));
+
   return (
-    <section aria-labelledby="billing-reconciliation-heading">
-      <h3 id="billing-reconciliation-heading">Đối soát thanh toán</h3>
-      <p>Kiểm tra trạng thái đã xác minh từ payOS, không tạo khoản thu mới hoặc hoàn tiền. Không nhập khóa bí mật hay thông tin ngân hàng vào lý do.</p>
-      <form onSubmit={event => void submit(event)} aria-busy={pending}>
-        <div className="admin-field">
-          <label htmlFor="billing-reconciliation-invoice">Hóa đơn cần đối soát</label>
-          <select id="billing-reconciliation-invoice" required disabled={pending} value={invoiceId}
-            onChange={event => { setInvoiceId(event.target.value); setResult(undefined); }}>
-            <option value="">Chọn hóa đơn</option>
-            {eligible.map(invoice => <option key={invoice.id} value={invoice.id}>{invoice.invoiceNumber}</option>)}
-          </select>
+    <div className={styles.reconciliationContainer}>
+      <section className={styles.reconciliationCard} aria-labelledby="billing-reconciliation-heading">
+        <div className={styles.reconciliationHeader}>
+          <div className={styles.reconciliationTitleGroup}>
+            <div className={styles.reconciliationIcon}>
+              <ArrowsClockwise size={18} weight="duotone" />
+            </div>
+            <div>
+              <h3 id="billing-reconciliation-heading" style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>
+                Đối soát thanh toán
+              </h3>
+              <p style={{ margin: "2px 0 0", fontSize: "12px", color: "var(--admin-text-secondary, #64748b)" }}>
+                Kiểm tra trạng thái đã xác minh từ payOS, không tạo khoản thu mới hoặc hoàn tiền. Không nhập khóa bí mật hay thông tin ngân hàng vào lý do.
+              </p>
+            </div>
+          </div>
+          <span className={`${styles.statusChip} ${styles.statusNeutral}`}>
+            {eligible.length} hóa đơn cần đối soát
+          </span>
         </div>
-        <div className="admin-field">
-          <label htmlFor="billing-reconciliation-reason">Lý do đối soát</label>
-          <textarea id="billing-reconciliation-reason" required maxLength={400} rows={3} disabled={pending}
-            value={reason} onChange={event => { setReason(event.target.value); setResult(undefined); }} />
-        </div>
-        <button className="admin-button admin-button--secondary" type="submit"
-          disabled={pending || !reason.trim() || !eligible.some(invoice => invoice.id === invoiceId)}>
-          {pending ? "Đang đối soát…" : "Đối soát với payOS"}
-        </button>
-      </form>
-      {error ? <p role="alert">{error}</p> : null}
-      {result ? <div role="status">
-        <p>Hóa đơn: {result.invoiceStatus}; payOS: {result.providerStatus}; kết quả: {result.discrepancy}.</p>
-        <p>Kiểm tra lúc: {result.checkedAt ? new Intl.DateTimeFormat("vi-VN", {
-          dateStyle: "short", timeStyle: "medium", timeZone: "Asia/Ho_Chi_Minh",
-        }).format(new Date(result.checkedAt)) : "Không rõ"} (Asia/Ho_Chi_Minh).</p>
-        <p>Kết quả của lần kiểm tra này, không phải trạng thái cập nhật liên tục.</p>
-      </div> : null}
-    </section>
+
+        <form onSubmit={event => void submit(event)} aria-busy={pending} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className={styles.reconciliationFormGrid}>
+            <div style={{ margin: 0 }}>
+              <SelectDropdown
+                id="billing-reconciliation-invoice"
+                label="Hóa đơn cần đối soát"
+                required
+                disabled={pending}
+                placeholder="Chọn hóa đơn"
+                value={invoiceId}
+                options={invoiceOptions}
+                onChange={val => {
+                  setInvoiceId(val);
+                  setResult(undefined);
+                }}
+              />
+            </div>
+            <div className="admin-field" style={{ margin: 0 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <label htmlFor="billing-reconciliation-reason" style={{ fontWeight: 600, fontSize: "13px" }}>
+                  Lý do đối soát
+                </label>
+                <small style={{ color: "var(--covie-muted)", fontSize: "11px" }}>{reason.length}/400 ký tự</small>
+              </div>
+              <textarea id="billing-reconciliation-reason" required maxLength={400} rows={2} disabled={pending}
+                placeholder="Ví dụ: Kiểm tra trạng thái giao dịch chưa nhận webhook payOS..."
+                value={reason} onChange={event => { setReason(event.target.value); setResult(undefined); }}
+                style={{ borderRadius: "8px", border: "1px solid var(--covie-border-strong)", padding: "8px 12px", fontSize: "13px" }} />
+            </div>
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <Button
+              variant="primary"
+              size="sm"
+              type="submit"
+              loading={pending}
+              disabled={pending || !reason.trim() || !eligible.some(invoice => invoice.id === invoiceId)}
+              iconLeft={!pending ? <ArrowsClockwise size={16} /> : undefined}
+            >
+              {pending ? "Đang đối soát…" : "Đối soát với payOS"}
+            </Button>
+          </div>
+        </form>
+
+        {error ? <p role="alert" className="admin-error" style={{ margin: 0 }}>{error}</p> : null}
+
+        {result ? (
+          <div role="status" className={styles.reconciliationResultBox}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              {result.discrepancy === "NONE" ? (
+                <CheckCircle size={18} weight="duotone" style={{ color: "var(--covie-accent)" }} />
+              ) : (
+                <WarningCircle size={18} weight="duotone" style={{ color: "var(--covie-danger)" }} />
+              )}
+              <strong>Kết quả đối soát:</strong>
+              <span className={`${styles.statusChip} ${result.discrepancy === "NONE" ? styles.statusPaid : styles.statusPending}`}>
+                {result.discrepancy === "NONE" ? "Khớp hoàn toàn" : `Lệch: ${result.discrepancy}`}
+              </span>
+            </div>
+            <p style={{ margin: 0, fontSize: "13px" }}>
+              Hóa đơn: {result.invoiceStatus}; payOS: {result.providerStatus}; kết quả: {result.discrepancy}.
+            </p>
+            <p style={{ margin: 0, fontSize: "12px", color: "var(--covie-muted)" }}>
+              Kiểm tra lúc: {result.checkedAt ? new Intl.DateTimeFormat("vi-VN", {
+                dateStyle: "short", timeStyle: "medium", timeZone: "Asia/Ho_Chi_Minh",
+              }).format(new Date(result.checkedAt)) : "Không rõ"} (Asia/Ho_Chi_Minh).
+            </p>
+            <p style={{ margin: 0, fontSize: "12px", color: "var(--covie-muted)" }}>
+              Kết quả của lần kiểm tra này, không phải trạng thái cập nhật liên tục.
+            </p>
+          </div>
+        ) : null}
+      </section>
+    </div>
   );
 }

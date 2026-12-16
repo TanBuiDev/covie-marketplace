@@ -4,6 +4,8 @@ import type { components } from "@covie/api-client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input, SearchInput } from "@/components/ui/input";
 import { StatusChip, type StatusTone } from "@/components/ui/status-chip";
 import { uploadImage } from "@/features/media/direct-image-upload";
 import { CovieApiError } from "@/lib/api/api-error";
@@ -56,15 +58,15 @@ export function MerchantList({ merchants }: { merchants: MerchantSummary[] }) {
   return (
     <div className="seller-merchant-container">
       {merchants.length > 2 ? (
-        <div className="seller-merchant-search">
-          <MagnifyingGlass size={18} className="seller-merchant-search__icon" aria-hidden="true" />
-          <input
-            type="search"
+        <div style={{ marginBottom: "16px" }}>
+          <SearchInput
             placeholder="Tìm kiếm cửa hàng theo tên…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="seller-merchant-search__input"
+            clearable
+            onClear={() => setSearchQuery("")}
             aria-label="Tìm kiếm cửa hàng"
+            size="sm"
           />
         </div>
       ) : null}
@@ -279,21 +281,17 @@ export function MerchantForm({ merchant, onCreated, onReload, billingOnboarding 
       {requiresBillingAcknowledgement ? <SellerBillingOnboarding onRegistrationReady={setBillingReady} /> : null}
       {editing ? <h2 className="seller-settings-card-title seller-desktop-only">Hồ sơ shop công khai</h2> : null}
 
-      <label>
-        <span className="seller-field-title">
-          {editing ? "Tên shop" : "Tên cửa hàng"} <span className="seller-required-star" aria-hidden="true">*</span>
-        </span>
-        <input
-          aria-label={editing ? "Tên shop" : "Tên cửa hàng"}
-          name="name"
-          required
-          disabled={pending}
-          defaultValue={merchant?.data.name ?? ""}
-          onChange={(e) => setPreviewName(e.target.value)}
-          autoComplete="organization"
-        />
-        {editing ? <small>Tên hiển thị công khai</small> : null}
-      </label>
+      <Input
+        label={editing ? "Tên shop" : "Tên cửa hàng"}
+        aria-label={editing ? "Tên shop" : "Tên cửa hàng"}
+        name="name"
+        required
+        disabled={pending}
+        defaultValue={merchant?.data.name ?? ""}
+        onChange={(e) => setPreviewName(e.target.value)}
+        autoComplete="organization"
+        hint={editing ? "Tên hiển thị công khai" : undefined}
+      />
       <label>
         <span className="seller-field-title">
           {editing ? "Giới thiệu shop" : "Mô tả"}
@@ -324,7 +322,7 @@ export function MerchantForm({ merchant, onCreated, onReload, billingOnboarding 
           <div
             className="seller-live-preview__icon"
             style={logoPreview ? {
-              background: "#ffffff",
+              background: "var(--covie-surface)",
               padding: 0,
               overflow: "hidden",
               border: "1px solid rgba(255, 255, 255, 0.8)",
@@ -363,7 +361,7 @@ export function MerchantForm({ merchant, onCreated, onReload, billingOnboarding 
       {editing ? (
         <section className="seller-media-settings" aria-label="Logo và ảnh bìa">
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <ImageIcon size={18} weight="duotone" style={{ color: "#047857" }} />
+            <ImageIcon size={18} weight="duotone" style={{ color: "var(--covie-accent)" }} />
             <strong>Logo & ảnh bìa</strong>
           </div>
           <p>Dùng ảnh đã tải lên CoVie và thuộc shop này.</p>
@@ -406,12 +404,12 @@ export function MerchantForm({ merchant, onCreated, onReload, billingOnboarding 
                         width: "60px",
                         height: "60px",
                         borderRadius: "12px",
-                        background: "#ecfdf5",
-                        border: "1px solid #a7f3d0",
+                        background: "var(--covie-brand-subtle)",
+                        border: "1px solid var(--covie-brand-border)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        color: "#047857",
+                        color: "var(--covie-accent)",
                         flexShrink: 0,
                       }}
                     >
@@ -487,12 +485,12 @@ export function MerchantForm({ merchant, onCreated, onReload, billingOnboarding 
                         width: "90px",
                         height: "50px",
                         borderRadius: "8px",
-                        background: "#ecfdf5",
-                        border: "1px solid #a7f3d0",
+                        background: "var(--covie-brand-subtle)",
+                        border: "1px solid var(--covie-brand-border)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        color: "#047857",
+                        color: "var(--covie-accent)",
                         flexShrink: 0,
                       }}
                     >
@@ -561,17 +559,25 @@ export function MerchantForm({ merchant, onCreated, onReload, billingOnboarding 
         </p>
       ) : null}
       {message?.startsWith("Dữ liệu") ? (
-        <button type="button" disabled={pending} onClick={reload}>Tải dữ liệu mới</button>
+        <Button type="button" variant="secondary" size="md" disabled={pending} onClick={reload}>
+          Tải dữ liệu mới
+        </Button>
       ) : null}
       {requiresBillingAcknowledgement ? <label>
         <input type="checkbox" name="billingAcknowledged" required disabled={pending || !billingReady}
           checked={billingAcknowledged} onChange={event => setBillingAcknowledged(event.target.checked)} />
         <span>Tôi đã đọc các điều kiện thuê bao hiển thị, giá/chu kỳ sẽ được xác nhận lại trong báo giá và không có tự động trừ tiền gia hạn.</span>
       </label> : null}
-      <button type="submit" disabled={pending || (requiresBillingAcknowledgement && (!billingReady || !billingAcknowledged))} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
-        {editing ? <FloppyDisk size={16} weight="bold" /> : <Storefront size={16} weight="bold" />}
-        <span>{pending ? (uploadStatus || "Đang lưu…") : editing ? "Lưu thay đổi" : "Tạo cửa hàng"}</span>
-      </button>
+      <Button
+        type="submit"
+        variant="primary"
+        size="md"
+        loading={pending}
+        disabled={pending || (requiresBillingAcknowledgement && (!billingReady || !billingAcknowledged))}
+        iconLeft={!pending ? (editing ? <FloppyDisk size={16} weight="bold" /> : <Storefront size={16} weight="bold" />) : undefined}
+      >
+        {pending ? (uploadStatus || "Đang lưu…") : editing ? "Lưu thay đổi" : "Tạo cửa hàng"}
+      </Button>
     </form>
   );
 }

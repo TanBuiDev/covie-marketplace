@@ -1,5 +1,5 @@
 import type { components } from "@covie/api-client";
-import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { ReviewForm } from "./review-form";
 import styles from "./order-review-section.module.css";
 
@@ -17,7 +17,7 @@ export function OrderReviewSection({ item, onChanged, onStale = onChanged, order
   const eligibility = item.reviewEligibility;
   if (!eligibility) return null;
   if (eligibility.eligible && eligibility.reason === "ELIGIBLE" && eligibility.orderItemId) {
-    if (orderId) return <section className={styles.entry} aria-label="Đánh giá đơn"><Link href={`/orders/${encodeURIComponent(orderId)}/review`}>Đánh giá đơn</Link></section>;
+    if (orderId) return <section className={styles.entry} aria-label="Đánh giá đơn"><Button variant="primary" size="sm" href={`/orders/${encodeURIComponent(orderId)}/review`}>Đánh giá đơn</Button></section>;
     return <section className={styles.section} aria-label="Đánh giá đơn"><ReviewForm orderItemId={eligibility.orderItemId} onCreated={onChanged} onStale={onStale} /></section>;
   }
   const copy = eligibility.reason && eligibility.reason !== "ELIGIBLE" ? blockedCopy[eligibility.reason] : blockedCopy.ITEM_NOT_REVIEWABLE;

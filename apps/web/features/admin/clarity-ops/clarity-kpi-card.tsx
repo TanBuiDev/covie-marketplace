@@ -1,6 +1,7 @@
 "use client";
 
 import { Info, TrendDown, TrendUp } from "@phosphor-icons/react";
+import { Tooltip } from "@/components/ui/tooltip";
 import type { KpiMetric } from "./clarity-types";
 import styles from "./clarity-ops.module.css";
 
@@ -61,9 +62,11 @@ export function ClarityKpiCard({ metric, isSelected = false, onSelect }: Clarity
     >
       <div className={styles.kpiHeader}>
         <span className={styles.kpiLabel}>{metric.label}</span>
-        <span className={styles.kpiTooltipIcon} title={metric.definition} aria-label={metric.definition}>
-          <Info size={16} weight="regular" />
-        </span>
+        <Tooltip content={metric.definition} position="top">
+          <span className={styles.kpiTooltipIcon} title={metric.definition} aria-label={metric.definition}>
+            <Info size={16} weight="regular" />
+          </span>
+        </Tooltip>
       </div>
 
       <div className={styles.kpiBody}>

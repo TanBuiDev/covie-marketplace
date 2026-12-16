@@ -52,7 +52,7 @@
 }
 
 .form {
-  background: #ffffff;
+  background: var(--covie-surface);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -80,7 +80,7 @@
 
 .field > label > span em,
 .field > span em {
-  color: #b91c1c;
+  color: var(--covie-danger);
   font-style: normal;
 }
 
@@ -112,28 +112,28 @@
 .field input:focus,
 .field textarea:focus,
 .field select:focus {
-  border-color: #047857;
+  border-color: var(--covie-accent);
   outline: none;
   box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
 }
 
 .field small {
-  color: #64748b;
+  color: var(--covie-muted);
   font-size: 12px;
   line-height: 16px;
 }
 
 .field .errorText {
-  color: #dc2626;
+  color: var(--covie-danger);
 }
 
 .field input[aria-invalid="true"],
 .field textarea[aria-invalid="true"] {
-  border-color: #fecaca;
+  border-color: var(--covie-danger-border);
 }
 
 .fieldError {
-  color: #b91c1c;
+  color: var(--covie-danger);
   font-size: 12px;
   line-height: 16px;
   margin: -2px 0 0;
@@ -149,10 +149,10 @@
 
 .quickChip {
   align-items: center;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-surface-muted);
+  border: 1px solid var(--covie-border);
   border-radius: 8px;
-  color: #475569;
+  color: var(--covie-text-secondary);
   cursor: pointer;
   display: inline-flex;
   font-size: 12px;
@@ -163,9 +163,9 @@
 }
 
 .quickChip:hover {
-  background: #ecfdf5;
-  border-color: #a7f3d0;
-  color: #047857;
+  background: var(--covie-brand-subtle);
+  border-color: var(--covie-brand-border);
+  color: var(--covie-accent);
 }
 
 /* 2-Column Grid on Form */
@@ -183,8 +183,8 @@
 
 /* Location Card */
 .locationCard {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-surface-muted);
+  border: 1px solid var(--covie-border);
   border-radius: 14px;
   display: flex;
   flex-direction: column;
@@ -208,10 +208,10 @@
 
 .locationIconBox {
   align-items: center;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  background: var(--covie-brand-subtle);
+  border: 1px solid var(--covie-brand-border);
   border-radius: 10px;
-  color: #047857;
+  color: var(--covie-accent);
   display: flex;
   height: 36px;
   justify-content: center;
@@ -228,7 +228,7 @@
 }
 
 .locationCardHeader p {
-  color: #64748b;
+  color: var(--covie-muted);
   font-size: 12px;
   line-height: 16px;
   margin: 2px 0 0;
@@ -236,10 +236,10 @@
 
 .locationAction {
   align-items: center;
-  background: #ffffff;
-  border: 1px solid #a7f3d0;
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-brand-border);
   border-radius: 10px;
-  color: #047857;
+  color: var(--covie-accent);
   cursor: pointer;
   display: inline-flex;
   font-size: 13px;
@@ -252,7 +252,7 @@
 }
 
 .locationAction:hover {
-  background: #ecfdf5;
+  background: var(--covie-brand-subtle);
 }
 
 .locationAction:disabled {
@@ -261,14 +261,14 @@
 }
 
 .sourceNote {
-  color: #475569;
+  color: var(--covie-text-secondary);
   font-size: 12px;
   line-height: 17px;
   margin: 0;
 }
 
 .sourceNote strong {
-  color: #047857;
+  color: var(--covie-accent);
 }
 
 .coordinateGrid {
@@ -296,10 +296,10 @@
 }
 
 .message {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: var(--covie-danger-bg);
+  border: 1px solid var(--covie-danger-border);
   border-radius: 12px;
-  color: #991b1b;
+  color: var(--covie-danger);
   font-size: 13px;
   line-height: 18px;
   margin: 0;
@@ -337,7 +337,7 @@
 }
 
 .submit:hover {
-  background: #065f46;
+  background: var(--covie-accent-hover);
 }
 
 .submit:disabled {
@@ -347,10 +347,10 @@
 
 .cancelButton {
   align-items: center;
-  background: #ffffff;
+  background: var(--covie-surface);
   border: 1px solid var(--covie-border, #e2e8f0);
   border-radius: 12px;
-  color: #475569;
+  color: var(--covie-text-secondary);
   cursor: pointer;
   display: inline-flex;
   font-size: 14px;
@@ -362,9 +362,9 @@
 }
 
 .cancelButton:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #0f172a;
+  background: var(--covie-surface-muted);
+  border-color: var(--covie-border-strong);
+  color: var(--covie-text);
 }
 
 .field input:focus-visible,

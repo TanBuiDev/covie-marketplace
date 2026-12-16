@@ -25,6 +25,8 @@ import {
 } from "@phosphor-icons/react";
 import type { components } from "@covie/api-client";
 import { SelectDropdown, type DropdownOption } from "@/components/ui/select-dropdown";
+import { Button } from "@/components/ui/button";
+import { Input, SearchInput } from "@/components/ui/input";
 import styles from "./search-results.module.css";
 import categoryStyles from "./category-state.module.css";
 import { MarketplaceProductCard } from "@/features/marketplace-view/marketplace-product-card";
@@ -392,9 +394,15 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
   return (
     <section className={styles.screen}>
       <header className={styles.appBar}>
-        <button type="button" onClick={() => router.back()} aria-label="Quay lại">
+        <Button
+          variant="ghost"
+          size="sm"
+          type="button"
+          onClick={() => router.back()}
+          aria-label="Quay lại"
+        >
           <ArrowLeft size={22} weight="bold" />
-        </button>
+        </Button>
         <h1>{categoryMode ? categoryName : searching ? "Kết quả tìm kiếm" : "Khám phá"}</h1>
       </header>
 
@@ -403,7 +411,8 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
         <div className={styles.searchBlockWrapper}>
           <form className={styles.searchBlock} role="search" onSubmit={submit}>
             <p className={styles.location}>
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 className={styles.locationButton}
                 onClick={() => setShowLocationModal(true)}
@@ -412,21 +421,20 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
                 <MapPin size={15} weight="duotone" className={styles.locationPinIcon} />
                 <span>{location?.label ?? "Chọn vị trí"}</span>
                 <CaretDown size={13} weight="bold" className={styles.locationCaretIcon} />
-              </button>
+              </Button>
             </p>
             <div className={styles.searchRow}>
-              <label className={styles.searchInput}>
-                <MagnifyingGlass size={20} weight="bold" className={styles.searchIcon} />
-                <input
-                  type="search"
-                  aria-label={categoryMode ? `Tìm trong ${categoryName}` : "Tìm món đồ, dịch vụ"}
-                  placeholder={categoryMode ? `Tìm trong ${categoryName}` : "Tìm món đồ, dịch vụ"}
-                  value={draftQ}
-                  onFocus={handleSearchFocus}
-                  onChange={(e) => setDraftQ(e.target.value)}
-                />
-              </label>
-              <button
+              <SearchInput
+                aria-label={categoryMode ? `Tìm trong ${categoryName}` : "Tìm món đồ, dịch vụ"}
+                placeholder={categoryMode ? `Tìm trong ${categoryName}` : "Tìm món đồ, dịch vụ"}
+                value={draftQ}
+                onFocus={handleSearchFocus}
+                onChange={(e) => setDraftQ(e.target.value)}
+                clearable
+                onClear={() => setDraftQ("")}
+              />
+              <Button
+                variant="ghost"
                 className={styles.filterButton}
                 type="button"
                 aria-label="Mở bộ lọc"
@@ -439,7 +447,7 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
                 {activeFilterCount > 0 && (
                   <span className={styles.filterButtonBadge}>{activeFilterCount}</span>
                 )}
-              </button>
+              </Button>
             </div>
           </form>
 
@@ -448,9 +456,14 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
             <div className={styles.searchSuggestionsPopover}>
               <div className={styles.suggestionsHeader}>
                 <span>Lịch sử tìm kiếm</span>
-                <button type="button" onClick={clearAllRecentSearches}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  onClick={clearAllRecentSearches}
+                >
                   Xóa tất cả
-                </button>
+                </Button>
               </div>
               <div className={styles.suggestionsList}>
                 {recentSearches.map((item) => (
@@ -494,13 +507,15 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
                     <h2>Bộ lọc</h2>
                   </div>
                   {activeFilterCount > 0 && (
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       type="button"
                       className={styles.sidebarResetBtn}
                       onClick={() => update({ q: filters.q, sort: filters.sort })}
                     >
                       Đặt lại ({activeFilterCount})
-                    </button>
+                    </Button>
                   )}
                 </div>
 
@@ -562,7 +577,8 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
                 <div className={styles.sidebarSection}>
                   <span className={styles.sidebarSectionTitle}>Khoảng giá</span>
                   <div className={styles.sidebarPriceInputs}>
-                    <input
+                    <Input
+                      size="sm"
                       type="number"
                       min="0"
                       placeholder="Từ (₫)"
@@ -571,7 +587,8 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
                       onChange={(e) => setSidebarMinPrice(e.target.value)}
                     />
                     <span>-</span>
-                    <input
+                    <Input
+                      size="sm"
                       type="number"
                       min="0"
                       placeholder="Đến (₫)"
@@ -580,13 +597,15 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
                       onChange={(e) => setSidebarMaxPrice(e.target.value)}
                     />
                   </div>
-                  <button
+                  <Button
+                    variant="primary"
+                    size="sm"
                     type="button"
                     className={styles.sidebarApplyPriceBtn}
                     onClick={applySidebarPrice}
                   >
                     Áp dụng giá
-                  </button>
+                  </Button>
                 </div>
 
                 {/* Section: Giao nhận & Tiện ích */}
@@ -900,13 +919,14 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
                 </div>
                 <strong>Chọn khu vực để xem kết quả gần bạn</strong>
                 <p>Vị trí giúp hiển thị chính xác các quán ăn, dịch vụ và đồ thanh lý tại sảnh của bạn.</p>
-                <button
+                <Button
+                  variant="primary"
                   type="button"
                   className={styles.primaryActionButton}
                   onClick={() => setShowLocationModal(true)}
                 >
                   Chọn vị trí ngay
-                </button>
+                </Button>
               </div>
             )}
 
@@ -925,15 +945,17 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
                 </div>
                 <strong>Không thể tải kết quả tìm kiếm.</strong>
                 <p>Kiểm tra kết nối rồi thử lại.</p>
-                <button
+                <Button
+                  variant="primary"
                   className={styles.primaryActionButton}
                   onClick={() => {
                     setLoading(true);
                     setAttempt((v) => v + 1);
                   }}
+                  iconLeft={<ArrowCounterClockwise size={18} weight="bold" />}
                 >
                   Thử lại tìm kiếm
-                </button>
+                </Button>
               </div>
             )}
 
@@ -946,20 +968,26 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
                 <p>Thử từ khóa hoặc bộ lọc khác.</p>
                 {activeFilterCount > 0 && (
                   <div className={styles.emptyActions}>
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       type="button"
                       className={styles.resetQuickBtn}
                       onClick={() => update({ q: filters.q, sort: filters.sort })}
+                      iconLeft={<ArrowCounterClockwise size={15} weight="bold" />}
                     >
-                      <ArrowCounterClockwise size={15} weight="bold" />
                       Xóa bớt bộ lọc
-                    </button>
+                    </Button>
                   </div>
                 )}
-                <Link href="/needs/new" className={styles.needLinkCta}>
-                  <Sparkle size={16} weight="duotone" />
+                <Button
+                  variant="outline"
+                  href="/needs/new"
+                  className={styles.needLinkCta}
+                  iconLeft={<Sparkle size={16} weight="duotone" />}
+                >
                   Đăng nhu cầu cần mua
-                </Link>
+                </Button>
               </div>
             )}
 
@@ -979,10 +1007,12 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
 
             {browsing && !loading && !error && page?.nextCursor && (
               <div className={styles.loadMoreContainer}>
-                <button
+                <Button
+                  variant="outline"
                   type="button"
                   className={styles.loadMoreButton}
                   disabled={loadingMore}
+                  loading={loadingMore}
                   onClick={() => void loadMore()}
                 >
                   {loadingMore
@@ -990,7 +1020,7 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
                     : moreError
                       ? "Thử lại tải thêm"
                       : "Tải thêm kết quả"}
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -1015,21 +1045,25 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
                 <h2>Bộ lọc</h2>
               </div>
               <div className={styles.sheetHeaderControls}>
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className={styles.reset}
                   type="button"
                   onClick={() => setDraftFilter({ q: filters.q })}
                 >
                   Đặt lại
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
                   type="button"
                   className={styles.sheetCloseButton}
                   aria-label="Đóng bộ lọc"
                   onClick={() => setSheet(false)}
                 >
                   <X size={20} weight="bold" />
-                </button>
+                </Button>
               </div>
             </header>
 
@@ -1127,36 +1161,32 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
 
               <fieldset className={styles.filterGroup}>
                 <legend>Khoảng giá</legend>
-                <label>
-                  Giá từ (₫)
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={draftFilter.minPrice ?? ""}
-                    onChange={(e) =>
-                      setDraftFilter({
-                        ...draftFilter,
-                        minPrice: e.target.value === "" ? undefined : Number(e.target.value),
-                      })
-                    }
-                  />
-                </label>
-                <label>
-                  Giá đến (₫)
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={draftFilter.maxPrice ?? ""}
-                    onChange={(e) =>
-                      setDraftFilter({
-                        ...draftFilter,
-                        maxPrice: e.target.value === "" ? undefined : Number(e.target.value),
-                      })
-                    }
-                  />
-                </label>
+                <Input
+                  label="Giá từ (₫)"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={draftFilter.minPrice ?? ""}
+                  onChange={(e) =>
+                    setDraftFilter({
+                      ...draftFilter,
+                      minPrice: e.target.value === "" ? undefined : Number(e.target.value),
+                    })
+                  }
+                />
+                <Input
+                  label="Giá đến (₫)"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={draftFilter.maxPrice ?? ""}
+                  onChange={(e) =>
+                    setDraftFilter({
+                      ...draftFilter,
+                      maxPrice: e.target.value === "" ? undefined : Number(e.target.value),
+                    })
+                  }
+                />
                 {invalidPriceRange && (
                   <p role="alert">Nhập giá nguyên không âm; giá đến phải lớn hơn hoặc bằng giá từ.</p>
                 )}
@@ -1196,7 +1226,8 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
             </div>
 
             <footer className={styles.sheetFooter}>
-              <button
+              <Button
+                variant="primary"
                 className={styles.apply}
                 disabled={invalidPriceRange}
                 onClick={() => {
@@ -1206,7 +1237,7 @@ function SearchResultsState({ initial }: { initial: SearchInitialFilters }) {
                 }}
               >
                 Áp dụng
-              </button>
+              </Button>
             </footer>
           </section>
         </div>

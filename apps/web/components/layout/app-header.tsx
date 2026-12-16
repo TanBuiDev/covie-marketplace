@@ -12,6 +12,8 @@ import {
 import { useCartCount } from "@/features/cart/use-cart-count";
 import { LocationChooser } from "@/features/location/location-chooser";
 import { useBrowseLocation } from "@/features/location/use-browse-location";
+import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 export function AppHeader() {
   const { location } = useBrowseLocation();
@@ -25,32 +27,53 @@ export function AppHeader() {
           CoVie
         </Link>
 
-        <button
+        <Button
           className="app-header__location"
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={() => setLocationOpen(true)}
           aria-label="Chọn khu vực cư dân"
+          iconLeft={<MapPin size={15} weight="duotone" className="app-header__location-icon" aria-hidden="true" />}
+          iconRight={<CaretDown size={12} weight="bold" aria-hidden="true" />}
         >
-          <MapPin size={15} weight="duotone" className="app-header__location-icon" aria-hidden="true" />
           <span className="app-header__location-text">{location?.label ?? "Chọn toà nhà"}</span>
-          <CaretDown size={12} weight="bold" aria-hidden="true" />
-        </button>
+        </Button>
 
         <nav className="app-header__actions" aria-label="Tác vụ nhanh">
-          <Link className="app-header__icon-btn" href="/search" aria-label="Tìm kiếm">
+          <Button
+            className="app-header__icon-btn"
+            variant="ghost"
+            size="sm"
+            href="/search"
+            aria-label="Tìm kiếm"
+          >
             <MagnifyingGlass size={20} weight="bold" aria-hidden="true" />
-          </Link>
-          <Link className="app-header__icon-btn" href="/me/notifications" aria-label="Thông báo">
+          </Button>
+          <ThemeToggle className="app-header__icon-btn" />
+          <Button
+            className="app-header__icon-btn"
+            variant="ghost"
+            size="sm"
+            href="/me/notifications"
+            aria-label="Thông báo"
+          >
             <Bell size={20} weight="duotone" aria-hidden="true" />
-          </Link>
-          <Link className="app-header__icon-btn app-header__cart" href="/cart" aria-label="Mở giỏ hàng">
+          </Button>
+          <Button
+            className="app-header__icon-btn app-header__cart"
+            variant="ghost"
+            size="sm"
+            href="/cart"
+            aria-label="Mở giỏ hàng"
+          >
             <ShoppingCart size={20} weight="duotone" aria-hidden="true" />
             {cartCount > 0 && (
               <span className="app-header__cart-badge" aria-label={`${cartCount} món trong giỏ hàng`}>
                 {cartCount > 99 ? "99+" : cartCount}
               </span>
             )}
-          </Link>
+          </Button>
         </nav>
       </header>
 

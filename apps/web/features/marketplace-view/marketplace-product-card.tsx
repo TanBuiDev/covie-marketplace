@@ -11,6 +11,8 @@ import { changeSocialReaction, isSignInRequired, socialErrorMessage } from "./so
 import { useSocialFeed } from "./social-feed";
 import { SocialComments } from "./social-comments";
 import { SocialPostContent } from "./social-post-content";
+import { Button } from "@/components/ui/button";
+import { Price } from "@/components/ui/price";
 import styles from "./marketplace-view.module.css";
 
 type Item = components["schemas"]["CatalogItemSummaryResponse"];
@@ -94,7 +96,7 @@ export function MarketplaceProductCard({
   </article>;
   if (usePreview && previewsFailed) return <article className={styles.card}>
     <div className={styles.previewState} role="alert">Không tải được nội dung bài đăng.
-      <button type="button" onClick={retryPreviews} aria-label="Thử lại nội dung bài đăng">Thử lại</button>
+      <Button type="button" variant="ghost" size="sm" onClick={retryPreviews} aria-label="Thử lại nội dung bài đăng">Thử lại</Button>
     </div>
   </article>;
   if (usePreview && !preview) return null;
@@ -108,16 +110,23 @@ export function MarketplaceProductCard({
           {distance && <small>{distance}</small>}
         </header>
       )}
-      {usePreview && preview ? <SocialPostContent caption={preview.socialCaption} media={preview.media ?? []} name={name} href={url} kind={kind} /> :
+      {usePreview && preview ? <SocialPostContent caption={preview.socialCaption} media={preview.media ?? []} name={name} href={url} kind={kind} layout="collage" /> :
       <Link className={styles.media} href={url} aria-label={"Xem " + name}>
         {item.primaryMedia?.url ? (
-          <Image
-            src={item.primaryMedia.url}
-            alt={name}
-            fill
-            sizes={mode === "social" ? "(min-width: 1024px) 480px, 100vw" : "(min-width: 1024px) 240px, 50vw"}
-            unoptimized
-          />
+          <>
+            <div
+              className={styles.mediaBackdrop}
+              style={{ backgroundImage: `url(${item.primaryMedia.url})` }}
+              aria-hidden="true"
+            />
+            <Image
+              src={item.primaryMedia.url}
+              alt={name}
+              fill
+              sizes={mode === "social" ? "(min-width: 1024px) 480px, 100vw" : "(min-width: 1024px) 240px, 50vw"}
+              unoptimized
+            />
+          </>
         ) : (
           <span className={styles.mediaFallback}>
             {service ? <Wrench size={32} aria-hidden="true" /> : resale ? <Tag size={32} aria-hidden="true" /> : <Package size={32} aria-hidden="true" />}
@@ -125,57 +134,72 @@ export function MarketplaceProductCard({
           </span>
         )}
         <span className={styles.kind}>{kind}</span>
+        {distance && (
+          <span className={styles.buildingBadge} title={item.resolvedLocation?.name ?? undefined}>
+            <MapPin size={11} weight="fill" aria-hidden="true" />
+            <span>{distance}</span>
+          </span>
+        )}
       </Link>}
       <div className={styles.body}>
         <h3 className={styles.title}><Link href={url}>{name}</Link></h3>
-        <strong className={styles.price}>{formatMoney(item)}</strong>
+        <Price amount={item.priceFrom?.amount} negotiableText="Giá liên hệ" size="md" className={styles.price} />
         {mode === "catalog" && <span className={styles.merchant}>{merchantName}</span>}
         <p className={styles.location}>
           <MapPin size={15} aria-hidden="true" />
           <span>{item.resolvedLocation?.name ?? "Chưa xác định vị trí"}{distance ? " · " + distance : ""}</span>
         </p>
-        {mode === "social" && (
-          <>
-            <div className={styles.interactions} aria-label="Tương tác cộng đồng">
-              <button type="button" disabled={busy || !social || socialLoading}
-                aria-pressed={social?.liked ?? false}
-                title={social?.liked ? "Bỏ thích" : "Thích"}
-                aria-label={(social?.liked ? "Bỏ thích " : "Thích ") + name}
-                onClick={() => void react("likes", social?.liked ?? false)}>
-                <Heart size={20} weight={social?.liked ? "fill" : "regular"} aria-hidden="true" />
-                {social && <span>{social.likes}</span>}
-              </button>
-              <button type="button" disabled={!item.id}
-                aria-expanded={commentsOpen} aria-label={"Bình luận " + name}
-                onClick={() => setCommentsOpen((old) => !old)}>
-                <ChatCircle size={20} aria-hidden="true" />
-                {social && <span>{social.comments}</span>}
-              </button>
-              <button type="button" onClick={() => void share()} aria-label={"Chia sẻ " + name}>
-                <ShareNetwork size={20} aria-hidden="true" />
-              </button>
-              <button type="button" disabled={busy || !social || socialLoading}
-                aria-pressed={social?.saved ?? false}
-                title={social?.saved ? "Bỏ lưu" : "Lưu"}
-                aria-label={(social?.saved ? "Bỏ lưu " : "Lưu ") + name}
-                onClick={() => void react("saves", social?.saved ?? false)}>
-                <BookmarkSimple size={20} weight={social?.saved ? "fill" : "regular"} aria-hidden="true" />
-              </button>
-            </div>
-            {socialLoading && <p className={styles.socialLoading} role="status">Đang đồng bộ tương tác…</p>}
-            {socialFailed && <div className={styles.socialError} role="alert">
-              Không tải được tương tác. <button type="button" onClick={retry}>Thử lại</button>
-            </div>}
-            {socialError && <p className={styles.socialError} role="alert">{socialError}
-              {signIn && <> <Link href="/login">Đăng nhập</Link></>}
-            </p>}
-            {commentsOpen && item.id && <SocialComments key={item.id} itemId={item.id} onClose={() => setCommentsOpen(false)} />}
-          </>
-        )}
-        {shareMessage && <p className={styles.shareMessage} role="status">{shareMessage}</p>}
-        <Link href={url} className={styles.cta}>
-          {service ? "Xem dịch vụ" : resale ? "Xem món đồ" : "Xem & Đặt"}
-        </Link>
+        <div className={styles.footer}>
+          {mode === "social" && (
+            <>
+              <div className={styles.interactions} aria-label="Tương tác cộng đồng">
+                <button type="button" disabled={busy || !social || socialLoading}
+                  aria-pressed={social?.liked ?? false}
+                  title={social?.liked ? "Bỏ thích" : "Thích"}
+                  aria-label={(social?.liked ? "Bỏ thích " : "Thích ") + name}
+                  onClick={() => void react("likes", social?.liked ?? false)}>
+                  <Heart size={20} weight={social?.liked ? "fill" : "regular"} aria-hidden="true" />
+                  {social && <span>{social.likes}</span>}
+                </button>
+                <button type="button" disabled={!item.id}
+                  aria-expanded={commentsOpen} aria-label={"Bình luận " + name}
+                  onClick={() => setCommentsOpen((old) => !old)}>
+                  <ChatCircle size={20} aria-hidden="true" />
+                  {social && <span>{social.comments}</span>}
+                </button>
+                <button type="button" onClick={() => void share()} aria-label={"Chia sẻ " + name}>
+                  <ShareNetwork size={20} aria-hidden="true" />
+                </button>
+                <button type="button" disabled={busy || !social || socialLoading}
+                  aria-pressed={social?.saved ?? false}
+                  title={social?.saved ? "Bỏ lưu" : "Lưu"}
+                  aria-label={(social?.saved ? "Bỏ lưu " : "Lưu ") + name}
+                  onClick={() => void react("saves", social?.saved ?? false)}>
+                  <BookmarkSimple size={20} weight={social?.saved ? "fill" : "regular"} aria-hidden="true" />
+                </button>
+              </div>
+              {socialLoading && <p className={styles.socialLoading} role="status">Đang đồng bộ tương tác…</p>}
+              {socialFailed && <div className={styles.socialError} role="alert">
+                Không tải được tương tác. <button type="button" onClick={retry}>Thử lại</button>
+              </div>}
+              {socialError && <p className={styles.socialError} role="alert">{socialError}
+                {signIn && <> <Link href="/login">Đăng nhập</Link></>}
+              </p>}
+              {commentsOpen && item.id && (
+                <SocialComments
+                  key={item.id}
+                  itemId={item.id}
+                  productName={name}
+                  onClose={() => setCommentsOpen(false)}
+                />
+              )}
+            </>
+          )}
+          {shareMessage && <p className={styles.shareMessage} role="status">{shareMessage}</p>}
+          <Link href={url} className={styles.cta}>
+            {service ? "Xem dịch vụ" : resale ? "Xem món đồ" : "Xem & Đặt"}
+          </Link>
+        </div>
       </div>
     </article>
   );

@@ -2,6 +2,8 @@
 
 import type { components } from "@covie/api-client";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -205,7 +207,17 @@ export function MerchantNeedList({ merchantId, locations }: { merchantId: string
   }
 
   if (!locations.length) {
-    return <EmptyState title="Chưa có điểm bán để phản hồi" description="Tạo điểm bán và cấu hình phạm vi trước khi xem nhu cầu phù hợp." />;
+    return (
+      <EmptyState
+        title="Chưa có điểm bán để phản hồi"
+        description="Tạo điểm bán và cấu hình phạm vi trước khi xem nhu cầu phù hợp."
+        action={
+          <Button href={`/seller/${encodeURIComponent(merchantId)}/locations/new`} variant="primary" size="md">
+            Thêm điểm bán mới
+          </Button>
+        }
+      />
+    );
   }
 
   const selectedMatch = items?.find((match) => match.need?.id === selectedNeedId && !match.alreadyResponded
@@ -244,7 +256,7 @@ export function MerchantNeedList({ merchantId, locations }: { merchantId: string
       {items && items.length > 0 ? (
         <div className="seller-need-metrics-bar" role="region" aria-label="Tổng quan nhu cầu">
           <div className="seller-need-metric-card">
-            <div className="seller-need-metric-card__icon" style={{ background: "rgba(4, 120, 87, 0.08)", color: "#047857" }}>
+            <div className="seller-need-metric-card__icon" style={{ background: "rgba(4, 120, 87, 0.08)", color: "var(--covie-accent)" }}>
               <Target size={20} weight="duotone" />
             </div>
             <div className="seller-need-metric-card__info">
@@ -262,7 +274,7 @@ export function MerchantNeedList({ merchantId, locations }: { merchantId: string
             </div>
           </div>
           <div className="seller-need-metric-card">
-            <div className="seller-need-metric-card__icon" style={{ background: "rgba(37, 99, 235, 0.08)", color: "#2563eb" }}>
+            <div className="seller-need-metric-card__icon" style={{ background: "rgba(37, 99, 235, 0.08)", color: "var(--covie-info)" }}>
               <CheckCircle size={20} weight="duotone" />
             </div>
             <div className="seller-need-metric-card__info">
@@ -277,7 +289,7 @@ export function MerchantNeedList({ merchantId, locations }: { merchantId: string
         <ErrorState
           title="Không thể tải nhu cầu"
           description={error}
-          action={<button type="button" onClick={reload}>Thử lại</button>}
+          action={<Button type="button" variant="secondary" size="sm" onClick={reload}>Thử lại</Button>}
         />
       ) : null}
       {!error && !items ? <LoadingState label="Đang tìm nhu cầu phù hợp…" /> : null}
@@ -322,24 +334,24 @@ export function MerchantNeedList({ merchantId, locations }: { merchantId: string
                 {!match.alreadyResponded && expiry?.expired ? (
                   <p className="seller-contract-note" role="status">
                     Thời gian hiển thị đã hết. Hãy tải lại danh sách để kiểm tra trạng thái nhu cầu từ hệ thống.
-                    <button type="button" onClick={reload}>Tải lại nhu cầu</button>
+                    <Button type="button" variant="secondary" size="sm" onClick={reload}>Tải lại nhu cầu</Button>
                   </p>
                 ) : null}
                 {!match.alreadyResponded && !expiry?.expired && need?.id ? (
-                  <button className="seller-order-open" type="button" aria-expanded={selectedNeedId === need.id}
+                  <Button variant="secondary" size="sm" className="seller-order-open" type="button" aria-expanded={selectedNeedId === need.id}
                     aria-controls="seller-need-candidates" onClick={() => selectNeed(need.id!)}>
                     {selectedNeedId === need.id ? "Đóng phản hồi" : "Phản hồi"}
                     <span className="sr-only"> {need.id}</span>
-                  </button>
+                  </Button>
                 ) : null}
                 {match.alreadyResponded && need?.id ? (
-                  <button className="seller-order-open" type="button"
+                  <Button variant="secondary" size="sm" className="seller-order-open" type="button"
                     aria-expanded={selectionMode === "existing" && selectedNeedId === need.id}
                     aria-controls="seller-need-existing-response"
                     onClick={() => selectExistingResponse(need.id!)}>
                     {selectionMode === "existing" && selectedNeedId === need.id ? "Đóng phản hồi" : "Xem phản hồi"}
                     <span className="sr-only"> {need.id}</span>
-                  </button>
+                  </Button>
                 ) : null}
               </article>
             );
@@ -356,11 +368,18 @@ export function MerchantNeedList({ merchantId, locations }: { merchantId: string
             {!candidatePage && !candidateError ? <LoadingState label="Đang tải nội dung phù hợp…" /> : null}
             {candidateError && !candidatePage ? (
               <ErrorState title="Không thể tải nội dung phù hợp" description={candidateError}
-                action={<button type="button" onClick={retryCandidates}>Thử tải lại nội dung</button>} />
+                action={<Button type="button" variant="secondary" size="sm" onClick={retryCandidates}>Thử tải lại nội dung</Button>} />
             ) : null}
             {candidatePage?.items?.length === 0 ? (
-              <EmptyState title="Chưa có nội dung phù hợp để chọn."
-                description="Kiểm tra nội dung đang bán tại điểm bán này hoặc tải tiếp nếu còn kết quả." />
+              <EmptyState
+                title="Chưa có nội dung phù hợp để chọn."
+                description="Kiểm tra nội dung đang bán tại điểm bán này hoặc tải tiếp nếu còn kết quả."
+                action={
+                  <Button href={`/seller/${encodeURIComponent(merchantId)}/catalog`} variant="secondary" size="sm">
+                    Quản lý sản phẩm &amp; dịch vụ
+                  </Button>
+                }
+              />
             ) : null}
             {candidatePage?.items?.length && candidatePage.maxResponseItems != null ? (
               <MerchantNeedResponseForm key={`${merchantId}:${selectedNeedId}:${locationId}`}
@@ -372,13 +391,18 @@ export function MerchantNeedList({ merchantId, locations }: { merchantId: string
               <p role="alert">Không thể xác định giới hạn phản hồi. Hãy tải lại nội dung.</p>
             ) : null}
             {candidateError && candidatePage ? (
-              <p role="alert">{candidateError} <button type="button" onClick={() => void loadMoreCandidates()}>Thử tải tiếp</button></p>
+              <p role="alert">{candidateError} <Button type="button" variant="secondary" size="sm" onClick={() => void loadMoreCandidates()}>Thử tải tiếp</Button></p>
             ) : null}
             {candidatePage?.hasMore && candidatePage.nextCursor ? (
-              <button className="seller-load-more" type="button" disabled={loadingMoreCandidates}
-                onClick={() => void loadMoreCandidates()}>
-                {loadingMoreCandidates ? "Đang tải nội dung…" : "Tải thêm nội dung"}
-              </button>
+              <LoadMoreButton
+                className="seller-load-more"
+                hasMore={Boolean(candidatePage.hasMore && candidatePage.nextCursor)}
+                loading={loadingMoreCandidates}
+                onLoadMore={() => void loadMoreCandidates()}
+                label="Tải thêm nội dung"
+                loadingLabel="Đang tải nội dung…"
+                showEndMessage={false}
+              />
             ) : null}
           </section>
         ) : null}
@@ -390,18 +414,17 @@ export function MerchantNeedList({ merchantId, locations }: { merchantId: string
                 <p className="eyebrow">PHẢN HỒI ĐÃ GỬI</p>
                 <h2>{selectedExistingMatch.need?.title ?? "Phản hồi đã gửi"}</h2>
               </div>
-              <button type="button" onClick={() => selectExistingResponse(selectedNeedId)}>
-                <X size={15} weight="bold" style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 4 }} />
+              <Button type="button" variant="ghost" size="sm" onClick={() => selectExistingResponse(selectedNeedId)} iconLeft={<X size={15} weight="bold" />}>
                 Đóng
-              </button>
+              </Button>
             </div>
             {!existingResponse && !responseError ? <LoadingState label="Đang tải phản hồi đã gửi…" /> : null}
             {responseError && !existingResponse ? (
               <ErrorState title="Không thể tải phản hồi đã gửi" description={responseError}
-                action={<button type="button" onClick={() => {
+                action={<Button type="button" variant="secondary" size="sm" onClick={() => {
                   setResponseError(undefined);
                   setResponseReloadKey((current) => current + 1);
-                }}>Thử lại</button>} />
+                }}>Thử lại</Button>} />
             ) : null}
             {existingResponse ? (
               <div className="seller-need-existing__content">
@@ -419,9 +442,9 @@ export function MerchantNeedList({ merchantId, locations }: { merchantId: string
                     <article className="seller-need-existing__item" key={item.id}>
                       <div className="seller-need-existing__thumb" aria-hidden="true">
                         {selectedExistingMatch.need?.type === "SERVICE" ? (
-                          <Wrench size={18} weight="duotone" color="#047857" />
+                          <Wrench size={18} weight="duotone" color="var(--covie-accent)" />
                         ) : (
-                          <Package size={18} weight="duotone" color="#475569" />
+                          <Package size={18} weight="duotone" color="var(--covie-text-secondary)" />
                         )}
                       </div>
                       <div>
@@ -450,7 +473,17 @@ export function MerchantNeedList({ merchantId, locations }: { merchantId: string
       ) : null}
 
       {error && items ? <p role="alert">{error}</p> : null}
-      {nextCursor ? <button className="seller-load-more" type="button" disabled={loadingMore} onClick={() => void loadMore()}>{loadingMore ? "Đang tải…" : "Tải thêm"}</button> : null}
+      {nextCursor ? (
+        <LoadMoreButton
+          className="seller-load-more"
+          hasMore={Boolean(nextCursor)}
+          loading={loadingMore}
+          onLoadMore={() => void loadMore()}
+          label="Tải thêm"
+          loadingLabel="Đang tải…"
+          showEndMessage={false}
+        />
+      ) : null}
     </section>
   );
 }

@@ -1,21 +1,65 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export type AdminTone = "neutral" | "info" | "success" | "warning" | "error";
 
-export function AdminPageHeader({ title, subtitle, action }: { title: string; subtitle: string; action?: ReactNode }) {
+export function AdminPageHeader({
+  title,
+  subtitle,
+  action,
+  icon,
+}: {
+  title: string;
+  subtitle: string;
+  action?: ReactNode;
+  icon?: ReactNode;
+}) {
   return (
     <header className="admin-page-header">
-      <div>
-        <h1>{title}</h1>
-        <p>{subtitle}</p>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", minWidth: 0 }}>
+        {icon ? (
+          <div
+            style={{
+              width: "40px",
+              height: "40px",
+              borderRadius: "10px",
+              background: "rgba(4, 120, 87, 0.08)",
+              color: "var(--covie-accent)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+              boxShadow: "0 2px 6px rgba(4, 120, 87, 0.08)",
+              border: "1px solid rgba(4, 120, 87, 0.12)",
+            }}
+            aria-hidden="true"
+          >
+            {icon}
+          </div>
+        ) : null}
+        <div>
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+        </div>
       </div>
       {action ? <div className="admin-page-header__action">{action}</div> : null}
     </header>
   );
 }
 
-export function AdminSurface({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`admin-surface ${className}`.trim()}>{children}</section>;
+export function AdminSurface({
+  children,
+  className = "",
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <section className={`admin-surface ${className}`.trim()} style={style}>
+      {children}
+    </section>
+  );
 }
 
 export function AdminStatusChip({ label, tone = "neutral" }: { label: string; tone?: AdminTone }) {

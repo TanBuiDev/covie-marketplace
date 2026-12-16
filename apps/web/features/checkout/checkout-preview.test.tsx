@@ -209,3 +209,11 @@ it("re-enables preview button and displays error on preview failure instead of l
   expect(previewCheckout).toHaveBeenCalledTimes(1);
 });
 
+it("displays a clear out-of-stock message when preview fails with INSUFFICIENT_INVENTORY", async () => {
+  previewCheckout.mockRejectedValue(new CovieApiError(422, "INSUFFICIENT_INVENTORY", "Insufficient inventory."));
+  render(<CheckoutPreview carts={carts} addresses={[]} autoPreview={true} />);
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Món hàng này hiện đã hết hàng hoặc không đủ số lượng trong kho."));
+  expect(screen.getByRole("button", { name: "Xem trước" })).toBeEnabled();
+});
+
+

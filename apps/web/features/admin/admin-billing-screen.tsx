@@ -2,10 +2,40 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { AlertDialog } from "@/components/ui/alert-dialog";
+import { Modal } from "@/components/ui/modal";
+import { Tabs, type TabItem } from "@/components/ui/tabs";
+import { SelectDropdown } from "@/components/ui/select-dropdown";
+import { Input } from "@/components/ui/input";
+import {
+  TableContainer,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
 import { AdminPageHeader, AdminSurface, formatAdminDate, formatAdminMoney } from "./admin-ui";
 import { requestBrowserApi } from "@/lib/api/api-client";
 import { CovieApiError, readApiError } from "@/lib/api/api-error";
 import type { components } from "@covie/api-client";
+import {
+  CreditCard,
+  ChartBar,
+  Tag,
+  Ticket,
+  Scales,
+  ListDashes,
+  Coins,
+  Receipt,
+  ClockCountdown,
+  Storefront,
+  WarningCircle,
+  Check,
+  SlidersHorizontal,
+} from "@phosphor-icons/react";
 import styles from "./admin-billing-screen.module.css";
 import { AdminBillingReconciliation } from "./admin-billing-reconciliation";
 import { AdminBillingInvoiceExport } from "./admin-billing-invoice-export";
@@ -24,7 +54,7 @@ type Voucher = { code: string; planCode: string | null; discountType: "FIXED" | 
   startsAt: string; endsAt: string; enabled: boolean };
 type FinanceAssignment = { userId: string; role: "READER" | "OPERATOR" | "APPROVER";
   assignedBy: string; updatedAt: string };
-
+type BillingTab = "overview" | "pricing" | "promotions" | "finance" | "all";
 
 async function requireJson<T>(response: Response): Promise<T> {
   if (!response.ok) throw await readApiError(response);
@@ -70,6 +100,35 @@ export function AdminBillingScreen() {
   const [loading, setLoading] = useState(true);
   const [initialLoadFailed, setInitialLoadFailed] = useState(false);
   const [publicationStale, setPublicationStale] = useState(false);
+  const [activeTab, setActiveTab] = useState<BillingTab>("overview");
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    title: string;
+    description: string;
+    confirmLabel?: string;
+    cancelLabel?: string;
+    variant?: "error" | "warning" | "info" | "success";
+    onConfirm: () => Promise<void> | void;
+  }>({
+    open: false,
+    title: "",
+    description: "",
+    onConfirm: () => {},
+  });
+  const [resolveModal, setResolveModal] = useState<{
+    open: boolean;
+    caseId: string;
+    status: "REVIEWING" | "REJECTED" | "CONFIRMED";
+    note: string;
+    externalReference: string;
+    error?: string;
+  }>({
+    open: false,
+    caseId: "",
+    status: "REVIEWING",
+    note: "",
+    externalReference: "",
+  });
 
   const load = useCallback(async () => {
     const [priceRes, policyRes, overviewRes, invoiceRes, caseRes, voucherRes, roleRes] = await Promise.all([
@@ -181,15 +240,34 @@ export function AdminBillingScreen() {
         + "Đây là nhóm tham chiếu, không phải dự báo chính xác số shop sẽ chịu tác động; không gồm shop chưa có thuê bao. "
         + "Không tự thay đổi hóa đơn, kỳ đã trả hoặc trial/ân hạn đã chốt. Bản đã công bố có thể chưa tới ngày hiệu lực.\n"
         + "Xác nhận công bố? Không thể sửa phiên bản đã phát hành.";
-      if (!window.confirm(message)) return;
-      await requireJson(await requestBrowserApi("POST", url, body, headers));
-      setNotice("Đã tạo phiên bản mới; giá và chính sách có hiệu lực theo lịch đã chọn.");
-      await load();
+      setSaving(false);
+      setConfirmDialog({
+        open: true,
+        title: `Xác nhận công bố ${kind === "price" ? "giá mới" : "chính sách mới"}`,
+        description: message,
+        confirmLabel: "Xác nhận công bố",
+        cancelLabel: "Hủy bỏ",
+        variant: "warning",
+        onConfirm: async () => {
+          setConfirmDialog((prev) => ({ ...prev, open: false }));
+          setSaving(true);
+          try {
+            await requireJson(await requestBrowserApi("POST", url, body, headers));
+            setNotice("Đã tạo phiên bản mới; giá và chính sách có hiệu lực theo lịch đã chọn.");
+            await load();
+          } catch (cause) {
+            if (cause instanceof CovieApiError && cause.status === 409) setPublicationStale(true);
+            setError(cause instanceof Error ? cause.message : "Không thể lưu chính sách");
+          } finally {
+            setSaving(false);
+          }
+        },
+      });
     } catch (cause) {
       if (cause instanceof CovieApiError && cause.status === 409) setPublicationStale(true);
       setError(cause instanceof Error ? cause.message : "Không thể lưu chính sách");
+      setSaving(false);
     }
-    finally { setSaving(false); }
   }
 
   async function reloadPublication() {
@@ -215,54 +293,97 @@ export function AdminBillingScreen() {
       || !Number.isInteger(Number(newCycle)) || Number(newCycle) < 1 || Number(newCycle) > 120) {
       setError("Mã gói, tên, giá và chu kỳ không hợp lệ."); return;
     }
-    if (!window.confirm("Tạo gói thuê bao mới theo các thông số này?")) return;
-    setSaving(true);
-    try {
-      await requireJson(await requestBrowserApi("POST", "/api/v1/admin/billing/plans",
-        { code: newCode, displayName: newName.trim(), priceVnd: Number(newPrice),
-          cycleMonths: Number(newCycle), effectiveAt: date.toISOString() }));
-      setNotice("Gói mới đã được tạo. Giá có hiệu lực theo lịch đã chọn.");
-      await load();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể tạo gói mới");
-    } finally { setSaving(false); }
+    setConfirmDialog({
+      open: true,
+      title: "Xác nhận tạo gói thuê bao mới",
+      description: `Tạo gói thuê bao '${newCode}' (${newName.trim()}) với giá ${Number(newPrice).toLocaleString("vi-VN")} VND / ${newCycle} tháng?`,
+      confirmLabel: "Tạo gói",
+      cancelLabel: "Hủy bỏ",
+      onConfirm: async () => {
+        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        setSaving(true);
+        try {
+          await requireJson(await requestBrowserApi("POST", "/api/v1/admin/billing/plans",
+            { code: newCode, displayName: newName.trim(), priceVnd: Number(newPrice),
+              cycleMonths: Number(newCycle), effectiveAt: date.toISOString() }));
+          setNotice("Gói mới đã được tạo. Giá có hiệu lực theo lịch đã chọn.");
+          await load();
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : "Không thể tạo gói mới");
+        } finally { setSaving(false); }
+      },
+    });
   }
 
   async function retirePlan() {
-    if (!selectedCode || saving || !window.confirm("Ngừng bán gói này? Thuê bao/hóa đơn đã thanh toán vẫn được giữ.")) return;
-    setSaving(true); setError(""); setNotice("");
-    try {
-      const response = await requestBrowserApi("POST",
-        `/api/v1/admin/billing/plans/${encodeURIComponent(selectedCode)}/retire`);
-      if (!response.ok) throw await readApiError(response);
-      setNotice("Đã ngừng bán gói; dữ liệu đã thanh toán được giữ nguyên.");
-      setSelectedCode(""); setPrice(""); setMonths("1");
-      await load();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể ngừng bán gói");
-    } finally { setSaving(false); }
+    if (!selectedCode || saving) return;
+    setConfirmDialog({
+      open: true,
+      title: "Xác nhận ngừng bán gói",
+      description: `Ngừng bán gói '${selectedCode}'? Thuê bao/hóa đơn đã thanh toán vẫn được giữ nguyên.`,
+      confirmLabel: "Ngừng bán",
+      cancelLabel: "Hủy bỏ",
+      variant: "warning",
+      onConfirm: async () => {
+        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        setSaving(true); setError(""); setNotice("");
+        try {
+          const response = await requestBrowserApi("POST",
+            `/api/v1/admin/billing/plans/${encodeURIComponent(selectedCode)}/retire`);
+          if (!response.ok) throw await readApiError(response);
+          setNotice("Đã ngừng bán gói; dữ liệu đã thanh toán được giữ nguyên.");
+          setSelectedCode(""); setPrice(""); setMonths("1");
+          await load();
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : "Không thể ngừng bán gói");
+        } finally { setSaving(false); }
+      },
+    });
   }
 
-  async function resolveCase(id: string, status: "REVIEWING" | "REJECTED" | "CONFIRMED") {
+  function handleOpenResolveCase(id: string, status: "REVIEWING" | "REJECTED" | "CONFIRMED") {
     if (saving) return;
-    const note = window.prompt("Ghi rõ kết quả xác minh hoặc lý do xử lý:");
-    if (!note?.trim()) return;
-    let externalReference: string | null = null;
-    if (status === "CONFIRMED") {
-      externalReference = window.prompt("Nhập mã tham chiếu hoàn tiền đã xác minh tại ngân hàng/nhà cung cấp:");
-      if (!externalReference || externalReference.length < 6) return;
-      if (!window.confirm("Xác nhận đã hoàn tiền ngoài CoVie? Thao tác này sẽ thu hồi quyền từ hóa đơn hoàn phí.")) return;
+    setResolveModal({
+      open: true,
+      caseId: id,
+      status,
+      note: "",
+      externalReference: "",
+      error: undefined,
+    });
+  }
+
+  async function submitResolveCase() {
+    if (saving) return;
+    if (!resolveModal.note.trim()) {
+      setResolveModal((prev) => ({ ...prev, error: "Vui lòng nhập ghi chú hoặc lý do xử lý." }));
+      return;
     }
-    setSaving(true); setError(""); setNotice("");
+    if (resolveModal.status === "CONFIRMED") {
+      if (!resolveModal.externalReference || resolveModal.externalReference.trim().length < 6) {
+        setResolveModal((prev) => ({ ...prev, error: "Nhập mã tham chiếu ngân hàng/nhà cung cấp (tối thiểu 6 ký tự)." }));
+        return;
+      }
+    }
+    setSaving(true);
+    setError("");
+    setNotice("");
     try {
       await requireJson(await requestBrowserApi("POST",
-        `/api/v1/admin/billing/finance-cases/${encodeURIComponent(id)}/resolve`,
-        { status, note, externalReference }));
+        `/api/v1/admin/billing/finance-cases/${encodeURIComponent(resolveModal.caseId)}/resolve`,
+        {
+          status: resolveModal.status,
+          note: resolveModal.note.trim(),
+          externalReference: resolveModal.status === "CONFIRMED" ? resolveModal.externalReference.trim() : null,
+        }));
       setNotice("Đã cập nhật hồ sơ tài chính và ghi nhật ký quản trị.");
+      setResolveModal((prev) => ({ ...prev, open: false }));
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không xử lý được hồ sơ");
-    } finally { setSaving(false); }
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function grantFreeAccess() {
@@ -272,17 +393,26 @@ export function AdminBillingScreen() {
         || !grantEnd || Number.isNaN(until.getTime()) || until <= new Date()) {
       setError("Nhập Merchant ID, ngày kết thúc và lý do hợp lệ."); return;
     }
-    if (!window.confirm("Cấp quyền miễn phí cho cửa hàng này? Thao tác sẽ được lưu audit.")) return;
-    setSaving(true); setError(""); setNotice("");
-    try {
-      await requireJson(await requestBrowserApi("POST",
-        `/api/v1/admin/billing/merchants/${encodeURIComponent(grantMerchantId)}/grants`,
-        { validUntil: until.toISOString(), reason: grantReason.trim() }));
-      setNotice("Đã cấp quyền miễn phí có thời hạn và ghi nhật ký.");
-      await load();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể cấp quyền");
-    } finally { setSaving(false); }
+    setConfirmDialog({
+      open: true,
+      title: "Cấp quyền miễn phí có thời hạn",
+      description: `Cấp quyền miễn phí cho cửa hàng '${grantMerchantId}' đến ${grantEnd}? Thao tác sẽ được lưu vào nhật ký kiểm toán.`,
+      confirmLabel: "Cấp quyền",
+      cancelLabel: "Hủy bỏ",
+      onConfirm: async () => {
+        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        setSaving(true); setError(""); setNotice("");
+        try {
+          await requireJson(await requestBrowserApi("POST",
+            `/api/v1/admin/billing/merchants/${encodeURIComponent(grantMerchantId)}/grants`,
+            { validUntil: until.toISOString(), reason: grantReason.trim() }));
+          setNotice("Đã cấp quyền miễn phí có thời hạn và ghi nhật ký.");
+          await load();
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : "Không thể cấp quyền");
+        } finally { setSaving(false); }
+      },
+    });
   }
 
   async function createVoucher() {
@@ -300,34 +430,54 @@ export function AdminBillingScreen() {
       Number.isNaN(until.getTime()) || until <= from || until <= new Date()) {
       setError("Kiểm tra mã, mức giảm, hạn mức và khoảng thời gian voucher."); return;
     }
-    if (!window.confirm("Phát hành mã giảm giá thuê bao này? Hạn mức sử dụng không thể tăng tùy ý sau khi có hóa đơn.")) return;
-    setSaving(true); setError(""); setNotice("");
-    try {
-      await requireJson(await requestBrowserApi("POST", "/api/v1/admin/billing/vouchers", {
-        code: voucherCode, planCode: voucherPlan || null, discountType: voucherKind,
-        discountValue: value, maxRedemptions: Number(voucherMax),
-        perMerchantLimit: Number(voucherPerMerchant),
-        startsAt: from.toISOString(), endsAt: until.toISOString()
-      }));
-      setNotice("Đã phát hành voucher cho phí thuê bao Seller.");
-      await load();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể tạo voucher");
-    } finally { setSaving(false); }
+    setConfirmDialog({
+      open: true,
+      title: "Phát hành mã giảm giá thuê bao",
+      description: `Phát hành mã giảm giá '${voucherCode}'? Hạn mức sử dụng không thể tăng tùy ý sau khi có hóa đơn.`,
+      confirmLabel: "Phát hành voucher",
+      cancelLabel: "Hủy bỏ",
+      onConfirm: async () => {
+        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        setSaving(true); setError(""); setNotice("");
+        try {
+          await requireJson(await requestBrowserApi("POST", "/api/v1/admin/billing/vouchers", {
+            code: voucherCode, planCode: voucherPlan || null, discountType: voucherKind,
+            discountValue: value, maxRedemptions: Number(voucherMax),
+            perMerchantLimit: Number(voucherPerMerchant),
+            startsAt: from.toISOString(), endsAt: until.toISOString()
+          }));
+          setNotice("Đã phát hành voucher cho phí thuê bao Seller.");
+          await load();
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : "Không thể tạo voucher");
+        } finally { setSaving(false); }
+      },
+    });
   }
 
   async function disableVoucher(code: string) {
-    if (saving || !window.confirm(`Ngừng nhận mã ${code} cho hóa đơn mới?`)) return;
-    setSaving(true); setError(""); setNotice("");
-    try {
-      const response = await requestBrowserApi("POST",
-        `/api/v1/admin/billing/vouchers/${encodeURIComponent(code)}/disable`);
-      if (!response.ok) throw await readApiError(response);
-      setNotice("Đã ngừng sử dụng mã cho các hóa đơn mới.");
-      await load();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể ngừng voucher");
-    } finally { setSaving(false); }
+    if (saving) return;
+    setConfirmDialog({
+      open: true,
+      title: "Ngừng nhận mã giảm giá",
+      description: `Ngừng nhận mã ${code} cho hóa đơn mới?`,
+      confirmLabel: "Tắt mã",
+      cancelLabel: "Hủy bỏ",
+      variant: "warning",
+      onConfirm: async () => {
+        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        setSaving(true); setError(""); setNotice("");
+        try {
+          const response = await requestBrowserApi("POST",
+            `/api/v1/admin/billing/vouchers/${encodeURIComponent(code)}/disable`);
+          if (!response.ok) throw await readApiError(response);
+          setNotice("Đã ngừng sử dụng mã cho các hóa đơn mới.");
+          await load();
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : "Không thể ngừng voucher");
+        } finally { setSaving(false); }
+      },
+    });
   }
 
   async function assignFinanceRole() {
@@ -335,279 +485,931 @@ export function AdminBillingScreen() {
       setError("Nhập User ID hợp lệ của tài khoản Admin cần cấp quyền.");
       return;
     }
-    if (!window.confirm("Cấp quyền tài chính này cho một Admin khác? Cần phê duyệt vận hành riêng.")) return;
-    setSaving(true); setError(""); setNotice("");
-    try {
-      await requireJson(await requestBrowserApi("POST",
-        `/api/v1/admin/billing/finance-access/${encodeURIComponent(financeRoleUserId)}`,
-        { role: financeRole }));
-      setNotice("Đã phân quyền tài chính và ghi lịch sử quản trị.");
-      await load();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể phân quyền tài chính");
-    } finally { setSaving(false); }
+    setConfirmDialog({
+      open: true,
+      title: "Cấp quyền tài chính",
+      description: `Cấp quyền tài chính '${financeRole}' cho tài khoản ${financeRoleUserId}? Cần phê duyệt vận hành riêng.`,
+      confirmLabel: "Cấp quyền",
+      cancelLabel: "Hủy bỏ",
+      onConfirm: async () => {
+        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        setSaving(true); setError(""); setNotice("");
+        try {
+          await requireJson(await requestBrowserApi("POST",
+            `/api/v1/admin/billing/finance-access/${encodeURIComponent(financeRoleUserId)}`,
+            { role: financeRole }));
+          setNotice("Đã phân quyền tài chính và ghi lịch sử quản trị.");
+          await load();
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : "Không thể phân quyền tài chính");
+        } finally { setSaving(false); }
+      },
+    });
   }
 
   async function revokeFinanceRole(userId: string) {
-    if (saving || !window.confirm("Thu hồi quyền tài chính của tài khoản này?")) return;
-    setSaving(true); setError(""); setNotice("");
-    try {
-      const response = await requestBrowserApi("DELETE",
-        `/api/v1/admin/billing/finance-access/${encodeURIComponent(userId)}`);
-      if (!response.ok) throw await readApiError(response);
-      setNotice("Đã thu hồi quyền tài chính.");
-      await load();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể thu hồi quyền");
-    } finally { setSaving(false); }
+    if (saving) return;
+    setConfirmDialog({
+      open: true,
+      title: "Thu hồi quyền tài chính",
+      description: `Thu hồi quyền tài chính của tài khoản '${userId}'?`,
+      confirmLabel: "Thu hồi",
+      cancelLabel: "Hủy bỏ",
+      variant: "warning",
+      onConfirm: async () => {
+        setConfirmDialog((prev) => ({ ...prev, open: false }));
+        setSaving(true); setError(""); setNotice("");
+        try {
+          const response = await requestBrowserApi("DELETE",
+            `/api/v1/admin/billing/finance-access/${encodeURIComponent(userId)}`);
+          if (!response.ok) throw await readApiError(response);
+          setNotice("Đã thu hồi quyền tài chính.");
+          await load();
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : "Không thể thu hồi quyền");
+        } finally { setSaving(false); }
+      },
+    });
+  }
+
+  function handleSetEffectivePreset(days: number) {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    setEffectiveAt(d.toISOString().slice(0, 16));
+  }
+
+  function handleSetEffectiveNextMonth() {
+    const d = new Date();
+    d.setMonth(d.getMonth() + 1, 1);
+    d.setHours(0, 0, 0, 0);
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    setEffectiveAt(d.toISOString().slice(0, 16));
   }
 
   return <div className={`admin-page-stack ${styles.screen}`}>
-    <AdminPageHeader title="Thuê bao Seller" subtitle="Bảng giá và chính sách kinh doanh do máy chủ quản lý theo phiên bản." />
-    <p><Link href="/admin/settings?section=billing">Cấu hình kiểm soát thu phí, nhắc gia hạn, phân quyền và giới hạn tạo giao dịch</Link></p>
+    <AdminPageHeader
+      title="Thuê bao Seller"
+      subtitle="Bảng giá và chính sách kinh doanh do máy chủ quản lý theo phiên bản."
+      icon={<CreditCard size={22} weight="duotone" />}
+      action={
+        <Button
+          href="/admin/settings?section=billing"
+          variant="secondary"
+          size="sm"
+          iconLeft={<SlidersHorizontal size={16} weight="duotone" />}
+        >
+          Cài đặt Billing
+        </Button>
+      }
+    />
+
+    {/* Quick Settings Banner */}
+    <div className={styles.settingsBanner}>
+      <div className={styles.settingsBannerContent}>
+        <div className={styles.settingsBannerIcon}>
+          <SlidersHorizontal size={20} weight="duotone" />
+        </div>
+        <div>
+          <strong className={styles.settingsBannerTitle}>
+            <Link href="/admin/settings?section=billing" style={{ color: "inherit", textDecoration: "none" }}>
+              Cấu hình kiểm soát thu phí, nhắc gia hạn, phân quyền và giới hạn tạo giao dịch
+            </Link>
+          </strong>
+          <p className={styles.settingsBannerSubtitle}>
+            Thiết lập ngưỡng tạo hóa đơn pending, cửa sổ gửi thông báo nhắc gia hạn tự động và phân quyền vai trò tài chính chuyên trách.
+          </p>
+        </div>
+      </div>
+      <Button
+        href="/admin/settings?section=billing"
+        variant="secondary"
+        size="sm"
+        className={styles.settingsBannerButton}
+      >
+        Mở cấu hình →
+      </Button>
+    </div>
+
     {error ? <p role="alert" className="admin-error">{error}</p> : null}
     {notice ? <p role="status">{notice}</p> : null}
     {loading ? <p role="status">Đang tải Billing…</p> : initialLoadFailed ? (
-      <button type="button" className="admin-button admin-button--secondary" onClick={() => void retryInitialLoad()}>
+      <Button variant="secondary" type="button" onClick={() => void retryInitialLoad()}>
         Tải lại dữ liệu Billing
-      </button>
+      </Button>
     ) : (
       <>
         {financeForbidden ? <p role="alert">
           Tài khoản này chưa được cấp quyền đọc dữ liệu tài chính. Bạn vẫn có thể quản lý bảng giá và chính sách Seller.
         </p> : null}
-        <AdminSurface>
-          <h2>Tổng quan thu phí Seller</h2>
-          {financeForbidden ? <p>Chưa được cấp quyền xem tổng quan tài chính.</p> : <div style={{ display: "flex", flexWrap: "wrap", gap: 24 }}>
-            <p>Đã thu: <strong>{formatAdminMoney(overview?.collectedVnd ?? 0)}</strong></p>
-            <p>Hóa đơn đã trả: <strong>{overview?.paidInvoices ?? 0}</strong></p>
-            <p>Đang chờ: <strong>{overview?.pendingInvoices ?? 0}</strong></p>
-            <p>Cửa hàng có quyền bán: <strong>{overview?.entitledShops ?? 0}</strong></p>
-            <p>Cảnh báo đối soát: <strong>{overview?.reconciliationAlerts ?? 0}</strong></p>
-          </div>}
-          <p>Số liệu thu phí dịch vụ cửa hàng, không bao gồm doanh thu đơn hàng buyer.</p>
-        </AdminSurface>
-        <AdminSurface>
-          <h2>Giao dịch gần đây</h2>
-          {!financeForbidden ? <AdminBillingInvoiceExport /> : null}
-          {financeForbidden ? <p>Chưa được cấp quyền xem giao dịch thuê bao.</p> : invoices.length === 0 ? <p>Chưa có giao dịch thuê bao.</p> : (
-            <div className="admin-table-scroll" role="region" aria-label="Danh sách giao dịch thuê bao" tabIndex={0}>
-              <table className="admin-data-table">
-                <thead><tr><th scope="col">Hóa đơn</th><th scope="col">Cửa hàng</th><th scope="col">Số tiền</th><th scope="col">Trạng thái</th></tr></thead>
-                <tbody>{invoices.map(invoice => (
-                  <tr key={invoice.id}>
-                    <td>{invoice.invoiceNumber}</td><td>{invoice.merchantId}</td>
-                    <td>{formatAdminMoney(invoice.amountVnd)}</td><td>{invoice.status}</td>
-                  </tr>
-                ))}</tbody>
-              </table>
+
+        {/* Tab Navigation */}
+        <div style={{ marginBottom: 16 }}>
+          <Tabs
+            items={[
+              {
+                key: "overview",
+                label: "Tổng quan & Giao dịch",
+                icon: <ChartBar size={16} weight="duotone" />,
+                count: invoices.length || undefined,
+              },
+              {
+                key: "pricing",
+                label: "Gói cước & Bảng giá",
+                icon: <Tag size={16} weight="duotone" />,
+                count: plans.length || undefined,
+              },
+              {
+                key: "promotions",
+                label: "Khuyến mại & Quyền lợi",
+                icon: <Ticket size={16} weight="duotone" />,
+                count: vouchers.length || undefined,
+              },
+              {
+                key: "finance",
+                label: "Kế toán & Tranh chấp",
+                icon: <Scales size={16} weight="duotone" />,
+                count: cases.length || undefined,
+              },
+              {
+                key: "all",
+                label: "Tất cả",
+                icon: <ListDashes size={16} weight="duotone" />,
+              },
+            ]}
+            value={activeTab}
+            onChange={(key) => setActiveTab(key as BillingTab)}
+            variant="segmented"
+            ariaLabel="Phân nhóm quản lý billing"
+          />
+        </div>
+
+        {/* TAB 1: Tổng quan & Giao dịch */}
+        <div className={`${styles.tabContent} ${activeTab === "all" || activeTab === "overview" ? styles.tabContentActive : styles.tabContentHidden}`}>
+          <AdminSurface>
+            <h2>Tổng quan thu phí Seller</h2>
+            {financeForbidden ? (
+              <p>Chưa được cấp quyền xem tổng quan tài chính.</p>
+            ) : (
+              <div className={styles.kpiGrid}>
+                {/* KPI 1: Đã thu */}
+                <div className={`${styles.kpiCard} ${styles.kpiCardEmerald}`}>
+                  <div className={styles.kpiHeader}>
+                    <p className={styles.kpiLabel}>
+                      Đã thu: <strong>{formatAdminMoney(overview?.collectedVnd ?? 0)}</strong>
+                    </p>
+                    <div className={`${styles.kpiIconBadge} ${styles.iconEmerald}`}>
+                      <Coins size={20} weight="duotone" />
+                    </div>
+                  </div>
+                  <div className={styles.kpiBigNumber}>
+                    {formatAdminMoney(overview?.collectedVnd ?? 0)}
+                  </div>
+                  <div className={styles.kpiFooter}>
+                    <span className={styles.kpiSub}>Thực thu qua cổng thanh toán payOS</span>
+                  </div>
+                </div>
+
+                {/* KPI 2: Hóa đơn đã trả */}
+                <div className={`${styles.kpiCard} ${styles.kpiCardBlue}`}>
+                  <div className={styles.kpiHeader}>
+                    <p className={styles.kpiLabel}>
+                      Hóa đơn đã trả: <strong>{overview?.paidInvoices ?? 0}</strong>
+                    </p>
+                    <div className={`${styles.kpiIconBadge} ${styles.iconBlue}`}>
+                      <Receipt size={20} weight="duotone" />
+                    </div>
+                  </div>
+                  <div className={styles.kpiBigNumber}>
+                    {overview?.paidInvoices ?? 0}
+                  </div>
+                  <div className={styles.kpiFooter}>
+                    <span className={styles.kpiSub}>Hóa đơn hoàn tất thanh toán</span>
+                  </div>
+                </div>
+
+                {/* KPI 3: Đang chờ */}
+                <div className={`${styles.kpiCard} ${styles.kpiCardAmber}`}>
+                  <div className={styles.kpiHeader}>
+                    <p className={styles.kpiLabel}>
+                      Đang chờ: <strong>{overview?.pendingInvoices ?? 0}</strong>
+                    </p>
+                    <div className={`${styles.kpiIconBadge} ${styles.iconAmber}`}>
+                      <ClockCountdown size={20} weight="duotone" />
+                    </div>
+                  </div>
+                  <div className={styles.kpiBigNumber}>
+                    {overview?.pendingInvoices ?? 0}
+                  </div>
+                  <div className={styles.kpiFooter}>
+                    <span className={styles.kpiSub}>Chờ người bán quét mã VietQR</span>
+                  </div>
+                </div>
+
+                {/* KPI 4: Cửa hàng có quyền bán */}
+                <div className={`${styles.kpiCard} ${styles.kpiCardPurple}`}>
+                  <div className={styles.kpiHeader}>
+                    <p className={styles.kpiLabel}>
+                      Cửa hàng có quyền bán: <strong>{overview?.entitledShops ?? 0}</strong>
+                    </p>
+                    <div className={`${styles.kpiIconBadge} ${styles.iconPurple}`}>
+                      <Storefront size={20} weight="duotone" />
+                    </div>
+                  </div>
+                  <div className={styles.kpiBigNumber}>
+                    {overview?.entitledShops ?? 0}
+                  </div>
+                  <div className={styles.kpiFooter}>
+                    <span className={styles.kpiSub}>Gian hàng đang trong kỳ hiệu lực</span>
+                  </div>
+                </div>
+
+                {/* KPI 5: Cảnh báo đối soát */}
+                <div className={`${styles.kpiCard} ${(overview?.reconciliationAlerts ?? 0) > 0 ? styles.kpiCardRed : styles.kpiCardSlate}`}>
+                  <div className={styles.kpiHeader}>
+                    <p className={styles.kpiLabel}>
+                      Cảnh báo đối soát: <strong>{overview?.reconciliationAlerts ?? 0}</strong>
+                    </p>
+                    <div className={`${styles.kpiIconBadge} ${(overview?.reconciliationAlerts ?? 0) > 0 ? styles.iconRed : styles.iconSlate}`}>
+                      <WarningCircle size={20} weight="duotone" />
+                    </div>
+                  </div>
+                  <div className={styles.kpiBigNumber}>
+                    {overview?.reconciliationAlerts ?? 0}
+                  </div>
+                  <div className={styles.kpiFooter}>
+                    <span className={styles.kpiSub}>
+                      {(overview?.reconciliationAlerts ?? 0) > 0 ? "Phát hiện giao dịch chưa khớp" : "Khớp 100% dữ liệu thanh toán"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+            <p style={{ marginTop: 14 }}>Số liệu thu phí dịch vụ cửa hàng, không bao gồm doanh thu đơn hàng buyer.</p>
+          </AdminSurface>
+
+          <AdminSurface>
+            <div className={styles.tableHeaderRow}>
+              <div>
+                <h2 style={{ margin: 0 }}>Giao dịch gần đây</h2>
+                <p className={styles.sectionSubtitle}>Danh sách hóa đơn phí thuê bao phát sinh từ các cửa hàng qua cổng thanh toán payOS.</p>
+              </div>
+              {!financeForbidden ? <AdminBillingInvoiceExport /> : null}
             </div>
-          )}
-          <AdminBillingReconciliation invoices={invoices} onComplete={load} />
-        </AdminSurface>
-        <AdminSurface>
-          <h2>Phân quyền quản trị tài chính</h2>
-          <p>READER chỉ xem dữ liệu, OPERATOR tiếp nhận/từ chối hồ sơ, APPROVER có quyền xác nhận hoàn tiền đã thực hiện bên ngoài CoVie. Cần bật chính sách phân quyền sau khi cấp tài khoản phù hợp.</p>
-          <div className="admin-field"><label htmlFor="billing-finance-role-user">User ID tài khoản Admin khác</label>
-            <input id="billing-finance-role-user" value={financeRoleUserId} placeholder="UUID Admin"
-              onChange={event => setFinanceRoleUserId(event.target.value)} /></div>
-          <div className="admin-field"><label htmlFor="billing-finance-role">Vai trò tài chính</label>
-            <select id="billing-finance-role" value={financeRole}
-              onChange={event => setFinanceRole(event.target.value as FinanceAssignment["role"])}>
-              <option value="READER">READER — chỉ đọc</option>
-              <option value="OPERATOR">OPERATOR — xử lý</option>
-              <option value="APPROVER">APPROVER — phê duyệt</option>
-            </select></div>
-          <button className="admin-button admin-button--secondary" type="button" disabled={saving}
-            onClick={() => void assignFinanceRole()}>Cấp vai trò tài chính</button>
-          {financeAssignments.length === 0 ? <p>Chưa có phân quyền tài chính riêng.</p> : (
-            <div className="admin-table-scroll" role="region" aria-label="Danh sách phân quyền tài chính" tabIndex={0}>
-              <table className="admin-data-table"><thead><tr><th scope="col">User ID</th><th scope="col">Vai trò</th><th scope="col">Quản lý</th></tr></thead>
-                <tbody>{financeAssignments.map(value => <tr key={value.userId}>
-                  <td>{value.userId}</td><td>{value.role}</td>
-                  <td><button className="admin-button admin-button--secondary" type="button"
-                    disabled={saving} onClick={() => void revokeFinanceRole(value.userId)}>Thu hồi</button></td>
-                </tr>)}</tbody>
-              </table>
-            </div>
-          )}
-          <small>Trước khi bật billing.finance_roles_enabled, cần phân quyền cho Admin tài chính và bật COVIE_BILLING_FINANCE_ROLE_ASSIGNMENT_APPROVED chỉ trong đợt phê duyệt vận hành.</small>
-        </AdminSurface>
-        <AdminSurface>
-          <h2>Yêu cầu hoàn phí và tranh chấp</h2>
-          <p>Hoàn tiền thực tế được xác minh ngoài CoVie trước khi Admin xác nhận. Không có API tự chuyển tiền.</p>
-          {financeForbidden ? <p>Chưa được cấp quyền xem hồ sơ tài chính.</p> : cases.length === 0 ? <p>Không có hồ sơ cần xem.</p> : (
-            <div className="admin-table-scroll" role="region" aria-label="Danh sách hồ sơ hoàn phí và tranh chấp" tabIndex={0}>
-              <table className="admin-data-table">
-                <thead><tr><th scope="col">Hóa đơn</th><th scope="col">Loại</th><th scope="col">Lý do</th><th scope="col">Trạng thái</th><th scope="col">Xử lý</th></tr></thead>
-                <tbody>{cases.map(item => (
-                  <tr key={item.id}>
-                    <td>{item.invoiceId}</td><td>{item.kind}</td><td>{item.reason}</td>
-                    <td>{item.status}</td>
-                    <td>
-                      {item.status === "REQUESTED" || item.status === "REVIEWING" ? (
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                          <button className="admin-button admin-button--secondary"
-                            disabled={saving} onClick={() => void resolveCase(item.id, "REVIEWING")}>
-                            {item.status === "REQUESTED" ? "Tiếp nhận & kiểm tra" : "Ghi nhận kiểm tra lại"}
-                          </button>
-                          <button className="admin-button admin-button--secondary" disabled={saving}
-                            onClick={() => void resolveCase(item.id, "REJECTED")}>Từ chối</button>
-                          {item.kind === "REFUND" && item.status === "REVIEWING" ? <button className="admin-button admin-button--secondary"
-                            disabled={saving} onClick={() => void resolveCase(item.id, "CONFIRMED")}>Xác nhận đã hoàn</button> : null}
+
+            {financeForbidden ? <p>Chưa được cấp quyền xem giao dịch thuê bao.</p> : invoices.length === 0 ? <p>Chưa có giao dịch thuê bao.</p> : (
+              <TableContainer className="admin-table-scroll" role="region" aria-label="Danh sách giao dịch thuê bao" tabIndex={0}>
+                <Table className="admin-data-table">
+                  <TableHeader>
+                    <TableRow hoverable={false}>
+                      <TableHead scope="col">Hóa đơn</TableHead>
+                      <TableHead scope="col">Cửa hàng</TableHead>
+                      <TableHead scope="col">Số tiền</TableHead>
+                      <TableHead scope="col">Trạng thái</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {invoices.map(invoice => (
+                      <TableRow key={invoice.id}>
+                        <TableCell><span className={styles.codeCell}>{invoice.invoiceNumber}</span></TableCell>
+                        <TableCell><span className={styles.merchantCell}>{invoice.merchantId}</span></TableCell>
+                        <TableCell><strong>{formatAdminMoney(invoice.amountVnd)}</strong></TableCell>
+                        <TableCell>
+                          <span className={`${styles.statusChip} ${invoice.status === "PAID" ? styles.statusPaid : styles.statusPending}`}>
+                            <span className={styles.statusDot} />
+                            {invoice.status}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+            <AdminBillingReconciliation invoices={invoices} onComplete={load} />
+          </AdminSurface>
+
+          <AdminBillingSubscriptions />
+          <AdminBillingHistory />
+        </div>
+
+        {/* TAB 2: Gói cước & Bảng giá (Pricing & Plan Studio) */}
+        <div className={`${styles.tabContent} ${activeTab === "all" || activeTab === "pricing" ? styles.tabContentActive : styles.tabContentHidden}`}>
+          <AdminSurface>
+            <h2>Bảng giá công bố mới nhất</h2>
+            <p>Bảng giá cước dịch vụ Seller được quản lý chặt chẽ theo từng phiên bản (Revision) và lịch có hiệu lực.</p>
+
+            {/* Visual Plan Deck */}
+            {plans.length === 0 ? (
+              <p>Không có gói đang bán.</p>
+            ) : (
+              <div className={styles.planDeckGrid}>
+                {plans.map(plan => {
+                  const isSelected = selectedCode === plan.code;
+                  return (
+                    <div
+                      key={plan.id}
+                      className={`${styles.planCard} ${isSelected ? styles.planCardSelected : ""}`}
+                      onClick={() => {
+                        setSelectedCode(plan.code);
+                        setPrice(String(plan.priceVnd));
+                        setMonths(String(plan.cycleMonths));
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={e => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelectedCode(plan.code);
+                          setPrice(String(plan.priceVnd));
+                          setMonths(String(plan.cycleMonths));
+                        }
+                      }}
+                    >
+                      <div className={styles.planCardHeader}>
+                        <h3 className={styles.planCardTitle}>{plan.name}</h3>
+                        <span className={styles.planCodeBadge}>{plan.code}</span>
+                      </div>
+                      <div className={styles.planPriceWrapper}>
+                        <div className={styles.planPriceBig}>{formatAdminMoney(plan.priceVnd)}</div>
+                        <div className={styles.planCycleRate}>
+                          Chu kỳ {plan.cycleMonths} tháng
+                          {plan.cycleMonths > 1
+                            ? ` (~${formatAdminMoney(Math.round(plan.priceVnd / plan.cycleMonths))}/tháng)`
+                            : ""}
                         </div>
-                      ) : "Đã xử lý"}
-                    </td>
-                  </tr>
-                ))}</tbody>
-              </table>
+                      </div>
+                      <p className={styles.planSummaryLine}>
+                        <strong>{plan.name}</strong>: {formatAdminMoney(plan.priceVnd)} / {plan.cycleMonths} tháng, phiên bản {plan.revision}; có hiệu lực từ {formatAdminDate(plan.effectiveAt)}
+                      </p>
+                      <div className={styles.planCardMeta}>
+                        {isSelected ? (
+                          <span className={styles.planSelectedPill}>
+                            <Check size={14} weight="bold" /> Đang chọn điều chỉnh
+                          </span>
+                        ) : (
+                          <span style={{ fontSize: "12px", color: "var(--admin-text-secondary)" }}>
+                            Nhấn để chọn gói này
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div style={{ marginBottom: 14 }}>
+              <SelectDropdown
+                id="billing-plan"
+                label="Chọn gói muốn cập nhật"
+                value={selectedCode}
+                options={plans.map(plan => ({
+                  value: plan.code,
+                  label: `${plan.name} (${plan.code})`,
+                  hint: `${formatAdminMoney(plan.priceVnd)} / ${plan.cycleMonths} tháng`,
+                }))}
+                onChange={val => {
+                  setSelectedCode(val);
+                  const plan = plans.find(p => p.code === val);
+                  if (plan) { setPrice(String(plan.priceVnd)); setMonths(String(plan.cycleMonths)); }
+                }}
+              />
             </div>
-          )}
-        </AdminSurface>
-        <AdminSurface>
-          <h2>Cấp quyền miễn phí thủ công</h2>
-          <p>Chỉ Admin được thực hiện. Backend yêu cầu phê duyệt vận hành riêng và ghi audit; không tạo giao dịch payOS.</p>
-          <div className="admin-field"><label htmlFor="billing-merchant-grant">Merchant ID</label>
-            <input id="billing-merchant-grant" value={grantMerchantId}
-              onChange={event => setGrantMerchantId(event.target.value)} placeholder="UUID cửa hàng" /></div>
-          <div className="admin-field"><label htmlFor="billing-grant-until">Hạn được cấp quyền</label>
-            <input id="billing-grant-until" type="datetime-local" value={grantEnd}
-              onChange={event => setGrantEnd(event.target.value)} /></div>
-          <div className="admin-field"><label htmlFor="billing-grant-reason">Lý do cấp quyền</label>
-            <input id="billing-grant-reason" value={grantReason}
-              onChange={event => setGrantReason(event.target.value)} /></div>
-          <button className="admin-button admin-button--secondary" disabled={saving}
-            onClick={() => void grantFreeAccess()}>Cấp quyền có thời hạn</button>
-        </AdminSurface>
-        <AdminSurface>
-          <h2>Bảng giá công bố mới nhất</h2>
-          {plans.length === 0 ? <p>Không có gói đang bán.</p> : plans.map(plan => (
-            <p key={plan.id}><strong>{plan.name}</strong>: {formatAdminMoney(plan.priceVnd)} /
-              {plan.cycleMonths} tháng, phiên bản {plan.revision}; có hiệu lực từ {formatAdminDate(plan.effectiveAt)}</p>
-          ))}
-          <div className="admin-field"><label htmlFor="billing-plan">Chọn gói muốn cập nhật</label>
-            <select id="billing-plan" value={selectedCode} onChange={event => {
-              setSelectedCode(event.target.value);
-              const plan = plans.find(p => p.code === event.target.value);
-              if (plan) { setPrice(String(plan.priceVnd)); setMonths(String(plan.cycleMonths)); }
-            }}>
-              {plans.map(plan => <option key={plan.code} value={plan.code}>{plan.name} ({plan.code})</option>)}
-            </select>
-          </div>
-          <div className="admin-field"><label htmlFor="billing-price">Giá mới (VND)</label>
-            <input id="billing-price" type="number" min="0" value={price} onChange={e => setPrice(e.target.value)} /></div>
-          <div className="admin-field"><label htmlFor="billing-months">Số tháng</label>
-            <input id="billing-months" type="number" min="1" max="120" value={months} onChange={e => setMonths(e.target.value)} /></div>
-        </AdminSurface>
-        <AdminSurface>
-          <h2>Tạo và quản lý nhiều gói</h2>
-          <p>Có thể đồng thời bán gói tháng, 3 tháng, 12 tháng. Không cần thay đổi mã nguồn khi bổ sung giá.</p>
-          <div className="admin-field"><label htmlFor="billing-new-code">Mã gói (chữ in hoa, số, gạch dưới)</label>
-            <input id="billing-new-code" value={newCode}
-              onChange={event => setNewCode(event.target.value.toUpperCase())} placeholder="SELLER_YEARLY" /></div>
-          <div className="admin-field"><label htmlFor="billing-new-name">Tên gói</label>
-            <input id="billing-new-name" value={newName}
-              onChange={event => setNewName(event.target.value)} placeholder="CoVie Seller 12 tháng" /></div>
-          <div className="admin-field"><label htmlFor="billing-new-price">Giá niêm yết (VND)</label>
-            <input id="billing-new-price" type="number" min="1" value={newPrice}
-              onChange={event => setNewPrice(event.target.value)} /></div>
-          <div className="admin-field"><label htmlFor="billing-new-cycle">Chu kỳ (tháng)</label>
-            <input id="billing-new-cycle" type="number" min="1" max="120" value={newCycle}
-              onChange={event => setNewCycle(event.target.value)} /></div>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <button className="admin-button admin-button--primary" disabled={saving}
-              onClick={() => void createPlan()}>Tạo gói mới</button>
-            <button className="admin-button admin-button--secondary" disabled={saving || !selectedCode}
-              onClick={() => void retirePlan()}>Ngừng bán gói đã chọn</button>
-          </div>
-          <p>Thời điểm có hiệu lực dùng ô nhập phía cuối trang.</p>
-        </AdminSurface>
-        <AdminSurface>
-          <h2>Mã giảm phí thuê bao Seller</h2>
-          <p>Áp dụng cho Seller Billing, không giảm giá các đơn hàng buyer. Mã giảm theo % nhập từ 0,01 đến dưới 100%.</p>
-          <div className="admin-field"><label htmlFor="billing-voucher-code">Mã giảm giá</label>
-            <input id="billing-voucher-code" value={voucherCode}
-              onChange={event => setVoucherCode(event.target.value.toUpperCase())}
-              placeholder="COVIE_SELLER" maxLength={32} /></div>
-          <div className="admin-field"><label htmlFor="billing-voucher-plan">Chỉ áp dụng cho gói</label>
-            <select id="billing-voucher-plan" value={voucherPlan}
-              onChange={event => setVoucherPlan(event.target.value)}>
-              <option value="">Tất cả gói đang bán</option>
-              {plans.map(plan => <option key={plan.code} value={plan.code}>{plan.name} ({plan.code})</option>)}
-            </select></div>
-          <div className="admin-field"><label htmlFor="billing-voucher-type">Kiểu giảm</label>
-            <select id="billing-voucher-type" value={voucherKind}
-              onChange={event => setVoucherKind(event.target.value as "FIXED" | "PERCENT")}>
-              <option value="FIXED">Số tiền VND</option><option value="PERCENT">Phần trăm (%)</option>
-            </select></div>
-          <div className="admin-field"><label htmlFor="billing-voucher-value">Mức giảm ({voucherKind === "PERCENT" ? "%" : "VND"})</label>
-            <input id="billing-voucher-value" type="number" min="0.01" step={voucherKind === "PERCENT" ? "0.01" : "1"}
-              value={voucherValue} onChange={event => setVoucherValue(event.target.value)} /></div>
-          <div className="admin-field"><label htmlFor="billing-voucher-limit">Tổng số lượt sử dụng</label>
-            <input id="billing-voucher-limit" type="number" min="1" max="100000"
-              value={voucherMax} onChange={event => setVoucherMax(event.target.value)} /></div>
-          <div className="admin-field"><label htmlFor="billing-voucher-per-merchant">Tối đa mỗi cửa hàng</label>
-            <input id="billing-voucher-per-merchant" type="number" min="1" max="100"
-              value={voucherPerMerchant} onChange={event => setVoucherPerMerchant(event.target.value)} /></div>
-          <div className="admin-field"><label htmlFor="billing-voucher-start">Bắt đầu</label>
-            <input id="billing-voucher-start" type="datetime-local"
-              value={voucherStart} onChange={event => setVoucherStart(event.target.value)} /></div>
-          <div className="admin-field"><label htmlFor="billing-voucher-end">Kết thúc</label>
-            <input id="billing-voucher-end" type="datetime-local"
-              value={voucherEnd} onChange={event => setVoucherEnd(event.target.value)} /></div>
-          <button className="admin-button admin-button--primary" type="button"
-            disabled={saving} onClick={() => void createVoucher()}>Tạo voucher thuê bao</button>
-          {vouchers.length === 0 ? <p>Chưa có mã giảm phí thuê bao.</p> : (
-            <div className="admin-table-scroll" role="region" aria-label="Danh sách mã giảm giá thuê bao" tabIndex={0}>
-              <table className="admin-data-table">
-                <thead><tr><th scope="col">Mã</th><th scope="col">Giảm</th><th scope="col">Giới hạn</th><th scope="col">Trạng thái</th><th scope="col">Quản lý</th></tr></thead>
-                <tbody>{vouchers.map(v => <tr key={v.code}>
-                  <td>{v.code}</td>
-                  <td>{v.discountType === "PERCENT"
-                    ? (v.discountValue / 100).toLocaleString("vi-VN") + "%"
-                    : formatAdminMoney(v.discountValue)}</td>
-                  <td>{v.maxRedemptions} lượt / {v.perMerchantLimit} mỗi shop</td>
-                  <td>{v.enabled ? "Đang bật" : "Ngừng bán"}</td>
-                  <td>{v.enabled ? <button className="admin-button admin-button--secondary"
-                    type="button" disabled={saving} onClick={() => void disableVoucher(v.code)}>Tắt mã</button> : "—"}</td>
-                </tr>)}</tbody>
-              </table>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-price"
+                label="Giá mới (VND)"
+                type="number"
+                min="0"
+                value={price}
+                onChange={e => setPrice(e.target.value)}
+              />
             </div>
-          )}
-        </AdminSurface>
-        <AdminSurface>
-          <h2>Chính sách mở cửa hàng</h2>
-          <p>Bản công bố mới nhất {policy?.revision} — {policy?.onboardingMode === "TRIAL" ? "Dùng thử" : "Thanh toán trước"}.
-            Có hiệu lực từ {formatAdminDate(policy?.effectiveAt)}; có thể chưa tới ngày áp dụng.</p>
-          <div className="admin-field"><label htmlFor="billing-policy">Chính sách</label>
-            <select id="billing-policy" value={mode} onChange={e => setMode(e.target.value)}>
-              <option value="PAY_BEFORE_SELL">Thanh toán trước khi mở bán</option>
-              <option value="TRIAL">Cho phép dùng thử</option>
-            </select></div>
-          <div className="admin-field"><label htmlFor="billing-trial">Số ngày dùng thử</label>
-            <input id="billing-trial" type="number" min="0" max="365" value={trial} onChange={e => setTrial(e.target.value)} /></div>
-          <div className="admin-field"><label htmlFor="billing-grace">Số ngày ân hạn</label>
-            <input id="billing-grace" type="number" min="0" max="60" value={grace} onChange={e => setGrace(e.target.value)} /></div>
-        </AdminSurface>
-        <AdminSurface>
-          <h2>Công bố phiên bản mới</h2>
-          <p>Chọn thời điểm áp dụng. Hóa đơn hiện hữu giữ nguyên bản giá đã xác nhận.</p>
-          <p>Thông số đang hiển thị là bản công bố mới nhất, gồm cả phiên bản đã lên lịch.</p>
-          {publicationStale && <button className="admin-button admin-button--secondary" disabled={saving}
-            onClick={() => void reloadPublication()}>Tải lại phiên bản để xem lại</button>}
-          <div className="admin-field"><label htmlFor="billing-effective">Có hiệu lực từ</label>
-            <input id="billing-effective" type="datetime-local" value={effectiveAt}
-              onChange={e => setEffectiveAt(e.target.value)} /></div>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <button className="admin-button admin-button--primary" disabled={saving || publicationStale || !selectedCode}
-              onClick={() => void save("price")}>{saving ? "Đang lưu…" : "Công bố giá mới"}</button>
-            <button className="admin-button admin-button--secondary" disabled={saving || publicationStale}
-              onClick={() => void save("policy")}>{saving ? "Đang lưu…" : "Công bố chính sách mới"}</button>
-          </div>
-        </AdminSurface>
-        <AdminBillingHistory />
-        {!financeForbidden && <AdminBillingSubscriptions />}
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-months"
+                label="Số tháng"
+                type="number"
+                min="1"
+                max="120"
+                value={months}
+                onChange={e => setMonths(e.target.value)}
+              />
+            </div>
+          </AdminSurface>
+
+          <AdminSurface>
+            <h2>Công bố phiên bản mới</h2>
+            <p>Chọn thời điểm áp dụng. Hóa đơn hiện hữu giữ nguyên bản giá đã xác nhận.</p>
+            <p>Thông số đang hiển thị là bản công bố mới nhất, gồm cả phiên bản đã lên lịch.</p>
+            {publicationStale && <Button variant="secondary" disabled={saving}
+              onClick={() => void reloadPublication()}>Tải lại phiên bản để xem lại</Button>}
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-effective"
+                label="Có hiệu lực từ"
+                type="datetime-local"
+                value={effectiveAt}
+                onChange={e => setEffectiveAt(e.target.value)}
+              />
+              <div className={styles.presetRow}>
+                <span className={styles.presetLabel}>Chọn nhanh:</span>
+                <Button variant="ghost" size="sm" type="button" className={styles.presetButton} onClick={() => handleSetEffectivePreset(1)}>+1 ngày</Button>
+                <Button variant="ghost" size="sm" type="button" className={styles.presetButton} onClick={() => handleSetEffectivePreset(7)}>+7 ngày</Button>
+                <Button variant="ghost" size="sm" type="button" className={styles.presetButton} onClick={() => handleSetEffectivePreset(30)}>+30 ngày</Button>
+                <Button variant="ghost" size="sm" type="button" className={styles.presetButton} onClick={() => handleSetEffectiveNextMonth()}>Đầu tháng sau</Button>
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
+              <Button variant="primary" disabled={saving || publicationStale || !selectedCode}
+                onClick={() => void save("price")}>{saving ? "Đang lưu…" : "Công bố giá mới"}</Button>
+              <Button variant="secondary" disabled={saving || publicationStale}
+                onClick={() => void save("policy")}>{saving ? "Đang lưu…" : "Công bố chính sách mới"}</Button>
+            </div>
+          </AdminSurface>
+
+          <AdminSurface>
+            <h2>Tạo và quản lý nhiều gói</h2>
+            <p>Có thể đồng thời bán gói tháng, 3 tháng, 12 tháng. Không cần thay đổi mã nguồn khi bổ sung giá.</p>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-new-code"
+                label="Mã gói (chữ in hoa, số, gạch dưới)"
+                value={newCode}
+                onChange={event => setNewCode(event.target.value.toUpperCase())}
+                placeholder="SELLER_YEARLY"
+              />
+            </div>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-new-name"
+                label="Tên gói"
+                value={newName}
+                onChange={event => setNewName(event.target.value)}
+                placeholder="CoVie Seller 12 tháng"
+              />
+            </div>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-new-price"
+                label="Giá niêm yết (VND)"
+                type="number"
+                min="1"
+                value={newPrice}
+                onChange={event => setNewPrice(event.target.value)}
+              />
+            </div>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-new-cycle"
+                label="Chu kỳ (tháng)"
+                type="number"
+                min="1"
+                max="120"
+                value={newCycle}
+                onChange={event => setNewCycle(event.target.value)}
+              />
+            </div>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <Button variant="primary" disabled={saving}
+                onClick={() => void createPlan()}>Tạo gói mới</Button>
+              <Button variant="secondary" disabled={saving || !selectedCode}
+                onClick={() => void retirePlan()}>Ngừng bán gói đã chọn</Button>
+            </div>
+            <p>Thời điểm có hiệu lực dùng ô nhập phía cuối trang.</p>
+          </AdminSurface>
+
+          <AdminSurface>
+            <h2>Chính sách mở cửa hàng</h2>
+            <p>Bản công bố mới nhất {policy?.revision} — {policy?.onboardingMode === "TRIAL" ? "Dùng thử" : "Thanh toán trước"}.
+              Có hiệu lực từ {formatAdminDate(policy?.effectiveAt)}; có thể chưa tới ngày áp dụng.</p>
+            <div style={{ marginBottom: 14 }}>
+              <SelectDropdown
+                id="billing-policy"
+                label="Chính sách"
+                value={mode}
+                options={[
+                  { value: "PAY_BEFORE_SELL", label: "Thanh toán trước khi mở bán", hint: "Bắt buộc trả phí trước khi kích hoạt shop" },
+                  { value: "TRIAL", label: "Cho phép dùng thử", hint: "Cho phép dùng thử có thời hạn" },
+                ]}
+                onChange={val => setMode(val)}
+              />
+            </div>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-trial"
+                label="Số ngày dùng thử"
+                type="number"
+                min="0"
+                max="365"
+                value={trial}
+                onChange={e => setTrial(e.target.value)}
+              />
+            </div>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-grace"
+                label="Số ngày ân hạn"
+                type="number"
+                min="0"
+                max="60"
+                value={grace}
+                onChange={e => setGrace(e.target.value)}
+              />
+            </div>
+          </AdminSurface>
+        </div>
+
+        {/* TAB 3: Khuyến mại & Quyền lợi */}
+        <div className={`${styles.tabContent} ${activeTab === "all" || activeTab === "promotions" ? styles.tabContentActive : styles.tabContentHidden}`}>
+          <AdminSurface>
+            <h2>Mã giảm phí thuê bao Seller</h2>
+            <p>Áp dụng cho Seller Billing, không giảm giá các đơn hàng buyer. Mã giảm theo % nhập từ 0,01 đến dưới 100%.</p>
+            <div style={{ marginBottom: 14 }}>
+              <Input
+                id="billing-voucher-code"
+                label="Mã giảm giá"
+                value={voucherCode}
+                onChange={event => setVoucherCode(event.target.value.toUpperCase())}
+                placeholder="COVIE_SELLER"
+                maxLength={32}
+              />
+            </div>
+            <div style={{ marginBottom: 14 }}>
+              <SelectDropdown
+                id="billing-voucher-plan"
+                label="Chỉ áp dụng cho gói"
+                value={voucherPlan}
+                options={[
+                  { value: "", label: "Tất cả gói đang bán" },
+                  ...plans.map(plan => ({
+                    value: plan.code,
+                    label: `${plan.name} (${plan.code})`,
+                  })),
+                ]}
+                onChange={val => setVoucherPlan(val)}
+              />
+            </div>
+            <div style={{ marginBottom: 14 }}>
+              <SelectDropdown<"FIXED" | "PERCENT">
+                id="billing-voucher-type"
+                label="Kiểu giảm"
+                value={voucherKind}
+                options={[
+                  { value: "FIXED", label: "Số tiền VND" },
+                  { value: "PERCENT", label: "Phần trăm (%)" },
+                ]}
+                onChange={val => setVoucherKind(val)}
+              />
+            </div>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-voucher-value"
+                label={`Mức giảm (${voucherKind === "PERCENT" ? "%" : "VND"})`}
+                type="number"
+                min="0.01"
+                step={voucherKind === "PERCENT" ? "0.01" : "1"}
+                value={voucherValue}
+                onChange={event => setVoucherValue(event.target.value)}
+              />
+            </div>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-voucher-limit"
+                label="Tổng số lượt sử dụng"
+                type="number"
+                min="1"
+                max="100000"
+                value={voucherMax}
+                onChange={event => setVoucherMax(event.target.value)}
+              />
+            </div>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-voucher-per-merchant"
+                label="Tối đa mỗi cửa hàng"
+                type="number"
+                min="1"
+                max="100"
+                value={voucherPerMerchant}
+                onChange={event => setVoucherPerMerchant(event.target.value)}
+              />
+            </div>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-voucher-start"
+                label="Bắt đầu"
+                type="datetime-local"
+                value={voucherStart}
+                onChange={event => setVoucherStart(event.target.value)}
+              />
+            </div>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-voucher-end"
+                label="Kết thúc"
+                type="datetime-local"
+                value={voucherEnd}
+                onChange={event => setVoucherEnd(event.target.value)}
+              />
+            </div>
+            <Button variant="primary" type="button"
+              disabled={saving} onClick={() => void createVoucher()}>Tạo voucher thuê bao</Button>
+            {vouchers.length === 0 ? <p>Chưa có mã giảm phí thuê bao.</p> : (
+              <TableContainer className="admin-table-scroll" role="region" aria-label="Danh sách mã giảm giá thuê bao" tabIndex={0}>
+                <Table className="admin-data-table">
+                  <TableHeader>
+                    <TableRow hoverable={false}>
+                      <TableHead scope="col">Mã</TableHead>
+                      <TableHead scope="col">Giảm</TableHead>
+                      <TableHead scope="col">Giới hạn</TableHead>
+                      <TableHead scope="col">Trạng thái</TableHead>
+                      <TableHead scope="col">Quản lý</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {vouchers.map(v => (
+                      <TableRow key={v.code}>
+                        <TableCell>{v.code}</TableCell>
+                        <TableCell>
+                          {v.discountType === "PERCENT"
+                            ? (v.discountValue / 100).toLocaleString("vi-VN") + "%"
+                            : formatAdminMoney(v.discountValue)}
+                        </TableCell>
+                        <TableCell>{v.maxRedemptions} lượt / {v.perMerchantLimit} mỗi shop</TableCell>
+                        <TableCell>{v.enabled ? "Đang bật" : "Ngừng bán"}</TableCell>
+                        <TableCell>
+                          {v.enabled ? (
+                            <Button variant="secondary" size="sm" type="button" disabled={saving} onClick={() => void disableVoucher(v.code)}>
+                              Tắt mã
+                            </Button>
+                          ) : "—"}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+          </AdminSurface>
+
+          <AdminSurface>
+            <h2>Cấp quyền miễn phí thủ công</h2>
+            <p>Chỉ Admin được thực hiện. Backend yêu cầu phê duyệt vận hành riêng và ghi audit; không tạo giao dịch payOS.</p>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-merchant-grant"
+                label="Merchant ID"
+                value={grantMerchantId}
+                onChange={event => setGrantMerchantId(event.target.value)}
+                placeholder="UUID cửa hàng"
+              />
+            </div>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-grant-until"
+                label="Hạn được cấp quyền"
+                type="datetime-local"
+                value={grantEnd}
+                onChange={event => setGrantEnd(event.target.value)}
+              />
+            </div>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-grant-reason"
+                label="Lý do cấp quyền"
+                value={grantReason}
+                onChange={event => setGrantReason(event.target.value)}
+              />
+            </div>
+            <Button variant="secondary" disabled={saving}
+              onClick={() => void grantFreeAccess()}>Cấp quyền có thời hạn</Button>
+          </AdminSurface>
+        </div>
+
+        {/* TAB 4: Kế toán & Tranh chấp */}
+        <div className={`${styles.tabContent} ${activeTab === "all" || activeTab === "finance" ? styles.tabContentActive : styles.tabContentHidden}`}>
+          <AdminSurface>
+            <h2>Phân quyền quản trị tài chính</h2>
+            <p>READER chỉ xem dữ liệu, OPERATOR tiếp nhận/từ chối hồ sơ, APPROVER có quyền xác nhận hoàn tiền đã thực hiện bên ngoài CoVie. Cần bật chính sách phân quyền sau khi cấp tài khoản phù hợp.</p>
+            <div style={{ marginBottom: 12 }}>
+              <Input
+                id="billing-finance-role-user"
+                label="User ID tài khoản Admin khác"
+                value={financeRoleUserId}
+                placeholder="UUID Admin"
+                onChange={event => setFinanceRoleUserId(event.target.value)}
+              />
+            </div>
+            <div style={{ marginBottom: 14 }}>
+              <SelectDropdown<FinanceAssignment["role"]>
+                id="billing-finance-role"
+                label="Vai trò tài chính"
+                value={financeRole}
+                options={[
+                  { value: "READER", label: "READER — chỉ đọc", hint: "Chỉ được xem báo cáo & hóa đơn" },
+                  { value: "OPERATOR", label: "OPERATOR — xử lý", hint: "Tiếp nhận và từ chối hồ sơ" },
+                  { value: "APPROVER", label: "APPROVER — phê duyệt", hint: "Xác nhận hoàn tiền ngoài CoVie" },
+                ]}
+                onChange={val => setFinanceRole(val)}
+              />
+            </div>
+            <Button variant="secondary" type="button" disabled={saving}
+              onClick={() => void assignFinanceRole()}>Cấp vai trò tài chính</Button>
+            {financeAssignments.length === 0 ? <p>Chưa có phân quyền tài chính riêng.</p> : (
+              <TableContainer className="admin-table-scroll" role="region" aria-label="Danh sách phân quyền tài chính" tabIndex={0}>
+                <Table className="admin-data-table">
+                  <TableHeader>
+                    <TableRow hoverable={false}>
+                      <TableHead scope="col">User ID</TableHead>
+                      <TableHead scope="col">Vai trò</TableHead>
+                      <TableHead scope="col">Quản lý</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {financeAssignments.map(value => (
+                      <TableRow key={value.userId}>
+                        <TableCell>{value.userId}</TableCell>
+                        <TableCell>{value.role}</TableCell>
+                        <TableCell>
+                          <Button variant="secondary" size="sm" type="button" disabled={saving} onClick={() => void revokeFinanceRole(value.userId)}>
+                            Thu hồi
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+            <small>Trước khi bật billing.finance_roles_enabled, cần phân quyền cho Admin tài chính và bật COVIE_BILLING_FINANCE_ROLE_ASSIGNMENT_APPROVED chỉ trong đợt phê duyệt vận hành.</small>
+          </AdminSurface>
+
+          <AdminSurface>
+            <h2>Yêu cầu hoàn phí và tranh chấp</h2>
+            <p>Hoàn tiền thực tế được xác minh ngoài CoVie trước khi Admin xác nhận. Không có API tự chuyển tiền.</p>
+            {financeForbidden ? <p>Chưa được cấp quyền xem hồ sơ tài chính.</p> : cases.length === 0 ? <p>Không có hồ sơ cần xem.</p> : (
+              <TableContainer className="admin-table-scroll" role="region" aria-label="Danh sách hồ sơ hoàn phí và tranh chấp" tabIndex={0}>
+                <Table className="admin-data-table">
+                  <TableHeader>
+                    <TableRow hoverable={false}>
+                      <TableHead scope="col">Hóa đơn</TableHead>
+                      <TableHead scope="col">Loại</TableHead>
+                      <TableHead scope="col">Lý do</TableHead>
+                      <TableHead scope="col">Trạng thái</TableHead>
+                      <TableHead scope="col">Xử lý</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {cases.map(item => (
+                      <TableRow key={item.id}>
+                        <TableCell>{item.invoiceId}</TableCell>
+                        <TableCell>{item.kind}</TableCell>
+                        <TableCell>{item.reason}</TableCell>
+                        <TableCell>{item.status}</TableCell>
+                        <TableCell>
+                          {item.status === "REQUESTED" || item.status === "REVIEWING" ? (
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                              <Button variant="secondary" size="sm" disabled={saving} onClick={() => handleOpenResolveCase(item.id, "REVIEWING")}>
+                                {item.status === "REQUESTED" ? "Tiếp nhận & kiểm tra" : "Ghi nhận kiểm tra lại"}
+                              </Button>
+                              <Button variant="secondary" size="sm" disabled={saving} onClick={() => handleOpenResolveCase(item.id, "REJECTED")}>
+                                Từ chối
+                              </Button>
+                              {item.kind === "REFUND" && item.status === "REVIEWING" ? (
+                                <Button variant="secondary" size="sm" disabled={saving} onClick={() => handleOpenResolveCase(item.id, "CONFIRMED")}>
+                                  Xác nhận đã hoàn
+                                </Button>
+                              ) : null}
+                            </div>
+                          ) : "Đã xử lý"}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+          </AdminSurface>
+        </div>
       </>
     )}
+
+    {/* Confirmation Alert Dialog */}
+    <AlertDialog
+      open={confirmDialog.open}
+      title={confirmDialog.title}
+      description={confirmDialog.description}
+      variant={confirmDialog.variant ?? "warning"}
+      confirmLabel={confirmDialog.confirmLabel ?? "Xác nhận"}
+      cancelLabel={confirmDialog.cancelLabel ?? "Hủy bỏ"}
+      confirmLoading={saving}
+      onConfirm={() => void confirmDialog.onConfirm()}
+      onClose={() => setConfirmDialog((prev) => ({ ...prev, open: false }))}
+    />
+
+    {/* Resolve Finance Case Modal */}
+    <Modal
+      isOpen={resolveModal.open}
+      onClose={() => setResolveModal((prev) => ({ ...prev, open: false }))}
+      title={
+        resolveModal.status === "CONFIRMED"
+          ? "Xác nhận hoàn tiền ngoài CoVie"
+          : resolveModal.status === "REJECTED"
+          ? "Từ chối yêu cầu tài chính"
+          : "Tiếp nhận & xử lý hồ sơ"
+      }
+      subtitle={`Hồ sơ ID: ${resolveModal.caseId}`}
+      footer={
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", width: "100%" }}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setResolveModal((prev) => ({ ...prev, open: false }))}
+            disabled={saving}
+          >
+            Hủy bỏ
+          </Button>
+          <Button
+            type="button"
+            variant={resolveModal.status === "CONFIRMED" ? "danger" : "primary"}
+            onClick={() => void submitResolveCase()}
+            loading={saving}
+          >
+            Xác nhận xử lý
+          </Button>
+        </div>
+      }
+    >
+      <div style={{ display: "grid", gap: "16px", padding: "8px 0" }}>
+        {resolveModal.error && (
+          <div
+            style={{
+              padding: "10px 14px",
+              borderRadius: "8px",
+              backgroundColor: "var(--covie-danger-bg)",
+              color: "var(--covie-danger)",
+              fontSize: "13px",
+              fontWeight: 500,
+            }}
+          >
+            {resolveModal.error}
+          </div>
+        )}
+
+        <div>
+          <label
+            style={{ display: "block", marginBottom: "6px", fontSize: "13px", fontWeight: 600, color: "var(--covie-text-secondary)" }}
+          >
+            Kết quả xác minh hoặc lý do xử lý <span style={{ color: "var(--covie-danger)" }}>*</span>
+          </label>
+          <textarea
+            style={{
+              width: "100%",
+              minHeight: "80px",
+              padding: "10px 12px",
+              borderRadius: "8px",
+              border: "1px solid var(--covie-border-strong)",
+              fontSize: "14px",
+              fontFamily: "inherit",
+              boxSizing: "border-box",
+            }}
+            placeholder="Ghi rõ lý do xử lý, kết quả trao đổi với seller hoặc đối soát ngân hàng..."
+            value={resolveModal.note}
+            onChange={(e) => setResolveModal((prev) => ({ ...prev, note: e.target.value, error: undefined }))}
+          />
+        </div>
+
+        {resolveModal.status === "CONFIRMED" && (
+          <>
+            <div>
+              <Input
+                label="Mã tham chiếu hoàn tiền từ ngân hàng / đối tác (*)"
+                placeholder="Ví dụ: REF12345678"
+                value={resolveModal.externalReference}
+                onChange={(e) =>
+                  setResolveModal((prev) => ({ ...prev, externalReference: e.target.value, error: undefined }))
+                }
+              />
+            </div>
+
+            <div
+              style={{
+                padding: "12px",
+                borderRadius: "8px",
+                backgroundColor: "var(--covie-warning-bg)",
+                border: "1px solid #fef3c7",
+                fontSize: "13px",
+                color: "var(--covie-warning)",
+                lineHeight: "1.5",
+              }}
+            >
+              ⚠️ <strong>Lưu ý quan trọng:</strong> Thao tác này ghi nhận tiền đã hoàn ngoài hệ thống CoVie. Quyền lợi từ hóa đơn liên quan sẽ được tự động thu hồi.
+            </div>
+          </>
+        )}
+      </div>
+    </Modal>
   </div>;
 }

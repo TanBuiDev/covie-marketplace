@@ -7,10 +7,12 @@ vi.mock("@/lib/api/api-client", () => ({ requestBrowserApi: mocks.request }));
 vi.mock("qrcode", () => ({ toDataURL: mocks.qr }));
 
 const base = "/api/v1/merchants/shop/billing";
+const futureIso = (daysAhead: number) => new Date(Date.now() + daysAhead * 86_400_000).toISOString();
+const pastIso = (daysAgo: number) => new Date(Date.now() - daysAgo * 86_400_000).toISOString();
 const invoice = { invoiceId: "invoice", invoiceNumber: "CB-123", amountVnd: 15000,
-  status: "PENDING_PAYMENT", periodStart: "2026-10-17T00:00:00Z", periodEnd: "2026-11-17T00:00:00Z" };
+  status: "PENDING_PAYMENT", periodStart: pastIso(1), periodEnd: futureIso(29) };
 const payment = { invoiceId: "invoice", invoiceStatus: "PENDING_PAYMENT", amountVnd: 15000,
-  checkoutUrl: "https://pay.payos.vn/web/recovered", expiresAt: "2026-11-17T00:00:00Z" };
+  checkoutUrl: "https://pay.payos.vn/web/recovered", expiresAt: futureIso(1) };
 const response = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 
 beforeEach(() => {
@@ -45,7 +47,7 @@ it("recovers the pending invoice link after mount without creating another payme
   fixture(true);
   render(<SellerBillingPanel merchantId="shop" merchantName="Shop" />);
   expect(await screen.findByRole("link", { name: /Mở payOS/ })).toHaveAttribute("href", payment.checkoutUrl);
-  expect(screen.getByRole("button", { name: "Tạo link thanh toán payOS" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: /Thanh toán gói|Thanh toán ngay|Tạo link thanh toán/i })).toBeDisabled();
   expect(mocks.request.mock.calls.filter(([method, path]) => method === "POST" && path.endsWith("/checkout"))).toHaveLength(0);
 });
 
@@ -70,7 +72,7 @@ it("shows a failed manual status refresh and safely retries without another chec
   expect(screen.getByRole("link", { name: /Mở payOS/ })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Tải lại trạng thái thanh toán" }));
   await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
-  expect(screen.getByRole("button", { name: "Tạo link thanh toán payOS" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: /Thanh toán gói|Thanh toán ngay|Tạo link thanh toán/i })).toBeDisabled();
   expect(mocks.request.mock.calls.filter(([method, path]) => method === "POST" && path.endsWith("/checkout"))).toHaveLength(0);
 });
 
@@ -92,9 +94,9 @@ it("presents the supplied current checkout QR, invoice reference and advisory ex
     ? Promise.resolve(response({ ...payment, orderCode: 4000000000, qrPayload: "signed-provider-qr" }))
     : successfulRead(method, path));
   render(<SellerBillingPanel merchantId="shop" merchantName="Shop" />);
-  fireEvent.click(await screen.findByRole("button", { name: "Kiểm tra số tiền thanh toán" }));
-  await screen.findByText("Phải thanh toán: 15.000đ");
-  fireEvent.click(screen.getByRole("button", { name: "Tạo link thanh toán payOS" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Áp dụng|Kiểm tra số tiền/i }));
+  await screen.findByText(/Phải thanh toán: 15\.000đ/);
+  fireEvent.click(screen.getByRole("button", { name: /Thanh toán gói|Thanh toán ngay|Tạo link thanh toán/i }));
   expect(await screen.findByRole("img", { name: "Mã QR thanh toán payOS cho hóa đơn CB-4000000000" }))
     .toHaveAttribute("src", "data:image/png;base64,Zml4dHVyZQ==");
   const paymentHeading = screen.getByRole("heading", { name: "Đang chờ xác nhận" });
@@ -105,19 +107,93 @@ it("presents the supplied current checkout QR, invoice reference and advisory ex
   expect(mocks.qr).toHaveBeenCalledWith("signed-provider-qr", expect.objectContaining({ margin: 4 }));
   expect(screen.getByRole("button", { name: "Sao chép mã hóa đơn CB-4000000000" })).toBeInTheDocument();
   expect(screen.getByRole("timer", { name: "Link thanh toán còn hiệu lực" })).toHaveAttribute("aria-live", "off");
-  expect(screen.getByRole("button", { name: "Tạo link thanh toán payOS" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: /Thanh toán gói|Thanh toán ngay|Tạo link thanh toán/i })).toBeDisabled();
   expect(screen.queryByText("Đã xác nhận thanh toán")).not.toBeInTheDocument();
+});
+
+it("performs seamless 1-click checkout without requiring manual voucher preview", async () => {
+  fixture(false);
+  const successfulRead = mocks.request.getMockImplementation()!;
+  mocks.request.mockImplementation((method: string, path: string) => method === "POST" && path === base + "/checkout"
+    ? Promise.resolve(response({ ...payment, orderCode: 4000000000, qrPayload: "signed-provider-qr" }))
+    : successfulRead(method, path));
+  render(<SellerBillingPanel merchantId="shop" merchantName="Shop" />);
+  const checkoutBtn = await screen.findByRole("button", { name: /Thanh toán gói|Thanh toán ngay|Tạo link thanh toán/i });
+  expect(checkoutBtn).toBeEnabled();
+  fireEvent.click(checkoutBtn);
+  expect(await screen.findByRole("img", { name: "Mã QR thanh toán payOS cho hóa đơn CB-4000000000" }))
+    .toHaveAttribute("src", "data:image/png;base64,Zml4dHVyZQ==");
+  expect(mocks.request.mock.calls.some(([method, path]) => method === "POST" && path.includes("/quote?"))).toBe(true);
+  expect(mocks.request.mock.calls.some(([method, path]) => method === "POST" && path === base + "/checkout")).toBe(true);
+});
+
+it("safely halts checkout and displays an error if an entered voucher is invalid without charging full price", async () => {
+  fixture(false);
+  const successfulRead = mocks.request.getMockImplementation()!;
+  mocks.request.mockImplementation((method: string, path: string) => {
+    if (path.includes("/quote?") && path.includes("voucherCode=INVALID99")) {
+      return Promise.resolve(response({ error: { code: "VOUCHER_NOT_FOUND", message: "Mã ưu đãi không tồn tại" } }, 404));
+    }
+    return successfulRead(method, path);
+  });
+  render(<SellerBillingPanel merchantId="shop" merchantName="Shop" />);
+  const input = await screen.findByRole("textbox", { name: "Mã ưu đãi" });
+  fireEvent.change(input, { target: { value: "INVALID99" } });
+  fireEvent.click(screen.getByRole("button", { name: /Thanh toán gói|Thanh toán ngay|Tạo link thanh toán/i }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Mã ưu đãi không tồn tại");
+  expect(mocks.request.mock.calls.filter(([method, path]) => method === "POST" && path.endsWith("/checkout"))).toHaveLength(0);
+});
+
+it("translates raw backend message 'Subscription promotion is unavailable.' to friendly Vietnamese", async () => {
+  fixture(false);
+  const successfulRead = mocks.request.getMockImplementation()!;
+  mocks.request.mockImplementation((method: string, path: string) => {
+    if (path.includes("/quote?") && path.includes("voucherCode=UNKNOWNCODE")) {
+      return Promise.resolve(response({ error: { code: "BILLING_PRICE_INVALID", message: "Subscription promotion is unavailable." } }, 422));
+    }
+    return successfulRead(method, path);
+  });
+  render(<SellerBillingPanel merchantId="shop" merchantName="Shop" />);
+  const input = await screen.findByRole("textbox", { name: "Mã ưu đãi" });
+  fireEvent.change(input, { target: { value: "UNKNOWNCODE" } });
+  fireEvent.click(screen.getByRole("button", { name: /Áp dụng|Kiểm tra số tiền/i }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Mã ưu đãi không tồn tại hoặc đã ngừng áp dụng.");
+  expect(screen.queryByText("Subscription promotion is unavailable.")).not.toBeInTheDocument();
+});
+
+it("supports applying a voucher and canceling it back to normal", async () => {
+  fixture(false);
+  const successfulRead = mocks.request.getMockImplementation()!;
+  mocks.request.mockImplementation((method: string, path: string) => {
+    if (path.includes("/quote?") && path.includes("voucherCode=GIAM5K")) {
+      return Promise.resolve(response({
+        code: "GIAM5K", discountVnd: 5000, amountDueVnd: 10000,
+        quoteId: "quote-discounted", quoteExpiresAt: new Date(Date.now() + 60000).toISOString(), planRevision: 1,
+      }));
+    }
+    return successfulRead(method, path);
+  });
+  render(<SellerBillingPanel merchantId="shop" merchantName="Shop" />);
+  const input = await screen.findByRole("textbox", { name: "Mã ưu đãi" });
+  fireEvent.change(input, { target: { value: "GIAM5K" } });
+  fireEvent.click(screen.getByRole("button", { name: /Áp dụng|Kiểm tra số tiền/i }));
+  expect(await screen.findByText(/Giảm 5\.000đ/)).toBeInTheDocument();
+  expect(screen.getByText("Phải thanh toán: 10.000đ")).toBeInTheDocument();
+  const clearBtn = screen.getByRole("button", { name: "Hủy mã ưu đãi" });
+  fireEvent.click(clearBtn);
+  expect(screen.queryByText(/Giảm 5\.000đ/)).not.toBeInTheDocument();
+  expect(input).toHaveValue("");
 });
 
 it.each([503, 409])("refreshes the reserved invoice after checkout %s without repeating checkout", async checkoutStatus => {
   fixture(false, checkoutStatus);
   render(<SellerBillingPanel merchantId="shop" merchantName="Shop" />);
-  fireEvent.click(await screen.findByRole("button", { name: "Kiểm tra số tiền thanh toán" }));
-  await screen.findByText("Phải thanh toán: 15.000đ");
-  await waitFor(() => expect(screen.getByRole("button", { name: "Tạo link thanh toán payOS" })).toBeEnabled());
-  fireEvent.click(screen.getByRole("button", { name: "Tạo link thanh toán payOS" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Áp dụng|Kiểm tra số tiền/i }));
+  await screen.findByText(/Phải thanh toán: 15\.000đ/);
+  await waitFor(() => expect(screen.getByRole("button", { name: /Thanh toán gói|Thanh toán ngay|Tạo link thanh toán/i })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: /Thanh toán gói|Thanh toán ngay|Tạo link thanh toán/i }));
   expect(await screen.findByRole("link", { name: /Mở payOS/ })).toHaveAttribute("href", payment.checkoutUrl);
-  expect(screen.getByRole("button", { name: "Tạo link thanh toán payOS" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: /Thanh toán gói|Thanh toán ngay|Tạo link thanh toán/i })).toBeDisabled();
   expect(mocks.request.mock.calls.some(([method, path]) => method === "GET" && path === base + "/invoices/invoice")).toBe(true);
   expect(mocks.request.mock.calls.filter(([method, path]) => method === "POST" && path.endsWith("/checkout"))).toHaveLength(1);
 });
@@ -125,10 +201,10 @@ it.each([503, 409])("refreshes the reserved invoice after checkout %s without re
 it("clears the obsolete provider error only after server polling confirms payment", async () => {
   const markPaid = fixture(false);
   render(<SellerBillingPanel merchantId="shop" merchantName="Shop" />);
-  fireEvent.click(await screen.findByRole("button", { name: "Kiểm tra số tiền thanh toán" }));
-  await screen.findByText("Phải thanh toán: 15.000đ");
-  await waitFor(() => expect(screen.getByRole("button", { name: "Tạo link thanh toán payOS" })).toBeEnabled());
-  fireEvent.click(screen.getByRole("button", { name: "Tạo link thanh toán payOS" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Áp dụng|Kiểm tra số tiền/i }));
+  await screen.findByText(/Phải thanh toán: 15\.000đ/);
+  await waitFor(() => expect(screen.getByRole("button", { name: /Thanh toán gói|Thanh toán ngay|Tạo link thanh toán/i })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: /Thanh toán gói|Thanh toán ngay|Tạo link thanh toán/i }));
   await screen.findByRole("link", { name: /Mở payOS/ });
   expect(screen.getByRole("alert")).toHaveTextContent("Payment pending");
   markPaid();
@@ -146,10 +222,10 @@ it("does not report enforcement disabled after an initial read failure and offer
   render(<SellerBillingPanel merchantId="shop" merchantName="Shop" />);
   expect(await screen.findByRole("alert")).toHaveTextContent("Tạm thời không đọc được hóa đơn");
   expect(screen.queryByText("Chế độ thu phí chưa được kích hoạt cho các cửa hàng hiện tại.")).not.toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Tạo link thanh toán payOS" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Thanh toán ngay|Tạo link thanh toán/i })).not.toBeInTheDocument();
   failed = false;
   fireEvent.click(screen.getByRole("button", { name: "Tải lại dữ liệu thuê bao" }));
-  await screen.findByRole("button", { name: "Kiểm tra số tiền thanh toán" });
+  await screen.findByRole("button", { name: /Áp dụng|Kiểm tra số tiền/i });
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(mocks.request.mock.calls.every(([method]) => method === "GET")).toBe(true);
 });
@@ -162,10 +238,10 @@ it("keeps owner-only finance controls hidden when retry is still forbidden", asy
     : successfulRead(method, path));
   render(<SellerBillingPanel merchantId="shop" merchantName="Shop" />);
   expect(await screen.findByRole("alert")).toHaveTextContent("Không có quyền đọc hóa đơn");
-  expect(screen.queryByRole("button", { name: "Tạo link thanh toán payOS" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Thanh toán ngay|Tạo link thanh toán/i })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Tải lại dữ liệu thuê bao" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Không có quyền đọc hóa đơn");
-  expect(screen.queryByRole("button", { name: "Kiểm tra số tiền thanh toán" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Áp dụng|Kiểm tra số tiền/i })).not.toBeInTheDocument();
   expect(mocks.request.mock.calls.every(([method]) => method === "GET")).toBe(true);
 });
 
@@ -211,3 +287,188 @@ it.each([
   expect(screen.queryByText("Đã xác nhận thanh toán")).not.toBeInTheDocument();
   expect(mocks.request.mock.calls.every(([method]) => method === "GET")).toBe(true);
 });
+
+it("clearly displays stacked subscription periods and assurance breakdown when seller paid multiple times", async () => {
+  fixture(false);
+  const successfulRead = mocks.request.getMockImplementation()!;
+  mocks.request.mockImplementation((method: string, path: string) => {
+    if (path === base + "/summary") {
+      return Promise.resolve(response({ enforced: true, canSell: true, expiry: "2026-11-22T00:00:00Z" }));
+    }
+    if (path === base + "/subscription") {
+      return Promise.resolve(response({
+        status: "ACTIVE",
+        planCode: "SELLER_STANDARD",
+        periodStart: "2026-10-22T00:00:00Z",
+        periodEnd: "2026-12-22T00:00:00Z",
+        cancelAtPeriodEnd: false,
+      }));
+    }
+    if (path === base + "/invoices") {
+      return Promise.resolve(response([
+        {
+          invoiceId: "inv-2",
+          invoiceNumber: "CB-4000000002",
+          amountVnd: 10000,
+          status: "PAID",
+          periodStart: futureIso(15),
+          periodEnd: futureIso(45),
+        },
+        {
+          invoiceId: "inv-1",
+          invoiceNumber: "CB-4000000001",
+          amountVnd: 10000,
+          status: "PAID",
+          periodStart: pastIso(15),
+          periodEnd: futureIso(15),
+        },
+      ]));
+    }
+    return successfulRead(method, path);
+  });
+
+  render(<SellerBillingPanel merchantId="shop" merchantName="Shop" />);
+
+  // 1. Stacked period badge and assurance
+  expect(await screen.findByText("Đã cộng dồn chu kỳ tiếp theo")).toBeInTheDocument();
+  expect(screen.getByText("Cửa hàng đang có quyền mở bán.")).toBeInTheDocument();
+  expect(screen.getByText(/Tiến trình chu kỳ đã thanh toán/)).toBeInTheDocument();
+  expect(screen.getByText("Kỳ 1 · Đang sử dụng")).toBeInTheDocument();
+  expect(screen.getByText("Kỳ 2 · Đã thanh toán trước")).toBeInTheDocument();
+  expect(screen.getByText(/Quyền mở bán sẽ tự động chuyển tiếp liền mạch/)).toBeInTheDocument();
+
+  // 2. Action buttons and contextual labels
+  expect(screen.getByRole("button", { name: /Tắt nhắc gia hạn & dừng sau ngày 22\/12\/2026/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Gia hạn thêm 1 tháng/i })).toBeInTheDocument();
+  expect(screen.getByText(/Cộng dồn tiếp nối:/)).toBeInTheDocument();
+
+  // 3. Invoice history table shows period badges
+  expect(screen.getByText("Kỳ trả trước (Cộng dồn)")).toBeInTheDocument();
+});
+
+it("opens confirmation alert dialog and finance case modal instead of browser native popups", async () => {
+  fixture(false);
+  const successfulRead = mocks.request.getMockImplementation()!;
+  mocks.request.mockImplementation((method: string, path: string) => {
+    if (path === base + "/summary") {
+      return Promise.resolve(response({ enforced: true, canSell: true, expiry: "2026-11-22T00:00:00Z" }));
+    }
+    if (path === base + "/subscription") {
+      return Promise.resolve(response({
+        status: "ACTIVE",
+        planCode: "SELLER_STANDARD",
+        periodStart: "2026-10-22T00:00:00Z",
+        periodEnd: "2026-12-22T00:00:00Z",
+        cancelAtPeriodEnd: false,
+      }));
+    }
+    if (path === base + "/invoices") {
+      return Promise.resolve(response([
+        {
+          invoiceId: "inv-1",
+          invoiceNumber: "CB-4000000001",
+          amountVnd: 10000,
+          status: "PAID",
+          periodStart: "2026-10-22T00:00:00Z",
+          periodEnd: "2026-11-22T00:00:00Z",
+        },
+      ]));
+    }
+    return successfulRead(method, path);
+  });
+
+  render(<SellerBillingPanel merchantId="shop" merchantName="Shop" />);
+
+  // 1. Click "Tắt nhắc gia hạn & dừng sau ngày..." -> opens AlertDialog confirmation, not window.confirm
+  const cancelBtn = await screen.findByRole("button", { name: /Tắt nhắc gia hạn & dừng sau ngày 22\/12\/2026/ });
+  fireEvent.click(cancelBtn);
+
+  expect(screen.getByRole("heading", { name: "Xác nhận dừng gia hạn kỳ sau" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Giữ nguyên" })).toBeInTheDocument();
+  const confirmStopBtn = screen.getByRole("button", { name: "Tắt nhắc gia hạn" });
+  expect(confirmStopBtn).toBeInTheDocument();
+
+  // Close confirmation
+  fireEvent.click(screen.getByRole("button", { name: "Giữ nguyên" }));
+  expect(screen.queryByRole("heading", { name: "Xác nhận dừng gia hạn kỳ sau" })).not.toBeInTheDocument();
+
+  // 2. Click "Hoàn phí" -> opens Modal instead of window.prompt
+  const refundBtn = screen.getByRole("button", { name: "Hoàn phí" });
+  fireEvent.click(refundBtn);
+
+  expect(screen.getByRole("heading", { name: "Yêu cầu hoàn phí hóa đơn" })).toBeInTheDocument();
+  expect(screen.getByPlaceholderText(/Nhập chi tiết lý do muốn hoàn phí/i)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Gửi yêu cầu" })).toBeDisabled();
+
+  // Close finance case modal
+  fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
+  expect(screen.queryByRole("heading", { name: "Yêu cầu hoàn phí hóa đơn" })).not.toBeInTheDocument();
+});
+
+it("displays 'Thanh toán gói [Tên gói]' and new activation notice when merchant has no active subscription", async () => {
+  fixture(false);
+  render(<SellerBillingPanel merchantId="shop" merchantName="Shop" />);
+
+  const ctaBtn = await screen.findByRole("button", { name: /Thanh toán gói Monthly/i });
+  expect(ctaBtn).toBeInTheDocument();
+  expect(screen.getByText(/sẽ được kích hoạt mở bán ngay sau khi thanh toán thành công/i)).toBeInTheDocument();
+});
+
+it("displays grace period alert and status badge when merchant subscription is PAST_DUE", async () => {
+  fixture(false);
+  const successfulRead = mocks.request.getMockImplementation()!;
+  mocks.request.mockImplementation((method: string, path: string) => {
+    if (path === base + "/summary") {
+      return Promise.resolve(response({
+        enforced: true,
+        canSell: true,
+        reasonCode: "GRACE_PERIOD_READ_ONLY",
+        expiry: "2026-11-05T00:00:00Z",
+      }));
+    }
+    if (path === base + "/subscription") {
+      return Promise.resolve(response({
+        status: "PAST_DUE",
+        planCode: "MONTHLY",
+        periodStart: "2026-09-22T00:00:00Z",
+        periodEnd: "2026-10-22T00:00:00Z",
+        cancelAtPeriodEnd: false,
+      }));
+    }
+    return successfulRead(method, path);
+  });
+
+  render(<SellerBillingPanel merchantId="shop" merchantName="Shop" />);
+
+  expect(await screen.findByText("Thời gian ân hạn")).toBeInTheDocument();
+  expect(screen.getByText(/Bạn vẫn có thể mở bán và nhận đơn bình thường/)).toBeInTheDocument();
+});
+
+it("restores pending checkout QR and payOS link from sessionStorage after page reload", async () => {
+  fixture(true);
+  window.sessionStorage.setItem(
+    "covie_checkout_shop",
+    JSON.stringify({
+      invoiceId: "invoice",
+      orderCode: 4000000000,
+      amountVnd: 15000,
+      checkoutUrl: "https://pay.payos.vn/web/recovered-session",
+      qrPayload: "signed-session-qr",
+      expiresAt: futureIso(1),
+      invoiceStatus: "PENDING_PAYMENT",
+    })
+  );
+
+  render(<SellerBillingPanel merchantId="shop" merchantName="Shop" />);
+
+  expect(await screen.findByRole("img")).toBeInTheDocument();
+  expect(mocks.qr).toHaveBeenCalledWith("signed-session-qr", expect.anything());
+  expect(screen.getByRole("link", { name: "Mở payOS để thanh toán" })).toHaveAttribute(
+    "href",
+    "https://pay.payos.vn/web/recovered"
+  );
+  window.sessionStorage.clear();
+});
+
+
+

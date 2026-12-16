@@ -21,6 +21,9 @@ import {
 import { useCartCount } from "@/features/cart/use-cart-count";
 import { LocationChooser } from "@/features/location/location-chooser";
 import { useBrowseLocation } from "@/features/location/use-browse-location";
+import { Button } from "@/components/ui/button";
+import { SearchInput } from "@/components/ui/input";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 type NavItem = {
   href: string;
@@ -58,26 +61,18 @@ function HeaderSearchForm({ query = "", filters = [] }: { query?: string; filter
   }, [query]);
 
   return (
-    <form className="buyer-desktop-search" action="/search" role="search">
-      <MagnifyingGlass size={18} weight="bold" className="buyer-desktop-search__icon" aria-hidden="true" />
-      <input
+    <form className="buyer-desktop-search-wrap" action="/search" role="search" style={{ width: "100%", maxWidth: "380px" }}>
+      <SearchInput
         name="q"
-        type="search"
         aria-label="Tìm món đồ, dịch vụ"
         placeholder="Tìm món đồ, dịch vụ quanh toà..."
         value={draftQuery}
         onChange={(event) => setDraftQuery(event.target.value)}
+        clearable
+        onClear={() => setDraftQuery("")}
+        radius="full"
+        size="md"
       />
-      {draftQuery && (
-        <button
-          type="button"
-          className="buyer-desktop-search__clear"
-          aria-label="Xóa từ khóa"
-          onClick={() => setDraftQuery("")}
-        >
-          <X size={13} weight="bold" />
-        </button>
-      )}
       {filters.map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -213,27 +208,52 @@ export function BuyerDesktopHeader() {
           <div className="header-divider" aria-hidden="true" />
 
           <div className="buyer-desktop-actions">
-            <Link href="/seller" className="buyer-desktop-seller-btn">
-              <Storefront size={16} weight="duotone" aria-hidden="true" />
-              <span>Cửa hàng</span>
-            </Link>
+            <Button
+              href="/seller"
+              variant="secondary"
+              size="sm"
+              className="buyer-desktop-seller-btn"
+              iconLeft={<Storefront size={16} weight="duotone" aria-hidden="true" />}
+            >
+              Cửa hàng
+            </Button>
 
-            <Link href="/me/notifications" className="buyer-desktop-icon-btn" aria-label="Thông báo">
+            <ThemeToggle className="buyer-desktop-icon-btn" />
+
+            <Button
+              href="/me/notifications"
+              variant="ghost"
+              size="sm"
+              className="buyer-desktop-icon-btn"
+              aria-label="Thông báo"
+            >
               <Bell size={19} weight="duotone" aria-hidden="true" />
-            </Link>
+            </Button>
 
-            <Link className="buyer-desktop-icon-btn buyer-desktop-cart" href="/cart" aria-label="Mở giỏ hàng">
+            <Button
+              href="/cart"
+              variant="ghost"
+              size="sm"
+              className="buyer-desktop-icon-btn buyer-desktop-cart"
+              aria-label="Mở giỏ hàng"
+            >
               <ShoppingCart size={19} weight="duotone" aria-hidden="true" />
               {cartCount > 0 && (
                 <span className="buyer-desktop-cart__badge" aria-label={`${cartCount} món trong giỏ hàng`}>
                   {cartCount > 99 ? "99+" : cartCount}
                 </span>
               )}
-            </Link>
+            </Button>
 
-            <Link href="/me" className="buyer-desktop-icon-btn" aria-label="Tài khoản cá nhân">
+            <Button
+              href="/me"
+              variant="ghost"
+              size="sm"
+              className="buyer-desktop-icon-btn"
+              aria-label="Tài khoản cá nhân"
+            >
               <User size={19} weight="duotone" aria-hidden="true" />
-            </Link>
+            </Button>
           </div>
         </div>
       </div>

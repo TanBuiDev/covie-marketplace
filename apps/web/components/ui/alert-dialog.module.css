@@ -1,0 +1,192 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 16px;
+  animation: fadeIn 0.18s ease-out;
+}
+
+.dialog {
+  background-color: var(--covie-surface);
+  border-radius: 20px;
+  width: 100%;
+  max-width: 440px;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+  border: 1px solid var(--covie-border);
+  overflow: hidden;
+  animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  padding: 24px 24px 0 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.iconBox {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.iconBoxError {
+  background-color: var(--covie-danger-bg);
+  color: var(--covie-danger);
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.15);
+}
+
+.iconBoxWarning {
+  background-color: var(--covie-warning-bg);
+  color: var(--covie-warning);
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.15);
+}
+
+.iconBoxInfo {
+  background-color: var(--covie-info-bg);
+  color: var(--covie-info);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+}
+
+.iconBoxSuccess {
+  background-color: var(--covie-brand-subtle);
+  color: var(--covie-accent);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.15);
+}
+
+.closeButton {
+  background: transparent;
+  border: none;
+  color: var(--covie-muted);
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.closeButton:hover {
+  background-color: var(--covie-subtle);
+  color: var(--covie-text-secondary);
+}
+
+.body {
+  padding: 16px 24px 20px 24px;
+}
+
+.title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--covie-text);
+  margin: 0 0 8px 0;
+  line-height: 1.35;
+}
+
+.description {
+  font-size: 14px;
+  color: var(--covie-text-secondary);
+  line-height: 1.55;
+  margin: 0;
+}
+
+.footer {
+  padding: 16px 24px 20px 24px;
+  border-top: 1px solid var(--covie-border);
+  background-color: var(--covie-surface-muted);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.footerActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  width: 100%;
+}
+
+.confirmButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 22px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s ease;
+  width: 100%;
+}
+
+.confirmButtonError {
+  background: var(--covie-danger);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
+}
+
+.confirmButtonError:hover {
+  background: var(--covie-danger);
+}
+
+.confirmButtonWarning {
+  background: #d97706;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.25);
+}
+
+.confirmButtonWarning:hover {
+  background: #b45309;
+}
+
+.confirmButtonInfo {
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+}
+
+.confirmButtonInfo:hover {
+  background: #1d4ed8;
+}
+
+.confirmButtonSuccess {
+  background: var(--covie-accent);
+  color: var(--covie-text-inverse);
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
+}
+
+.confirmButtonSuccess:hover {
+  background: var(--covie-accent);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

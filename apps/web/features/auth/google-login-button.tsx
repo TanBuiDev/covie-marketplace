@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useId, type ReactNode } from "react";
 import { useGoogleAuthStatus } from "./google-auth-provider";
+import { Button } from "@/components/ui/button";
 
 type Intent = "LOGIN" | "PASSWORD_RESET";
 
@@ -18,13 +19,24 @@ export function GoogleLoginButton({ intent = "LOGIN" }: { intent?: "LOGIN" | "PA
   const href = `/api/v1/auth/google/start?intent=${encodeURIComponent(intent)}`;
   const content = <><Image src="/figma/icons/google.svg" width={20} height={20} alt="" aria-hidden="true" unoptimized /><span>Tiếp tục với Google</span></>;
   if (state !== "configured") return <>
-    <button className="button-secondary auth-google" type="button" disabled aria-busy={state === "loading"} aria-describedby={descriptionId}>{content}</button>
+    <Button
+      variant="secondary"
+      size="lg"
+      fullWidth
+      className="auth-google"
+      type="button"
+      disabled
+      loading={state === "loading"}
+      aria-describedby={descriptionId}
+    >
+      {content}
+    </Button>
     <p id={descriptionId} className="auth-card__hint" role="status">{state === "loading" ? "Đang kiểm tra đăng nhập Google…" : state === "error" ? "Chưa kiểm tra được đăng nhập Google. Vui lòng thử lại." : "Google hiện chưa được cấu hình. Nếu đã có tài khoản, bạn có thể đăng nhập bằng email và mật khẩu."}</p>
-    {state === "error" ? <button className="button-secondary" type="button" onClick={retry}>Thử lại Google</button> : null}
+    {state === "error" ? <Button variant="secondary" size="sm" type="button" onClick={retry}>Thử lại Google</Button> : null}
   </>;
   return (
-    <a className="button-secondary auth-google" href={href}>
+    <Button variant="secondary" size="lg" fullWidth className="auth-google" href={href}>
       {content}
-    </a>
+    </Button>
   );
 }

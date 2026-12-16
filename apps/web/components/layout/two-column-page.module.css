@@ -1,0 +1,44 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: var(--ws-gap-page-sections, 20px);
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  gap: 20px;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  gap: 16px;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  gap: 16px;
+}
+
+@media (min-width: 1200px) {
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 28vw, 440px);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .sidebarSticky {
+    position: sticky;
+    top: 24px;
+  }
+}

@@ -1,0 +1,145 @@
+.radiogroup {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.directionVertical {
+  flex-direction: column;
+}
+
+.directionHorizontal {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+/* Base Radio Item */
+.radioItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+  transition: all 0.15s ease;
+  outline: none;
+}
+
+.radioItem.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.hiddenInput {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+/* Radio Circle Bullet */
+.radioCircle {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--covie-border-strong);
+  background-color: var(--covie-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+  transition: all 0.15s ease;
+}
+
+.radioItem:hover:not(.disabled) .radioCircle {
+  border-color: var(--covie-border-strong);
+}
+
+.checked .radioCircle {
+  border-color: var(--covie-accent);
+  border-width: 2px;
+}
+
+.radioDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--covie-accent);
+  transform: scale(0);
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.checked .radioDot {
+  transform: scale(1);
+}
+
+.radioItem:focus-visible .radioCircle {
+  outline: 2px solid var(--covie-accent);
+  outline-offset: 2px;
+}
+
+.contentArea {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.labelRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--covie-text);
+  line-height: 1.4;
+}
+
+.description {
+  font-size: 0.8125rem;
+  color: var(--covie-muted);
+  line-height: 1.4;
+}
+
+/* Variant: Cards */
+.variantCards .radioItem {
+  border: 1.5px solid var(--covie-border);
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+  background-color: var(--covie-surface);
+  min-height: 56px;
+}
+
+.variantCards .radioItem:hover:not(.disabled):not(.checked) {
+  border-color: var(--covie-border-strong);
+  background-color: var(--covie-surface-muted);
+}
+
+.variantCards .radioItem.checked {
+  border-color: var(--covie-accent);
+  background-color: var(--covie-brand-subtle);
+  box-shadow: 0 1px 3px rgba(4, 120, 87, 0.08);
+}
+
+.iconWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background-color: var(--covie-subtle);
+  color: var(--covie-text-secondary);
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.checked .iconWrapper {
+  background-color: var(--covie-brand-subtle);
+  color: var(--covie-accent);
+}

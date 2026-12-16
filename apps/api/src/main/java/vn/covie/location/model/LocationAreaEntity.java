@@ -57,6 +57,34 @@ public class LocationAreaEntity {
 
     protected LocationAreaEntity() {}
 
+    public static LocationAreaEntity create(UUID id, UUID parentId, LocationAreaType areaType, String name, String slug, int sortOrder, Instant now) {
+        LocationAreaEntity area = new LocationAreaEntity();
+        area.id = id;
+        area.parentId = parentId;
+        area.areaType = areaType;
+        area.name = name.strip();
+        area.slug = slug.strip().toLowerCase();
+        area.status = LocationAreaStatus.ACTIVE;
+        area.sortOrder = sortOrder;
+        area.createdAt = now;
+        area.updatedAt = now;
+        return area;
+    }
+
+    public void update(String name, String slug, LocationAreaType areaType, UUID parentId, int sortOrder, Instant now) {
+        this.name = name.strip();
+        this.slug = slug.strip().toLowerCase();
+        this.areaType = areaType;
+        this.parentId = parentId;
+        this.sortOrder = sortOrder;
+        this.updatedAt = now;
+    }
+
+    public void setStatus(LocationAreaStatus status, Instant now) {
+        this.status = status;
+        this.updatedAt = now;
+    }
+
     public UUID getId() { return id; }
     public UUID getParentId() { return parentId; }
     public LocationAreaType getAreaType() { return areaType; }

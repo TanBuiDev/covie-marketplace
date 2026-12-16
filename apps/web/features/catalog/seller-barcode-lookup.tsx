@@ -11,6 +11,8 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { CovieApiError } from "@/lib/api/api-error";
 import { lookupBarcode } from "./catalog-api";
 import { BarcodeCameraModal, isBarcodeCameraSupported } from "./barcode-camera-modal";
@@ -216,19 +218,14 @@ export function SellerBarcodeLookup({
     <div className={`seller-barcode-lookup ${className}`} data-mode={mode} aria-label="Tra cứu mã vạch sản phẩm">
       <div className="seller-barcode-lookup__header">
         <div className="seller-barcode-lookup__title">
-          <Barcode size={20} weight="bold" color="#047857" aria-hidden="true" />
-          <span>Tra cứu mã vạch GTIN / EAN</span>
+          <Barcode size={20} weight="bold" color="var(--covie-accent)" aria-hidden="true" />
+          <span>Tra cứu mã vạch</span>
         </div>
-        <span className="seller-badge-subtle">Tham khảo</span>
       </div>
-
-      <p className="seller-barcode-lookup__desc">
-        Nhập mã vạch sản phẩm (GTIN-8, GTIN-12, GTIN-13 hoặc GTIN-14) để tìm thông tin tham khảo từ Open Food Facts.
-      </p>
 
       <div className="seller-barcode-lookup__row">
         <div className="seller-barcode-lookup__input-wrap">
-          <input
+          <Input
             type="text"
             className="seller-barcode-lookup__input"
             aria-label="Mã vạch GTIN/EAN"
@@ -241,26 +238,31 @@ export function SellerBarcodeLookup({
           />
         </div>
 
-        <button
+        <Button
           type="button"
-          className="seller-button seller-button--secondary seller-barcode-lookup__action-btn"
+          variant="secondary"
+          size="md"
+          className="seller-barcode-lookup__action-btn"
           aria-label="Quét mã bằng camera"
           disabled={disabled || status === "loading"}
           onClick={handleOpenScanner}
+          iconLeft={<Camera size={16} weight="bold" />}
         >
-          <Camera size={16} weight="bold" aria-hidden="true" />
-          <span>Quét mã</span>
-        </button>
+          Quét mã
+        </Button>
 
-        <button
+        <Button
           type="button"
-          className="seller-button seller-button--secondary seller-barcode-lookup__action-btn"
+          variant="secondary"
+          size="md"
+          className="seller-barcode-lookup__action-btn"
           disabled={disabled || status === "loading" || !gtin.trim()}
+          loading={status === "loading"}
           onClick={handleLookup}
+          iconLeft={status !== "loading" ? <MagnifyingGlass size={16} weight="bold" /> : undefined}
         >
-          <MagnifyingGlass size={16} weight="bold" aria-hidden="true" />
-          <span>{status === "loading" ? "Đang tra cứu…" : "Tra cứu"}</span>
-        </button>
+          {status === "loading" ? "Đang tra cứu…" : "Tra cứu"}
+        </Button>
       </div>
 
       {status === "invalid" && errorMessage ? (
@@ -328,7 +330,7 @@ export function SellerBarcodeLookup({
                 <span className="seller-barcode-lookup__field-label">
                   Tên sản phẩm gợi ý (tối đa 220 ký tự):
                 </span>
-                <input
+                <Input
                   type="text"
                   className="seller-barcode-lookup__input"
                   aria-label="Tên sản phẩm gợi ý"
@@ -379,20 +381,21 @@ export function SellerBarcodeLookup({
           {canApply && data.productName ? (
             <div className="seller-barcode-lookup__apply-box">
               {appliedSuccess ? (
-                <span style={{ fontSize: "13px", color: "#047857", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                <span style={{ fontSize: "13px", color: "var(--covie-accent)", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "4px" }}>
                   <CheckCircle size={16} weight="fill" aria-hidden="true" />
                   <span>Đã áp dụng tên vào form</span>
                 </span>
               ) : null}
 
-              <button
+              <Button
                 type="button"
-                className="seller-button seller-button--primary"
+                variant="primary"
+                size="md"
                 disabled={disabled || suggestedNameTooLong || !nameDraft.trim()}
                 onClick={handleApplyClick}
               >
-                <span>Áp dụng tên gợi ý</span>
-              </button>
+                Áp dụng tên gợi ý
+              </Button>
             </div>
           ) : !canApply ? (
             <p className="seller-contract-note" style={{ margin: "4px 0 0" }}>

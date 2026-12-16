@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 
 export function ConfirmDialog({
   open,
@@ -93,15 +94,25 @@ export function ConfirmDialog({
         {description && <p id="confirm-dialog-description">{description}</p>}
         {children}
         <div className={`dialog-actions${presentation === "seller-page" ? " seller-order-action__footer" : ""}`}>
-          <button ref={cancelRef} type="button" disabled={cancelDisabled} onClick={onCancel}>{cancelLabel}</button>
-          <button
+          <Button
+            ref={cancelRef as React.ForwardedRef<HTMLButtonElement>}
             type="button"
-            className={dangerous ? "button-danger" : "button-primary"}
+            variant="secondary"
+            size="md"
+            disabled={cancelDisabled}
+            onClick={onCancel}
+          >
+            {cancelLabel}
+          </Button>
+          <Button
+            type="button"
+            variant={dangerous ? "danger" : "primary"}
+            size="md"
             disabled={confirmDisabled}
             onClick={onConfirm}
           >
             {confirmLabel}
-          </button>
+          </Button>
         </div>
       </section>
     </div>

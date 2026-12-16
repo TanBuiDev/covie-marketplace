@@ -3,7 +3,7 @@
 }
 
 .resaleMedia {
-  background: #ecfdf5;
+  background: var(--covie-brand-subtle);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -13,7 +13,7 @@
 }
 
 .resalePhoto {
-  background: #f1f5f9;
+  background: var(--covie-subtle);
   border-radius: 16px;
   height: 180px;
   overflow: hidden;
@@ -26,7 +26,7 @@
 }
 
 .resaleMedia > small {
-  color: #065f46;
+  color: var(--covie-accent);
   display: block;
   font-size: 12px;
   font-weight: 600;
@@ -47,7 +47,7 @@
 }
 
 .thumbnailBtn {
-  background: #ffffff;
+  background: var(--covie-surface);
   border: 2px solid transparent;
   border-radius: 8px;
   cursor: pointer;
@@ -61,11 +61,11 @@
 }
 
 .thumbnailBtn:hover {
-  border-color: #a7f3d0;
+  border-color: var(--covie-brand-border);
 }
 
 .activeThumbnail {
-  border-color: #059669;
+  border-color: var(--covie-accent);
   box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.25);
 }
 
@@ -76,8 +76,8 @@
 }
 
 .conditionCard {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-surface-muted);
+  border: 1px solid var(--covie-border);
   border-radius: 14px;
   display: flex;
   flex-direction: column;
@@ -92,24 +92,24 @@
 }
 
 .conditionCard strong {
-  color: #0f172a;
+  color: var(--covie-text);
 }
 
 .conditionCard p {
-  color: #334155;
+  color: var(--covie-text-secondary);
   margin: 0;
 }
 
 .conditionCard small {
-  color: #64748b;
+  color: var(--covie-muted);
   font-size: 12px;
   line-height: 16px;
 }
 
 .transactionCard,
 .resaleFulfillment {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-border);
   border-radius: 14px;
   display: flex;
   flex-direction: column;
@@ -119,21 +119,21 @@
 
 .transactionCard strong,
 .resaleFulfillment strong {
-  color: #0f172a;
+  color: var(--covie-text);
   font-size: 14px;
   line-height: 20px;
 }
 
 .transactionCard b,
 .resaleFulfillment b {
-  color: #047857;
+  color: var(--covie-accent);
   font-size: 14px;
   line-height: 20px;
 }
 
 .transactionCard small,
 .resaleFulfillment small {
-  color: #475569;
+  color: var(--covie-text-secondary);
   font-size: 12px;
   line-height: 16px;
 }
@@ -144,8 +144,8 @@
   }
 
   .resaleMedia {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--covie-surface-muted);
+    border: 1px solid var(--covie-border);
     border-radius: 20px;
     min-height: 440px;
     padding: 24px;
@@ -167,7 +167,7 @@
   .conditionCard,
   .transactionCard,
   .resaleFulfillment {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--covie-border);
     border-radius: 16px;
     padding: 20px;
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CoVieIcon } from "@/components/ui/covie-icon";
 import { formatMoney } from "@/lib/format/money";
@@ -72,6 +73,22 @@ export function OrderDetailMobile({ order, error, onChanged }: { order: OrderDet
 
         <section className={styles.merchant} aria-label="Thông tin người bán và nhận hàng">
           <strong>{merchantIdentity}</strong>
+          {order.merchant?.merchantId ? (
+            <Link
+              href={`/merchants/${encodeURIComponent(order.merchant.merchantId)}`}
+              style={{
+                display: "inline-block",
+                fontSize: "12px",
+                color: "var(--covie-accent)",
+                fontWeight: 600,
+                textDecoration: "none",
+                marginTop: "2px",
+                marginBottom: "4px",
+              }}
+            >
+              Xem gian hàng người bán &rarr;
+            </Link>
+          ) : null}
           {address ? <p>{address}</p> : pickup ? <p>{pickup}</p> : <p>Thông tin địa điểm chưa có trong phản hồi hiện tại.</p>}
           {contact ? (
             <div className={styles.merchantContactRow}>

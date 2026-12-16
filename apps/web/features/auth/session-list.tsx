@@ -1,8 +1,8 @@
 "use client";
 
 import type { components } from "@covie/api-client";
-import Link from "next/link";
 import { ErrorState } from "@/components/ui/error-state";
+import { Button } from "@/components/ui/button";
 import { useRef, useState } from "react";
 import {
   CheckCircle,
@@ -131,9 +131,9 @@ export function SessionList({ sessions: initialSessions }: { sessions: Session[]
         title="Vui lòng đăng nhập lại"
         description="Phiên đăng nhập đã hết hạn hoặc bạn chưa đăng nhập."
         action={
-          <Link className="button-primary" href="/login?returnTo=%2Fme%2Fsecurity%2Fsessions">
+          <Button variant="primary" href="/login?returnTo=%2Fme%2Fsecurity%2Fsessions">
             Đăng nhập lại
-          </Link>
+          </Button>
         }
       />
     );
@@ -150,21 +150,18 @@ export function SessionList({ sessions: initialSessions }: { sessions: Session[]
               : `${sessions.length.toLocaleString("vi-VN")} phiên đang hoạt động`}
           </p>
         </div>
-        <button
+        <Button
+          variant="secondary"
+          size="sm"
           className={styles.revokeOthers}
           type="button"
           onClick={() => void revoke("/api/v1/me/security/sessions/revoke-others")}
           disabled={busy !== undefined || refreshFailed || !hasOtherSessions}
+          loading={busy === "others"}
+          iconLeft={busy !== "others" ? <SignOut size={16} weight="bold" /> : undefined}
         >
-          {busy === "others" ? (
-            "Đang thu hồi…"
-          ) : (
-            <>
-              <SignOut size={16} weight="bold" />
-              <span>Thu hồi các phiên khác</span>
-            </>
-          )}
-        </button>
+          {busy === "others" ? "Đang thu hồi…" : "Thu hồi các phiên khác"}
+        </Button>
       </div>
 
       {message ? (
@@ -180,14 +177,15 @@ export function SessionList({ sessions: initialSessions }: { sessions: Session[]
             <WarningCircle size={20} weight="bold" className={styles.errorIcon} />
             <p>Không thể tải danh sách phiên mới nhất. Vui lòng tải lại trước khi tiếp tục.</p>
           </div>
-          <button
-            className="button-secondary"
+          <Button
+            variant="secondary"
+            size="sm"
             type="button"
             disabled={busy !== undefined}
             onClick={() => void retryRefresh()}
           >
             Thử lại tải phiên
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -245,11 +243,14 @@ export function SessionList({ sessions: initialSessions }: { sessions: Session[]
               </div>
 
               <div className={styles.cardActions}>
-                <button
+                <Button
+                  variant="danger"
+                  size="sm"
                   className={styles.revoke}
                   type="button"
                   aria-label={`Thu hồi ${session.deviceName ?? "thiết bị"}`}
                   disabled={busy !== undefined || refreshFailed || !session.id}
+                  loading={busy === session.id}
                   onClick={() =>
                     session.id
                       ? void revoke("/api/v1/me/security/sessions/{sessionId}", session.id)
@@ -257,7 +258,7 @@ export function SessionList({ sessions: initialSessions }: { sessions: Session[]
                   }
                 >
                   {busy === session.id ? "Đang thu hồi…" : "Thu hồi"}
-                </button>
+                </Button>
               </div>
             </li>
           );

@@ -1,4 +1,4 @@
-import { CheckCircle, Clock, SealCheck, Storefront, Truck, XCircle } from "@phosphor-icons/react";
+import { CheckCircle, Clock, SealCheck, Storefront, Truck, XCircle } from "@phosphor-icons/react/dist/ssr";
 import type { components } from "@covie/api-client";
 import { formatDateTime } from "@/lib/format/time";
 import { OrderStatusLabel } from "./order-status";

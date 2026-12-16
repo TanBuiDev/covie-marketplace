@@ -1,29 +1,139 @@
-# Local development lifecycle
+# Local development lifecycle & single-command launcher (`pnpm dev`)
 
-## GPS address suggestions and profile editing
+## 1. Khởi động môi trường bằng một lệnh duy nhất
 
-The address form now uses one **Địa chỉ giao hàng** section containing editable text, GPS/autofill and the interactive delivery map. Click a place on the map or pan with mouse/keyboard and use **Chọn điểm ở giữa bản đồ**. Changing the text or point invalidates the previous delivery confirmation. Source selection and numerical coordinates are under **Nâng cao**; choosing manual coordinates starts from the selected point. GPS only fills the suggestion on explicit request, and map movement does not trigger reverse lookups.
+Từ thư mục gốc dự án (`E:\WebApp\CoVie`), mở một terminal PowerShell và chạy:
 
-The Leaflet map uses the standard OpenStreetMap tile endpoint and visible attribution, with no offline prefetch or cache bypass. It requires internet access; GPS/manual entry remains available if tiles fail. Follow the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/) when selecting tile infrastructure for a public deployment.
+```powershell
+cd E:\WebApp\CoVie
+pnpm dev
+```
 
-Profile editing supports display name, an uploaded avatar and private phone. Restart the API after updating code so Flyway applies `V016__profile_phone.sql`; this adds a nullable column without replacing user records. Google login email remains the account identity.
+Lệnh này tự động điều phối toàn bộ hệ thống CoVie:
+1. **Docker Desktop & Docker Engine**: Kiểm tra sự hiện diện của Docker CLI và Docker Desktop trên Windows. Nếu Docker Desktop chưa chạy, launcher sẽ tự động khởi động ứng dụng và đợi Docker Engine sẵn sàng. Nếu đã chạy, Docker được tái sử dụng ngay lập tức mà không mở thêm tiến trình trùng lặp.
+2. **Container Infrastructure**: Kiểm tra trạng thái của PostgreSQL/PostGIS (cổng 5433), Redis (cổng 6379), MinIO (cổng 9000/9001). Nếu các container đang chạy và healthy, launcher tái sử dụng mà không recreate hoặc reset dữ liệu. Dữ liệu trên các volume `covie_restore_20261006_postgres` và `covie_restore_20261006_minio` được bảo toàn nguyên vẹn.
+3. **Backend API (Spring Boot)**: Khởi động trên cổng `8081` và chờ actuator healthcheck `http://localhost:8081/actuator/health` đạt trạng thái `UP`.
+4. **Frontend Web (Next.js)**: Khởi động trên cổng `3000`, bảo đảm cô lập các biến môi trường nhạy cảm (`PAYOS_*`, `COVIE_BILLING_RELEASE_APPROVED`) không bị rò rỉ sang tiến trình web con.
+5. **payOS Bridge**: Tự động quản lý tiến trình bridge (`.local/payos-live/bridge.mjs`) lắng nghe tại `127.0.0.1:18889`. Nếu bridge đã hoạt động hợp lệ trước đó, launcher tái sử dụng. Nếu chưa, launcher tự khởi động và giám sát (tự động khởi động lại tối đa 3 lần nếu xảy ra sự cố đột ngột).
+6. **Cloudflare Tunnel**: Sau khi bridge báo `READY`, watchdog khởi động Windows Service `Cloudflared` nếu đang `Stopped`. Launcher chờ hữu hạn để service chuyển sang `Running`, rồi kiểm tra route HTTPS `https://payos-covie.builehoangtan.id.vn/seller/billing/return` trả mã chuyển hướng 302 về web local. Nếu service đã chạy, launcher dùng lại và để service tiếp tục chạy khi phiên kết thúc.
+7. **HTTPS Webhook & Chữ ký mật**: Tự động gửi probe kiểm tra chữ ký không hợp lệ đến `https://payos-covie.builehoangtan.id.vn/api/v1/billing/webhooks/payos`. Khi nhận về `HTTP 401 Unauthorized`, chứng minh đường truyền xuyên suốt: Cloudflare Tunnel → Bridge local → Backend API → Thuật toán xác thực chữ ký số bằng `PAYOS_CHECKSUM_KEY` đang hoạt động an toàn.
+8. **Dev Status Dashboard**: Hiển thị bảng tổng hợp trạng thái trực quan và dễ theo dõi.
 
-For the explicitly selected local OpenStreetMap/Nominatim option, set `COVIE_GEOCODING_REVERSE_URL=https://nominatim.openstreetmap.org/reverse` in ignored `.env.local`. The default is disabled. The configurable identifying `COVIE_GEOCODING_USER_AGENT` is supplied by the API. Restart with Ctrl+C followed by `pnpm dev` to load configuration and code.
+---
 
-Clicking the GPS button sends only coordinates to the provider through the authenticated API. Suggestions remain editable and may lack house/building/apartment numbers. The written address describes the recipient's location; coordinates select that same place on the map for distance calculations. Confirm the delivery point after checking both. If lookup fails or is rate limited, retain the coordinates and enter the address manually.
+## 2. Dev Status Dashboard
 
-The local service caches results for one hour (maximum 256 entries) and limits requests to one per second per API instance. Attribution is shown with the suggestion. This configuration is intended for one local API instance; a public deployment must provide an application-wide rate limit and select a provider suited to its traffic. See the [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) and [reverse lookup documentation](https://nominatim.org/release-docs/latest/api/Reverse/). No autocomplete requests are sent.
+Sau khi hoàn tất khởi động, bảng trạng thái hiển thị:
 
-Run `pnpm dev` from the repository root. The launcher imports the ignored root `.env.local` (including Google OAuth and `DB_URL`), starts the existing Compose configuration with runtime/restore overrides, starts API on 8081 and web on 3000, and stays in the foreground.
+```text
+========================================
+           CoVie DEV STATUS
+========================================
+Docker Desktop      READY
+Docker Engine       READY
+PostgreSQL          READY
+Redis               READY
+MinIO               READY
+Backend API         READY
+Frontend Web        READY
+payOS Bridge        READY
+Cloudflare Tunnel   READY
+Webhook HTTPS       READY
+Real Payment        DISABLED
+========================================
 
-Press **Ctrl+C** to stop the managed API/web process trees and run the same Compose configuration's `stop`. A lightweight hidden watchdog checks the foreground owner's identity every two seconds; if the owner disappears after its terminal is closed, the watchdog invokes the same cleanup and then exits. `pnpm dev:stop` can also stop the session from another terminal. Closing Windows abruptly or losing power cannot guarantee immediate cleanup; Docker Desktop's own shutdown handles its containers in that case.
+Web:
+http://localhost:3000
 
-Cleanup retains containers, PostgreSQL/MinIO/Redis volumes and data. Docker Desktop itself is not stopped, and other projects' services are not included in this Compose invocation. Docker must already be available; the launcher does not install/start the Docker Desktop application.
+payOS Webhook Host:
+https://payos-covie.builehoangtan.id.vn
 
-SSR refresh now requires the root `.env.local` `REDIS_URL` for shared coordination. Compose Redis uses the named `covie_redis` volume, AOF with `appendfsync always` and `noeviction`; the normal `pnpm dev` Compose startup applies this configuration when recreating the service. Preserve that volume during ordinary maintenance. Web checks these settings before rotating tokens and fails with503 if Redis is unavailable/unsafe; no RAM fallback. Details and recovery limits: [SSR refresh coordination](ssr-refresh-coordination.md).
+CoVie development environment is ready.
+========================================
+```
 
-The first transition from the old detached launcher requires stopping the old API terminal with Ctrl+C and running `pnpm dev:stop` to stop the old recorded web/Compose services. Then run `pnpm dev`. Occupied API/web ports are rejected before startup rather than adopting an independently started process. Subsequent starts need only `pnpm dev`.
+*Lưu ý: Các trạng thái phản ánh kiểm tra thực tế tại thời điểm khởi động, tuyệt đối không hardcode.*
 
-Logs and session identity are ignored files under `.local/dev/`. PID plus process creation time and expected repository/command protect cleanup from PID reuse. Session IDs prevent an old watchdog from shutting down a later session. Cleanup is serialized across Ctrl+C/watchdog/manual stop. Failed Docker shutdown retains the session for a `pnpm dev:stop` retry.
+---
 
-Verification: `scripts/tests/dev-script.test.ps1` validates syntax/launcher contract and Java discovery; `scripts/tests/dev-lifecycle.test.ps1` executes cleanup with isolated process/Docker doubles and verifies session isolation, PID reuse, volume-preserving Compose stop, idempotence, failed shutdown retry and owner-disappearance watchdog behavior. These checks do not interrupt the user's currently running services. Full live start/Ctrl+C/terminal-close acceptance is not claimed by these tests.
+## 3. Quản lý tiến trình và tắt ứng dụng an toàn
+
+- **Ctrl+C, lỗi launcher hoặc đóng terminal bằng nút X** đều dùng cùng luồng dọn dẹp cho API, web, bridge và Cloudflared do phiên khởi động. Watchdog dùng mã phiên trong `.local/dev/session.json` để dọn dẹp sau khi terminal biến mất, kể cả khi Cloudflared đang ở `StartPending`. Docker Desktop và các container dữ liệu tiếp tục chạy.
+- **`pnpm dev:stop` từ terminal khác** dừng các thành phần do phiên quản lý và dùng `docker compose stop` với các tệp Compose hiện có. Các container và volume dữ liệu được giữ lại.
+
+### Cấu hình Cloudflared trên Windows một lần
+
+Sau khi xác minh launcher, mở **PowerShell bằng Run as Administrator** và chuyển service sang chế độ khởi động theo yêu cầu:
+
+```powershell
+Set-Service -Name Cloudflared -StartupType Manual
+Get-Service -Name Cloudflared | Select-Object Name, Status, StartType
+```
+
+Lệnh này chỉ đổi chế độ khởi động. Nếu service đang chạy và bạn muốn phiên kế tiếp quản lý nó, hãy chạy `Stop-Service -Name Cloudflared` khi tunnel đang rảnh, rồi chạy `pnpm dev`. Launcher dùng service đã cài cùng cấu hình tunnel và quyền tệp token hiện có.
+
+Tài khoản chạy `pnpm dev`, watchdog và `pnpm dev:stop` cần quyền đọc cấu hình, truy vấn trạng thái, start và stop service `Cloudflared`. Dùng PowerShell Administrator nếu tài khoản thường chưa được cấp các quyền đó trên service.
+
+Để khôi phục tự khởi động cùng Windows, chạy trong PowerShell Administrator:
+
+```powershell
+Set-Service -Name Cloudflared -StartupType Automatic
+```
+
+### Kiểm thử launcher trên Windows
+
+Chạy từ thư mục gốc dự án. Các bài kiểm tra dùng fixture cho Windows Service, Docker và payOS. Bài kiểm tra bridge dùng HTTP trên loopback.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/dev-script.test.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/dev-lifecycle.test.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/dev-cloudflared-lifecycle.test.ps1
+```
+
+---
+
+## 4. Xử lý sự cố thường gặp (Troubleshooting)
+
+### A. Xung đột cổng (Port conflicts)
+- Nếu cổng 8081, 3000 hoặc 18889 bị chiếm bởi một tiến trình lạ không phải CoVie: Launcher sẽ báo lỗi rõ ràng kèm PID và tên tiến trình, từ chối khởi động để tránh ghi đè hoặc hành vi không xác định.
+- Cách xử lý: Kiểm tra tiến trình bằng `Get-NetTCPConnection -LocalPort <port>` và tắt tiến trình không liên quan trước khi chạy lại `pnpm dev`.
+
+### B. Docker Engine bị lỗi hoặc khởi động chậm
+- Nếu Docker Desktop chưa bật hoặc WSL2 mất kết nối, launcher sẽ chờ tối đa 90 giây (polling `docker info`).
+- Nếu hết thời gian mà Docker Engine chưa sẵn sàng, launcher dừng với thông báo lỗi rõ ràng. Hãy kiểm tra trạng thái WSL (`wsl --status`) hoặc khởi động lại Docker Desktop qua Start Menu.
+
+### C. Webhook trả HTTP 502 qua Cloudflare Tunnel
+- Nguyên nhân: Cloudflare Tunnel Windows Service đang chạy nhưng upstream bridge (`127.0.0.1:18889`) chưa khởi động hoặc gặp sự cố.
+- Khắc phục: `pnpm dev` tự động khởi động và giám sát bridge. Nếu bridge bị chiếm bởi tiến trình khác, launcher sẽ cảnh báo. Nếu cần kiểm tra thủ công, xem file log tại `.local/dev/bridge.log` và `.local/dev/bridge.error.log`.
+
+### D. Cloudflare Tunnel không sẵn sàng
+
+- `NOT_INSTALLED` cho biết máy chưa có Windows Service `Cloudflared`. `SERVICE_DISABLED` cho biết service đang bị vô hiệu hóa. `SERVICE_QUERY_FAILED` hoặc `START_ACCESS_DENIED` cho biết cần kiểm tra quyền truy vấn hoặc start service.
+- `START_TIMEOUT` cho biết service chưa đạt `Running` trong thời gian chờ sau khi gửi lệnh start. `START_REQUEST_TIMEOUT` cho biết launcher chưa nhận được kết quả từ watchdog. Kiểm tra trạng thái service và `.local/dev/watchdog.log`, `.local/dev/watchdog.error.log`.
+- Khi tunnel không sẵn sàng, API và web local vẫn chạy. Kiểm tra trạng thái service bằng:
+  ```powershell
+  Get-Service -Name Cloudflared
+  ```
+- Nếu dọn dẹp báo `STOP_ACCESS_DENIED` hoặc `STOP_TIMEOUT`, trạng thái phiên được giữ lại. Chạy lại `pnpm dev:stop` trong terminal có quyền stop service sau khi kiểm tra trạng thái Cloudflared. Với trường hợp đóng terminal, thông báo dọn dẹp nằm trong log của watchdog.
+
+---
+
+## 5. Hướng dẫn nghiệm thu thanh toán payOS (Pilot Payment Flow)
+
+Hệ thống được thiết kế theo luồng chuẩn:
+**Admin cấu hình giá → Seller nhận báo giá → payOS Checkout → Webhook ký số → Hóa đơn PAID → Cấp quyền Entitlement → Đối soát (Reconciliation)**
+
+### Các bước thực hiện nghiệm thu thủ công:
+1. Khởi động môi trường bằng `pnpm dev` và đảm bảo bảng trạng thái đạt `Real Payment: READY (PILOT)`.
+2. Truy cập giao diện Web tại `http://localhost:3000`.
+3. Đăng nhập tài khoản **Admin** để kiểm tra hoặc cập nhật giá gói pilot thấp nhất (ví dụ gói `SELLER_STANDARD` mức tối thiểu `10.000 VND` theo quy định của cổng thanh toán payOS).
+4. Đăng nhập tài khoản **Seller** và vào trang thanh toán gói:
+   `http://localhost:3000/seller/{merchantId}/billing`
+5. Nhấn tạo thanh toán. Backend API sẽ tạo payment link payOS chính thức kèm mã đơn `CV...`.
+6. Thực hiện quét mã QR thanh toán thử nghiệm qua ứng dụng ngân hàng.
+7. Khi thanh toán thành công, payOS gửi webhook có chữ ký HMAC SHA-256 đến `https://payos-covie.builehoangtan.id.vn/api/v1/billing/webhooks/payos`.
+8. Bridge chuyển tiếp an toàn webhook đến Backend API `8081`. API xác thực chữ ký, cập nhật trạng thái hóa đơn sang `PAID`, cấp quyền bán hàng (`ACTIVE`) cho Seller, ghi log kiểm toán bảo mật và outbox event.
+9. Trình duyệt tự động chuyển hướng về trang hoàn tất thanh toán `http://localhost:3000/seller/billing/return`.
+10. Vào trang quản trị Admin để kiểm tra bản ghi đối soát thanh toán hoàn tất.
+
+*Lưu ý bảo mật: Tuyệt đối không lưu trữ khóa bí mật, token hay dữ liệu thẻ trong mã nguồn, tài liệu hoặc commit Git.*

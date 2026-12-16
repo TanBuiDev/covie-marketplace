@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { CoVieIcon } from "@/components/ui/covie-icon";
 import { CovieApiError } from "@/lib/api/api-error";
 import { ErrorState } from "@/components/ui/error-state";
+import { Button } from "@/components/ui/button";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import {
   ArrowRight,
   Bell,
@@ -127,9 +129,9 @@ export function NotificationInbox() {
         title="Vui lòng đăng nhập lại"
         description="Phiên đăng nhập đã hết hạn hoặc bạn chưa đăng nhập."
         action={
-          <Link className="button-primary" href="/login?returnTo=%2Fme%2Fnotifications">
+          <Button variant="primary" href="/login?returnTo=%2Fme%2Fnotifications">
             Đăng nhập lại
-          </Link>
+          </Button>
         }
       />
     );
@@ -163,15 +165,18 @@ export function NotificationInbox() {
           </p>
         </div>
 
-        <button
+        <Button
+          variant="secondary"
+          size="sm"
           className={styles.markAll}
           type="button"
           onClick={() => void all()}
           disabled={loading || !unreadCount || Boolean(pending)}
+          loading={pending === "all"}
+          iconLeft={pending !== "all" ? <CheckCircle size={15} weight="bold" /> : undefined}
         >
-          <CheckCircle size={15} weight="bold" />
-          <span>{pending === "all" ? "Đang cập nhật…" : "Đánh dấu đã đọc"}</span>
-        </button>
+          {pending === "all" ? "Đang cập nhật…" : "Đánh dấu đã đọc"}
+        </Button>
       </header>
 
       {/* Tabs lọc nhanh: Tất cả / Chưa đọc */}
@@ -197,9 +202,15 @@ export function NotificationInbox() {
       {error ? (
         <div className={styles.error} role="alert">
           <p>{error}</p>
-          <button type="button" disabled={loading} onClick={() => void load(failedCursor)}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={loading}
+            onClick={() => void load(failedCursor)}
+          >
             Thử lại tải thông báo
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -271,14 +282,16 @@ export function NotificationInbox() {
       ) : null}
 
       {cursor ? (
-        <button
+        <LoadMoreButton
           className={styles.more}
           disabled={loading || Boolean(pending)}
-          type="button"
-          onClick={() => void load(cursor)}
-        >
-          {loading ? "Đang tải…" : "Tải thêm"}
-        </button>
+          hasMore={Boolean(cursor)}
+          loading={loading}
+          onLoadMore={() => void load(cursor)}
+          label="Tải thêm"
+          loadingLabel="Đang tải…"
+          showEndMessage={false}
+        />
       ) : null}
     </section>
   );

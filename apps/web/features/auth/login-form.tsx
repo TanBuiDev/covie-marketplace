@@ -6,6 +6,8 @@ import { CovieApiError } from "../../lib/api/api-error";
 import { login } from "./auth-api";
 import { safeReturnTo } from "../../lib/auth/return-to";
 import { PasswordInput } from "../../components/ui/password-input";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
 
 type LoginFormProps = {
   onNavigate?: (path: string) => void;
@@ -84,20 +86,18 @@ export function LoginForm({
         </div>
       ) : null}
 
-      <label htmlFor="email">
-        <span>Email</span>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          required
-        />
-      </label>
-      <small className="auth-field-hint">Email đã liên kết với tài khoản CoVie.</small>
-      {fields.email?.map((error) => <p className="field-error" key={error}>{error}</p>)}
+      <Input
+        id="email"
+        name="email"
+        type="email"
+        label="Email"
+        autoComplete="email"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        required
+        hint="Email đã liên kết với tài khoản CoVie."
+        error={fields.email?.[0]}
+      />
 
       <label htmlFor="password">
         <span>Mật khẩu</span>
@@ -127,9 +127,17 @@ export function LoginForm({
       </div>
 
       {message ? <p className="form-alert" role="alert">{message}</p> : null}
-      <button className="button-primary auth-form__submit" type="submit" disabled={!hydrated || submitting}>
+      <Button
+        className="button-primary auth-form__submit"
+        variant="primary"
+        size="lg"
+        fullWidth
+        type="submit"
+        disabled={!hydrated || submitting}
+        loading={submitting}
+      >
         {submitting ? "Đang đăng nhập…" : "Đăng nhập"}
-      </button>
+      </Button>
     </form>
   );
 }

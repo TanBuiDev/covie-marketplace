@@ -19,9 +19,11 @@ import { BrowseLocationContext } from "@/features/location/browse-location-provi
 import { toDiscoveryLocation, type DiscoveryLocation } from "@/features/location/location-context";
 import styles from "./cart-list.module.css";
 
+import { Alert } from "@/components/ui/alert";
+import { Price } from "@/components/ui/price";
+
 type Cart = components["schemas"]["CartResponse"];
 type CartItem = components["schemas"]["CartItemResponse"];
-const formatMoney = (amount: number) => `${new Intl.NumberFormat("vi-VN").format(amount)} ₫`;
 
 function CartItemPreviewThumb({ item, service }: { item: CartItem; service: boolean }) {
   const locationCtx = useContext(BrowseLocationContext);
@@ -122,15 +124,14 @@ export function CartList({ initialCarts }: { initialCarts: Cart[] }) {
       </div>
 
       {/* Community Multi-Cart Notice */}
-      <div className={styles.multiCartBanner}>
-        <Info size={20} weight="fill" className={styles.bannerIcon} />
-        <div className={styles.bannerText}>
-          <strong>Mua sắm nội khu cùng hàng xóm:</strong>
-          <span>
-            Mỗi giỏ hàng thuộc về một người bán riêng biệt trong khu đô thị. Vui lòng thanh toán theo từng giỏ để người bán chuẩn bị chu đáo và giao nhanh nhất.
-          </span>
-        </div>
-      </div>
+      <Alert
+        tone="info"
+        variant="bordered"
+        title="Mua sắm nội khu cùng hàng xóm:"
+        className={styles.multiCartBanner}
+      >
+        Mỗi giỏ hàng thuộc về một người bán riêng biệt trong khu đô thị. Vui lòng thanh toán theo từng giỏ để người bán chuẩn bị chu đáo và giao nhanh nhất.
+      </Alert>
 
       <div className={styles.cards}>
         {initialCarts.map((cart) => {
@@ -188,7 +189,7 @@ export function CartList({ initialCarts }: { initialCarts: Cart[] }) {
                 <span>
                   {count} {label.toLocaleLowerCase("vi-VN")}
                 </span>
-                <strong>{formatMoney(total)}</strong>
+                <Price amount={total} size="md" />
               </p>
 
               {cart.id && (

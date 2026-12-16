@@ -20,6 +20,7 @@ import {
   Package,
   Fingerprint,
 } from "@phosphor-icons/react/dist/ssr";
+import { SearchInput } from "@/components/ui/input";
 import { AdminSuspensionAction } from "./admin-suspension-action";
 import {
   AdminPageHeader,
@@ -29,6 +30,15 @@ import {
   presentAccountStatus,
   presentModerationStatus,
 } from "./admin-ui";
+import {
+  TableContainer,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
 import styles from "./admin-entity-table.module.css";
 
 type Row = Record<string, unknown> & { id: string; status: string; globalRoles?: string[] };
@@ -158,20 +168,25 @@ export function AdminEntityTable({
 
   return (
     <div className="admin-page-stack">
-      <AdminPageHeader title={title} subtitle={subtitle} />
+      <AdminPageHeader
+        title={title}
+        subtitle={subtitle}
+        icon={type === "users" ? <User size={22} weight="duotone" /> : <Storefront size={22} weight="duotone" />}
+      />
       {loading ? <AdminSurface><p className="admin-muted" aria-live="polite">Đang tải dữ liệu…</p></AdminSurface> : null}
       {error ? <AdminSurface><p className="admin-error" role="alert">{error}</p><button className="admin-button admin-button--secondary" onClick={reload}>Thử lại</button></AdminSurface> : null}
       {!loading && !error && items.length === 0 ? <AdminSurface><p className="admin-muted">Chưa có dữ liệu.</p></AdminSurface> : null}
       {!loading && !error && items.length > 0 ? (
         <>
           <div className="admin-toolbar-row">
-            <div className="admin-search-box">
-              <MagnifyingGlass size={16} weight="bold" style={{ color: "#94a3b8" }} />
-              <input
-                type="text"
+            <div style={{ flex: 1, minWidth: "260px", maxWidth: "420px" }}>
+              <SearchInput
                 value={filterText}
                 onChange={(e) => setFilterText(e.target.value)}
                 placeholder={type === "users" ? "Tìm theo tên cư dân hoặc ID…" : "Tìm theo tên gian hàng hoặc ID…"}
+                clearable
+                onClear={() => setFilterText("")}
+                size="md"
               />
             </div>
 
@@ -199,21 +214,21 @@ export function AdminEntityTable({
           ) : (
             <div className="admin-split-grid">
               <AdminSurface className="admin-table-surface">
-                <div className="admin-table-scroll">
-                  <table className="admin-data-table">
-                    <thead>
-                      <tr>
-                        {columns.map(column => <th key={column}>{columnLabels[column] ?? column}</th>)}
-                        <th>Tác vụ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <TableContainer className="admin-table-scroll">
+                  <Table className="admin-data-table">
+                    <TableHeader>
+                      <TableRow>
+                        {columns.map(column => <TableHead key={column}>{columnLabels[column] ?? column}</TableHead>)}
+                        <TableHead>Tác vụ</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {filteredItems.map(item => {
                         const status = presentAccountStatus(item.status);
                         return (
-                          <tr key={item.id} data-selected={item.id === selected?.id || undefined}>
+                          <TableRow key={item.id} data-selected={item.id === selected?.id || undefined}>
                             {columns.map(column => (
-                              <td key={column}>
+                              <TableCell key={column}>
                                 {column === "status" ? (
                                   <AdminStatusChip label={status.label} tone={status.tone} />
                                 ) : column === "moderationStatus" ? (() => {
@@ -222,19 +237,19 @@ export function AdminEntityTable({
                                 })() : (
                                   displayValue(item, column)
                                 )}
-                              </td>
+                              </TableCell>
                             ))}
-                            <td>
+                            <TableCell>
                               <button className="admin-row-action" type="button" onClick={() => setSelectedId(item.id)}>
                                 Xem
                               </button>
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
-                </div>
+                    </TableBody>
+                  </Table>
+                </TableContainer>
               </AdminSurface>
 
               {selected ? (

@@ -746,6 +746,8 @@ pnpm dev
 
 This starts PostgreSQL, Redis, MinIO, the API and web app. Stop it with `pnpm dev:stop`. Logs are ignored under `.local/dev/`.
 
+Windows Cloudflared lifecycle (2026-11-21): the local launcher requests the existing service after the payOS bridge is ready. The watchdog records session ownership before sending start, and shared cleanup stops owned Cloudflared on Ctrl+C, explicit stop, launcher failure or console close during startup. A service already running is borrowed. Tunnel startup failures leave local API and web available. The Windows fixture suite covers both native console exit signals, service permission and timeout cases, and cleanup retries. The one-time StartupType change and required service permissions are documented in `docs/operations/local-development.md`.
+
 The launcher runs Maven Wrapper from `apps/api` so its `.mvn/wrapper` files resolve correctly. If `JAVA_HOME` is unset but `java` is available on `PATH`, it derives `JAVA_HOME` from that JDK automatically; otherwise it reports the required JDK setup explicitly. The regression check is `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/dev-script.test.ps1`.
 
 The default port `8080` is occupied by an environment service in this workspace. The launcher runs API on `8081` and web on `3000`.

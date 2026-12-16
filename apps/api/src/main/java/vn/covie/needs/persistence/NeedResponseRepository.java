@@ -19,6 +19,9 @@ public interface NeedResponseRepository extends JpaRepository<NeedResponseEntity
             UUID needRequestId, UUID merchantLocationId, NeedResponseStatus responseStatus);
 
     long countByNeedRequestIdAndResponseStatus(UUID needRequestId, NeedResponseStatus responseStatus);
+    long countByNeedRequestId(UUID needRequestId);
+
+    List<NeedResponseEntity> findAllByNeedRequestIdOrderByCreatedAtDescIdDesc(UUID needRequestId);
 
     List<NeedResponseEntity> findByNeedRequestIdAndResponseStatusOrderByCreatedAtDescIdDesc(
             UUID needRequestId, NeedResponseStatus responseStatus, Pageable pageable);

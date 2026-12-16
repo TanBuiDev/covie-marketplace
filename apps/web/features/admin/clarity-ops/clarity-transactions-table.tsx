@@ -13,6 +13,18 @@ import {
 } from "@phosphor-icons/react";
 import type { TableFilterOptions, TransactionRecord, TransactionStatus } from "./clarity-types";
 import { exportTransactionsToCsv } from "./clarity-data";
+import { SelectDropdown } from "@/components/ui/select-dropdown";
+import { SearchInput } from "@/components/ui/input";
+import {
+  TableContainer,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  TableEmpty,
+} from "@/components/ui/table";
 import styles from "./clarity-ops.module.css";
 
 interface ClarityTransactionsTableProps {
@@ -189,15 +201,15 @@ export function ClarityTransactionsTable({
 
       {/* Filter and Search Bar */}
       <div className={styles.tableToolbar} style={{ borderBottom: "1px solid var(--clarity-border)", paddingBottom: "14px" }}>
-        <div className={styles.searchBox} style={{ maxWidth: "280px" }}>
-          <MagnifyingGlass size={16} style={{ color: "var(--clarity-text-muted)" }} />
-          <input
-            type="text"
-            className={styles.searchInput}
+        <div style={{ maxWidth: "280px", width: "100%" }}>
+          <SearchInput
             placeholder="Tìm theo mã đơn, khách hàng..."
             value={filter.searchQuery}
             onChange={(e) => setFilter((prev) => ({ ...prev, searchQuery: e.target.value, page: 1 }))}
             aria-label="Tìm kiếm giao dịch"
+            size="sm"
+            clearable
+            onClear={() => setFilter((prev) => ({ ...prev, searchQuery: "", page: 1 }))}
           />
         </div>
 
@@ -242,28 +254,29 @@ export function ClarityTransactionsTable({
 
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <Funnel size={14} style={{ color: "var(--clarity-text-muted)" }} />
-            <select
-              className={styles.selectDropdown}
-              value={filter.channelFilter}
-              onChange={(e) => setFilter((prev) => ({ ...prev, channelFilter: e.target.value, page: 1 }))}
+            <SelectDropdown
               aria-label="Lọc theo kênh giao dịch"
-            >
-              <option value="ALL">Tất cả kênh</option>
-              <option value="Trực tiếp">Trực tiếp</option>
-              <option value="Tìm kiếm">Tìm kiếm</option>
-              <option value="Mạng xã hội cư dân">Mạng xã hội cư dân</option>
-              <option value="Giới thiệu">Giới thiệu</option>
-            </select>
+              value={filter.channelFilter}
+              onChange={(val) => setFilter((prev) => ({ ...prev, channelFilter: val, page: 1 }))}
+              options={[
+                { value: "ALL", label: "Tất cả kênh" },
+                { value: "Trực tiếp", label: "Trực tiếp" },
+                { value: "Tìm kiếm", label: "Tìm kiếm" },
+                { value: "Mạng xã hội cư dân", label: "Mạng xã hội cư dân" },
+                { value: "Giới thiệu", label: "Giới thiệu" },
+              ]}
+              size="sm"
+            />
           </div>
         </div>
       </div>
 
       {/* Table Content */}
-      <div className={styles.tableWrapper}>
-        <table className={styles.dataTable} aria-label="Bảng dữ liệu giao dịch">
-          <thead>
-            <tr>
-              <th style={{ width: "40px", textAlign: "center" }}>
+      <TableContainer className={styles.tableWrapper}>
+        <Table className={styles.dataTable} aria-label="Bảng dữ liệu giao dịch">
+          <TableHeader>
+            <TableRow>
+              <TableHead style={{ width: "40px", textAlign: "center" }}>
                 <button
                   type="button"
                   style={{ background: "transparent", border: "none", cursor: "pointer", display: "inline-flex", color: "var(--clarity-text-secondary)" }}
@@ -272,49 +285,45 @@ export function ClarityTransactionsTable({
                 >
                   {isAllPageSelected ? <CheckSquare size={16} weight="fill" color="var(--clarity-action-primary)" /> : <Square size={16} />}
                 </button>
-              </th>
-              <th scope="col" style={{ cursor: "pointer" }} onClick={() => handleSort("orderCode")}>
+              </TableHead>
+              <TableHead scope="col" style={{ cursor: "pointer" }} onClick={() => handleSort("orderCode")}>
                 <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
                   <span>Mã đơn</span>
                   {filter.sortColumn === "orderCode" && (
                     filter.sortDirection === "asc" ? <CaretUp size={12} weight="bold" /> : <CaretDown size={12} weight="bold" />
                   )}
                 </div>
-              </th>
-              <th scope="col">Khách hàng</th>
-              <th scope="col" style={{ cursor: "pointer" }} onClick={() => handleSort("formattedDate")}>
+              </TableHead>
+              <TableHead scope="col">Khách hàng</TableHead>
+              <TableHead scope="col" style={{ cursor: "pointer" }} onClick={() => handleSort("formattedDate")}>
                 <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
                   <span>Thời gian</span>
                   {filter.sortColumn === "formattedDate" && (
                     filter.sortDirection === "asc" ? <CaretUp size={12} weight="bold" /> : <CaretDown size={12} weight="bold" />
                   )}
                 </div>
-              </th>
-              <th scope="col">Kênh</th>
-              <th scope="col" style={{ cursor: "pointer" }} onClick={() => handleSort("amount")}>
+              </TableHead>
+              <TableHead scope="col">Kênh</TableHead>
+              <TableHead scope="col" style={{ cursor: "pointer" }} onClick={() => handleSort("amount")}>
                 <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
                   <span>Giá trị</span>
                   {filter.sortColumn === "amount" && (
                     filter.sortDirection === "asc" ? <CaretUp size={12} weight="bold" /> : <CaretDown size={12} weight="bold" />
                   )}
                 </div>
-              </th>
-              <th scope="col">Trạng thái</th>
-              <th scope="col" style={{ textAlign: "right" }}>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+              <TableHead scope="col">Trạng thái</TableHead>
+              <TableHead scope="col" align="right">Thao tác</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {paginatedRecords.length === 0 ? (
-              <tr>
-                <td colSpan={8} style={{ textAlign: "center", padding: "40px 16px", color: "var(--clarity-text-secondary)" }}>
-                  Không tìm thấy giao dịch nào phù hợp với bộ lọc hiện tại.
-                </td>
-              </tr>
+              <TableEmpty colSpan={8} message="Không tìm thấy giao dịch nào phù hợp với bộ lọc hiện tại." />
             ) : (
               paginatedRecords.map((record) => {
                 const isSelected = selectedIds.includes(record.id);
                 return (
-                  <tr
+                  <TableRow
                     key={record.id}
                     className={`${styles.tableRow} ${isSelected ? styles.tableRowSelected : ""}`}
                     onClick={() => onSelectRecord(record)}
@@ -326,7 +335,7 @@ export function ClarityTransactionsTable({
                       }
                     }}
                   >
-                    <td style={{ textAlign: "center" }} onClick={(e) => toggleSelectOne(record.id, e)}>
+                    <TableCell style={{ textAlign: "center" }} onClick={(e) => toggleSelectOne(record.id, e)}>
                       <button
                         type="button"
                         style={{ background: "transparent", border: "none", cursor: "pointer", display: "inline-flex", color: "var(--clarity-text-secondary)" }}
@@ -334,21 +343,21 @@ export function ClarityTransactionsTable({
                       >
                         {isSelected ? <CheckSquare size={16} weight="fill" color="var(--clarity-action-primary)" /> : <Square size={16} />}
                       </button>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <strong>{record.orderCode}</strong>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <div>{record.customerName}</div>
                       <small style={{ color: "var(--clarity-text-muted)" }}>{record.customerEmail}</small>
-                    </td>
-                    <td style={{ whiteSpace: "nowrap" }}>{record.formattedDate}</td>
-                    <td>{record.channel}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell style={{ whiteSpace: "nowrap" }}>{record.formattedDate}</TableCell>
+                    <TableCell>{record.channel}</TableCell>
+                    <TableCell>
                       <strong>{record.formattedAmount}</strong>
-                    </td>
-                    <td>{renderStatusBadge(record.status)}</td>
-                    <td style={{ textAlign: "right" }}>
+                    </TableCell>
+                    <TableCell>{renderStatusBadge(record.status)}</TableCell>
+                    <TableCell align="right">
                       <button
                         type="button"
                         className={styles.btnOutline}
@@ -362,14 +371,14 @@ export function ClarityTransactionsTable({
                         <Eye size={14} />
                         <span>Xem</span>
                       </button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })
             )}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </TableContainer>
 
       {/* Pagination Footer */}
       <div className={styles.tablePagination}>

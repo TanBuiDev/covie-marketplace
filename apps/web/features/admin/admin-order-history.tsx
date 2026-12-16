@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   User,
 } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 import {
   AdminPageHeader,
   AdminStatusChip,
@@ -116,7 +117,7 @@ export function AdminOrderHistory({ orderId }: { orderId: string }) {
       <Link
         className="admin-inline-link"
         href="/admin/orders"
-        style={{ display: "inline-flex", alignItems: "center", gap: "6px", width: "fit-content", fontWeight: "600", color: "#047857" }}
+        style={{ display: "inline-flex", alignItems: "center", gap: "6px", width: "fit-content", fontWeight: "600", color: "var(--covie-accent)" }}
       >
         <ArrowLeft size={16} weight="bold" />
         <span>Quay lại tra cứu đơn hàng</span>
@@ -131,10 +132,13 @@ export function AdminOrderHistory({ orderId }: { orderId: string }) {
       {error ? (
         <AdminSurface>
           <p className="admin-error" role="alert">{error}</p>
-          <button className="admin-button admin-button--secondary" onClick={reload} style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-            <ArrowsClockwise size={16} weight="bold" />
-            <span>Tải lại</span>
-          </button>
+          <Button
+            variant="secondary"
+            onClick={reload}
+            iconLeft={<ArrowsClockwise size={16} weight="bold" />}
+          >
+            Tải lại
+          </Button>
         </AdminSurface>
       ) : null}
 
@@ -173,7 +177,7 @@ export function AdminOrderHistory({ orderId }: { orderId: string }) {
 
             <AdminSurface className="admin-history-meta">
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <Package size={20} weight="duotone" style={{ color: "#047857" }} />
+                <Package size={20} weight="duotone" style={{ color: "var(--covie-accent)" }} />
                 <h2 style={{ margin: 0 }}>Thông tin tham chiếu</h2>
               </div>
               <dl>
@@ -197,14 +201,14 @@ export function AdminOrderHistory({ orderId }: { orderId: string }) {
                 </div>
                 <div>
                   <dt>Tổng theo đơn</dt>
-                  <dd style={{ color: "#047857", fontWeight: "700" }}>
+                  <dd style={{ color: "var(--covie-accent)", fontWeight: "700" }}>
                     {formatAdminMoney(order?.pricing?.totalAmount ?? order?.pricing?.knownTotal, order?.pricing?.currency)}
                   </dd>
                 </div>
               </dl>
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", borderTop: "1px solid #f1f5f9", paddingTop: "8px" }}>
-                <ShieldCheck size={16} weight="fill" style={{ color: "#047857", flexShrink: 0 }} />
-                <strong style={{ fontSize: "12px", color: "#334155" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", borderTop: "1px solid var(--covie-border)", paddingTop: "8px" }}>
+                <ShieldCheck size={16} weight="fill" style={{ color: "var(--covie-accent)", flexShrink: 0 }} />
+                <strong style={{ fontSize: "12px", color: "var(--covie-text-secondary)" }}>
                   Dòng thời gian ghi lại các sự kiện đã xảy ra và chỉ dùng để tra cứu.
                 </strong>
               </div>
@@ -213,18 +217,17 @@ export function AdminOrderHistory({ orderId }: { orderId: string }) {
 
           <AdminSurface className="admin-contract-note">
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <ShieldCheck size={18} weight="duotone" style={{ color: "#2563eb" }} />
+              <ShieldCheck size={18} weight="duotone" style={{ color: "var(--covie-info)" }} />
               <strong>Không có điều khiển trạng thái</strong>
             </div>
             <p>Nếu trạng thái vừa thay đổi, hãy tải lại đơn hàng và dòng thời gian để xem dữ liệu mới nhất.</p>
-            <button
-              className="admin-button admin-button--secondary"
+            <Button
+              variant="secondary"
               onClick={reload}
-              style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+              iconLeft={<ArrowsClockwise size={16} weight="bold" />}
             >
-              <ArrowsClockwise size={16} weight="bold" />
-              <span>Tải lại dữ liệu</span>
-            </button>
+              Tải lại dữ liệu
+            </Button>
           </AdminSurface>
         </>
       ) : null}

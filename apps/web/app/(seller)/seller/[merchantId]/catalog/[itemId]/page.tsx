@@ -15,16 +15,10 @@ export default async function CatalogEditPage({ params }: {
     (detail.item.locationOffers ?? []).map((offer) => [offer.id, offer.version]),
   ]);
   return (
-    <section className="seller-stack">
-      <p className="seller-desktop-only">
-        <Link className="seller-back-link" href={`/seller/${encodeURIComponent(merchantId)}/catalog`}>
-          <ArrowLeft size={16} weight="bold" aria-hidden="true" />
-          <span>Quay lại danh mục</span>
-        </Link>
-      </p>
+    <div className="seller-catalog-page-container">
       <CatalogEditForm key={revisionKey}
         merchantId={merchantId} item={detail.item} etag={detail.etag} categories={categories}
         socialAuthoringEnabled={process.env.COVIE_SOCIAL_V2_CAPTION_AUTHORING_ENABLED === "true"} />
-    </section>
+    </div>
   );
 }

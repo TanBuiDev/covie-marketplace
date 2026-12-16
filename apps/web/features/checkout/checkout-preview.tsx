@@ -5,16 +5,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  Bicycle,
   ChatCircleText,
   Check,
+  Coins,
   House,
+  QrCode,
   ShieldCheck,
+  Storefront,
 } from "@phosphor-icons/react";
 import { CoVieIcon } from "@/components/ui/covie-icon";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
+import { RadioGroup } from "@/components/ui/radio-group";
 import { commitCheckout, previewCheckout } from "./checkout-api";
 import { CheckoutChangeDialog } from "./checkout-change-dialog";
 import { SelectDropdown } from "@/components/ui/select-dropdown";
+import { VietQRModal } from "./vietqr-modal";
 import styles from "./checkout-preview.module.css";
 import type { DirectCheckoutSelection, NeedCheckoutSelection } from "./checkout-source";
 
@@ -37,7 +45,11 @@ export function CheckoutSafeError({ retry }: { retry?: () => void } = {}) {
       <section className={styles.safeError} role="alert">
         <h2>{retry ? "Không thể tải thông tin đặt hàng" : "Không thể tiếp tục đặt hàng"}</h2>
         <p>{retry ? "Chưa tải được thông tin để xác nhận đơn. Vui lòng thử lại." : "Nguồn đặt hàng không hợp lệ hoặc đã hết hiệu lực. Quay lại giỏ hàng hoặc nhu cầu để bắt đầu lại."}</p>
-        {retry ? <button className={styles.previewButton} type="button" onClick={retry}>Thử lại</button> : null}
+        {retry ? (
+          <Button className={styles.previewButton} variant="primary" size="md" type="button" onClick={retry}>
+            Thử lại
+          </Button>
+        ) : null}
         <Link href="/cart">Quay lại giỏ hàng</Link>
       </section>
     </div>
@@ -57,6 +69,8 @@ export function CheckoutPreview({ carts, addresses, initialCartId, needSelection
   const [preview, setPreview] = useState<Preview>();
   const [addressEditing, setAddressEditing] = useState(false);
   const [orderNote, setOrderNote] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"COD" | "VIETQR">("COD");
+  const [vietqrOrder, setVietqrOrder] = useState<{ id: string; amount: number } | null>(null);
   const [commitKey, setCommitKey] = useState<string>();
   const [committing, setCommitting] = useState(false);
   const commitPending = useRef(false);
@@ -136,9 +150,20 @@ export function CheckoutPreview({ carts, addresses, initialCartId, needSelection
         setPreview(value);
         setCommitKey(crypto.randomUUID());
       }
-    } catch {
+    } catch (err) {
       if (generation === previewGeneration.current && mountedRef.current) {
-        setMessage("Không thể tạo bản xem trước. Hãy kiểm tra lại món đã chọn và địa chỉ.");
+        const code = typeof err === "object" && err && "code" in err ? String(err.code) : "";
+        if (code === "INSUFFICIENT_INVENTORY") {
+          setMessage("Món hàng này hiện đã hết hàng hoặc không đủ số lượng trong kho.");
+        } else if (code === "CHECKOUT_ITEM_UNAVAILABLE") {
+          setMessage("Món hàng hiện không khả dụng hoặc đã ngừng bán.");
+        } else if (code === "CHECKOUT_FULFILLMENT_NOT_SUPPORTED") {
+          setMessage("Phương thức giao hàng hoặc địa chỉ nhận hàng chưa được hỗ trợ.");
+        } else if (code === "CHECKOUT_ITEMS_INVALID") {
+          setMessage("Số lượng món hàng không hợp lệ.");
+        } else {
+          setMessage("Không thể tạo bản xem trước. Hãy kiểm tra lại món đã chọn và địa chỉ.");
+        }
       }
     } finally {
       if (generation === previewGeneration.current) {
@@ -166,6 +191,10 @@ export function CheckoutPreview({ carts, addresses, initialCartId, needSelection
     try {
       const order = await commitCheckout(preview.checkoutToken, commitKey);
       if (order.id) {
+        if (paymentMethod === "VIETQR") {
+          setVietqrOrder({ id: order.id, amount: totalValue ?? 0 });
+          return;
+        }
         router.push(`/checkout/success/${order.id}`);
         return;
       }
@@ -279,15 +308,17 @@ export function CheckoutPreview({ carts, addresses, initialCartId, needSelection
                 <div>
                   <h2>Địa chỉ nhận hàng</h2>
                   {addresses.length > 0 ? (
-                    <button
+                    <Button
                       className={styles.addressAction}
+                      variant="ghost"
+                      size="sm"
                       type="button"
                       disabled={committing}
                       aria-expanded={addressEditing}
                       onClick={() => setAddressEditing(!addressEditing)}
                     >
                       Thay đổi
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
 
@@ -310,32 +341,30 @@ export function CheckoutPreview({ carts, addresses, initialCartId, needSelection
                     </p>
                   </div>
                 ) : addresses.length > 0 ? (
-                  <label className={styles.selectField}>
-                    <span>Địa chỉ</span>
-                    <SelectDropdown<string>
-                      aria-label="Địa chỉ"
-                      placeholder="Chọn địa chỉ"
-                      value={addressId}
-                      disabled={committing}
-                      radius="md"
-                      size="md"
-                      options={[
-                        { value: "", label: "Chọn địa chỉ" },
-                        ...addresses
-                          .filter((address) => Boolean(address.id))
-                          .map((address) => ({
-                            value: address.id!,
-                            label: `${address.label ?? "Địa chỉ"} — ${address.addressText ?? ""}`,
-                          })),
-                      ]}
-                      onChange={(val) => {
-                        setAddressId(val);
-                        setAddressEditing(false);
-                        setMessage(undefined);
-                        invalidatePreview();
-                      }}
-                    />
-                  </label>
+                  <SelectDropdown<string>
+                    label="Địa chỉ"
+                    aria-label="Địa chỉ"
+                    placeholder="Chọn địa chỉ"
+                    value={addressId}
+                    disabled={committing}
+                    radius="md"
+                    size="md"
+                    options={[
+                      { value: "", label: "Chọn địa chỉ" },
+                      ...addresses
+                        .filter((address) => Boolean(address.id))
+                        .map((address) => ({
+                          value: address.id!,
+                          label: `${address.label ?? "Địa chỉ"} — ${address.addressText ?? ""}`,
+                        })),
+                    ]}
+                    onChange={(val) => {
+                      setAddressId(val);
+                      setAddressEditing(false);
+                      setMessage(undefined);
+                      invalidatePreview();
+                    }}
+                  />
                 ) : (
                   <Link href="/me/addresses/new" className={styles.addAddressLink}>
                     Thêm địa chỉ nhận hàng
@@ -355,58 +384,47 @@ export function CheckoutPreview({ carts, addresses, initialCartId, needSelection
                   </span>
                 </label>
               ) : (
-                <>
-                  <label className={method === "SELLER_DELIVERY" ? styles.optionSelected : styles.option}>
-                    <input
-                      type="radio"
-                      aria-label="SELLER_DELIVERY"
-                      checked={method === "SELLER_DELIVERY"}
-                      onChange={() => {
-                        setMethod("SELLER_DELIVERY");
-                        invalidatePreview();
-                      }}
-                    />
-                    <span>
-                      <strong>Giao tận nơi</strong>
-                      <small>Người bán giao trực tiếp đến địa chỉ của bạn (15-30 phút)</small>
-                    </span>
-                  </label>
-                  <label className={method === "PICKUP" ? styles.optionSelected : styles.option}>
-                    <input
-                      type="radio"
-                      aria-label="PICKUP"
-                      checked={method === "PICKUP"}
-                      onChange={() => {
-                        setMethod("PICKUP");
-                        invalidatePreview();
-                      }}
-                    />
-                    <span>
-                      <strong>Nhận tại điểm bán</strong>
-                      <small>Tự đến căn hộ/điểm bán của hàng xóm để nhận hàng</small>
-                    </span>
-                  </label>
-                </>
+                <RadioGroup
+                  name="fulfillmentMethod"
+                  value={method}
+                  disabled={committing}
+                  onChange={(val) => {
+                    setMethod(val as "SELLER_DELIVERY" | "PICKUP");
+                    invalidatePreview();
+                  }}
+                  variant="cards"
+                  options={[
+                    {
+                      value: "SELLER_DELIVERY",
+                      label: "Giao tận nơi",
+                      description: "Người bán giao trực tiếp đến địa chỉ của bạn",
+                      icon: <Bicycle size={22} weight="duotone" color="var(--covie-accent)" />,
+                      ariaLabel: "SELLER_DELIVERY",
+                    },
+                    {
+                      value: "PICKUP",
+                      label: "Nhận tại điểm bán",
+                      description: "Tự đến điểm bán của người bán để nhận hàng",
+                      icon: <Storefront size={22} weight="duotone" color="var(--covie-accent)" />,
+                      ariaLabel: "PICKUP",
+                    },
+                  ]}
+                />
               )}
             </fieldset>
 
             {/* Buyer Order Note to Neighbor */}
             <div className={styles.orderNoteWrap}>
-              <label htmlFor="order-note-input">
-                <span className={styles.orderNoteLabel}>
-                  <ChatCircleText size={16} weight="duotone" />
-                  <span>Lời nhắn cho người bán (tùy chọn)</span>
-                </span>
-                <input
-                  id="order-note-input"
-                  className={styles.orderNoteInput}
-                  type="text"
-                  placeholder="Ví dụ: Giao sau 18h, gọi điện trước khi lên sảnh..."
-                  value={orderNote}
-                  disabled={committing}
-                  onChange={(e) => setOrderNote(e.target.value)}
-                />
-              </label>
+              <Input
+                id="order-note-input"
+                type="text"
+                iconLeft={<ChatCircleText size={16} weight="duotone" />}
+                label="Lời nhắn cho người bán (tùy chọn)"
+                placeholder="Ví dụ: Giao sau 18h, gọi điện trước khi lên sảnh..."
+                value={orderNote}
+                disabled={committing}
+                onChange={(e) => setOrderNote(e.target.value)}
+              />
             </div>
 
             {preview?.fulfillmentMethod === "SELLER_DELIVERY" ? (
@@ -420,15 +438,31 @@ export function CheckoutPreview({ carts, addresses, initialCartId, needSelection
             ) : null}
 
             <section className={styles.payment}>
-              <h2>Thanh toán</h2>
-              <label className={styles.paymentOption}>
-                <input type="radio" checked readOnly />
-                <span>COD — Thanh toán khi nhận hàng (tiền mặt / chuyển khoản)</span>
-              </label>
-              <label className={`${styles.paymentOption} ${styles.paymentDisabled}`}>
-                <input type="radio" disabled />
-                <span>Ví điện tử CoVie (Sắp ra mắt)</span>
-              </label>
+              <h2>Phương thức thanh toán</h2>
+              <div style={{ marginTop: "10px" }}>
+                <RadioGroup
+                  name="paymentMethod"
+                  value={paymentMethod}
+                  onChange={(val) => setPaymentMethod(val as "COD" | "VIETQR")}
+                  variant="cards"
+                  options={[
+                    {
+                      value: "COD",
+                      label: "COD — Thanh toán khi nhận hàng",
+                      description: "Tiền mặt hoặc chuyển khoản trực tiếp với người bán khi nhận hàng",
+                      icon: <Coins size={22} weight="duotone" color="var(--covie-accent)" />,
+                      ariaLabel: "COD",
+                    },
+                    {
+                      value: "VIETQR",
+                      label: "Chuyển khoản VietQR tức thì",
+                      description: "Quét mã QR qua ứng dụng ngân hàng bất kỳ, hệ thống tự động xác nhận đơn",
+                      icon: <QrCode size={22} weight="duotone" color="var(--covie-accent)" />,
+                      ariaLabel: "VIETQR",
+                    },
+                  ]}
+                />
+              </div>
             </section>
 
             <section className={styles.summary} aria-live="polite">
@@ -462,24 +496,32 @@ export function CheckoutPreview({ carts, addresses, initialCartId, needSelection
               </p>
 
               {preview ? (
-                <button
+                <Button
                   className={styles.desktopCommit}
                   type="button"
-                  onClick={commit}
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  loading={committing}
                   disabled={committing}
+                  onClick={commit}
                 >
                   {committing ? "Đang đặt hàng…" : "Đặt hàng"}
-                </button>
+                </Button>
               ) : (
-                <button
+                <Button
                   className={`${styles.desktopCommit} ${styles.previewButton}`}
                   type="button"
-                  onClick={requestPreview}
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  loading={previewing}
                   disabled={previewing || (method !== "PICKUP" && !selectedAddress)}
                   aria-busy={previewing}
+                  onClick={requestPreview}
                 >
                   {previewing ? "Đang kiểm tra…" : "Xem trước"}
-                </button>
+                </Button>
               )}
 
               <div className={styles.guaranteeCard}>
@@ -502,11 +544,29 @@ export function CheckoutPreview({ carts, addresses, initialCartId, needSelection
             <span>{totalLabel}</span>
             <strong>{money(totalValue)}</strong>
           </div>
-          <button type="button" onClick={commit} disabled={committing}>
+          <Button type="button" variant="primary" size="md" loading={committing} disabled={committing} onClick={commit}>
             {committing ? "Đang đặt hàng…" : "Đặt hàng"}
-          </button>
+          </Button>
         </div>
       ) : null}
+
+      {vietqrOrder && (
+        <VietQRModal
+          isOpen={Boolean(vietqrOrder)}
+          onClose={() => {
+            const id = vietqrOrder.id;
+            setVietqrOrder(null);
+            router.push(`/checkout/success/${id}`);
+          }}
+          orderId={vietqrOrder.id}
+          amount={vietqrOrder.amount}
+          onPaymentSuccess={() => {
+            const id = vietqrOrder.id;
+            setVietqrOrder(null);
+            router.push(`/checkout/success/${id}`);
+          }}
+        />
+      )}
     </div>
   );
 }

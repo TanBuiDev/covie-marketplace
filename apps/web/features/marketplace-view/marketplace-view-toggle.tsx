@@ -1,6 +1,7 @@
 "use client";
 
 import { Article, SquaresFour } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 import type { MarketplaceViewMode } from "./marketplace-view-preference";
 import styles from "./marketplace-view.module.css";
 
@@ -13,24 +14,28 @@ export function MarketplaceViewToggle({
 }) {
   return (
     <div className={styles.toggle} role="group" aria-label="Chế độ hiển thị sản phẩm">
-      <button
+      <Button
+        variant={mode === "social" ? "secondary" : "ghost"}
+        size="sm"
         type="button"
         className={[styles.toggleButton, mode === "social" ? styles.toggleActive : ""].join(" ")}
         aria-pressed={mode === "social"}
         onClick={() => onModeChange("social")}
+        iconLeft={<Article size={18} aria-hidden="true" />}
       >
-        <Article size={18} aria-hidden="true" />
-        <span>Khám phá</span>
-      </button>
-      <button
+        Khám phá
+      </Button>
+      <Button
+        variant={mode === "catalog" ? "secondary" : "ghost"}
+        size="sm"
         type="button"
         className={[styles.toggleButton, mode === "catalog" ? styles.toggleActive : ""].join(" ")}
         aria-pressed={mode === "catalog"}
         onClick={() => onModeChange("catalog")}
+        iconLeft={<SquaresFour size={18} aria-hidden="true" />}
       >
-        <SquaresFour size={18} aria-hidden="true" />
-        <span>Mua sắm nhanh</span>
-      </button>
+        Mua sắm nhanh
+      </Button>
     </div>
   );
 }

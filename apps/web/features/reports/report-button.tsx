@@ -5,6 +5,7 @@ import { CoVieIcon } from "@/components/ui/covie-icon";
 import { CovieApiError } from "@/lib/api/api-error";
 import { createReport, type ReportTargetType } from "./report-api";
 import { SelectDropdown } from "@/components/ui/select-dropdown";
+import { Button } from "@/components/ui/button";
 import styles from "./report-button.module.css";
 
 const reasons = [
@@ -92,7 +93,7 @@ export function ReportButton({
             {done ? (
               <div className={`report-control__success ${styles.success}`} role="status">
                 <p>{message}</p>
-                <button className="button-primary" type="button" onClick={() => setOpen(false)}>Đóng</button>
+                <Button variant="primary" type="button" onClick={() => setOpen(false)}>Đóng</Button>
               </div>
             ) : (
               <form className={`report-control__form ${styles.form}`} onSubmit={submit}>
@@ -125,8 +126,8 @@ export function ReportButton({
                 </label>
                 {message ? <p className="form-alert" role="alert">{message}</p> : null}
                 <div className={`report-control__actions ${styles.actions}`}>
-                  <button className="button-secondary" type="button" onClick={close} disabled={busy}>Hủy</button>
-                  <button className="button-primary" type="submit" disabled={busy}>{busy ? "Đang gửi…" : "Gửi báo cáo"}</button>
+                  <Button variant="secondary" type="button" onClick={close} disabled={busy}>Hủy</Button>
+                  <Button variant="primary" type="submit" disabled={busy} loading={busy}>{busy ? "Đang gửi…" : "Gửi báo cáo"}</Button>
                 </div>
                 <p className={styles.disclaimer}>Báo cáo nội dung không phải là quy trình tranh chấp giao dịch và không cam kết một kết quả xử lý cụ thể.</p>
               </form>

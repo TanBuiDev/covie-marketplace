@@ -173,7 +173,7 @@
 }
 
 .seller-order-tab:hover {
-  background: #ffffff;
+  background: var(--covie-surface);
   border-color: var(--seller-border-strong, #cbd5e1);
   color: var(--seller-text-primary, #0f172a);
 }

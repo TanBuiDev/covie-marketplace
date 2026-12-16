@@ -1,7 +1,7 @@
 /* RIGHT INSPECTOR PANEL */
 .inspectorCard {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-border);
   border-radius: 14px;
   padding: 20px;
   display: flex;
@@ -20,7 +20,7 @@
   flex-direction: column;
   gap: 12px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--covie-border);
 }
 
 .profileRow {
@@ -62,7 +62,7 @@
 .displayName {
   font-size: 16px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--covie-text);
   line-height: 22px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -81,14 +81,14 @@
   font-weight: 600;
   padding: 1px 7px;
   border-radius: 6px;
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--covie-subtle);
+  color: var(--covie-text-secondary);
 }
 
 .roleBadgeAdmin {
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
+  background: var(--covie-brand-subtle);
+  color: var(--covie-accent);
+  border: 1px solid var(--covie-brand-border);
 }
 
 /* STATUS & SUMMARY BADGE */
@@ -97,15 +97,15 @@
   align-items: center;
   justify-content: space-between;
   padding: 10px 12px;
-  background: #f8fafc;
-  border: 1px solid #f1f5f9;
+  background: var(--covie-surface-muted);
+  border: 1px solid var(--covie-border);
   border-radius: 10px;
   font-size: 13px;
   font-weight: 500;
 }
 
 .statusBannerLabel {
-  color: #64748b;
+  color: var(--covie-muted);
   font-size: 12px;
 }
 
@@ -121,7 +121,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #94a3b8;
+  color: var(--covie-muted);
   margin: 0;
 }
 
@@ -140,7 +140,7 @@
 }
 
 .detailLabel {
-  color: #64748b;
+  color: var(--covie-muted);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -150,7 +150,7 @@
 
 .detailValue {
   font-weight: 500;
-  color: #1e293b;
+  color: var(--covie-text);
   text-align: right;
   max-width: 65%;
   overflow: hidden;
@@ -163,33 +163,33 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-surface-muted);
+  border: 1px solid var(--covie-border);
   padding: 3px 8px;
   border-radius: 6px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 11px;
-  color: #334155;
+  color: var(--covie-text-secondary);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .idCopyBadge:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-  color: #0f172a;
+  background: var(--covie-subtle);
+  border-color: var(--covie-border-strong);
+  color: var(--covie-text);
 }
 
 .idCopiedSuccess {
-  background: #ecfdf5 !important;
-  border-color: #a7f3d0 !important;
-  color: #047857 !important;
+  background: var(--covie-brand-subtle) !important;
+  border-color: var(--covie-brand-border) !important;
+  color: var(--covie-accent) !important;
 }
 
 /* ACTIONS CARD */
 .actionBox {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-surface-muted);
+  border: 1px solid var(--covie-border);
   border-radius: 10px;
   padding: 14px;
   display: flex;
@@ -203,12 +203,12 @@
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--covie-text);
 }
 
 .actionNote {
   font-size: 12px;
-  color: #64748b;
+  color: var(--covie-muted);
   line-height: 16px;
   margin: 0;
 }
@@ -218,7 +218,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--covie-border);
   padding-top: 12px;
 }
 
@@ -228,9 +228,9 @@
   justify-content: space-between;
   padding: 8px 10px;
   border-radius: 8px;
-  background: #f8fafc;
+  background: var(--covie-surface-muted);
   border: 1px solid transparent;
-  color: #334155;
+  color: var(--covie-text-secondary);
   text-decoration: none;
   font-size: 12px;
   font-weight: 500;
@@ -238,9 +238,9 @@
 }
 
 .quickLinkItem:hover {
-  background: #f1f5f9;
-  border-color: #e2e8f0;
-  color: #047857;
+  background: var(--covie-subtle);
+  border-color: var(--covie-border);
+  color: var(--covie-accent);
 }
 
 .quickLinkLeft {

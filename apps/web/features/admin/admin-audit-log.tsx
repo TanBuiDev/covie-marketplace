@@ -16,6 +16,7 @@ import {
 import { requestBrowserApi } from "@/lib/api/api-client";
 import { readApiError } from "@/lib/api/api-error";
 import { SelectDropdown } from "@/components/ui/select-dropdown";
+import { Input } from "@/components/ui/input";
 import { AdminPageHeader, AdminStatusChip, AdminSurface, formatAdminDate } from "./admin-ui";
 
 type AuditRow = {
@@ -154,8 +155,9 @@ export function AdminAuditLog() {
   return (
     <div className="admin-page-stack">
       <AdminPageHeader
-        title="Nhật ký quản trị"
-        subtitle="Chỉ đọc · Dữ liệu riêng tư không lưu ngoại tuyến"
+        title="Nhật ký kiểm toán hệ thống"
+        subtitle="Lịch sử thao tác, truy vết thay đổi dữ liệu và giám sát an toàn hệ thống"
+        icon={<LockKey size={22} weight="duotone" />}
         action={
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <AdminStatusChip label="Chỉ đọc" tone="neutral" />
@@ -165,9 +167,9 @@ export function AdminAuditLog() {
                 alignItems: "center",
                 gap: "5px",
                 fontSize: "12px",
-                color: "#047857",
-                background: "#ecfdf5",
-                border: "1px solid #a7f3d0",
+                color: "var(--covie-accent)",
+                background: "var(--covie-brand-subtle)",
+                border: "1px solid var(--covie-brand-border)",
                 borderRadius: "999px",
                 padding: "3px 10px",
                 fontWeight: 500,
@@ -187,30 +189,30 @@ export function AdminAuditLog() {
           justifyContent: "space-between",
           flexWrap: "wrap",
           gap: "12px",
-          background: "#f8fafc",
-          border: "1px solid #e2e8f0",
+          background: "var(--covie-surface-muted)",
+          border: "1px solid var(--covie-border)",
           borderRadius: "10px",
           padding: "12px 16px",
           fontSize: "13px",
-          color: "#334155",
+          color: "var(--covie-text-secondary)",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <ShieldCheck size={20} weight="fill" color="#047857" aria-hidden="true" />
+          <ShieldCheck size={20} weight="fill" color="var(--covie-accent)" aria-hidden="true" />
           <span>
-            <strong>Hệ thống lưu vết bất biến (Append-Only Audit Log)</strong> — Mọi hành vi quản trị viên và tự động hoá đều được ghi lại với Trace ID.
+            <strong>Hệ thống lưu vết kiểm toán bất biến (Append-Only Audit Log)</strong> — Mọi hành vi của quản trị viên và tiến trình tự động đều được lưu vết minh bạch với Trace ID.
           </span>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "#64748b" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "var(--covie-muted)" }}>
           <LockKey size={15} weight="bold" aria-hidden="true" />
-          <span>Dữ liệu nhạy cảm được che chắn tự động (Masked PII)</span>
+          <span>Bảo vệ quyền riêng tư: Tự động che chắn thông tin nhạy cảm (Masked PII)</span>
         </div>
       </div>
 
       <AdminSurface>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <SlidersHorizontal size={18} weight="bold" color="#047857" aria-hidden="true" />
+            <SlidersHorizontal size={18} weight="bold" color="var(--covie-accent)" aria-hidden="true" />
             <h2 style={{ margin: 0, fontSize: "15px", fontWeight: 600 }}>Bộ lọc</h2>
           </div>
           <span style={{ fontSize: "12px", color: "var(--admin-text-secondary)" }}>
@@ -219,62 +221,48 @@ export function AdminAuditLog() {
         </div>
         <form onSubmit={event => { event.preventDefault(); applyFilters(); }}>
           <div className="admin-filter-grid admin-filter-grid--audit">
-            <label className="admin-field">
-              <span>Người thực hiện</span>
-              <input
-                value={draft.actorUserId}
-                onChange={event => setDraft(current => ({ ...current, actorUserId: event.target.value }))}
-                placeholder="UUID quản trị viên"
-              />
-            </label>
-            <label className="admin-field">
-              <span>Hành động</span>
-              <input
-                value={draft.action}
-                onChange={event => setDraft(current => ({ ...current, action: event.target.value }))}
-                placeholder="Tất cả hành động"
-              />
-            </label>
-            <label className="admin-field">
-              <span>Loại đối tượng</span>
-              <input
-                value={draft.entityType}
-                onChange={event => setDraft(current => ({ ...current, entityType: event.target.value }))}
-                placeholder="Tất cả đối tượng"
-              />
-            </label>
-            <label className="admin-field">
-              <span>ID đối tượng</span>
-              <input
-                value={draft.entityId}
-                onChange={event => setDraft(current => ({ ...current, entityId: event.target.value }))}
-                placeholder="UUID đối tượng"
-              />
-            </label>
-            <label className="admin-field">
-              <span>Mã yêu cầu</span>
-              <input
-                value={draft.requestId}
-                onChange={event => setDraft(current => ({ ...current, requestId: event.target.value }))}
-                placeholder="requestId"
-              />
-            </label>
-            <label className="admin-field">
-              <span>Từ thời điểm</span>
-              <input
-                type="datetime-local"
-                value={draft.createdFrom}
-                onChange={event => setDraft(current => ({ ...current, createdFrom: event.target.value }))}
-              />
-            </label>
-            <label className="admin-field">
-              <span>Đến thời điểm</span>
-              <input
-                type="datetime-local"
-                value={draft.createdTo}
-                onChange={event => setDraft(current => ({ ...current, createdTo: event.target.value }))}
-              />
-            </label>
+            <Input
+              label="Người thực hiện"
+              value={draft.actorUserId}
+              onChange={event => setDraft(current => ({ ...current, actorUserId: event.target.value }))}
+              placeholder="UUID quản trị viên"
+            />
+            <Input
+              label="Hành động"
+              value={draft.action}
+              onChange={event => setDraft(current => ({ ...current, action: event.target.value }))}
+              placeholder="Tất cả hành động"
+            />
+            <Input
+              label="Loại đối tượng"
+              value={draft.entityType}
+              onChange={event => setDraft(current => ({ ...current, entityType: event.target.value }))}
+              placeholder="Tất cả đối tượng"
+            />
+            <Input
+              label="ID đối tượng"
+              value={draft.entityId}
+              onChange={event => setDraft(current => ({ ...current, entityId: event.target.value }))}
+              placeholder="UUID đối tượng"
+            />
+            <Input
+              label="Mã yêu cầu"
+              value={draft.requestId}
+              onChange={event => setDraft(current => ({ ...current, requestId: event.target.value }))}
+              placeholder="requestId"
+            />
+            <Input
+              label="Từ thời điểm"
+              type="datetime-local"
+              value={draft.createdFrom}
+              onChange={event => setDraft(current => ({ ...current, createdFrom: event.target.value }))}
+            />
+            <Input
+              label="Đến thời điểm"
+              type="datetime-local"
+              value={draft.createdTo}
+              onChange={event => setDraft(current => ({ ...current, createdTo: event.target.value }))}
+            />
             <div className="admin-field">
               <SelectDropdown<string>
                 label="Sắp xếp"
@@ -378,8 +366,8 @@ export function AdminAuditLog() {
                                 width: "20px",
                                 height: "20px",
                                 borderRadius: "4px",
-                                background: "#ecfdf5",
-                                color: "#047857",
+                                background: "var(--covie-brand-subtle)",
+                                color: "var(--covie-accent)",
                                 flexShrink: 0,
                               }}
                             >
@@ -397,8 +385,8 @@ export function AdminAuditLog() {
                                 width: "20px",
                                 height: "20px",
                                 borderRadius: "4px",
-                                background: "#f1f5f9",
-                                color: "#475569",
+                                background: "var(--covie-subtle)",
+                                color: "var(--covie-text-secondary)",
                                 flexShrink: 0,
                               }}
                             >
@@ -413,23 +401,23 @@ export function AdminAuditLog() {
                       <span title={row.action}>
                         <span
                           style={{
-                            background: "#f1f5f9",
-                            border: "1px solid #e2e8f0",
+                            background: "var(--covie-subtle)",
+                            border: "1px solid var(--covie-border)",
                             borderRadius: "4px",
                             padding: "2px 6px",
                             fontSize: "12px",
                             fontFamily: "monospace",
                             fontWeight: 600,
-                            color: "#0f172a",
+                            color: "var(--covie-text)",
                           }}
                         >
                           {row.action ?? "—"}
                         </span>
                       </span>
                       <span title={`${row.entityType ?? ""} ${row.entityId ?? ""}`}>
-                        <strong style={{ fontWeight: 600, color: "#0f172a" }}>{row.entityType ?? "—"}</strong>
+                        <strong style={{ fontWeight: 600, color: "var(--covie-text)" }}>{row.entityType ?? "—"}</strong>
                         {row.entityId ? (
-                          <span style={{ fontFamily: "monospace", color: "#64748b", fontSize: "12px" }}>
+                          <span style={{ fontFamily: "monospace", color: "var(--covie-muted)", fontSize: "12px" }}>
                             {" · " + row.entityId}
                           </span>
                         ) : (
@@ -437,7 +425,7 @@ export function AdminAuditLog() {
                         )}
                       </span>
                       <small style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
-                        <Clock size={13} color="#94a3b8" aria-hidden="true" />
+                        <Clock size={13} color="var(--covie-muted)" aria-hidden="true" />
                         <span>{formatAdminDate(row.createdAt)}</span>
                       </small>
                       <small
@@ -450,13 +438,13 @@ export function AdminAuditLog() {
                         {row.requestId ? (
                           <span
                             style={{
-                              background: "#f8fafc",
-                              border: "1px solid #e2e8f0",
+                              background: "var(--covie-surface-muted)",
+                              border: "1px solid var(--covie-border)",
                               borderRadius: "4px",
                               padding: "1px 5px",
                               fontSize: "11px",
                               fontFamily: "monospace",
-                              color: "#475569",
+                              color: "var(--covie-text-secondary)",
                               flexShrink: 0,
                             }}
                           >
@@ -474,7 +462,7 @@ export function AdminAuditLog() {
             <div className="admin-audit-list" role="list">
               <AdminSurface>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "20px 0", gap: "8px" }}>
-                  <MagnifyingGlass size={30} color="#94a3b8" aria-hidden="true" />
+                  <MagnifyingGlass size={30} color="var(--covie-muted)" aria-hidden="true" />
                   <p className="admin-muted" style={{ margin: 0 }}>Không có mục phù hợp bộ lọc.</p>
                 </div>
               </AdminSurface>

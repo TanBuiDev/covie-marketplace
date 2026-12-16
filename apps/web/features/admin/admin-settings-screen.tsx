@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
 } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 import { AdminPageHeader, AdminStatusChip, AdminSurface } from "./admin-ui";
 import { loadAdminSettingDefinitions, loadAdminSettingDetail, updateGlobalAdminSetting } from "./admin-api";
 import { SettingsEditor, type AdminSettingDefinition } from "./settings-editor";
@@ -88,6 +89,7 @@ export function AdminSettingsScreen({ section: requestedSection }: { section?: s
       <AdminPageHeader
         title={titles[section][0]}
         subtitle={titles[section][1]}
+        icon={<SlidersHorizontal size={22} weight="duotone" />}
         action={<AdminStatusChip label="If-Match / ETag" tone="info" />}
       />
 
@@ -136,19 +138,19 @@ export function AdminSettingsScreen({ section: requestedSection }: { section?: s
 
       <AdminSurface className="admin-contract-note">
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <LockKey size={18} weight="duotone" style={{ color: "#2563eb" }} />
-          <strong>Validation và concurrency</strong>
+          <LockKey size={18} weight="duotone" style={{ color: "var(--covie-info)" }} />
+          <strong>Cơ chế đồng bộ & Quản trị an toàn</strong>
         </div>
         <p>
-          Giá trị, phạm vi và version lấy từ API. Mọi thay đổi toàn hệ thống cần xác nhận; PATCH gửi If-Match khi có version và không hard-code range từ Figma.
+          Tất cả cấu hình được đồng bộ trực tiếp từ máy chủ quản trị. Mọi thay đổi đều được kiểm soát phiên bản (Optimistic Concurrency Control qua ETag) để tránh ghi đè dữ liệu đồng thời.
         </p>
         <div className="admin-governance-pills" style={{ marginTop: "4px" }}>
           <span className="admin-governance-pill">
-            <ShieldCheck size={14} weight="fill" style={{ color: "#047857" }} />
-            <span>If-Match Optimistic Concurrency Control</span>
+            <ShieldCheck size={14} weight="fill" style={{ color: "var(--covie-accent)" }} />
+            <span>Phiên bản kiểm soát: Optimistic Concurrency (ETag)</span>
           </span>
           <span className="admin-governance-pill">
-            <ShieldCheck size={14} weight="fill" style={{ color: "#047857" }} />
+            <ShieldCheck size={14} weight="fill" style={{ color: "var(--covie-accent)" }} />
             <span>Xác thực schema định nghĩa máy chủ</span>
           </span>
         </div>
@@ -173,9 +175,9 @@ export function AdminSettingsScreen({ section: requestedSection }: { section?: s
       {error ? (
         <AdminSurface>
           <p className="admin-error" role="alert">{error}</p>
-          <button className="admin-button admin-button--secondary" onClick={reload}>
+          <Button variant="secondary" size="sm" onClick={reload}>
             Thử lại
-          </button>
+          </Button>
         </AdminSurface>
       ) : null}
 

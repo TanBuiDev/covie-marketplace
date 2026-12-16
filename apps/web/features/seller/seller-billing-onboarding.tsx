@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { requestBrowserApi } from "@/lib/api/api-client";
 import type { components } from "@covie/api-client";
 
@@ -61,7 +62,16 @@ export function SellerBillingOnboarding({ onRegistrationReady }: { onRegistratio
           <p>Thanh toán từng lần qua QR/link payOS; không tự động trừ tiền gia hạn. Chỉ kết quả xác minh từ máy chủ mới xác nhận thanh toán và quyền mở bán.</p>
         </>
       )}
-      {failed ? <button type="button" onClick={() => { setFailed(false); setAttempt(current => current + 1); }}>Tải lại chính sách thuê bao</button> : null}
+      {failed ? (
+        <Button
+          type="button"
+          variant="secondary"
+          size="md"
+          onClick={() => { setFailed(false); setAttempt(current => current + 1); }}
+        >
+          Tải lại chính sách thuê bao
+        </Button>
+      ) : null}
     </section>
   );
 }

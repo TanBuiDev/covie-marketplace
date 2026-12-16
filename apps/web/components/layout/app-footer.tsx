@@ -18,6 +18,8 @@ import {
 } from "@phosphor-icons/react";
 import { LocationChooser } from "@/features/location/location-chooser";
 import { useBrowseLocation } from "@/features/location/use-browse-location";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import styles from "./app-footer.module.css";
 
 const TRUST_PILLARS = [
@@ -89,14 +91,16 @@ export function AppFooter() {
                   <strong>{location?.label ?? "Vinhomes Grand Park"}</strong>
                 </div>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 className={styles.changeLocationBtn}
                 onClick={() => setChooserOpen(true)}
                 aria-label="Đổi phân khu hoặc điểm nhận"
               >
                 Đổi khu
-              </button>
+              </Button>
             </div>
 
             {/* Direct Contacts */}
@@ -189,25 +193,29 @@ export function AppFooter() {
 
             <form onSubmit={handleNewsletterSubmit} className={styles.newsletterForm}>
               <div className={styles.inputWrapper}>
-                <input
+                <Input
                   type="text"
+                  size="md"
                   value={newsletterInput}
                   onChange={(e) => {
                     setNewsletterInput(e.target.value);
                     if (newsletterStatus !== "idle") setNewsletterStatus("idle");
                   }}
                   placeholder="Email hoặc SĐT của bạn..."
-                  className={styles.newsletterInput}
                   aria-label="Email hoặc SĐT nhận bản tin"
+                  clearable
+                  onClear={() => setNewsletterInput("")}
                 />
-                <button
+                <Button
                   type="submit"
+                  variant="primary"
+                  size="md"
                   className={styles.newsletterSubmitBtn}
                   aria-label="Đăng ký nhận bản tin"
                   title="Gửi đăng ký"
                 >
                   <PaperPlaneRight size={18} weight="bold" />
-                </button>
+                </Button>
               </div>
 
               {newsletterStatus === "success" && (

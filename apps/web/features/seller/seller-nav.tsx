@@ -48,7 +48,7 @@ function sectionIsActive(key: SellerSectionKey, pathname: string, base: string, 
       || pathname.startsWith(`${base}/needs`)
       || (mobileNavigation && isTrustOrNotice);
   }
-  if (key === "settings" && !mobileNavigation && isTrustOrNotice) return true;
+  if (key === "settings" && ((!mobileNavigation && isTrustOrNotice) || pathname.startsWith(`${base}/billing`))) return true;
   if (key === "catalog") {
     return pathname.startsWith(`${base}/catalog`) || pathname.startsWith(`${base}/inventory`);
   }

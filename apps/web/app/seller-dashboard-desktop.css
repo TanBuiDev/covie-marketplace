@@ -40,7 +40,7 @@
   }
 
   .seller-dashboard .seller-metric:hover {
-    border-color: #cbd5e1;
+    border-color: var(--covie-border-strong);
     box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
     transform: translateY(-2px);
   }
@@ -88,7 +88,7 @@
   }
 
   .seller-dashboard .seller-section__eyebrow {
-    color: #047857;
+    color: var(--covie-accent);
     display: block;
     font-size: 11px;
     font-weight: 800;
@@ -107,15 +107,15 @@
 
   .seller-dashboard .seller-row {
     align-items: center;
-    border: 1px solid #f1f5f9;
+    border: 1px solid var(--covie-border);
     border-radius: 12px;
     min-height: 68px;
     padding: 12px 16px;
   }
 
   .seller-dashboard .seller-row:hover {
-    background: #f8fafc;
-    border-color: #e2e8f0;
+    background: var(--covie-surface-muted);
+    border-color: var(--covie-border);
   }
 
   .seller-dashboard .seller-row > div:first-child {
@@ -145,9 +145,9 @@
   /* Hero Shop Banner on Desktop */
   .seller-dashboard .seller-shop-banner {
     padding: 22px 28px;
-    background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
-    border: 1px solid var(--seller-border, #e2e8f0);
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    background: linear-gradient(180deg, var(--covie-surface) 0%, var(--covie-surface-muted) 100%);
+    border: 1px solid var(--covie-border);
+    box-shadow: var(--covie-shadow-xs);
   }
 
   .seller-dashboard .seller-shop-banner__avatar {
@@ -163,20 +163,20 @@
   }
 
   .seller-dashboard .seller-shop-banner__stat {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--covie-surface-muted);
+    border: 1px solid var(--covie-border);
     border-radius: 12px;
     padding: 10px 20px;
     min-width: 128px;
     text-align: center;
     align-items: center;
-    border-left: 1px solid #e2e8f0;
+    border-left: 1px solid var(--covie-border);
     transition: all 0.15s ease;
   }
 
   .seller-dashboard .seller-shop-banner__stat:hover {
-    background: #ffffff;
-    border-color: #cbd5e1;
+    background: var(--covie-surface);
+    border-color: var(--covie-border-strong);
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
   }
 
@@ -184,13 +184,13 @@
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.03em;
-    color: #64748b;
+    color: var(--covie-muted);
   }
 
   .seller-dashboard .seller-shop-banner__stat strong {
     font-size: 18px;
     font-weight: 800;
-    color: #0f172a;
+    color: var(--covie-text);
   }
 
   /* Quick Actions Enhancements */
@@ -201,7 +201,7 @@
   .seller-quick-action-btn::after {
     content: "→";
     margin-left: auto;
-    color: #94a3b8;
+    color: var(--covie-muted);
     font-size: 14px;
     font-weight: 600;
     opacity: 0;
@@ -212,13 +212,13 @@
   .seller-quick-action-btn:hover::after {
     opacity: 1;
     transform: translateX(0);
-    color: #047857;
+    color: var(--covie-accent);
   }
 
   /* Actionable Empty State Framing on Desktop */
   .seller-dashboard .seller-actionable-empty {
-    background: #f8fafc;
-    border: 1.5px dashed #cbd5e1;
+    background: var(--covie-surface-muted);
+    border: 1.5px dashed var(--covie-border-strong);
     border-radius: 14px;
     gap: 16px;
     margin: 8px auto;
@@ -229,8 +229,8 @@
   }
 
   .seller-dashboard .seller-actionable-empty:hover {
-    background: #f1f5f9;
-    border-color: #94a3b8;
+    background: var(--covie-subtle);
+    border-color: var(--covie-border-strong);
   }
 
   .seller-dashboard .seller-actionable-empty__icon {

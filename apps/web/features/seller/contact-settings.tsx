@@ -13,6 +13,8 @@ import {
   Trash,
 } from "@phosphor-icons/react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { uploadImage } from "@/features/media/direct-image-upload";
 import { createMerchantContact, deleteMerchantContact } from "./contact-api";
 
@@ -160,20 +162,17 @@ export function MerchantContactSettings({
             {zaloContact ? <span className="status-chip status-chip--success">Đã lưu</span> : null}
           </div>
 
-          <label>
-            Zalo link
-            <input
-              name="zaloLink"
-              type="url"
-              inputMode="url"
-              defaultValue={zaloContact?.value ?? ""}
-              readOnly={Boolean(zaloContact)}
-              disabled={pending}
-              placeholder={zaloContact ? undefined : "https://zalo.me/..."}
-              className="seller-contact-input"
-            />
-            <small>{zaloContact ? "Liên kết đã lưu hiện chỉ có thể xem." : "Liên kết liên hệ công khai"}</small>
-          </label>
+          <Input
+            name="zaloLink"
+            label="Zalo link"
+            type="url"
+            inputMode="url"
+            defaultValue={zaloContact?.value ?? ""}
+            readOnly={Boolean(zaloContact)}
+            disabled={pending}
+            placeholder={zaloContact ? undefined : "https://zalo.me/..."}
+            hint={zaloContact ? "Liên kết đã lưu hiện chỉ có thể xem." : "Liên kết liên hệ công khai"}
+          />
         </div>
 
         {/* MESSENGER CHANNEL CARD */}
@@ -189,20 +188,17 @@ export function MerchantContactSettings({
             {messengerContact ? <span className="status-chip status-chip--success">Đã lưu</span> : null}
           </div>
 
-          <label>
-            Messenger link
-            <input
-              name="messengerLink"
-              type="url"
-              inputMode="url"
-              defaultValue={messengerContact?.value ?? ""}
-              readOnly={Boolean(messengerContact)}
-              disabled={pending}
-              placeholder={messengerContact ? undefined : "https://m.me/..."}
-              className="seller-contact-input"
-            />
-            <small>{messengerContact ? "Liên kết đã lưu hiện chỉ có thể xem." : "Liên kết liên hệ công khai"}</small>
-          </label>
+          <Input
+            name="messengerLink"
+            label="Messenger link"
+            type="url"
+            inputMode="url"
+            defaultValue={messengerContact?.value ?? ""}
+            readOnly={Boolean(messengerContact)}
+            disabled={pending}
+            placeholder={messengerContact ? undefined : "https://m.me/..."}
+            hint={messengerContact ? "Liên kết đã lưu hiện chỉ có thể xem." : "Liên kết liên hệ công khai"}
+          />
         </div>
 
         {/* QR CODE CARD */}
@@ -277,10 +273,17 @@ export function MerchantContactSettings({
           </p>
         ) : null}
 
-        <button className="seller-contact-save seller-button seller-button--primary" type="submit" disabled={pending}>
-          <FloppyDisk size={16} weight="bold" aria-hidden="true" />
-          <span>{pending ? "Đang lưu…" : "Lưu liên hệ"}</span>
-        </button>
+        <Button
+          className="seller-contact-save"
+          type="submit"
+          variant="primary"
+          size="md"
+          loading={pending}
+          disabled={pending}
+          iconLeft={!pending ? <FloppyDisk size={16} weight="bold" /> : undefined}
+        >
+          {pending ? "Đang lưu…" : "Lưu liên hệ"}
+        </Button>
       </form>
 
       {/* ACTIVE CHANNELS MANAGEMENT */}
@@ -302,15 +305,16 @@ export function MerchantContactSettings({
                 </div>
                 <div className="seller-row__actions">
                   {contact.id ? (
-                    <button
+                    <Button
                       type="button"
-                      className="button-danger seller-button seller-button--danger"
+                      variant="danger"
+                      size="sm"
                       disabled={pending}
+                      iconLeft={<Trash size={14} weight="bold" />}
                       onClick={() => setDeleteTarget(contact)}
                     >
-                      <Trash size={14} weight="bold" aria-hidden="true" />
-                      <span>Xóa</span>
-                    </button>
+                      Xóa
+                    </Button>
                   ) : null}
                 </div>
               </div>

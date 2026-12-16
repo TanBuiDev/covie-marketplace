@@ -3,6 +3,7 @@
 import { useContext, useEffect, useState } from "react";
 import Image from "next/image";
 import { ShoppingBag, Trash, Wrench } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 import type { components } from "@covie/api-client";
 import { CoVieIcon } from "@/components/ui/covie-icon";
 import { discoverCatalogItems } from "@/features/catalog/catalog-api";
@@ -12,9 +13,8 @@ import styles from "./cart-detail.module.css";
 
 type CartItem = components["schemas"]["CartItemResponse"];
 
-function formatMoney(amount: number) {
-  return `${amount.toLocaleString("vi-VN")} ₫`;
-}
+import { QuantityStepper } from "@/components/ui/quantity-stepper";
+import { Price } from "@/components/ui/price";
 
 export function CartItemRow({
   item,
@@ -99,8 +99,8 @@ export function CartItemRow({
           {isService ? "Dịch vụ tại địa chỉ" : "Sản phẩm đã chọn"}
         </span>
         <div className={styles.prices}>
-          <span>{formatMoney(unitPrice)}</span>
-          <strong>{formatMoney(unitPrice * quantity)}</strong>
+          <Price amount={unitPrice} size="sm" />
+          <Price amount={unitPrice * quantity} size="md" />
         </div>
         <div className={styles.actions}>
           {isService ? (
@@ -108,35 +108,23 @@ export function CartItemRow({
               Số lượng: 1 (cố định)
             </span>
           ) : (
-            <div className={styles.stepper}>
-              <button
-                type="button"
-                aria-label="Giảm số lượng"
-                disabled={disabled || quantity <= 1}
-                onClick={() => update(quantity - 1)}
-              >
-                <CoVieIcon name="minus" className={styles.stepperIcon} />
-              </button>
-              <output aria-label="Số lượng">{quantity}</output>
-              <button
-                type="button"
-                aria-label="Tăng số lượng"
-                disabled={disabled}
-                onClick={() => update(quantity + 1)}
-              >
-                <CoVieIcon name="plus" className={styles.stepperIcon} />
-              </button>
-            </div>
+            <QuantityStepper
+              quantity={quantity}
+              disabled={disabled}
+              onChange={update}
+            />
           )}
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             className={styles.remove}
             disabled={disabled}
             onClick={onRemove}
+            iconLeft={<Trash size={15} weight="regular" className={styles.removeIcon} />}
           >
-            <Trash size={15} weight="regular" className={styles.removeIcon} />
-            <span>Xóa</span>
-          </button>
+            Xóa
+          </Button>
         </div>
       </div>
     </li>

@@ -1,0 +1,150 @@
+.avatarContainer {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  color: #ffffff;
+  position: relative;
+}
+
+/* Shapes */
+.shapeCircle,
+.shapeCircle .avatar {
+  border-radius: 9999px;
+}
+
+.shapeRounded,
+.shapeRounded .avatar {
+  border-radius: 12px;
+}
+
+/* Sizes */
+.sizeXs {
+  width: 24px;
+  height: 24px;
+  font-size: 0.6875rem;
+}
+.sizeXs.shapeRounded,
+.sizeXs.shapeRounded .avatar {
+  border-radius: 6px;
+}
+
+.sizeSm {
+  width: 32px;
+  height: 32px;
+  font-size: 0.75rem;
+}
+.sizeSm.shapeRounded,
+.sizeSm.shapeRounded .avatar {
+  border-radius: 8px;
+}
+
+.sizeMd {
+  width: 40px;
+  height: 40px;
+  font-size: 0.875rem;
+}
+
+.sizeLg {
+  width: 48px;
+  height: 48px;
+  font-size: 1rem;
+}
+
+.sizeXl {
+  width: 64px;
+  height: 64px;
+  font-size: 1.25rem;
+}
+.sizeXl.shapeRounded,
+.sizeXl.shapeRounded .avatar {
+  border-radius: 16px;
+}
+
+/* Image */
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Fallback Initials */
+.initials {
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Fallback Icon */
+.fallbackIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Status Indicator */
+.statusBadge {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  z-index: 1;
+}
+
+.sizeXs .statusBadge {
+  width: 7px;
+  height: 7px;
+  border-width: 1.5px;
+}
+
+.sizeSm .statusBadge {
+  width: 9px;
+  height: 9px;
+  border-width: 1.5px;
+}
+
+.sizeMd .statusBadge {
+  width: 11px;
+  height: 11px;
+}
+
+.sizeLg .statusBadge {
+  width: 13px;
+  height: 13px;
+}
+
+.sizeXl .statusBadge {
+  width: 16px;
+  height: 16px;
+}
+
+.statusOnline {
+  background-color: #10b981;
+}
+
+.statusBusy {
+  background-color: #f43f5e;
+}
+
+.statusAway {
+  background-color: #f59e0b;
+}
+
+.statusOffline {
+  background-color: #94a3b8;
+}
