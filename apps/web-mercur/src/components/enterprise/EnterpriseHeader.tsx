@@ -426,7 +426,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
 
   return (
     <div className="sticky top-0 z-40 bg-white">
-      <header className="border-b border-[#E2E8F0] bg-white">
+      <header className="border-b border-[#F1F5F9] bg-white">
         <div className="mercur-container flex h-[72px] items-center justify-between gap-4 lg:gap-8">
           {/* Left: Official CoVie Market Pin Logo */}
           <div className="flex shrink-0 items-center gap-2">
@@ -752,7 +752,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
           <nav
             ref={navRef}
             aria-label="Danh mục chính"
-            className="relative hidden border-t border-[#E2E8F0]/80 bg-white lg:block"
+            className="relative hidden bg-white lg:block"
             onMouseEnter={() => {
               if (leaveTimerRef.current) {
                 clearTimeout(leaveTimerRef.current);
