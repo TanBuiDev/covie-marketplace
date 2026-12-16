@@ -12,6 +12,8 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { CoVieIcon } from "@/components/ui/covie-icon";
+import { Button } from "@/components/ui/button";
+import { Input, SearchInput } from "@/components/ui/input";
 import { listSavedAddressesClient } from "@/features/profile/address-api";
 import { useBrowseLocation } from "./use-browse-location";
 import styles from "./location-chooser.module.css";
@@ -218,9 +220,16 @@ export function LocationChooser({ onComplete, onCancel }: { onComplete?: () => v
               <p className={styles.sheetSubtitle}>Ưu tiên món ăn, dịch vụ và đồ thanh lý gần toà nhà của bạn</p>
             </div>
             {onCancel && (
-              <button className={styles.closeBtn} type="button" aria-label="Đóng" onClick={onCancel}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={styles.closeBtn}
+                type="button"
+                aria-label="Đóng"
+                onClick={onCancel}
+              >
                 <X size={18} weight="bold" />
-              </button>
+              </Button>
             )}
           </div>
 
@@ -290,36 +299,42 @@ export function LocationChooser({ onComplete, onCancel }: { onComplete?: () => v
       >
         <section className={styles.fullPanel} role="dialog" aria-modal="true" aria-labelledby="browse-location-presets-title">
           <header className={styles.pageHeader}>
-            <button className={styles.back} type="button" aria-label="Quay lại" onClick={() => { setMessage(undefined); setMode("choice"); }}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={styles.back}
+              type="button"
+              aria-label="Quay lại"
+              onClick={() => { setMessage(undefined); setMode("choice"); }}
+            >
               <CoVieIcon name="back" />
-            </button>
+            </Button>
             <h2 id="browse-location-presets-title">Chọn khu dân cư &amp; toà nhà</h2>
             {onCancel && (
-              <button className={styles.closeBtn} type="button" aria-label="Đóng" onClick={onCancel}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={styles.closeBtn}
+                type="button"
+                aria-label="Đóng"
+                onClick={onCancel}
+              >
                 <X size={18} weight="bold" />
-              </button>
+              </Button>
             )}
           </header>
 
           <div className={styles.presetsContent}>
             <div className={styles.searchBox}>
-              <span className={styles.searchIcon} aria-hidden="true">
-                <MagnifyingGlass size={18} weight="bold" />
-              </span>
-              <input
-                type="search"
-                className={styles.searchInput}
+              <SearchInput
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm toà nhà, khu vực (ví dụ: S5, Rainbow, Masteri...)"
                 aria-label="Tìm toà nhà, khu vực"
+                clearable
+                onClear={() => setSearchQuery("")}
                 autoFocus
               />
-              {searchQuery && (
-                <button type="button" className={styles.clearSearchBtn} onClick={() => setSearchQuery("")} aria-label="Xoá tìm kiếm">
-                  <X size={14} weight="bold" />
-                </button>
-              )}
             </div>
 
             {message && (
@@ -354,22 +369,24 @@ export function LocationChooser({ onComplete, onCancel }: { onComplete?: () => v
               {filteredCommunities.length === 0 && (
                 <div className={styles.emptyPresets}>
                   <p>Không tìm thấy toà nhà hoặc khu vực khớp với &ldquo;{searchQuery}&rdquo;</p>
-                  <button type="button" className={styles.secondary} onClick={() => setSearchQuery("")}>
+                  <Button variant="secondary" size="sm" type="button" className={styles.secondary} onClick={() => setSearchQuery("")}>
                     Xem tất cả khu vực
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
 
             <div className={styles.advancedFooter}>
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 type="button"
                 className={styles.advancedToggleBtn}
                 onClick={() => { setMessage(undefined); setMode("manual"); }}
+                iconLeft={<SlidersHorizontal size={16} weight="bold" aria-hidden="true" />}
               >
-                <SlidersHorizontal size={16} weight="bold" aria-hidden="true" />
-                <span>Nhập tọa độ vĩ độ/kinh độ thủ công &rsaquo;</span>
-              </button>
+                Nhập tọa độ vĩ độ/kinh độ thủ công &rsaquo;
+              </Button>
             </div>
           </div>
         </section>
@@ -385,14 +402,28 @@ export function LocationChooser({ onComplete, onCancel }: { onComplete?: () => v
     >
       <section className={styles.fullPanel} role="dialog" aria-modal="true" aria-labelledby="browse-location-page-title">
         <header className={styles.pageHeader}>
-          <button className={styles.back} type="button" aria-label="Quay lại" onClick={() => { setMessage(undefined); setMode("choice"); }}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={styles.back}
+            type="button"
+            aria-label="Quay lại"
+            onClick={() => { setMessage(undefined); setMode("choice"); }}
+          >
             <CoVieIcon name="back" />
-          </button>
+          </Button>
           <h2 id="browse-location-page-title">Chọn vị trí</h2>
           {onCancel && (
-            <button className={styles.closeBtn} type="button" aria-label="Đóng" onClick={onCancel}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={styles.closeBtn}
+              type="button"
+              aria-label="Đóng"
+              onClick={onCancel}
+            >
               <X size={18} weight="bold" />
-            </button>
+            </Button>
           )}
         </header>
 
@@ -414,8 +445,8 @@ export function LocationChooser({ onComplete, onCancel }: { onComplete?: () => v
                 </label>
               ) : null)}
             </fieldset>
-            <button className={styles.primary} type="button" disabled={!selectedAddressId} onClick={useSavedAddress}>Dùng địa chỉ đã chọn</button>
-            <button className={styles.secondary} type="button" disabled={locating} onClick={useGps}>{locating ? "Đang xác định vị trí…" : "Dùng vị trí hiện tại (GPS)"}</button>
+            <Button variant="primary" type="button" className={styles.primary} disabled={!selectedAddressId} onClick={useSavedAddress}>Dùng địa chỉ đã chọn</Button>
+            <Button variant="secondary" type="button" className={styles.secondary} disabled={locating} loading={locating} onClick={useGps}>{locating ? "Đang xác định vị trí…" : "Dùng vị trí hiện tại (GPS)"}</Button>
           </div>
         ) : (
           <div className={styles.manualContent}>
@@ -428,23 +459,33 @@ export function LocationChooser({ onComplete, onCancel }: { onComplete?: () => v
               </div>
             ) : null}
             <form className={styles.form} onSubmit={submitManual}>
-              <label className={styles.field}>
-                <span>Tên khu vực</span>
-                <input value={label} onChange={(event) => setLabel(event.target.value)} placeholder="Ví dụ: TP. Thủ Đức" />
-              </label>
+              <Input
+                label="Tên khu vực"
+                value={label}
+                onChange={(event) => setLabel(event.target.value)}
+                placeholder="Ví dụ: TP. Thủ Đức"
+              />
               <div className={styles.coordinateGrid}>
-                <label className={styles.field}>
-                  <span>Vĩ độ</span>
-                  <input inputMode="decimal" value={lat} onChange={(event) => setLat(event.target.value)} placeholder="10.8412" required />
-                </label>
-                <label className={styles.field}>
-                  <span>Kinh độ</span>
-                  <input inputMode="decimal" value={lng} onChange={(event) => setLng(event.target.value)} placeholder="106.8098" required />
-                </label>
+                <Input
+                  label="Vĩ độ"
+                  inputMode="decimal"
+                  value={lat}
+                  onChange={(event) => setLat(event.target.value)}
+                  placeholder="10.8412"
+                  required
+                />
+                <Input
+                  label="Kinh độ"
+                  inputMode="decimal"
+                  value={lng}
+                  onChange={(event) => setLng(event.target.value)}
+                  placeholder="106.8098"
+                  required
+                />
               </div>
               <p className={styles.sourceNote}>Chỉ tọa độ và nhãn hiển thị được lưu cho ngữ cảnh khám phá.</p>
-              <button className={styles.primary} type="submit">Dùng vị trí này</button>
-              <button className={styles.secondary} type="button" disabled={locating} onClick={useGps}>{locating ? "Đang xác định vị trí…" : "Thử vị trí hiện tại (GPS)"}</button>
+              <Button variant="primary" type="submit" className={styles.primary}>Dùng vị trí này</Button>
+              <Button variant="secondary" type="button" className={styles.secondary} disabled={locating} loading={locating} onClick={useGps}>{locating ? "Đang xác định vị trí…" : "Thử vị trí hiện tại (GPS)"}</Button>
             </form>
           </div>
         )}

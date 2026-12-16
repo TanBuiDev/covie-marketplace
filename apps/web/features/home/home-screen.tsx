@@ -17,8 +17,10 @@ import {
   Storefront,
   Wrench,
 } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 import { CategoryBadge } from "@/components/ui/category-icon";
 import { CoVieIcon } from "@/components/ui/covie-icon";
+import { HomeHeroBento } from "./home-hero-bento";
 import { discoverCatalogItems, listPublicCategories } from "@/features/catalog/catalog-api";
 import { LocationChooser } from "@/features/location/location-chooser";
 import { useBrowseLocation } from "@/features/location/use-browse-location";
@@ -84,7 +86,7 @@ function ProductSection({ definition, state, retry, mode }: {
       {state.status === "error" && (
         <div className={styles.inlineState} role="alert">
           <p>{definition.errorMessage}</p>
-          <button type="button" onClick={retry} aria-label={`Thử lại ${definition.title.toLocaleLowerCase("vi-VN")}`}>Thử lại</button>
+          <Button type="button" variant="secondary" size="sm" onClick={retry} aria-label={`Thử lại ${definition.title.toLocaleLowerCase("vi-VN")}`}>Thử lại</Button>
         </div>
       )}
       {state.status === "ready" && state.items.length === 0 && <p className={styles.emptyState}>{definition.emptyMessage}</p>}
@@ -136,13 +138,13 @@ function FeaturedMerchantsSection({ merchants }: { merchants: FeaturedMerchant[]
         <div className={styles.headingActionGroup}>
           <Link href="/search?sort=DISTANCE">Khám phá chợ</Link>
           {merchants.length > 2 && (
-            <div className={styles.scrollControls} aria-hidden="true">
-              <button type="button" onClick={scrollLeft} className={styles.scrollBtn} aria-label="Cuộn trái">
-                <CaretLeft size={16} weight="bold" />
-              </button>
-              <button type="button" onClick={scrollRight} className={styles.scrollBtn} aria-label="Cuộn phải">
-                <CaretRight size={16} weight="bold" />
-              </button>
+            <div className={styles.scrollControls}>
+              <Button type="button" variant="ghost" size="sm" onClick={scrollLeft} className={styles.scrollBtn} aria-label="Cuộn trái">
+                <CaretLeft size={16} weight="bold" aria-hidden="true" />
+              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={scrollRight} className={styles.scrollBtn} aria-label="Cuộn phải">
+                <CaretRight size={16} weight="bold" aria-hidden="true" />
+              </Button>
             </div>
           )}
         </div>
@@ -159,11 +161,8 @@ function FeaturedMerchantsSection({ merchants }: { merchants: FeaturedMerchant[]
                 <div className={styles.merchantInfo}>
                   <h3 className={styles.merchantName}>{merchant.name}</h3>
                   <div className={styles.merchantMeta}>
-                    <span className={styles.merchantRating}>
-                      <Star size={12} weight="fill" aria-hidden="true" /> 4.9+
-                    </span>
                     <span className={styles.merchantVerified}>
-                      <ShieldCheck size={13} weight="duotone" aria-hidden="true" /> Đã xác thực
+                      <ShieldCheck size={13} weight="duotone" aria-hidden="true" /> Gian hàng nội khu
                     </span>
                   </div>
                 </div>
@@ -274,6 +273,10 @@ export function HomeScreen() {
   return (
     <div className={styles.home}>
       <AdSlot placement="HOME_HERO" className={styles.heroAdSlot} />
+      <HomeHeroBento
+        locationLabel={location?.label}
+        onSelectLocation={() => setShowLocationChooser(true)}
+      />
       <div className={styles.searchContainer}>
         <Link className={styles.search} href="/search" aria-label="Tìm món đồ, dịch vụ...">
           <CoVieIcon name="search" /><span>Tìm món đồ, dịch vụ...</span><CoVieIcon className={styles.filterIcon} name="filter" />
@@ -284,7 +287,10 @@ export function HomeScreen() {
         <div className={styles.sectionHeading}><h1 id="categories-title">Khám phá danh mục</h1></div>
         {categoriesStatus === "loading" && <div className={styles.categorySkeletons} aria-label="Đang tải danh mục"><i /><i /><i /><i /></div>}
         {categoriesStatus === "error" && (
-          <div className={styles.inlineState} role="alert"><p>Không thể tải danh mục.</p><button type="button" onClick={() => { setCategoriesStatus("loading"); void loadCategories(); }}>Thử lại</button></div>
+          <div className={styles.inlineState} role="alert">
+            <p>Không thể tải danh mục.</p>
+            <Button type="button" variant="secondary" size="sm" onClick={() => { setCategoriesStatus("loading"); void loadCategories(); }}>Thử lại</Button>
+          </div>
         )}
         {categoriesStatus === "ready" && categories.length === 0 && <p className={styles.emptyState}>Chưa có danh mục để khám phá.</p>}
         {categoriesStatus === "ready" && categories.length > 0 && (
@@ -324,7 +330,7 @@ export function HomeScreen() {
           <span className={styles.locationArtwork}><CoVieIcon name="location" /></span>
           <h2 id="location-state-title">Chọn vị trí để xem chợ gần bạn</h2>
           <p>CoVie dùng vị trí để ưu tiên sản phẩm, dịch vụ và đồ thanh lý ở khu vực của bạn.</p>
-          <button type="button" onClick={() => setShowLocationChooser((open) => !open)}>Chọn vị trí</button>
+          <Button type="button" variant="primary" size="md" onClick={() => setShowLocationChooser((open) => !open)}>Chọn vị trí</Button>
           {showLocationChooser && (
             <div className={styles.locationChooser}>
               <LocationChooser

@@ -4,6 +4,9 @@ import type { components } from "@covie/api-client";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Button } from "@/components/ui/button";
+import { Collapsible } from "@/components/ui/accordion";
+import { Input } from "@/components/ui/input";
 import { SelectDropdown } from "@/components/ui/select-dropdown";
 import { CovieApiError } from "@/lib/api/api-error";
 import {
@@ -196,9 +199,9 @@ export function CoverageForm({
           <div className="seller-section__heading seller-desktop-only">
             <h2>{editing ? "Sửa phạm vi phục vụ" : "Thêm phạm vi phục vụ"}</h2>
             {editing && onCancelEdit ? (
-              <button type="button" className="seller-button seller-button--secondary" disabled={pending} onClick={onCancelEdit}>
+              <Button type="button" variant="secondary" size="md" disabled={pending} onClick={onCancelEdit}>
                 Đóng chỉnh sửa
-              </button>
+              </Button>
             ) : null}
           </div>
 
@@ -225,9 +228,9 @@ export function CoverageForm({
 
           {facet === "RADIUS" ? (
             <div className="seller-coverage-radius-section">
-              <label>
-                Bán kính
+              <div>
                 <SelectDropdown<string>
+                  label="Bán kính"
                   aria-label="Bán kính"
                   value={radiusPreset}
                   disabled={pending}
@@ -246,8 +249,10 @@ export function CoverageForm({
                     setRadiusEnabled(true);
                   }}
                 />
-                <small className="field-hint">500 m · 1 · 2 · 3 · 5 · 10 km hoặc tùy chỉnh</small>
-              </label>
+                <small className="field-hint" style={{ color: "var(--covie-muted)", fontSize: "12px", marginTop: "4px", display: "block" }}>
+                  500 m · 1 · 2 · 3 · 5 · 10 km hoặc tùy chỉnh
+                </small>
+              </div>
 
               {/* Quick Preset Buttons */}
               <div className="seller-radius-preset-pills" aria-hidden="true">
@@ -271,9 +276,9 @@ export function CoverageForm({
           ) : null}
 
           {facet === "RADIUS" && radiusPreset === "CUSTOM" ? (
-            <label>
-              Bán kính tùy chỉnh (mét)
-              <input
+            <div style={{ marginTop: "12px" }}>
+              <Input
+                label="Bán kính tùy chỉnh (mét)"
                 type="number"
                 inputMode="numeric"
                 min="1"
@@ -282,8 +287,9 @@ export function CoverageForm({
                 disabled={pending}
                 onChange={(event) => setRadiusMeters(event.target.value)}
                 required
+                size="md"
               />
-            </label>
+            </div>
           ) : null}
 
           {facet === "AREAS" ? (
@@ -329,55 +335,52 @@ export function CoverageForm({
             </section>
           ) : null}
 
-          <details className="seller-technical-fields" open={!editing && !coverageType}>
-            <summary>Thông tin bổ sung</summary>
-            <label>
-              Áp dụng cho
-              <SelectDropdown<CoverageType | "">
-                aria-label="Áp dụng cho"
-                disabled={pending || editing}
-                placeholder="Chọn mục đích phạm vi"
-                value={coverageType}
-                radius="md"
-                size="md"
-                required
-                options={[
-                  { value: "", label: "Chọn mục đích phạm vi" },
-                  { value: "PRODUCT_DELIVERY", label: "Giao sản phẩm" },
-                  { value: "SERVICE_AREA", label: "Khu vực dịch vụ" },
-                ]}
-                onChange={(val) => setCoverageType(val)}
-              />
-            </label>
-            {editing ? <p className="field-hint">Mục đích áp dụng không thể đổi khi sửa. Tạo cấu hình mới nếu cần dùng mục đích khác.</p> : null}
-            {editing ? <p className="field-hint">Trạng thái hiện tại: {coverage?.status ?? "không xác định"}.</p> : null}
-            {editing && coverage?.status !== "INACTIVE" ? (
-              <button type="button" className="button-danger" disabled={pending} onClick={() => setConfirmDeactivate(true)}>
-                Tạm ngưng phạm vi
-              </button>
-            ) : null}
-          </details>
+          <div style={{ marginBottom: "16px" }}>
+            <Collapsible
+              title="Thông tin bổ sung"
+              defaultOpen={!editing && !coverageType}
+              variant="bordered"
+              className="seller-technical-fields"
+            >
+              <div style={{ marginTop: "8px" }}>
+                <SelectDropdown<CoverageType | "">
+                  label="Áp dụng cho"
+                  disabled={pending || editing}
+                  placeholder="Chọn mục đích phạm vi"
+                  value={coverageType}
+                  radius="md"
+                  size="md"
+                  required
+                  options={[
+                    { value: "", label: "Chọn mục đích phạm vi" },
+                    { value: "PRODUCT_DELIVERY", label: "Giao sản phẩm" },
+                    { value: "SERVICE_AREA", label: "Khu vực dịch vụ" },
+                  ]}
+                  onChange={(val) => setCoverageType(val)}
+                />
+              </div>
+              {editing ? <p className="field-hint">Mục đích áp dụng không thể đổi khi sửa. Tạo cấu hình mới nếu cần dùng mục đích khác.</p> : null}
+              {editing ? <p className="field-hint">Trạng thái hiện tại: {coverage?.status ?? "không xác định"}.</p> : null}
+              {editing && coverage?.status !== "INACTIVE" ? (
+                <Button type="button" variant="danger" size="md" disabled={pending} onClick={() => setConfirmDeactivate(true)}>
+                  Tạm ngưng phạm vi
+                </Button>
+              ) : null}
+            </Collapsible>
+          </div>
 
           {message ? <p role="alert">{message}</p> : null}
-          <button
-            className="seller-button seller-button--primary seller-coverage-save"
+          <Button
             type="submit"
+            variant="primary"
+            size="md"
+            loading={pending}
             disabled={pending || !coverageType || (facet === "AREAS" && selectedAreaIds.length === 0)}
+            iconLeft={!pending ? <FloppyDisk size={16} weight="bold" /> : undefined}
+            className="seller-coverage-save"
           >
-            {pending ? (
-              "Đang lưu…"
-            ) : facet === "AREAS" ? (
-              <>
-                <FloppyDisk size={16} weight="bold" aria-hidden="true" />
-                <span>Lưu khu vực</span>
-              </>
-            ) : (
-              <>
-                <FloppyDisk size={16} weight="bold" aria-hidden="true" />
-                <span>Lưu phạm vi</span>
-              </>
-            )}
-          </button>
+            {facet === "AREAS" ? "Lưu khu vực" : "Lưu phạm vi"}
+          </Button>
 
           <ConfirmDialog
             open={confirmDeactivate}

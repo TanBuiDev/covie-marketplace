@@ -4,7 +4,8 @@
     display: grid;
     gap: 24px;
     grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
-    max-width: 1128px;
+    max-width: 100%;
+    width: 100%;
   }
 
   .seller-reputation-summary {
@@ -22,7 +23,8 @@
     display: grid;
     gap: 24px;
     grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
-    max-width: 1128px;
+    max-width: 100%;
+    width: 100%;
   }
 
   .seller-notice-tabs,

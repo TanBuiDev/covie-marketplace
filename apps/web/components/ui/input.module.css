@@ -1,0 +1,198 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  width: 100%;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+/* Label */
+.labelContainer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--covie-text-secondary, #334155);
+}
+
+.requiredStar {
+  color: var(--covie-danger);
+  font-weight: 700;
+}
+
+/* Input Wrapper (Box that holds Icon + Input + Clear/Action) */
+.inputWrapper {
+  display: flex;
+  align-items: center;
+  background: var(--covie-surface, #ffffff);
+  border: 1px solid var(--covie-border, #cbd5e1);
+  color: var(--covie-text, #0f172a);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Focus Within */
+.inputWrapper:focus-within {
+  border-color: var(--covie-primary, #047857);
+  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
+  outline: none;
+}
+
+/* Error State */
+.inputWrapper.hasError {
+  border-color: var(--covie-danger) !important;
+}
+
+.inputWrapper.hasError:focus-within {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12) !important;
+}
+
+/* Disabled State */
+.inputWrapper.isDisabled {
+  background: var(--covie-surface-muted);
+  border-color: var(--covie-border);
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+/* Sizes */
+.sizeSm {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.sizeMd {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.sizeLg {
+  height: 48px;
+  min-height: 48px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+/* Radius Variants */
+.radiusSm {
+  border-radius: 6px;
+}
+
+.radiusMd {
+  border-radius: 10px;
+}
+
+.radiusLg {
+  border-radius: 12px;
+}
+
+.radiusFull {
+  border-radius: 9999px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+/* Inner Input Element */
+.input {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  color: inherit;
+  font-size: inherit;
+  font-family: inherit;
+  padding: 0 !important;
+  margin: 0 !important;
+  min-width: 0;
+}
+
+.input::placeholder {
+  color: var(--covie-placeholder, #94a3b8);
+}
+
+.input:disabled {
+  cursor: not-allowed;
+}
+
+/* Remove webkit default search cancel button to use our custom clean one */
+.input::-webkit-search-cancel-button,
+.input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Icons */
+.iconLeft {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 8px;
+  color: var(--covie-text-muted, #94a3b8);
+  flex-shrink: 0;
+}
+
+.iconRight {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 8px;
+  color: var(--covie-text-muted, #94a3b8);
+  flex-shrink: 0;
+}
+
+/* Clear Button */
+.clearButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--covie-muted);
+  padding: 4px;
+  margin-left: 4px;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+  outline: none;
+  flex-shrink: 0;
+}
+
+.clearButton:hover {
+  color: var(--covie-text-secondary);
+  background: var(--covie-subtle);
+}
+
+.clearButton:focus-visible {
+  box-shadow: 0 0 0 2px var(--covie-primary, #047857);
+}
+
+/* Hint & Error Text */
+.hint {
+  font-size: 12px;
+  color: var(--covie-text-secondary, #64748b);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.errorMessage {
+  font-size: 12px;
+  color: var(--covie-danger);
+  line-height: 1.4;
+  margin: 0;
+}

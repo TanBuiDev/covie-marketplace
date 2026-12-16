@@ -23,7 +23,7 @@
   font-size: 18px;
   font-weight: 700;
   line-height: 26px;
-  color: #0f172a;
+  color: var(--covie-text);
 }
 
 .hint {
@@ -94,7 +94,7 @@
 }
 
 .comment textarea:focus {
-  border-color: #047857;
+  border-color: var(--covie-accent);
   box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
   outline: none;
 }
@@ -143,11 +143,11 @@
 
 .form :global(.review-emotion-score) {
   font-weight: 700;
-  color: #d97706;
+  color: var(--covie-warning);
 }
 
 .form :global(.review-emotion-text) {
-  color: #475569;
+  color: var(--covie-text-secondary);
   font-weight: 500;
 }
 
@@ -161,7 +161,7 @@
 .form :global(.review-quick-tags-title) {
   font-size: 13px;
   font-weight: 600;
-  color: #334155;
+  color: var(--covie-text-secondary);
 }
 
 .form :global(.review-quick-tags-list) {
@@ -173,9 +173,9 @@
 .form :global(.review-tag-pill) {
   padding: 6px 14px;
   border-radius: 20px;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-  color: #475569;
+  border: 1px solid var(--covie-border);
+  background: var(--covie-surface-muted);
+  color: var(--covie-text-secondary);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -183,14 +183,14 @@
 }
 
 .form :global(.review-tag-pill:hover) {
-  border-color: #cbd5e1;
-  color: #0f172a;
+  border-color: var(--covie-border-strong);
+  color: var(--covie-text);
 }
 
 .form :global(.review-tag-pill--active) {
-  background: #ecfdf5;
-  border-color: #047857;
-  color: #047857;
+  background: var(--covie-brand-subtle);
+  border-color: var(--covie-accent);
+  color: var(--covie-accent);
   font-weight: 600;
 }
 
@@ -200,13 +200,13 @@
   align-items: center;
   font-size: 13px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--covie-text);
 }
 
 .form :global(.review-char-count) {
   font-size: 12px;
   font-weight: normal;
-  color: #64748b;
+  color: var(--covie-muted);
 }
 
 .form :global(.review-trust-hint) {
@@ -215,18 +215,18 @@
   gap: 8px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-surface-muted);
+  border: 1px solid var(--covie-border);
   margin-top: 4px;
 }
 
 .form :global(.review-trust-icon) {
-  color: #047857;
+  color: var(--covie-accent);
   flex-shrink: 0;
 }
 
 .form :global(.review-trust-hint small) {
-  color: #64748b;
+  color: var(--covie-muted);
   font-size: 12px;
   line-height: 16px;
   margin: 0;

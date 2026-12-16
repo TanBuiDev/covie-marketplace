@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { requestBrowserApi } from "@/lib/api/api-client";
 import { readApiError } from "@/lib/api/api-error";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export type ModerationActionKind = "approve" | "reject" | "hide-content" | "restore-content" | "close";
 
@@ -49,7 +51,29 @@ export function ModerationActions({ caseId, actions, onComplete, onConflict }: {
   if (!actions.length) return <p className="admin-caption">Không có hành động phù hợp với trạng thái hồ sơ hiện tại.</p>;
 
   return <>
-    <div className="admin-action-row">{actions.map(action => <button className={destructive.has(action) ? "admin-button admin-button--danger" : "admin-button admin-button--secondary"} type="button" key={action} disabled={busy} onClick={() => { setError(undefined); setIntent(action); }}>{labels[action]}</button>)}</div>
-    {intent ? <div className="dialog-backdrop" role="presentation" onMouseDown={event => { if (event.currentTarget === event.target && !busy) setIntent(undefined); }}><div className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="moderation-confirm-title"><h2 id="moderation-confirm-title">Xác nhận {labels[intent].toLowerCase()}</h2><p>Hành động sẽ được gửi qua endpoint quản trị với Idempotency-Key. Máy chủ quyết định trạng thái hợp lệ cuối cùng.</p><label className="admin-field"><span>Mã lý do{reasonRequired.has(intent) ? " *" : ""}</span><input value={reasonCode} onChange={event => setReasonCode(event.target.value)} maxLength={60} placeholder="reasonCode" /></label><label className="admin-field"><span>Ghi chú</span><textarea value={note} onChange={event => setNote(event.target.value)} maxLength={2000} rows={3} /></label>{error ? <p className="admin-error" role="alert">{error}</p> : null}<div className="dialog-actions"><button className="admin-button admin-button--secondary" disabled={busy} onClick={() => setIntent(undefined)}>Huỷ</button><button className={destructive.has(intent) ? "admin-button admin-button--danger" : "admin-button admin-button--primary"} disabled={busy || (reasonRequired.has(intent) && !reasonCode.trim())} onClick={() => void submit()}>{busy ? "Đang xử lý…" : "Xác nhận"}</button></div></div></div> : null}
+    <div className="admin-action-row">{actions.map(action => <Button variant={destructive.has(action) ? "danger" : "secondary"} type="button" key={action} disabled={busy} onClick={() => { setError(undefined); setIntent(action); }}>{labels[action]}</Button>)}</div>
+    {intent ? (
+      <div className="dialog-backdrop" role="presentation" onMouseDown={event => { if (event.currentTarget === event.target && !busy) setIntent(undefined); }}>
+        <div className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="moderation-confirm-title">
+          <h2 id="moderation-confirm-title">Xác nhận {labels[intent].toLowerCase()}</h2>
+          <p>Hành động sẽ được gửi qua endpoint quản trị với Idempotency-Key. Máy chủ quyết định trạng thái hợp lệ cuối cùng.</p>
+          <div style={{ marginBottom: "16px" }}>
+            <Input
+              label={`Mã lý do${reasonRequired.has(intent) ? " *" : ""}`}
+              value={reasonCode}
+              onChange={event => setReasonCode(event.target.value)}
+              maxLength={60}
+              placeholder="reasonCode"
+            />
+          </div>
+          <label className="admin-field"><span>Ghi chú</span><textarea value={note} onChange={event => setNote(event.target.value)} maxLength={2000} rows={3} /></label>
+          {error ? <p className="admin-error" role="alert">{error}</p> : null}
+          <div className="dialog-actions">
+            <Button variant="secondary" disabled={busy} onClick={() => setIntent(undefined)}>Huỷ</Button>
+            <Button variant={destructive.has(intent) ? "danger" : "primary"} disabled={busy || (reasonRequired.has(intent) && !reasonCode.trim())} loading={busy} onClick={() => void submit()}>{busy ? "Đang xử lý…" : "Xác nhận"}</Button>
+          </div>
+        </div>
+      </div>
+    ) : null}
   </>;
 }

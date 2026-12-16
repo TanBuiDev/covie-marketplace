@@ -20,7 +20,6 @@ export default async function MinimumOrderPage({
         </Link>
       </p>
       <header className="surface-header seller-desktop-only">
-        <p className="eyebrow">Seller Center / Đơn tối thiểu</p>
         <h1>Yêu cầu đơn tối thiểu</h1>
         <p>Cấu hình ngưỡng giá trị đơn hàng tối thiểu để chấp nhận giao hàng tận nơi.</p>
       </header>

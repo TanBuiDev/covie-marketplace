@@ -4,6 +4,7 @@ import type { components } from "@covie/api-client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SearchInput } from "@/components/ui/input";
 import { StatusChip } from "@/components/ui/status-chip";
 import { ArrowRight, Handshake, MagnifyingGlass, MapPin, Storefront, Truck } from "@phosphor-icons/react";
 import { sellerBasePath } from "./seller-context";
@@ -90,18 +91,16 @@ export function LocationList({
 
       {/* SEARCH TOOLBAR */}
       {locations.length > 1 ? (
-        <div className="seller-location-search-bar">
-          <div className="seller-catalog-search">
-            <MagnifyingGlass size={18} className="seller-catalog-search__icon" aria-hidden="true" />
-            <input
-              type="search"
-              placeholder="Tìm kiếm theo tên chi nhánh hoặc địa chỉ…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="seller-catalog-search__input"
-              aria-label="Tìm kiếm điểm bán"
-            />
-          </div>
+        <div style={{ maxWidth: "420px", marginBottom: "16px" }}>
+          <SearchInput
+            placeholder="Tìm kiếm theo tên chi nhánh hoặc địa chỉ…"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Tìm kiếm điểm bán"
+            clearable
+            onClear={() => setSearchQuery("")}
+            size="md"
+          />
         </div>
       ) : null}
 

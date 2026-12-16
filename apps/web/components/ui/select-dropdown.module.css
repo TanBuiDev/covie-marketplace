@@ -9,7 +9,7 @@
 .dropdownContainer .label {
   font-size: 13px;
   font-weight: 600;
-  color: #334155;
+  color: var(--covie-text-secondary);
   display: flex !important;
   flex-direction: row !important;
   align-items: center !important;
@@ -17,7 +17,7 @@
 }
 
 .requiredStar {
-  color: #dc2626;
+  color: var(--covie-danger);
   font-weight: 700;
   display: inline-block;
   line-height: 1;
@@ -30,9 +30,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  color: #0f172a;
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-border-strong);
+  color: var(--covie-text);
   font-size: 14px;
   text-align: left;
   cursor: pointer;
@@ -79,22 +79,22 @@
 
 /* Hover & Focus states */
 .trigger:hover:not(:disabled) {
-  border-color: #94a3b8;
+  border-color: var(--covie-border-strong);
   background: #fcfdfe;
 }
 
 .trigger:focus-visible {
-  border-color: #047857;
+  border-color: var(--covie-accent);
   box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.15);
 }
 
 .isOpen {
-  border-color: #047857 !important;
+  border-color: var(--covie-accent) !important;
   box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12) !important;
 }
 
 .hasError {
-  border-color: #ef4444 !important;
+  border-color: var(--covie-danger) !important;
 }
 
 .hasError:focus-visible,
@@ -103,9 +103,9 @@
 }
 
 .trigger:disabled {
-  background: #f8fafc;
-  border-color: #e2e8f0;
-  color: #94a3b8;
+  background: var(--covie-surface-muted);
+  border-color: var(--covie-border);
+  color: var(--covie-muted);
   cursor: not-allowed;
   opacity: 0.75;
 }
@@ -122,12 +122,12 @@
 .itemIcon {
   display: flex;
   align-items: center;
-  color: #64748b;
+  color: var(--covie-muted);
   flex-shrink: 0;
 }
 
 .valueText {
-  color: #0f172a;
+  color: var(--covie-text);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -135,7 +135,7 @@
 }
 
 .placeholderText {
-  color: #94a3b8;
+  color: var(--covie-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -143,14 +143,14 @@
 
 /* Caret Icon */
 .caretIcon {
-  color: #64748b;
+  color: var(--covie-muted);
   flex-shrink: 0;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease;
 }
 
 .caretIconOpen {
   transform: rotate(180deg);
-  color: #047857;
+  color: var(--covie-accent);
 }
 
 /* Dropdown Menu Panel */
@@ -159,8 +159,8 @@
   top: calc(100% + 6px);
   left: 0;
   right: 0;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-border);
   box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 10px 24px -3px rgba(15, 23, 42, 0.1);
   z-index: 100;
   max-height: 260px;
@@ -204,7 +204,7 @@
   border-radius: 8px !important;
   border: 1px solid transparent !important;
   background: transparent !important;
-  color: #1e293b !important;
+  color: var(--covie-text) !important;
   font-family: inherit !important;
   font-size: 13.5px !important;
   font-weight: 500 !important;
@@ -218,20 +218,20 @@
 }
 
 .menuItem:hover:not(:disabled) {
-  background: #f1f5f9 !important;
+  background: var(--covie-subtle) !important;
   border-color: transparent !important;
-  color: #0f172a !important;
+  color: var(--covie-text) !important;
 }
 
 .menuItemFocused {
-  background: #f8fafc !important;
-  border-color: #e2e8f0 !important;
+  background: var(--covie-surface-muted) !important;
+  border-color: var(--covie-border) !important;
 }
 
 .menuItemSelected {
-  background: #ecfdf5 !important;
-  border-color: #a7f3d0 !important;
-  color: #047857 !important;
+  background: var(--covie-brand-subtle) !important;
+  border-color: var(--covie-brand-border) !important;
+  color: var(--covie-accent) !important;
   font-weight: 600 !important;
 }
 
@@ -256,19 +256,19 @@
 
 .menuItemHint {
   font-size: 11.5px;
-  color: #64748b;
+  color: var(--covie-muted);
   flex-shrink: 0;
 }
 
 .checkIcon {
-  color: #047857;
+  color: var(--covie-accent);
   flex-shrink: 0;
 }
 
 /* Error message */
 .errorMessage {
   font-size: 12px;
-  color: #dc2626;
+  color: var(--covie-danger);
   margin: 0;
 }
 

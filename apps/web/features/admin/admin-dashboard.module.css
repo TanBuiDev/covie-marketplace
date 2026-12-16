@@ -1,0 +1,197 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ws-gap-page-sections, 20px);
+  width: 100%;
+  max-width: var(--ws-max-width-dashboard, 1840px);
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+
+.headerInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--covie-text);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: var(--covie-muted);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rangeGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--covie-border);
+  background: var(--covie-surface-muted);
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.snapshotGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.snapshotCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--covie-radius);
+  border: 1px solid var(--covie-border);
+  background: var(--covie-surface);
+  text-decoration: none;
+  color: var(--covie-text);
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.snapshotCard:hover {
+  border-color: var(--covie-accent);
+}
+
+.snapshotLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--covie-muted);
+}
+
+.snapshotValue {
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--covie-text);
+}
+
+.snapshotHint {
+  font-size: 12px;
+  color: var(--covie-muted);
+}
+
+.chartsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.tableSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-border);
+  border-radius: var(--covie-radius-lg);
+  padding: 20px;
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--covie-text);
+}
+
+.shortcutsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.shortcutCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--covie-radius);
+  border: 1px solid var(--covie-border);
+  background: var(--covie-surface);
+  text-decoration: none;
+  color: var(--covie-text);
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.shortcutCard:hover {
+  transform: translateY(-2px);
+  border-color: var(--covie-accent);
+}
+
+.metaBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--covie-muted);
+}
+
+@media (max-width: 1180px) {
+  .kpiGrid,
+  .snapshotGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chartsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .kpiGrid,
+  .snapshotGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shortcutCard {
+    transition: none;
+  }
+  .shortcutCard:hover {
+    transform: none;
+  }
+}

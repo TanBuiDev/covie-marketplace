@@ -63,12 +63,13 @@ export async function getCatalogItem(itemId: string, location?: DiscoveryLocatio
 }
 
 export async function updateCatalogItem(merchantId: string, itemId: string, etag: string,
-  input: components["schemas"]["UpdateCatalogItemRequest"]) {
+  input: components["schemas"]["UpdateCatalogItemRequest"]): Promise<string | null> {
   const client = createApiClient();
   const { error, response } = await client.PATCH("/api/v1/merchants/{merchantId}/catalog-items/{itemId}", {
     params: { path: { merchantId, itemId }, header: { "If-Match": etag } }, body: input,
   });
   await requireOk(response, error);
+  return response.headers.get("ETag") ?? response.headers.get("etag");
 }
 
 export async function updateCatalogVariant(merchantId: string, itemId: string, variantId: string, version: number,

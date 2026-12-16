@@ -1,8 +1,9 @@
 "use client";
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { UploadSimple } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { uploadImage } from "@/features/media/direct-image-upload";
 import { CovieApiError } from "@/lib/api/api-error";
 import { updateProfile, type Profile, type ProfileUpdate } from "./profile-client-api";
@@ -54,7 +55,7 @@ export function ProfileEditForm({ user, onSaved, onCancel }: { user: Profile; on
     catch (cause) { failure(cause, "Chưa thể lưu hồ sơ. Thông tin bạn nhập được giữ lại để thử lại."); }
     finally { saveLock.current = false; if (active.current) setPending(false); }
   }
-  if (expired) return <section className={styles.form}><h2>Chỉnh sửa hồ sơ</h2><p role="alert">Phiên đăng nhập đã hết hạn.</p><Link href="/login?returnTo=%2Fme">Đăng nhập lại</Link></section>;
+  if (expired) return <section className={styles.form}><h2>Chỉnh sửa hồ sơ</h2><p role="alert">Phiên đăng nhập đã hết hạn.</p><Button variant="primary" href="/login?returnTo=%2Fme">Đăng nhập lại</Button></section>;
   return <form className={styles.form} aria-label="Chỉnh sửa hồ sơ" aria-busy={busy} onSubmit={save}>
     <h2>Chỉnh sửa hồ sơ</h2>
     <p className={styles.description}>Cập nhật tên và ảnh hiển thị của bạn. Số điện thoại được lưu trong hồ sơ riêng.</p>
@@ -77,12 +78,32 @@ export function ProfileEditForm({ user, onSaved, onCancel }: { user: Profile; on
         />
       </label>
       <small id="avatar-upload-hint">PNG, JPG hoặc WebP · tối đa 10 MB</small>
-      {avatarId && <button type="button" className="button-link" onClick={() => { setAvatarId(null); setAvatarUrl(""); setAvatarBroken(false); }}>Xóa ảnh đại diện</button>}
-      <label>Tên hiển thị<input ref={nameInput} autoComplete="name" required maxLength={120} value={name} onChange={e => setName(e.target.value)} /></label>
-      <label>Số điện thoại<input type="tel" aria-describedby="profile-phone-hint" autoComplete="tel" maxLength={30} value={phone} onChange={e => setPhone(e.target.value)} /></label><small id="profile-phone-hint">Để trống nếu bạn muốn xóa số điện thoại đã lưu.</small>
+      {avatarId && <Button variant="ghost" size="sm" type="button" onClick={() => { setAvatarId(null); setAvatarUrl(""); setAvatarBroken(false); }}>Xóa ảnh đại diện</Button>}
+      <Input
+        ref={nameInput}
+        label="Tên hiển thị"
+        autoComplete="name"
+        required
+        maxLength={120}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <Input
+        label="Số điện thoại"
+        type="tel"
+        aria-describedby="profile-phone-hint"
+        autoComplete="tel"
+        maxLength={30}
+        value={phone}
+        onChange={(e) => setPhone(e.target.value)}
+        hint="Để trống nếu bạn muốn xóa số điện thoại đã lưu."
+      />
       <p className={styles.description}>Email đăng nhập: {user.email ?? "Chưa có email"}</p>
     </fieldset>
     {uploading && <p role="status">Đang tải và xác minh ảnh đại diện…</p>}
-    <div className={styles.actions}><button className="button-primary" disabled={busy} type="submit">{pending ? "Đang lưu…" : "Lưu hồ sơ"}</button><button className="button-secondary" type="button" disabled={busy} onClick={onCancel}>Hủy</button></div>
+    <div className={styles.actions}>
+      <Button variant="primary" disabled={busy} loading={pending} type="submit">{pending ? "Đang lưu…" : "Lưu hồ sơ"}</Button>
+      <Button variant="secondary" type="button" disabled={busy} onClick={onCancel}>Hủy</Button>
+    </div>
   </form>;
 }

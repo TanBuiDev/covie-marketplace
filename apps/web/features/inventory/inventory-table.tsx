@@ -3,6 +3,8 @@
 import type { components } from "@covie/api-client";
 import { FormEvent, useMemo, useRef, useState } from "react";
 import { CheckCircle, MagnifyingGlass, Package, Storefront, WarningCircle } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { Input, SearchInput } from "@/components/ui/input";
 import { CovieApiError } from "@/lib/api/api-error";
 import { setStock } from "./inventory-api";
 
@@ -124,18 +126,16 @@ export function InventoryTable({ merchantId, items: initialItems }: { merchantId
 
       {/* QUICK SEARCH TOOLBAR */}
       {items.length > 0 ? (
-        <div className="seller-inventory-toolbar">
-          <div className="seller-catalog-search">
-            <MagnifyingGlass size={18} className="seller-catalog-search__icon" aria-hidden="true" />
-            <input
-              type="search"
-              placeholder="Tìm kiếm theo tên mặt hàng hoặc điểm bán…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="seller-catalog-search__input"
-              aria-label="Tìm kiếm tồn kho"
-            />
-          </div>
+        <div className="seller-inventory-toolbar" style={{ maxWidth: "420px", marginBottom: "16px" }}>
+          <SearchInput
+            placeholder="Tìm kiếm theo tên mặt hàng hoặc điểm bán…"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Tìm kiếm tồn kho"
+            clearable
+            onClear={() => setSearchQuery("")}
+            size="md"
+          />
         </div>
       ) : null}
 
@@ -180,9 +180,9 @@ export function InventoryTable({ merchantId, items: initialItems }: { merchantId
               {tracked ? (
                 <form className="seller-inventory-form" onSubmit={(event) => void save(item, event)}>
                   <div className="seller-inventory-stock-field">
-                    <label className="seller-inventory-form__field">
-                      Đặt tồn thực tế
-                      <input
+                    <div style={{ flex: 1 }}>
+                      <Input
+                        label="Đặt tồn thực tế"
                         id={`inventory-stock-${id}`}
                         name="stock"
                         type="number"
@@ -194,71 +194,42 @@ export function InventoryTable({ merchantId, items: initialItems }: { merchantId
                         onChange={() => intentKeys.current.delete(id)}
                         aria-describedby={`inventory-help-${id}`}
                         required
-                        className="seller-inventory-input"
+                        size="md"
                       />
-                    </label>
+                    </div>
                     <div className="seller-inventory-quick-steppers" role="group" aria-label="Tăng nhanh số lượng">
-                      <button
-                        type="button"
-                        disabled={pending}
-                        className="seller-quick-step-btn"
-                        title="Tăng thêm 1 đơn vị"
-                        onClick={() => {
-                          const el = document.getElementById(`inventory-stock-${id}`) as HTMLInputElement | null;
-                          if (el) {
-                            const cur = Number(el.value || 0);
-                            el.value = String(cur + 1);
-                            intentKeys.current.delete(id);
-                          }
-                        }}
-                      >
-                        +1
-                      </button>
-                      <button
-                        type="button"
-                        disabled={pending}
-                        className="seller-quick-step-btn"
-                        title="Tăng thêm 5 đơn vị"
-                        onClick={() => {
-                          const el = document.getElementById(`inventory-stock-${id}`) as HTMLInputElement | null;
-                          if (el) {
-                            const cur = Number(el.value || 0);
-                            el.value = String(cur + 5);
-                            intentKeys.current.delete(id);
-                          }
-                        }}
-                      >
-                        +5
-                      </button>
-                      <button
-                        type="button"
-                        disabled={pending}
-                        className="seller-quick-step-btn"
-                        title="Tăng thêm 10 đơn vị"
-                        onClick={() => {
-                          const el = document.getElementById(`inventory-stock-${id}`) as HTMLInputElement | null;
-                          if (el) {
-                            const cur = Number(el.value || 0);
-                            el.value = String(cur + 10);
-                            intentKeys.current.delete(id);
-                          }
-                        }}
-                      >
-                        +10
-                      </button>
+                      {[1, 5, 10].map((delta) => (
+                        <Button
+                          key={delta}
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={pending}
+                          className="seller-quick-step-btn"
+                          title={`Tăng thêm ${delta} đơn vị`}
+                          onClick={() => {
+                            const el = document.getElementById(`inventory-stock-${id}`) as HTMLInputElement | null;
+                            if (el) {
+                              const cur = Number(el.value || 0);
+                              el.value = String(cur + delta);
+                              intentKeys.current.delete(id);
+                            }
+                          }}
+                        >
+                          +{delta}
+                        </Button>
+                      ))}
                     </div>
                   </div>
-                  <label className="seller-inventory-form__field">
-                    Ghi chú điều chỉnh
-                    <input
-                      name="note"
-                      maxLength={500}
-                      disabled={pending}
-                      placeholder="Ghi chú lý do thay đổi tồn kho…"
-                      onChange={() => intentKeys.current.delete(id)}
-                      className="seller-inventory-input"
-                    />
-                  </label>
+                  <Input
+                    label="Ghi chú điều chỉnh"
+                    name="note"
+                    maxLength={500}
+                    disabled={pending}
+                    placeholder="Ghi chú lý do thay đổi tồn kho…"
+                    onChange={() => intentKeys.current.delete(id)}
+                    size="md"
+                  />
                   <p className="seller-muted" id={`inventory-help-${id}`}>Số lượng đã giữ và có thể bán sẽ được cập nhật theo dữ liệu mới nhất sau khi lưu.</p>
                   {messages[id] ? (
                     <p
@@ -268,9 +239,16 @@ export function InventoryTable({ merchantId, items: initialItems }: { merchantId
                       {messages[id]}
                     </p>
                   ) : null}
-                  <button type="submit" disabled={pending} className="seller-button seller-button--primary seller-inventory-save-btn">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="md"
+                    loading={pending}
+                    disabled={pending}
+                    className="seller-inventory-save-btn"
+                  >
                     {pending ? "Đang lưu…" : "Lưu tồn kho"}
-                  </button>
+                  </Button>
                 </form>
               ) : (
                 <p className="seller-muted">Nội dung này không theo dõi số lượng tồn kho nên không cần cập nhật thủ công.</p>

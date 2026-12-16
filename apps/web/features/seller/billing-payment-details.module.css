@@ -1,0 +1,378 @@
+/* VietQR Payment Details Modern Fintech Card */
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 290px 1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+
+@media (max-width: 860px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 1. Left: QR Showcase Card */
+.qrCard {
+  background: var(--covie-surface);
+  border: 1.5px solid var(--covie-border);
+  border-radius: 16px;
+  padding: 22px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04);
+  text-align: center;
+}
+
+.qrBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--covie-info);
+  padding: 5px 12px;
+  background: var(--covie-info-bg);
+  border-radius: 999px;
+  border: 1px solid var(--covie-info-border);
+  letter-spacing: 0.02em;
+}
+
+.qrBadgeDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0284c7;
+}
+
+.qrFrame {
+  padding: 12px;
+  background: var(--covie-surface);
+  border-radius: 14px;
+  border: 1px solid var(--covie-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+  min-height: 220px;
+  min-width: 220px;
+}
+
+.qrImage {
+  display: block;
+  border-radius: 8px;
+  max-width: 100%;
+  height: auto;
+}
+
+.qrFallback {
+  padding: 24px 16px;
+  color: var(--covie-text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 0;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 220px;
+}
+
+.qrHint {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--covie-muted);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  line-height: 1.45;
+  text-align: left;
+  max-width: 245px;
+  margin: 0 auto;
+}
+
+.qrHintIcon {
+  flex-shrink: 0;
+  margin-top: 1.5px;
+  color: var(--covie-info);
+}
+
+/* 2. Right: Receipt / Ticket Card */
+.receiptCard {
+  background: var(--covie-surface);
+  border: 1.5px solid var(--covie-border);
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04);
+}
+
+.amountSection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 18px;
+  border-bottom: 1px dashed var(--covie-border);
+}
+
+.amountLabel {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  color: var(--covie-muted);
+}
+
+.amountRow {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.amountValue {
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--covie-text);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.amountTag {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--covie-accent);
+  background: var(--covie-brand-subtle);
+  border: 1px solid var(--covie-brand-border);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.fieldList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fieldItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fieldLabel {
+  font-size: 12.5px;
+  color: var(--covie-text-secondary);
+  font-weight: 600;
+}
+
+.referenceBox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--covie-surface-muted);
+  border: 1.5px solid var(--covie-border-strong);
+  border-radius: 10px;
+  padding: 8px 12px;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.referenceText {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--covie-text);
+  letter-spacing: 0.04em;
+}
+
+.copyButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--covie-border-strong);
+  background: var(--covie-surface);
+  color: var(--covie-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.copyButton:hover {
+  background: var(--covie-subtle);
+  border-color: var(--covie-border-strong);
+  transform: translateY(-1px);
+}
+
+.copySuccess {
+  font-size: 12.5px;
+  color: var(--covie-accent);
+  margin: 4px 0 0 0;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.copyFailed {
+  font-size: 12px;
+  color: #be123c;
+  margin: 4px 0 0 0;
+  font-weight: 500;
+}
+
+.referenceSubtext {
+  font-size: 12.5px;
+  color: var(--covie-muted);
+  margin: 6px 0 0 0;
+  line-height: 1.4;
+}
+
+/* Expiry row with countdown badge */
+.expiryRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  background: var(--covie-surface-muted);
+  border-radius: 10px;
+  border: 1px solid var(--covie-border);
+}
+
+.expiryHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.expiryLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--covie-text-secondary);
+}
+
+.expiryTimestamp {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--covie-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.expiryCountdownBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--covie-warning);
+  background: var(--covie-warning-bg);
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--covie-warning-border);
+  width: fit-content;
+}
+
+/* Link Actions & Fallbacks */
+.buttonRow {
+  padding-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.noLinkNotice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: #fffdf5;
+  border: 1px solid var(--covie-warning-border);
+  border-radius: 10px;
+}
+
+.noLinkText {
+  font-size: 12.5px;
+  color: var(--covie-warning);
+  margin: 0;
+  line-height: 1.45;
+}
+
+.refreshLinkButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--covie-border-strong);
+  background: var(--covie-surface);
+  color: var(--covie-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  width: fit-content;
+  transition: all 0.15s ease;
+}
+
+.refreshLinkButton:hover {
+  background: var(--covie-subtle);
+  border-color: var(--covie-border-strong);
+}
+
+/* 3. Bottom Security Notice Banner */
+.securityBanner {
+  background: var(--covie-surface-muted);
+  border: 1px solid var(--covie-border);
+  border-radius: 12px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.securityIcon {
+  color: var(--covie-info);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.securityTextGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--covie-text-secondary);
+  line-height: 1.5;
+}
+
+.securityTextGroup p {
+  margin: 0;
+}
+
+.securityVerificationNotice {
+  color: var(--covie-muted);
+  font-size: 12.5px;
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { CovieApiError } from "@/lib/api/api-error";
 import { errorCopy } from "@/lib/api/error-copy";
 import { OrderActionDialog, type OrderActorView } from "./order-action-dialog";
@@ -92,15 +93,16 @@ export function OrderActions({
         {actions.map((action) => {
           const ui = actionUi[action];
           return (
-            <button
+            <Button
               key={action}
               type="button"
-              className={ui.priority === "danger" ? "button-danger" : ui.priority === "primary" ? "button-primary" : undefined}
+              variant={ui.priority === "danger" ? "danger" : ui.priority === "primary" ? "primary" : "secondary"}
+              size="md"
               disabled={pending}
               onClick={() => open(action)}
             >
               {ui.label}
-            </button>
+            </Button>
           );
         })}
       </div>

@@ -39,7 +39,7 @@
 }
 
 .profileCard {
-  background: #ffffff;
+  background: var(--covie-surface);
   border: 1px solid var(--covie-border, #e2e8f0);
   border-radius: 16px;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
@@ -57,10 +57,10 @@
 
 .avatarWrap {
   align-items: center;
-  background: #ecfdf5;
-  border: 2px solid #a7f3d0;
+  background: var(--covie-brand-subtle);
+  border: 2px solid var(--covie-brand-border);
   border-radius: 999px;
-  color: #047857;
+  color: var(--covie-accent);
   display: flex;
   font-size: 22px;
   font-weight: 700;
@@ -124,8 +124,8 @@
 }
 
 .residentMeta {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-surface-muted);
+  border: 1px solid var(--covie-border);
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -136,7 +136,7 @@
 
 .metaBadge {
   align-items: center;
-  color: #047857;
+  color: var(--covie-accent);
   display: inline-flex;
   font-size: 12px;
   font-weight: 600;
@@ -144,22 +144,22 @@
 }
 
 .verifiedIcon {
-  color: #047857;
+  color: var(--covie-accent);
 }
 
 .metaCommunity {
-  color: #64748b;
+  color: var(--covie-muted);
   font-size: 12px;
 }
 
 .reputationShortcut {
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--covie-border);
   padding-top: 14px;
 }
 
 .reputationCard {
   align-items: center;
-  background: #fffbeb;
+  background: var(--covie-warning-bg);
   border: 1px solid #fef3c7;
   border-radius: 12px;
   color: inherit;
@@ -171,8 +171,8 @@
 }
 
 .reputationCard:hover {
-  background: #fef3c7;
-  border-color: #fde68a;
+  background: var(--covie-warning-bg);
+  border-color: var(--covie-warning-border);
 }
 
 .reputationCardLeft {
@@ -183,9 +183,9 @@
 
 .reputationIconWrap {
   align-items: center;
-  background: #fef3c7;
+  background: var(--covie-warning-bg);
   border-radius: 8px;
-  color: #d97706;
+  color: var(--covie-warning);
   display: flex;
   height: 32px;
   justify-content: center;
@@ -199,32 +199,32 @@
 }
 
 .reputationText strong {
-  color: #92400e;
+  color: var(--covie-warning);
   font-size: 13px;
   line-height: 18px;
 }
 
 .reputationText small {
-  color: #b45309;
+  color: var(--covie-warning);
   font-size: 11px;
   line-height: 14px;
 }
 
 .chevron {
-  color: #d97706;
+  color: var(--covie-warning);
 }
 
 .sidebarLogout {
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--covie-border);
   padding-top: 14px;
 }
 
 .sidebarLogout button {
   align-items: center;
-  background: #ffffff;
+  background: var(--covie-surface);
   border: 1px solid var(--covie-border, #e2e8f0);
   border-radius: 12px;
-  color: #dc2626;
+  color: var(--covie-danger);
   cursor: pointer;
   display: flex;
   font-size: 13px;
@@ -236,8 +236,8 @@
 }
 
 .sidebarLogout button:hover {
-  background: #fef2f2;
-  border-color: #fecaca;
+  background: var(--covie-danger-bg);
+  border-color: var(--covie-danger-border);
 }
 
 /* CỘT PHẢI: Control Center */
@@ -250,8 +250,8 @@
 /* Seller Center Banner */
 .sellerBanner {
   align-items: center;
-  background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
-  border: 1px solid #a7f3d0;
+  background: linear-gradient(135deg, var(--covie-surface) 0%, var(--covie-brand-subtle) 100%);
+  border: 1px solid var(--covie-brand-border);
   border-radius: 16px;
   box-shadow: 0 1px 3px rgba(4, 120, 87, 0.05);
   color: inherit;
@@ -263,7 +263,7 @@
 }
 
 .sellerBanner:hover {
-  border-color: #6ee7b7;
+  border-color: var(--covie-brand-border);
   box-shadow: 0 4px 12px rgba(4, 120, 87, 0.1);
   transform: translateY(-1px);
 }
@@ -276,10 +276,10 @@
 
 .sellerIconBox {
   align-items: center;
-  background: #ffffff;
-  border: 1px solid #a7f3d0;
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-brand-border);
   border-radius: 12px;
-  color: #047857;
+  color: var(--covie-accent);
   display: flex;
   height: 48px;
   justify-content: center;
@@ -294,7 +294,7 @@
 }
 
 .sellerEyebrow {
-  color: #047857;
+  color: var(--covie-accent);
   font-size: 11px;
   font-weight: 600;
 }
@@ -306,7 +306,7 @@
 }
 
 .sellerDesc {
-  color: #047857;
+  color: var(--covie-accent);
   font-size: 12px;
   line-height: 16px;
   margin: 0;
@@ -314,9 +314,9 @@
 
 .sellerBannerCta {
   align-items: center;
-  background: #047857;
+  background: var(--covie-accent);
   border-radius: 10px;
-  color: #ffffff;
+  color: var(--covie-text-inverse);
   display: inline-flex;
   font-size: 12px;
   font-weight: 700;
@@ -328,7 +328,7 @@
 }
 
 .sellerBanner:hover .sellerBannerCta {
-  background: #065f46;
+  background: var(--covie-accent-hover);
 }
 
 /* Menu Section */
@@ -369,7 +369,7 @@
 
 .menuCard {
   align-items: center;
-  background: #ffffff;
+  background: var(--covie-surface);
   border: 1px solid var(--covie-border, #e2e8f0);
   border-radius: 14px;
   color: inherit;
@@ -381,7 +381,7 @@
 }
 
 .menuCard:hover {
-  border-color: #cbd5e1;
+  border-color: var(--covie-border-strong);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
   transform: translateY(-1px);
 }
@@ -398,28 +398,28 @@
 }
 
 .menuCard--emerald .menuIconBox {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--covie-brand-subtle);
+  color: var(--covie-accent);
 }
 
 .menuCard--amber .menuIconBox {
-  background: #fffbeb;
-  color: #d97706;
+  background: var(--covie-warning-bg);
+  color: var(--covie-warning);
 }
 
 .menuCard--blue .menuIconBox {
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--covie-info-bg);
+  color: var(--covie-info);
 }
 
 .menuCard--purple .menuIconBox {
-  background: #f5f3ff;
-  color: #7c3aed;
+  background: color-mix(in srgb, var(--covie-chart-4) 14%, transparent);
+  color: var(--covie-chart-4);
 }
 
 .menuCard--teal .menuIconBox {
-  background: #f0fdfa;
-  color: #0d9488;
+  background: var(--covie-brand-subtle);
+  color: var(--covie-accent);
 }
 
 .menuContent {
@@ -444,7 +444,7 @@
 }
 
 .menuChevron {
-  color: #94a3b8;
+  color: var(--covie-muted);
   flex-shrink: 0;
   transition: transform 0.15s ease, color 0.15s ease;
 }

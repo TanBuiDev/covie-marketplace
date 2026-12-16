@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,7 +12,7 @@ import jakarta.persistence.LockModeType;
 import vn.covie.merchants.model.MerchantLocationEntity;
 import vn.covie.merchants.model.MerchantLocationStatus;
 
-public interface MerchantLocationRepository extends JpaRepository<MerchantLocationEntity, UUID> {
+public interface MerchantLocationRepository extends JpaRepository<MerchantLocationEntity, UUID>, JpaSpecificationExecutor<MerchantLocationEntity> {
     Optional<MerchantLocationEntity> findByIdAndMerchantProfileIdAndDeletedAtIsNull(UUID id, UUID merchantProfileId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

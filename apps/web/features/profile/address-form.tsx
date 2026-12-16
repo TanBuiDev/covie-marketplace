@@ -4,6 +4,7 @@ import type { components } from "@covie/api-client";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CoVieIcon } from "@/components/ui/covie-icon";
+import { Button } from "@/components/ui/button";
 import { useBrowseLocation } from "@/features/location/use-browse-location";
 import { CovieApiError } from "@/lib/api/api-error";
 import { applyFieldErrors } from "@/lib/forms/apply-field-errors";
@@ -15,6 +16,7 @@ import {
 import { createSavedAddress, listSavedAddressesClient, reverseGeocodeAddress, updateSavedAddress } from "./address-api";
 import styles from "./address-form.module.css";
 import { DeliveryPointMap } from "./delivery-point-map";
+import { Input } from "@/components/ui/input";
 
 type Address = components["schemas"]["UserAddressResponse"];
 type AddressField = "label" | "recipientName" | "phone" | "addressText" | "latitude" | "longitude" | "note";
@@ -209,9 +211,9 @@ export function AddressForm({ address }: { address?: Address }) {
   return (
     <section className={styles.screen} data-consumer-focus>
       <header className={styles.appBar}>
-        <button type="button" aria-label="Quay lại" onClick={() => router.back()}>
+        <Button type="button" variant="ghost" size="sm" aria-label="Quay lại" onClick={() => router.back()}>
           <CoVieIcon name="back" />
-        </button>
+        </Button>
         <h1>{title}</h1>
       </header>
 
@@ -229,12 +231,10 @@ export function AddressForm({ address }: { address?: Address }) {
           <h2>{title}</h2>
 
           <div className={styles.field}>
-            <label htmlFor="address-label-input">
-              <span>Nhãn <em>*</em></span>
-            </label>
-            <input
+            <Input
               id="address-label-input"
               name="label"
+              label="Nhãn"
               required
               placeholder="Nhà"
               value={labelValue}
@@ -243,30 +243,36 @@ export function AddressForm({ address }: { address?: Address }) {
               aria-describedby={errorFor("label")}
             />
             <div className={styles.quickChips} role="group" aria-label="Gợi ý nhãn nhanh">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 className={styles.quickChip}
                 onClick={() => setLabelValue("Nhà")}
+                iconLeft={<House size={12} weight="bold" />}
               >
-                <House size={12} weight="bold" />
-                <span>Nhà riêng</span>
-              </button>
-              <button
+                Nhà riêng
+              </Button>
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 className={styles.quickChip}
                 onClick={() => setLabelValue("Công ty")}
+                iconLeft={<Buildings size={12} weight="bold" />}
               >
-                <Buildings size={12} weight="bold" />
-                <span>Văn phòng / Công ty</span>
-              </button>
-              <button
+                Văn phòng / Công ty
+              </Button>
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 className={styles.quickChip}
                 onClick={() => setLabelValue("Người thân")}
+                iconLeft={<Users size={12} weight="bold" />}
               >
-                <Users size={12} weight="bold" />
-                <span>Người thân</span>
-              </button>
+                Người thân
+              </Button>
             </div>
             <small
               className={fieldErrors.label ? styles.errorText : undefined}
@@ -278,71 +284,49 @@ export function AddressForm({ address }: { address?: Address }) {
           </div>
 
           <div className={styles.formGrid}>
-            <label className={styles.field}>
-              <span>Người nhận <em>*</em></span>
-              <input
-                name="recipientName"
-                required
-                placeholder="Nguyễn Văn Minh"
-                defaultValue={address?.recipientName ?? ""}
-                aria-invalid={Boolean(fieldErrors.recipientName)}
-                aria-describedby={errorFor("recipientName")}
-              />
-              <small
-                className={fieldErrors.recipientName ? styles.errorText : undefined}
-                id={errorFor("recipientName")}
-                role={fieldErrors.recipientName ? "alert" : undefined}
-              >
-                {fieldErrors.recipientName ?? "Tên người nhận"}
-              </small>
-            </label>
+            <Input
+              name="recipientName"
+              label="Người nhận"
+              required
+              placeholder="Nguyễn Văn Minh"
+              defaultValue={address?.recipientName ?? ""}
+              aria-invalid={Boolean(fieldErrors.recipientName)}
+              aria-describedby={errorFor("recipientName")}
+              error={fieldErrors.recipientName}
+              hint={fieldErrors.recipientName ? undefined : "Tên người nhận"}
+            />
 
-            <label className={styles.field}>
-              <span>Số điện thoại <em>*</em></span>
-              <input
-                name="phone"
-                required
-                inputMode="tel"
-                placeholder="0909 123 456"
-                defaultValue={address?.phone ?? ""}
-                aria-invalid={Boolean(fieldErrors.phone)}
-                aria-describedby={errorFor("phone")}
-              />
-              <small
-                className={fieldErrors.phone ? styles.errorText : undefined}
-                id={errorFor("phone")}
-                role={fieldErrors.phone ? "alert" : undefined}
-              >
-                {fieldErrors.phone ?? "Số liên hệ khi giao hàng"}
-              </small>
-            </label>
+            <Input
+              name="phone"
+              label="Số điện thoại"
+              required
+              inputMode="tel"
+              placeholder="0909 123 456"
+              defaultValue={address?.phone ?? ""}
+              aria-invalid={Boolean(fieldErrors.phone)}
+              aria-describedby={errorFor("phone")}
+              error={fieldErrors.phone}
+              hint={fieldErrors.phone ? undefined : "Số liên hệ khi giao hàng"}
+            />
           </div>
 
           <fieldset className={styles.locationCard}>
             <legend>Địa chỉ giao hàng</legend>
             <p className={styles.sourceNote}>Chọn nơi nhận hàng, rồi bổ sung số nhà, tòa nhà hoặc căn hộ trong địa chỉ.</p>
-          <label className={styles.field}>
-            <span>Địa chỉ <em>*</em></span>
-            <input
-              name="addressText"
-              required
-              placeholder="S5.03, Vinhomes Grand Park"
-              value={addressText}
-              onChange={(event) => {
-                addressRevision.current++;
-                setAddressText(event.target.value);
-              }}
-              aria-invalid={Boolean(fieldErrors.addressText)}
-              aria-describedby={errorFor("addressText")}
-            />
-            {fieldErrors.addressText && <small
-              className={fieldErrors.addressText ? styles.errorText : undefined}
-              id={errorFor("addressText")}
-              role={fieldErrors.addressText ? "alert" : undefined}
-            >
-              {fieldErrors.addressText}
-            </small>}
-          </label>
+          <Input
+            name="addressText"
+            label="Địa chỉ *"
+            required
+            placeholder="S5.03, Vinhomes Grand Park"
+            value={addressText}
+            onChange={(event) => {
+              addressRevision.current++;
+              setAddressText(event.target.value);
+            }}
+            aria-invalid={Boolean(fieldErrors.addressText)}
+            aria-describedby={errorFor("addressText")}
+            error={fieldErrors.addressText}
+          />
 
           {gpsSuggestion && (
             <p className={styles.sourceNote} role="status">
@@ -425,34 +409,30 @@ export function AddressForm({ address }: { address?: Address }) {
 
             {pointSource === "MANUAL" && !adjustedPoint ? (
               <div className={styles.coordinateGrid}>
-                <label className={styles.field}>
-                  <span>Vĩ độ <em>*</em></span>
-                  <input
-                    name="latitude"
-                    type="number"
-                    step="any"
-                    required
-                    value={manualLatitude}
-                    onChange={(event) => {
-                      setManualLatitude(event.target.value);
-                    }}
-                    aria-describedby={errorFor("latitude")}
-                  />
-                </label>
-                <label className={styles.field}>
-                  <span>Kinh độ <em>*</em></span>
-                  <input
-                    name="longitude"
-                    type="number"
-                    step="any"
-                    required
-                    value={manualLongitude}
-                    onChange={(event) => {
-                      setManualLongitude(event.target.value);
-                    }}
-                    aria-describedby={errorFor("longitude")}
-                  />
-                </label>
+                <Input
+                  name="latitude"
+                  label="Vĩ độ"
+                  type="number"
+                  step="any"
+                  required
+                  value={manualLatitude}
+                  onChange={(event) => {
+                    setManualLatitude(event.target.value);
+                  }}
+                  aria-describedby={errorFor("latitude")}
+                />
+                <Input
+                  name="longitude"
+                  label="Kinh độ"
+                  type="number"
+                  step="any"
+                  required
+                  value={manualLongitude}
+                  onChange={(event) => {
+                    setManualLongitude(event.target.value);
+                  }}
+                  aria-describedby={errorFor("longitude")}
+                />
               </div>
             ) : null}
           </details>
@@ -508,17 +488,19 @@ export function AddressForm({ address }: { address?: Address }) {
           ) : null}
 
           <div className={styles.formActions}>
-            <button className={styles.submit} type="submit" disabled={saving}>
+            <Button className={styles.submit} variant="primary" size="md" type="submit" loading={saving} disabled={saving}>
               {saving ? "Đang lưu…" : editing ? "Lưu thay đổi" : "Lưu địa chỉ"}
-            </button>
-            <button
+            </Button>
+            <Button
               className={styles.cancelButton}
+              variant="secondary"
+              size="md"
               type="button"
               disabled={saving}
               onClick={() => router.back()}
             >
               Hủy
-            </button>
+            </Button>
           </div>
         </form>
       </div>

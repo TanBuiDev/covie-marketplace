@@ -1,0 +1,220 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  z-index: 1050;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.drawer {
+  position: fixed;
+  background-color: var(--covie-surface);
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+  display: flex;
+  flex-direction: column;
+  z-index: 1051;
+  overflow: hidden;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Placements */
+.placementRight {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  height: 100vh;
+  animation: slideInRight 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.placementLeft {
+  top: 0;
+  left: 0;
+  bottom: 0;
+  height: 100vh;
+  animation: slideInLeft 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.placementBottom {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  max-height: 90vh;
+  border-radius: 20px 20px 0 0;
+  animation: slideInBottom 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.placementTop {
+  left: 0;
+  right: 0;
+  top: 0;
+  width: 100vw;
+  max-height: 90vh;
+  border-radius: 0 0 20px 20px;
+  animation: slideInTop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Sizes for Left & Right */
+.sizeSm.placementRight,
+.sizeSm.placementLeft {
+  width: 340px;
+  max-width: 100vw;
+}
+
+.sizeMd.placementRight,
+.sizeMd.placementLeft {
+  width: 440px;
+  max-width: 100vw;
+}
+
+.sizeLg.placementRight,
+.sizeLg.placementLeft {
+  width: 600px;
+  max-width: 100vw;
+}
+
+.sizeXl.placementRight,
+.sizeXl.placementLeft {
+  width: 760px;
+  max-width: 100vw;
+}
+
+.sizeFull.placementRight,
+.sizeFull.placementLeft {
+  width: 100vw;
+}
+
+/* Sizes for Top & Bottom */
+.sizeSm.placementBottom,
+.sizeSm.placementTop {
+  height: 280px;
+}
+
+.sizeMd.placementBottom,
+.sizeMd.placementTop {
+  height: 420px;
+}
+
+.sizeLg.placementBottom,
+.sizeLg.placementTop {
+  height: 600px;
+}
+
+.sizeXl.placementBottom,
+.sizeXl.placementTop {
+  height: 750px;
+}
+
+.sizeFull.placementBottom,
+.sizeFull.placementTop {
+  height: 100vh;
+}
+
+/* Drag Handle for Bottom Sheet */
+.dragHandle {
+  width: 36px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: #cbd5e1;
+  margin: 0.625rem auto 0.25rem;
+  flex-shrink: 0;
+}
+
+.header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--covie-border);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-shrink: 0;
+}
+
+.titleArea {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--covie-text);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--covie-muted);
+}
+
+.closeButton {
+  background: transparent;
+  border: none;
+  color: var(--covie-muted);
+  cursor: pointer;
+  padding: 0.5rem;
+  margin: -0.25rem -0.25rem 0 0;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.closeButton:hover {
+  background-color: var(--covie-subtle);
+  color: var(--covie-text);
+}
+
+.closeButton:focus-visible {
+  outline: 2px solid var(--covie-accent);
+  outline-offset: 2px;
+}
+
+.body {
+  padding: 1.25rem 1.5rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--covie-border);
+  background-color: var(--covie-surface-muted);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes slideInLeft {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes slideInBottom {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes slideInTop {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}

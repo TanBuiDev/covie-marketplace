@@ -18,7 +18,11 @@ import {
   Wrench,
   X,
 } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
+import { SearchInput } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SellerEmptyCard } from "@/features/seller/seller-empty-card";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
 import { CoVieIcon } from "@/components/ui/covie-icon";
@@ -35,8 +39,8 @@ function getItemVisual(name?: string | null, orderType?: string | null) {
   if (orderType === "SERVICE" || lower.includes("sửa") || lower.includes("dịch vụ") || lower.includes("bảo dưỡng")) {
     return {
       icon: <Wrench size={22} weight="duotone" />,
-      bg: "#ecfdf5",
-      color: "#059669",
+      bg: "var(--covie-brand-subtle)",
+      color: "var(--covie-accent)",
     };
   }
   if (
@@ -54,14 +58,14 @@ function getItemVisual(name?: string | null, orderType?: string | null) {
   ) {
     return {
       icon: <ForkKnife size={22} weight="duotone" />,
-      bg: "#fffbeb",
-      color: "#d97706",
+      bg: "var(--covie-warning-bg)",
+      color: "var(--covie-warning)",
     };
   }
   return {
     icon: <Package size={22} weight="duotone" />,
-    bg: "#f1f5f9",
-    color: "#475569",
+    bg: "var(--covie-subtle)",
+    color: "var(--covie-text-secondary)",
   };
 }
 
@@ -268,7 +272,7 @@ export function OrderList({
                 <span>Đánh giá món ăn & dịch vụ để tích lũy uy tín cư dân</span>
               </div>
             </div>
-            <Link className="button-primary buyer-orders-auth-btn" href="/login?returnTo=%2Forders">Đăng nhập ngay</Link>
+            <Button variant="primary" className="buyer-orders-auth-btn" href="/login?returnTo=%2Forders">Đăng nhập ngay</Button>
           </section>
         );
       }
@@ -281,7 +285,7 @@ export function OrderList({
           <h2>Không thể tải đơn hàng</h2>
           <p>Không thể tải danh sách đơn hàng. Hãy thử lại sau ít phút.</p>
           <div className="buyer-orders-error__actions">
-            <button className="button-primary" type="button" onClick={reload}>Thử lại</button>
+            <Button variant="primary" type="button" onClick={reload}>Thử lại</Button>
           </div>
         </section>
       );
@@ -303,7 +307,7 @@ export function OrderList({
           </div>
           <h2>Chưa có đơn hàng</h2>
           <p>Các đơn mua và dịch vụ của bạn sẽ xuất hiện tại đây.</p>
-          <Link className="button-primary" href="/">Khám phá</Link>
+          <Button variant="primary" href="/">Khám phá</Button>
         </section>
       );
     }
@@ -312,26 +316,16 @@ export function OrderList({
       <div className="buyer-orders-content">
         {/* Toolbar: Search & Status Filter Tabs */}
         <div className="buyer-orders-toolbar">
-          <div className="buyer-orders-search">
-            <MagnifyingGlass size={18} className="buyer-orders-search-icon" aria-hidden="true" />
-            <input
-              type="search"
+          <div style={{ flex: 1, minWidth: "220px", maxWidth: "420px" }}>
+            <SearchInput
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm theo mã đơn hoặc tên món..."
               aria-label="Tìm kiếm đơn hàng"
-              className="buyer-orders-search-input"
+              clearable
+              onClear={() => setSearchQuery("")}
+              size="md"
             />
-            {searchQuery ? (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="buyer-orders-search-clear"
-                aria-label="Xóa tìm kiếm"
-              >
-                <X size={14} />
-              </button>
-            ) : null}
           </div>
 
           <div className="buyer-orders-tabs" role="tablist" aria-label="Lọc trạng thái đơn hàng">
@@ -355,13 +349,13 @@ export function OrderList({
           <div className="buyer-orders-filtered-empty" role="status">
             <Package size={36} weight="duotone" className="buyer-orders-empty-icon" />
             <p>Không tìm thấy đơn hàng nào phù hợp với bộ lọc hiện tại.</p>
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="button-secondary"
               onClick={() => { setStatusFilter("ALL"); setSearchQuery(""); }}
             >
               Đặt lại bộ lọc
-            </button>
+            </Button>
           </div>
         ) : (
           <section className={`orders-ledger buyer-orders-ledger ${styles.ledger}`} aria-label="Danh sách đơn hàng">
@@ -444,9 +438,15 @@ export function OrderList({
         )}
         {moreError ? <p role="alert">Không thể tải thêm đơn hàng. Vui lòng thử lại.</p> : null}
         {nextCursor ? (
-          <button className="button-secondary buyer-orders-more-btn" type="button" onClick={() => void loadMore()} disabled={loadingMore}>
-            {loadingMore ? "Đang tải…" : "Tải thêm đơn hàng"}
-          </button>
+          <LoadMoreButton
+            className="buyer-orders-more-btn"
+            hasMore={Boolean(nextCursor)}
+            loading={loadingMore}
+            onLoadMore={() => void loadMore()}
+            label="Tải thêm đơn hàng"
+            loadingLabel="Đang tải…"
+            showEndMessage={false}
+          />
         ) : null}
       </div>
     );
@@ -495,7 +495,7 @@ export function OrderList({
             role="button"
             tabIndex={0}
           >
-            <div className="seller-order-kpi-card__icon" style={{ background: "rgba(71, 85, 105, 0.08)", color: "#475569" }}>
+            <div className="seller-order-kpi-card__icon" style={{ background: "rgba(71, 85, 105, 0.08)", color: "var(--covie-text-secondary)" }}>
               <Receipt size={20} weight="duotone" />
             </div>
             <div className="seller-order-kpi-card__info">
@@ -523,7 +523,7 @@ export function OrderList({
             role="button"
             tabIndex={0}
           >
-            <div className="seller-order-kpi-card__icon" style={{ background: "rgba(37, 99, 235, 0.08)", color: "#2563eb" }}>
+            <div className="seller-order-kpi-card__icon" style={{ background: "rgba(37, 99, 235, 0.08)", color: "var(--covie-info)" }}>
               <Truck size={20} weight="duotone" />
             </div>
             <div className="seller-order-kpi-card__info">
@@ -537,7 +537,7 @@ export function OrderList({
             role="button"
             tabIndex={0}
           >
-            <div className="seller-order-kpi-card__icon" style={{ background: "rgba(4, 120, 87, 0.08)", color: "#047857" }}>
+            <div className="seller-order-kpi-card__icon" style={{ background: "rgba(4, 120, 87, 0.08)", color: "var(--covie-accent)" }}>
               <CheckCircle size={20} weight="duotone" />
             </div>
             <div className="seller-order-kpi-card__info">
@@ -550,26 +550,16 @@ export function OrderList({
 
       {allOrders.length > 0 ? (
         <div className="seller-order-filter-toolbar">
-          <div className="seller-order-search-wrap">
-            <MagnifyingGlass size={16} weight="bold" className="seller-order-search-icon" />
-            <input
-              type="search"
-              className="seller-order-search-input"
+          <div style={{ flex: 1, minWidth: "240px", maxWidth: "440px" }}>
+            <SearchInput
               placeholder="Tìm theo mã đơn (CV-...) hoặc tên món..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Tìm kiếm đơn hàng"
+              clearable
+              onClear={() => setSearchQuery("")}
+              size="md"
             />
-            {searchQuery ? (
-              <button
-                type="button"
-                className="seller-order-search-clear"
-                onClick={() => setSearchQuery("")}
-                aria-label="Xóa tìm kiếm"
-              >
-                <X size={14} weight="bold" />
-              </button>
-            ) : null}
           </div>
 
           <div className="seller-order-tabs" role="tablist" aria-label="Lọc đơn theo trạng thái">
@@ -590,13 +580,20 @@ export function OrderList({
         </div>
       ) : null}
 
-      {error && !orders ? <ErrorState title="Không thể tải đơn hàng" description={error} action={<button type="button" onClick={reload}>Thử lại</button>} /> : null}
+      {error && !orders ? <ErrorState title="Không thể tải đơn hàng" description={error} action={<Button variant="primary" type="button" onClick={reload}>Thử lại</Button>} /> : null}
       {!error && !orders ? <LoadingState label="Đang tải đơn hàng…" /> : null}
-      {orders?.length === 0 ? <EmptyState title="Chưa có đơn hàng" description={locationId ? "Không có đơn trong điểm bán đang chọn." : "Đơn mới sẽ xuất hiện ở đây khi có dữ liệu mới."} /> : null}
+      {orders?.length === 0 ? (
+        <SellerEmptyCard
+          icon={<Receipt size={40} weight="duotone" />}
+          title="Chưa có đơn hàng"
+          description={locationId ? "Không có đơn trong điểm bán đang chọn." : "Đơn mới sẽ xuất hiện ở đây khi có dữ liệu mới."}
+        />
+      ) : null}
       {allOrders.length > 0 && filteredOrders.length === 0 ? (
         <div className="seller-order-filter-empty">
           <p>Không tìm thấy đơn hàng phù hợp với điều kiện tìm kiếm hoặc bộ lọc.</p>
-          <button
+          <Button
+            variant="secondary"
             type="button"
             className="seller-load-more"
             onClick={() => {
@@ -605,7 +602,7 @@ export function OrderList({
             }}
           >
             Đặt lại bộ lọc
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -652,7 +649,17 @@ export function OrderList({
         </div>
       ) : null}
       {error && orders ? <p role="alert">{error}</p> : null}
-      {nextCursor ? <button className="seller-load-more" type="button" onClick={() => void loadMore()} disabled={loadingMore}>{loadingMore ? "Đang tải…" : "Tải thêm"}</button> : null}
+      {nextCursor ? (
+        <LoadMoreButton
+          className="seller-load-more"
+          hasMore={Boolean(nextCursor)}
+          loading={loadingMore}
+          onLoadMore={() => void loadMore()}
+          label="Tải thêm"
+          loadingLabel="Đang tải…"
+          showEndMessage={false}
+        />
+      ) : null}
     </section>
   );
 }

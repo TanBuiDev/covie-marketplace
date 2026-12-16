@@ -58,3 +58,35 @@ it("does not claim clipboard success on rejection and allows an explicit retry",
   await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
   expect(screen.getByRole("status")).toHaveTextContent("Đã sao chép mã hóa đơn.");
 });
+
+it("renders primary payOS button when checkoutUrl is available and refresh callback when missing", () => {
+  const onRefresh = vi.fn();
+  const { rerender } = render(
+    <BillingPaymentDetails
+      {...props}
+      checkoutUrl="https://pay.payos.vn/web/123"
+      onRefreshStatus={onRefresh}
+    />
+  );
+  expect(screen.getByRole("link", { name: "Mở payOS để thanh toán" })).toHaveAttribute(
+    "href",
+    "https://pay.payos.vn/web/123"
+  );
+  expect(screen.getByText(/Hạn link thanh toán:/)).toBeInTheDocument();
+  expect(screen.getByRole("timer", { name: "Link thanh toán còn hiệu lực" })).toBeInTheDocument();
+
+  // When checkoutUrl is missing
+  rerender(
+    <BillingPaymentDetails
+      {...props}
+      checkoutUrl={null}
+      onRefreshStatus={onRefresh}
+    />
+  );
+  expect(screen.queryByRole("link", { name: "Mở payOS để thanh toán" })).not.toBeInTheDocument();
+  expect(screen.getByText(/Giao dịch chưa có link khả dụng/)).toBeInTheDocument();
+  const refreshBtn = screen.getByRole("button", { name: /Tải lại trạng thái để lấy link/ });
+  fireEvent.click(refreshBtn);
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+});
+

@@ -28,5 +28,14 @@ describe("SellerDashboard", () => {
 
     expect(screen.getByText("1")).toBeInTheDocument();
     expect(screen.queryByText(/doanh thu/i)).not.toBeInTheDocument();
+
+    const inventoryLink = screen.getByText("Tồn kho hàng hóa").closest("a");
+    expect(inventoryLink).toHaveAttribute("href", "/seller/merchant-1/inventory");
+
+    const reputationLink = screen.getByText("Uy tín gian hàng").closest("a");
+    expect(reputationLink).toHaveAttribute("href", "/seller/merchant-1/reputation");
+
+    const noticesLink = screen.getByText("Thông báo kiểm duyệt").closest("a");
+    expect(noticesLink).toHaveAttribute("href", "/seller/merchant-1/notices");
   });
 });

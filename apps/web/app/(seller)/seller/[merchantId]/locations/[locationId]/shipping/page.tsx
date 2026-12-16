@@ -31,7 +31,6 @@ export default async function ShippingPage({
         </Link>
       </p>
       <header className="surface-header seller-desktop-only">
-        <p className="eyebrow">Seller Center / Giao hàng</p>
         <h1>Chính sách giao hàng</h1>
         <p>Cấu hình freeship, phí cố định, phí theo điều kiện hoặc thỏa thuận.</p>
       </header>

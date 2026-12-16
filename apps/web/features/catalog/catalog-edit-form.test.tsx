@@ -262,17 +262,23 @@ describe("catalog edit form", () => {
   });
 
   it("requires archive confirmation and sends the item ETag only after approval", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
-    try {
-      render(<CatalogEditForm merchantId="merchant-1" item={item} etag={'"v4"'} categories={[]} />);
-      fireEvent.click(screen.getByRole("button", { name: "Lưu trữ" }));
-      expect(api.runCatalogLifecycleAction).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole("button", { name: "Lưu trữ" }));
-      await waitFor(() => expect(api.runCatalogLifecycleAction).toHaveBeenCalledWith("merchant-1", "item-1", "ARCHIVE", '"v4"'));
-      expect(router.refresh).toHaveBeenCalledTimes(1);
-    } finally {
-      confirm.mockRestore();
-    }
+    render(<CatalogEditForm merchantId="merchant-1" item={item} etag={'"v4"'} categories={[]} />);
+    // 1. Click "Lưu trữ" -> opens AlertDialog
+    fireEvent.click(screen.getByRole("button", { name: "Lưu trữ" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("Xác nhận lưu trữ nội dung")).toBeInTheDocument();
+
+    // Cancel in dialog
+    fireEvent.click(within(dialog).getByRole("button", { name: "Hủy bỏ" }));
+    expect(api.runCatalogLifecycleAction).not.toHaveBeenCalled();
+
+    // 2. Click "Lưu trữ" again -> opens dialog again
+    fireEvent.click(screen.getByRole("button", { name: "Lưu trữ" }));
+    const dialogOpen = await screen.findByRole("alertdialog");
+    // Confirm in dialog
+    fireEvent.click(within(dialogOpen).getByRole("button", { name: "Lưu trữ" }));
+    await waitFor(() => expect(api.runCatalogLifecycleAction).toHaveBeenCalledWith("merchant-1", "item-1", "ARCHIVE", '"v4"'));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
   it("disables lifecycle submissions while a command is pending", async () => {
@@ -545,5 +551,76 @@ describe("catalog edit form", () => {
   it("does not render barcode lookup for SERVICE edit form", () => {
     render(<CatalogEditForm merchantId="merchant-1" item={{ ...item, type: "SERVICE" }} etag={'"v4"'} categories={[]} />);
     expect(screen.queryByLabelText("Mã vạch GTIN/EAN")).not.toBeInTheDocument();
+  });
+
+  describe("tab navigation", () => {
+    it("renders all 4 tabs with appropriate aria attributes and badges", () => {
+      render(
+        <CatalogEditForm
+          merchantId="merchant-1"
+          item={{
+            ...item,
+            media: [{ id: "m1", url: "https://example.com/1.jpg", status: "READY" }],
+            locationOffers: [{ id: "lo1", price: 50000, available: true, merchantLocationName: "Cơ sở 1", version: 1 }],
+            variants: [{ id: "v1", name: "Size L", sku: "SKU-L", status: "ACTIVE", version: 1 }],
+          }}
+          etag={'"v4"'}
+          categories={[]}
+        />
+      );
+
+      const generalTab = screen.getByRole("tab", { name: /Thông tin chung/i });
+      const mediaTab = screen.getByRole("tab", { name: /Hình ảnh & Social/i });
+      const pricingTab = screen.getByRole("tab", { name: /Điểm bán & Giá/i });
+      const variantsTab = screen.getByRole("tab", { name: /Biến thể/i });
+
+      expect(generalTab).toBeInTheDocument();
+      expect(mediaTab).toBeInTheDocument();
+      expect(pricingTab).toBeInTheDocument();
+      expect(variantsTab).toBeInTheDocument();
+
+      // Default active tab is "Thông tin chung"
+      expect(generalTab).toHaveAttribute("aria-selected", "true");
+      expect(mediaTab).toHaveAttribute("aria-selected", "false");
+      expect(pricingTab).toHaveAttribute("aria-selected", "false");
+      expect(variantsTab).toHaveAttribute("aria-selected", "false");
+
+      // Badges
+      expect(within(mediaTab).getByText("1")).toBeInTheDocument();
+      expect(within(pricingTab).getByText("1")).toBeInTheDocument();
+      expect(within(variantsTab).getByText("1")).toBeInTheDocument();
+    });
+
+    it("switches active tabs smoothly without losing form inputs", () => {
+      render(<CatalogEditForm merchantId="merchant-1" item={item} etag={'"v4"'} categories={[]} />);
+
+      const generalTab = screen.getByRole("tab", { name: /Thông tin chung/i });
+      const mediaTab = screen.getByRole("tab", { name: /Hình ảnh & Social/i });
+      const pricingTab = screen.getByRole("tab", { name: /Điểm bán & Giá/i });
+
+      // Enter name in general tab
+      const nameInput = screen.getByRole("textbox", { name: "Tên" });
+      fireEvent.change(nameInput, { target: { value: "Tên sản phẩm mới gõ" } });
+      expect(nameInput).toHaveValue("Tên sản phẩm mới gõ");
+
+      // Switch to Media tab
+      fireEvent.click(mediaTab);
+      expect(mediaTab).toHaveAttribute("aria-selected", "true");
+      expect(generalTab).toHaveAttribute("aria-selected", "false");
+
+      // Switch to Pricing tab
+      fireEvent.click(pricingTab);
+      expect(pricingTab).toHaveAttribute("aria-selected", "true");
+      expect(mediaTab).toHaveAttribute("aria-selected", "false");
+
+      // Switch back to General tab: name input is still intact
+      fireEvent.click(generalTab);
+      expect(generalTab).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("textbox", { name: "Tên" })).toHaveValue("Tên sản phẩm mới gõ");
+
+      // Lifecycle actions remain accessible
+      expect(screen.getByRole("button", { name: "Đăng bán" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Lưu trữ" })).toBeInTheDocument();
+    });
   });
 });

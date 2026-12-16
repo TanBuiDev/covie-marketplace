@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { Storefront } from "@phosphor-icons/react";
 import { CoVieIcon } from "@/components/ui/covie-icon";
+import { Button } from "@/components/ui/button";
 import { CovieApiError } from "@/lib/api/api-error";
 import { ErrorState } from "@/components/ui/error-state";
 import { CartItemRow } from "./cart-item-row";
@@ -115,16 +116,17 @@ function CartDetailContent({ initialCart }: { initialCart: Cart }) {
       </header>
 
       <section className={styles.content} aria-labelledby="cart-detail-title">
-        {/* Merchant Trust Header Card */}
         <div className={styles.merchantHeaderCard}>
           <div className={styles.merchantInfo}>
-            <Storefront size={22} weight="duotone" className={styles.merchantIcon} />
+            <Storefront size={22} weight="duotone" className={styles.merchantIcon} aria-hidden="true" />
             <div>
-              <strong>Gian hàng cư dân CoVie</strong>
-              <span>Giao dịch an toàn &amp; trao đổi trực tiếp trong khu đô thị</span>
+              <strong>{cart.cartType === "SERVICE" ? "Đơn vị dịch vụ CoVie" : "Gian hàng CoVie"}</strong>
+              <span>Mỗi giỏ hàng tương ứng một điểm bán và loại đơn riêng biệt</span>
             </div>
           </div>
-          <span className={styles.residentBadge}>100% Cư dân xác thực</span>
+          <span className={styles.residentBadge}>
+            {cart.cartType === "SERVICE" ? "Dịch vụ" : "Sản phẩm"}
+          </span>
         </div>
 
         {stale ? (
@@ -146,14 +148,16 @@ function CartDetailContent({ initialCart }: { initialCart: Cart }) {
         {refreshFailed ? (
           <div className={styles.errorMessage} role="alert">
             <p>Không thể tải dữ liệu giỏ hàng mới nhất. Vui lòng tải lại trước khi tiếp tục.</p>
-            <button
-              className="button-secondary"
+            <Button
+              variant="secondary"
+              size="sm"
               type="button"
+              loading={refreshing}
               disabled={refreshing}
               onClick={() => void retryRefresh()}
             >
               Thử lại tải giỏ hàng
-            </button>
+            </Button>
           </div>
         ) : null}
 

@@ -152,6 +152,14 @@ class OpenApiExportTest extends PostgresIntegrationTest {
         JsonNode shadow = document.path("components").path("schemas").path("LegacyBillingShadowPreview").path("properties");
         assertThat(shadow.fieldNames()).toIterable().containsExactlyInAnyOrder("decisionScope", "observedAt",
             "enforcementEnabled", "evaluatedMerchants", "currentlyAllowed", "wouldAllow", "wouldDeny");
+        JsonNode adminAnalyticsOp = paths.path("/api/v1/admin/analytics/overview").path("get");
+        assertThat(adminAnalyticsOp.isMissingNode()).as("admin analytics overview GET").isFalse();
+        assertQueryParameter(adminAnalyticsOp, "days", false, "integer");
+        JsonNode adminAnalyticsProps = document.path("components").path("schemas")
+                .path("AdminAnalyticsOverviewResponse").path("properties");
+        assertThat(adminAnalyticsProps.fieldNames()).toIterable().contains(
+                "rangeDays", "timezone", "gmvVnd", "platformBillingRevenueVnd", "profitVnd",
+                "trafficVisits", "ordersCount", "dailySeries", "orderStatusBreakdown");
         Path outputPath = Path.of(output).toAbsolutePath().normalize();
         Files.createDirectories(outputPath.getParent());
         Files.writeString(outputPath, objectMapper.writeValueAsString(canonicalize(document)));

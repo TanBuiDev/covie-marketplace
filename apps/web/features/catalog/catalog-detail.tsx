@@ -9,6 +9,8 @@ import type { components } from "@covie/api-client";
 import {
   ArrowLeft,
   Bicycle,
+  CaretLeft,
+  CaretRight,
   ChatCircleDots,
   Heart,
   MapPin,
@@ -22,7 +24,15 @@ import {
   Tag,
   Wrench,
 } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { QuantityStepper } from "@/components/ui/quantity-stepper";
+import { Price } from "@/components/ui/price";
 import { addCartItem } from "@/features/cart/cart-api";
+import {
+  changeSocialReaction,
+  isSignInRequired,
+  socialErrorMessage,
+} from "@/features/marketplace-view/social-api";
 import { ReportButton } from "@/features/reports/report-button";
 import { listCatalogReviews } from "@/features/reviews/review-api";
 import { ReviewList } from "@/features/reviews/review-list";
@@ -69,7 +79,9 @@ export function CatalogDetail({ item }: { item: CatalogDetailData }) {
   const [message, setMessage] = useState<string>();
   const [unauthorized, setUnauthorized] = useState(false);
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
+  const [failedMediaIds, setFailedMediaIds] = useState<Record<string, boolean>>({});
   const [wishlisted, setWishlisted] = useState(false);
+  const [wishlistBusy, setWishlistBusy] = useState(false);
   const [toastFeedback, setToastFeedback] = useState<string>();
 
   const available = Boolean(offer?.available && offer.locationVariantId);
@@ -123,13 +135,25 @@ export function CatalogDetail({ item }: { item: CatalogDetailData }) {
     }
   }
 
-  function handleToggleWishlist() {
-    setWishlisted((prev) => {
-      const next = !prev;
-      setToastFeedback(next ? "Đã lưu vào danh sách yêu thích" : "Đã bỏ khỏi danh sách yêu thích");
+  async function handleToggleWishlist() {
+    if (!item.id || wishlistBusy) return;
+    setWishlistBusy(true);
+    try {
+      const next = !wishlisted;
+      const confirmed = await changeSocialReaction(item.id, "saves", next);
+      const savedState = confirmed?.saved ?? next;
+      setWishlisted(savedState);
+      setToastFeedback(savedState ? "Đã lưu vào danh sách yêu thích" : "Đã bỏ khỏi danh sách yêu thích");
       setTimeout(() => setToastFeedback(undefined), 3000);
-      return next;
-    });
+    } catch (error) {
+      if (isSignInRequired(error)) {
+        setUnauthorized(true);
+      }
+      setToastFeedback(socialErrorMessage(error));
+      setTimeout(() => setToastFeedback(undefined), 3500);
+    } finally {
+      setWishlistBusy(false);
+    }
   }
 
   async function handleShare() {
@@ -211,7 +235,7 @@ export function CatalogDetail({ item }: { item: CatalogDetailData }) {
   ) : !service ? (
     <div className={styles.galleryWrapper}>
       <div className={styles.media}>
-        {activePhoto?.url ? (
+        {activePhoto?.url && !failedMediaIds[activePhoto.id ?? String(activeMediaIndex)] ? (
           <Image
             src={activePhoto.url}
             alt={item.name ?? "Hình ảnh sản phẩm"}
@@ -219,6 +243,12 @@ export function CatalogDetail({ item }: { item: CatalogDetailData }) {
             sizes="(min-width: 1024px) 520px, 390px"
             unoptimized
             priority
+            onError={() =>
+              setFailedMediaIds((prev) => ({
+                ...prev,
+                [activePhoto.id ?? String(activeMediaIndex)]: true,
+              }))
+            }
           />
         ) : (
           <Image
@@ -230,9 +260,55 @@ export function CatalogDetail({ item }: { item: CatalogDetailData }) {
           />
         )}
         {visibleMedia && visibleMedia.length > 1 && (
-          <span className={styles.photoBadge}>
-            {activeMediaIndex + 1}/{visibleMedia.length}
-          </span>
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              aria-label="Ảnh trước"
+              onClick={() =>
+                setActiveMediaIndex((idx) => (idx - 1 + visibleMedia.length) % visibleMedia.length)
+              }
+              style={{
+                position: "absolute",
+                left: "12px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                zIndex: 2,
+                width: "36px",
+                height: "36px",
+                padding: 0,
+                borderRadius: "9999px",
+              }}
+            >
+              <CaretLeft size={16} weight="bold" aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              aria-label="Ảnh tiếp theo"
+              onClick={() =>
+                setActiveMediaIndex((idx) => (idx + 1) % visibleMedia.length)
+              }
+              style={{
+                position: "absolute",
+                right: "12px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                zIndex: 2,
+                width: "36px",
+                height: "36px",
+                padding: 0,
+                borderRadius: "9999px",
+              }}
+            >
+              <CaretRight size={16} weight="bold" aria-hidden="true" />
+            </Button>
+            <span className={styles.photoBadge}>
+              {activeMediaIndex + 1}/{visibleMedia.length}
+            </span>
+          </>
         )}
       </div>
       {visibleMedia && visibleMedia.length > 1 && (
@@ -241,6 +317,9 @@ export function CatalogDetail({ item }: { item: CatalogDetailData }) {
             <button
               key={m.id ?? idx}
               type="button"
+              role="tab"
+              aria-selected={idx === activeMediaIndex}
+              aria-current={idx === activeMediaIndex ? "true" : undefined}
               className={`${styles.thumbnailBtn} ${idx === activeMediaIndex ? styles.activeThumbnail : ""}`}
               onClick={() => setActiveMediaIndex(idx)}
               aria-label={`Xem ảnh ${idx + 1}`}
@@ -265,27 +344,31 @@ export function CatalogDetail({ item }: { item: CatalogDetailData }) {
   return (
     <article className={`${styles.detail} ${service ? styles.serviceDetail : resale ? resaleStyles.resaleDetail : ""}`}>
       <header className={styles.appBar}>
-        <button aria-label="Quay lại" onClick={() => router.back()} className={styles.navButton}>
+        <Button type="button" variant="ghost" size="sm" aria-label="Quay lại" onClick={() => router.back()} className={styles.navButton}>
           <ArrowLeft size={22} weight="bold" />
-        </button>
+        </Button>
         <h1>{service ? "Chi tiết dịch vụ" : resale ? "Chi tiết thanh lý" : "Chi tiết sản phẩm"}</h1>
         <div className={styles.appBarActions}>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             aria-label="Lưu vào yêu thích"
             onClick={handleToggleWishlist}
             className={`${styles.iconButton} ${wishlisted ? styles.iconButtonActive : ""}`}
           >
             <Heart size={22} weight={wishlisted ? "fill" : "regular"} />
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             aria-label="Chia sẻ"
             onClick={handleShare}
             className={styles.iconButton}
           >
             <ShareNetwork size={22} weight="bold" />
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -296,6 +379,17 @@ export function CatalogDetail({ item }: { item: CatalogDetailData }) {
       )}
 
       <div className={styles.desktopContainer}>
+        <nav aria-label="Đường dẫn điều hướng" style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "var(--covie-muted)", marginBottom: "10px", flexWrap: "wrap" }}>
+          <Link href="/" style={{ textDecoration: "none" }}>Trang chủ</Link>
+          <span aria-hidden="true">/</span>
+          <Link href={service ? "/search?type=SERVICE" : resale ? "/search?type=PRODUCT&listingKind=RESALE" : "/search"} style={{ textDecoration: "none" }}>
+            {reportType}
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span style={{ color: "var(--covie-text)", fontWeight: 600 }} aria-current="page">
+            {item.name ?? reportType}
+          </span>
+        </nav>
         <h1 className={styles.desktopTitle}>
           {service ? "Chi tiết dịch vụ" : resale ? "Chi tiết thanh lý" : "Chi tiết sản phẩm"}
         </h1>
@@ -325,31 +419,35 @@ export function CatalogDetail({ item }: { item: CatalogDetailData }) {
                   )}
                 </span>
                 <div className={styles.desktopQuickActions}>
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     aria-label="Lưu vào yêu thích"
                     onClick={handleToggleWishlist}
                     className={`${styles.quickActionBtn} ${wishlisted ? styles.quickActionActive : ""}`}
+                    iconLeft={<Heart size={18} weight={wishlisted ? "fill" : "duotone"} />}
                   >
-                    <Heart size={18} weight={wishlisted ? "fill" : "duotone"} />
-                    <span>{wishlisted ? "Đã lưu" : "Lưu tin"}</span>
-                  </button>
-                  <button
+                    {wishlisted ? "Đã lưu" : "Lưu tin"}
+                  </Button>
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     aria-label="Chia sẻ"
                     onClick={handleShare}
                     className={styles.quickActionBtn}
+                    iconLeft={<ShareNetwork size={18} weight="duotone" />}
                   >
-                    <ShareNetwork size={18} weight="duotone" />
-                    <span>Chia sẻ</span>
-                  </button>
+                    Chia sẻ
+                  </Button>
                 </div>
               </div>
 
               <h2 id="listing-title">{item.name ?? (service ? "Dịch vụ" : "Sản phẩm")}</h2>
 
               <div className={styles.priceContainer}>
-                <strong className={styles.mainPrice}>{money(offer?.price)}</strong>
+                <Price amount={offer?.price?.amount} negotiableText="Giá liên hệ" size="xl" className={styles.mainPrice} />
                 {offer?.available && (
                   <span className={styles.inStockBadge}>
                     <ShieldCheck size={14} weight="fill" /> Còn hàng
@@ -460,25 +558,36 @@ export function CatalogDetail({ item }: { item: CatalogDetailData }) {
                   </div>
                   <div className={styles.merchantActions}>
                     {item.merchant?.id ? (
-                      <Link href={`/merchants/${item.merchant.id}`} className={styles.viewShopBtn}>
-                        <Storefront size={16} weight="duotone" aria-hidden="true" />
-                        <span>Xem shop</span>
-                      </Link>
+                      <Button
+                        href={`/merchants/${item.merchant.id}`}
+                        variant="secondary"
+                        size="sm"
+                        className={styles.viewShopBtn}
+                        iconLeft={<Storefront size={16} weight="duotone" aria-hidden="true" />}
+                      >
+                        Xem shop
+                      </Button>
                     ) : (
-                      <button type="button" disabled className={styles.viewShopBtn}>
-                        <Storefront size={16} weight="duotone" aria-hidden="true" />
-                        <span>Xem shop</span>
-                      </button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled
+                        className={styles.viewShopBtn}
+                        iconLeft={<Storefront size={16} weight="duotone" aria-hidden="true" />}
+                      >
+                        Xem shop
+                      </Button>
                     )}
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       className={styles.chatButton}
                       onClick={() => setToastFeedback("Tính năng nhắn tin trực tiếp với shop đang kết nối")}
                       aria-label="Nhắn tin với người bán"
+                      iconLeft={<ChatCircleDots size={16} weight="duotone" aria-hidden="true" />}
                     >
-                      <ChatCircleDots size={16} weight="duotone" aria-hidden="true" />
-                      <span>Nhắn tin</span>
-                    </button>
+                      Nhắn tin
+                    </Button>
                   </div>
                 </section>
 
@@ -493,23 +602,11 @@ export function CatalogDetail({ item }: { item: CatalogDetailData }) {
 
                 <section className={styles.quantity}>
                   <strong>Số lượng</strong>
-                  <div className={styles.stepperContainer}>
-                    <button
-                      aria-label="Giảm số lượng"
-                      disabled={quantity <= 1 || busy}
-                      onClick={() => setQuantity((value) => Math.max(1, value - 1))}
-                    >
-                      <Minus size={16} weight="bold" />
-                    </button>
-                    <output aria-label="Số lượng">{quantity}</output>
-                    <button
-                      aria-label="Tăng số lượng"
-                      disabled={!available || busy}
-                      onClick={() => setQuantity((value) => value + 1)}
-                    >
-                      <Plus size={16} weight="bold" />
-                    </button>
-                  </div>
+                  <QuantityStepper
+                    quantity={quantity}
+                    disabled={!available || busy}
+                    onChange={(next) => setQuantity(next)}
+                  />
                 </section>
 
                 {item.description && (
@@ -527,27 +624,32 @@ export function CatalogDetail({ item }: { item: CatalogDetailData }) {
               <div className={styles.feedback} role="status">
                 <span>{message}</span>
                 {unauthorized && <Link href="/login">Đăng nhập</Link>}
-                {cartId && <button onClick={() => router.push(`/cart/${cartId}`)}>Xem giỏ hàng</button>}
+                {cartId && (
+                  <Button variant="secondary" size="sm" onClick={() => router.push(`/cart/${cartId}`)}>
+                    Xem giỏ hàng
+                  </Button>
+                )}
               </div>
             )}
 
             <footer className={styles.actions}>
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 className={styles.addToCartBtn}
                 disabled={!available || busy}
+                loading={busy}
                 onClick={() => void add()}
               >
                 {busy ? "Đang thêm…" : "Thêm vào giỏ"}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="primary"
                 className={styles.buyNowBtn}
                 disabled={!available || busy || !item.id || !item.resolvedLocation?.id}
                 onClick={buyNow}
               >
                 {service ? "Đặt dịch vụ" : "Mua ngay"}
-              </button>
+              </Button>
             </footer>
           </div>
         </div>

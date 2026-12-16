@@ -13,4 +13,10 @@ public interface LocationAreaRepository extends JpaRepository<LocationAreaEntity
             UUID parentId, LocationAreaStatus status);
 
     boolean existsByIdAndStatus(UUID id, LocationAreaStatus status);
+
+    List<LocationAreaEntity> findAllByStatusNotOrderBySortOrderAscNameAsc(LocationAreaStatus status);
+
+    boolean existsByParentIdAndSlugAndStatusNot(UUID parentId, String slug, LocationAreaStatus status);
+
+    boolean existsByParentIdIsNullAndSlugAndStatusNot(String slug, LocationAreaStatus status);
 }

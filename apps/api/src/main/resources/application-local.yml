@@ -10,6 +10,10 @@ covie:
     endpoint: ${COVIE_STORAGE_ENDPOINT:http://localhost:9000}
     public-base-url: ${COVIE_MEDIA_PUBLIC_BASE_URL:http://localhost:9000/covie-local}
     force-path-style: true
+  social-v2:
+    previews-enabled: true
+    admin-reads-enabled: true
+    admin-case-opening-enabled: true
 
 logging:
   level:

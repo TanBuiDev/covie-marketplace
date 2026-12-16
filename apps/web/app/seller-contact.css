@@ -56,7 +56,7 @@
 
 .seller-contact-channel-icon--zalo {
   background: #ebf5ff;
-  color: #0284c7;
+  color: var(--covie-info);
 }
 
 .seller-contact-channel-icon--messenger {
@@ -65,8 +65,8 @@
 }
 
 .seller-contact-channel-icon--qr {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--covie-brand-subtle);
+  color: var(--covie-accent);
 }
 
 .seller-contact-channel-info {
@@ -124,8 +124,8 @@
 }
 
 .seller-contact-form input[readonly] {
-  background: #f8fafc;
-  color: #475569;
+  background: var(--covie-surface-muted);
+  color: var(--covie-text-secondary);
 }
 
 /* QR SECTION */
@@ -162,15 +162,15 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  background: var(--covie-brand-subtle);
+  border: 1px solid var(--covie-brand-border);
   padding: 10px 14px;
   border-radius: 8px;
 }
 
 .seller-contact-qr .seller-contact-qr__saved {
   font-size: 13px;
-  color: #047857;
+  color: var(--covie-accent);
   font-weight: 500;
   margin: 0;
 }
@@ -184,15 +184,15 @@
 
 .seller-contact-qr__picker {
   align-items: center;
-  background: #f8fafc;
-  border: 1px dashed #cbd5e1;
+  background: var(--covie-surface-muted);
+  border: 1px dashed var(--covie-border-strong);
   border-radius: var(--seller-radius-md, 10px);
   cursor: pointer;
   display: inline-flex;
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #334155;
+  color: var(--covie-text-secondary);
   justify-content: center;
   min-height: 48px;
   overflow: hidden;
@@ -203,9 +203,9 @@
 }
 
 .seller-contact-qr__picker:hover {
-  background: #f1f5f9;
-  border-color: #047857;
-  color: #047857;
+  background: var(--covie-subtle);
+  border-color: var(--covie-accent);
+  color: var(--covie-accent);
 }
 
 .seller-contact-qr__picker input[type="file"] {
@@ -225,22 +225,22 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-surface-muted);
+  border: 1px solid var(--covie-border);
   padding: 8px 12px;
   border-radius: 10px;
 }
 
 .seller-contact-qr__preview-img {
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--covie-border);
   object-fit: contain;
 }
 
 .seller-contact-qr__preview small {
   font-size: 12px;
   font-weight: 600;
-  color: #047857;
+  color: var(--covie-accent);
 }
 
 .seller-contact-msg {
@@ -251,15 +251,15 @@
 }
 
 .seller-contact-msg--success {
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
+  background: var(--covie-brand-subtle);
+  color: var(--covie-accent);
+  border: 1px solid var(--covie-brand-border);
 }
 
 .seller-contact-msg--error {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
+  background: var(--covie-danger-bg);
+  color: var(--covie-danger);
+  border: 1px solid var(--covie-danger-border);
 }
 
 .seller-contact-save {
@@ -291,8 +291,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px;
-  background: #f8fafc;
-  border: 1px solid #f1f5f9;
+  background: var(--covie-surface-muted);
+  border: 1px solid var(--covie-border);
   border-radius: 10px;
   margin-top: 8px;
 }
@@ -310,12 +310,12 @@
 
 .seller-contact-row__value {
   font-size: 13px;
-  color: #0284c7;
+  color: var(--covie-info);
   word-break: break-all;
 }
 
 .seller-contact-row__qr-note {
   font-size: 12px;
-  color: #047857;
+  color: var(--covie-accent);
 }
 

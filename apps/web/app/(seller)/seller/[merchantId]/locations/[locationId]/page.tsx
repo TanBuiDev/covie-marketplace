@@ -35,7 +35,6 @@ export default async function LocationDetailPage({
             <Storefront size={24} weight="duotone" />
           </div>
           <div>
-            <p className="eyebrow">Seller Center / Điểm bán / Chi tiết</p>
             <h1>{location.data.name ?? "Điểm bán"}</h1>
             {location.data.addressText ? <p className="seller-muted">{location.data.addressText}</p> : null}
           </div>

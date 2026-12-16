@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import type { SellerMerchantSummary } from "./seller-context";
 import { sellerBasePath } from "./seller-context";
 import { SelectDropdown } from "@/components/ui/select-dropdown";
+import { clearScopedQueryCache } from "@/lib/query/query-client-events";
 
 export function MerchantSwitcher({ merchants, currentMerchantId }: { merchants: SellerMerchantSummary[]; currentMerchantId: string }) {
   const router = useRouter();
@@ -27,6 +28,7 @@ export function MerchantSwitcher({ merchants, currentMerchantId }: { merchants: 
           }))}
         onChange={(merchantId) => {
           if (merchantId && merchantId !== currentMerchantId) {
+            clearScopedQueryCache();
             router.push(sellerBasePath(merchantId));
           }
         }}

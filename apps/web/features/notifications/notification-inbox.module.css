@@ -65,8 +65,8 @@
 
 .markAll {
   align-items: center;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-surface-muted);
+  border: 1px solid var(--covie-border);
   border-radius: 10px;
   color: var(--semantic-text-action, #047857);
   cursor: pointer;
@@ -82,8 +82,8 @@
 }
 
 .markAll:hover:not(:disabled) {
-  background: #ecfdf5;
-  border-color: #a7f3d0;
+  background: var(--covie-brand-subtle);
+  border-color: var(--covie-brand-border);
 }
 
 .markAll:disabled {
@@ -94,8 +94,8 @@
 
 /* Filter Tabs */
 .filterTabs {
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-subtle);
+  border: 1px solid var(--covie-border);
   border-radius: 10px;
   display: flex;
   gap: 4px;
@@ -108,7 +108,7 @@
   background: transparent;
   border: 0;
   border-radius: 8px;
-  color: #475569;
+  color: var(--covie-text-secondary);
   cursor: pointer;
   display: inline-flex;
   font-size: 13px;
@@ -119,9 +119,9 @@
 }
 
 .filterTabActive {
-  background: #ffffff;
+  background: var(--covie-surface);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-  color: #047857;
+  color: var(--covie-accent);
 }
 
 .loading,
@@ -141,7 +141,7 @@
 .error {
   align-items: center;
   background: var(--semantic-status-error-bg, #fef2f2);
-  border: 1px solid #fecaca;
+  border: 1px solid var(--covie-danger-border);
   color: var(--semantic-status-error-text, #b91c1c);
   display: flex;
   justify-content: space-between;
@@ -153,10 +153,10 @@
 }
 
 .error button {
-  background: #ffffff;
-  border: 1px solid #fecaca;
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-danger-border);
   border-radius: 8px;
-  color: #b91c1c;
+  color: var(--covie-danger);
   cursor: pointer;
   font-size: 12px;
   font-weight: 600;
@@ -167,7 +167,7 @@
 
 .empty {
   align-items: center;
-  background: #ffffff;
+  background: var(--covie-surface);
   border: 1px dashed var(--semantic-border-default, #e2e8f0);
   border-radius: 16px;
   display: flex;
@@ -178,7 +178,7 @@
 }
 
 .emptyIconWrap {
-  color: #94a3b8;
+  color: var(--covie-muted);
   margin-bottom: 8px;
 }
 
@@ -223,18 +223,18 @@
 }
 
 .item:hover {
-  border-color: #cbd5e1;
+  border-color: var(--covie-border-strong);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 .itemUnread {
   background: #fcfdfd;
-  border-color: #a7f3d0;
+  border-color: var(--covie-brand-border);
   box-shadow: 0 1px 3px rgba(4, 120, 87, 0.04);
 }
 
 .itemUnread:hover {
-  border-color: #6ee7b7;
+  border-color: var(--covie-brand-border);
 }
 
 .iconBox {
@@ -248,13 +248,13 @@
 }
 
 .iconBox--emerald {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--covie-brand-subtle);
+  color: var(--covie-accent);
 }
 
 .iconBox--amber {
-  background: #fffbeb;
-  color: #d97706;
+  background: var(--covie-warning-bg);
+  color: var(--covie-warning);
 }
 
 .iconBox--purple {
@@ -263,8 +263,8 @@
 }
 
 .iconBox--blue {
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--covie-info-bg);
+  color: var(--covie-info);
 }
 
 .content {
@@ -317,7 +317,7 @@
 
 .openWithArrow {
   align-items: center;
-  color: #047857;
+  color: var(--covie-accent);
   display: inline-flex;
   gap: 4px;
 }
@@ -338,8 +338,8 @@
 }
 
 .more:hover:not(:disabled) {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: var(--covie-surface-muted);
+  border-color: var(--covie-border-strong);
 }
 
 .more:disabled {

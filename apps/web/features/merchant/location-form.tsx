@@ -14,6 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import { CovieApiError } from "@/lib/api/api-error";
 import { SelectDropdown } from "@/components/ui/select-dropdown";
+import { Input } from "@/components/ui/input";
 import type { Etagged } from "./merchant-api";
 import { createLocation, updateLocation } from "./merchant-api";
 
@@ -91,40 +92,30 @@ export function LocationForm({ merchantId, location, onSaved, onReload }: {
           <h3>Thông tin cơ bản</h3>
         </div>
 
-        <label>
-          <span className="seller-field-title">
-            Tên điểm bán <span className="seller-required-star" aria-hidden="true">*</span>
-          </span>
-          <input
-            name="name"
-            required
-            maxLength={150}
-            disabled={pending}
-            defaultValue={location?.data.name ?? ""}
-            onChange={(e) => setPreviewName(e.target.value)}
-          />
-          <small>Tên giúp bạn phân biệt điểm bán này</small>
-        </label>
-        <label>
-          <span className="seller-field-title">
-            Địa chỉ <span className="seller-required-star" aria-hidden="true">*</span>
-          </span>
-          <input
-            name="addressText"
-            required
-            maxLength={1000}
-            disabled={pending}
-            defaultValue={location?.data.addressText ?? ""}
-            onChange={(e) => setPreviewAddress(e.target.value)}
-          />
-          <small>Mỗi điểm bán được quản lý riêng.</small>
-        </label>
-        <label>
-          <span className="seller-field-title">
-            Múi giờ <span className="seller-required-star" aria-hidden="true">*</span>
-          </span>
+        <Input
+          name="name"
+          label="Tên điểm bán"
+          required
+          maxLength={150}
+          disabled={pending}
+          defaultValue={location?.data.name ?? ""}
+          onChange={(e) => setPreviewName(e.target.value)}
+          hint="Tên giúp bạn phân biệt điểm bán này"
+        />
+        <Input
+          name="addressText"
+          label="Địa chỉ"
+          required
+          maxLength={1000}
+          disabled={pending}
+          defaultValue={location?.data.addressText ?? ""}
+          onChange={(e) => setPreviewAddress(e.target.value)}
+          hint="Mỗi điểm bán được quản lý riêng."
+        />
+        <div>
           <SelectDropdown<string>
             name="timezone"
+            label="Múi giờ"
             aria-label="Múi giờ"
             required
             disabled={pending}
@@ -135,8 +126,10 @@ export function LocationForm({ merchantId, location, onSaved, onReload }: {
               { value: "Asia/Ho_Chi_Minh", label: "Asia/Ho_Chi_Minh" },
             ]}
           />
-          <small>Dùng cho giờ vận hành và thời hạn xử lý</small>
-        </label>
+          <small style={{ color: "var(--covie-muted)", fontSize: "12px", marginTop: "4px", display: "block" }}>
+            Dùng cho giờ vận hành và thời hạn xử lý
+          </small>
+        </div>
       </div>
 
       <div className="seller-location-form__section">
@@ -192,18 +185,26 @@ export function LocationForm({ merchantId, location, onSaved, onReload }: {
         <summary>Tọa độ điểm bán</summary>
         <p className="seller-muted">Phiên bản hiện tại cần vĩ độ và kinh độ để lưu điểm bán. Chỉ nhập tọa độ đã xác minh; không dùng giá trị ước lượng.</p>
         <div className="seller-grid seller-grid--two">
-          <label>
-            <span className="seller-field-title">
-              Vĩ độ <span className="seller-required-star" aria-hidden="true">*</span>
-            </span>
-            <input name="latitude" type="number" step="any" inputMode="decimal" required disabled={pending} defaultValue={location?.data.latitude ?? ""} />
-          </label>
-          <label>
-            <span className="seller-field-title">
-              Kinh độ <span className="seller-required-star" aria-hidden="true">*</span>
-            </span>
-            <input name="longitude" type="number" step="any" inputMode="decimal" required disabled={pending} defaultValue={location?.data.longitude ?? ""} />
-          </label>
+          <Input
+            name="latitude"
+            label="Vĩ độ"
+            type="number"
+            step="any"
+            inputMode="decimal"
+            required
+            disabled={pending}
+            defaultValue={location?.data.latitude ?? ""}
+          />
+          <Input
+            name="longitude"
+            label="Kinh độ"
+            type="number"
+            step="any"
+            inputMode="decimal"
+            required
+            disabled={pending}
+            defaultValue={location?.data.longitude ?? ""}
+          />
         </div>
       </details>
 
@@ -232,7 +233,6 @@ export function LocationForm({ merchantId, location, onSaved, onReload }: {
     <div className="seller-location-create-layout">
       <div className="seller-location-create-main">
         <header className="seller-location-create-header">
-          <p className="eyebrow">Seller Center / Điểm bán mới</p>
           <h1>Thêm điểm bán</h1>
           <p className="seller-muted">Thiết lập chi nhánh mới để tiếp nhận đơn hàng, tổ chức giao nhận và hiển thị đến khách mua CoVie.</p>
         </header>

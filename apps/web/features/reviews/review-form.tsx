@@ -2,6 +2,8 @@
 
 import { FormEvent, useState } from "react";
 import { SealCheck, ShieldCheck, Star } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { Rating } from "@/components/ui/rating";
 import { createReview } from "./review-api";
 import styles from "./review-form.module.css";
 
@@ -122,28 +124,15 @@ export function ReviewForm({ orderItemId, onCreated, onStale }: { orderItemId: s
         <p className={`review-rating-hint ${styles.hint}`}>Chọn từ 1 đến 5 sao</p>
 
         <div className="review-rating-selector">
-          <div className={styles.stars} role="radiogroup" aria-label="Điểm đánh giá">
-            {[1, 2, 3, 4, 5].map((value) => (
-              <button
-                className={`${styles.star} ${value > activeRating ? styles.starInactive : ""}`}
-                type="button"
-                role="radio"
-                aria-checked={rating === value}
-                aria-label={`${value} sao`}
-                key={value}
-                onMouseEnter={() => setHoverRating(value)}
-                onMouseLeave={() => setHoverRating(null)}
-                onClick={() => {
-                  setRating(value);
-                  setHoverRating(null);
-                }}
-              >
-                <Star size={28} weight={value <= activeRating ? "fill" : "regular"} className="review-star-icon" />
-              </button>
-            ))}
-          </div>
+          <Rating
+            value={rating}
+            readOnly={false}
+            onChange={(val) => setRating(val)}
+            size="lg"
+            ariaLabel="Điểm đánh giá"
+          />
           <div className="review-emotion-label" aria-live="polite">
-            <span className="review-emotion-score">{activeRating} sao</span>
+            <span className="review-emotion-score">{rating} sao</span>
             <span className="review-emotion-text">· {ratingEmotion}</span>
           </div>
         </div>
@@ -183,7 +172,15 @@ export function ReviewForm({ orderItemId, onCreated, onStale }: { orderItemId: s
             <small>Đánh giá trung thực của bạn giúp xây dựng cộng đồng cư dân CoVie thêm tin cậy.</small>
           </div>
         </label>
-        <button className={`button-primary ${styles.submit}`} type="submit">{busy ? "Đang gửi…" : "Gửi đánh giá"}</button>
+        <Button
+          variant="primary"
+          type="submit"
+          disabled={busy}
+          loading={busy}
+          className={styles.submit}
+        >
+          {busy ? "Đang gửi…" : "Gửi đánh giá"}
+        </Button>
       </fieldset>
       {error ? <p className="form-alert" role="alert">{error}</p> : null}
     </form>

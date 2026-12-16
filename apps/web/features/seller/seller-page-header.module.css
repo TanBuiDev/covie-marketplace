@@ -1,0 +1,134 @@
+/* Unified Seller Page Header - Design System */
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 4px 0 20px 0;
+  border-bottom: 1px solid var(--covie-border);
+  margin-bottom: 20px;
+}
+
+.left {
+  flex: 1;
+  min-width: 260px;
+}
+
+.eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--covie-accent);
+  margin: 0 0 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+
+.iconBox {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(4, 120, 87, 0.08);
+  color: var(--covie-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(4, 120, 87, 0.08);
+  border: 1px solid rgba(4, 120, 87, 0.12);
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--covie-text);
+  margin: 0;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.description {
+  font-size: 14px;
+  color: var(--covie-muted);
+  margin: 4px 0 0 0;
+  line-height: 1.5;
+}
+
+.description:has(> :global(.sr-only):only-child) {
+  margin: 0;
+  height: 0;
+  line-height: 0;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Reusable buttons inside header */
+.btnPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%) !important;
+  color: #ffffff !important;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none !important;
+  border: 1px solid var(--covie-accent) !important;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 3px 10px rgba(4, 120, 87, 0.22);
+}
+
+.btnPrimary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+  border-color: var(--covie-accent) !important;
+  color: #ffffff !important;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(4, 120, 87, 0.32);
+}
+
+.btnSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 11px;
+  background: var(--covie-surface) !important;
+  color: var(--covie-text) !important;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none !important;
+  border: 1px solid var(--covie-border-strong) !important;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.btnSecondary:hover:not(:disabled) {
+  border-color: var(--covie-accent) !important;
+  color: var(--covie-accent) !important;
+  background: var(--covie-brand-subtle) !important;
+  transform: translateY(-1px);
+}

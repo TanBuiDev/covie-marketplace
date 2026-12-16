@@ -1,0 +1,246 @@
+/* ==========================================================================
+   CoVie Design System 2.0 — Unified Semantic Tokens & Motion Primitives
+   Provenance:
+     - Token architecture & circular View Transition: 05-kiranism@80255d8
+     - Editorial palette & radius cadence: 03-nimara@deddf88
+     - Chart series & density presets: 04-orbynadmin@6c2796f
+     - Sidebar easing & workspace rhythm: 01-mercur@fd2167a
+   ========================================================================== */
+
+:root {
+  /* Core Surfaces (Pure White light foundation per ui-rules.md) */
+  --covie-bg: #ffffff;
+  --covie-surface: #ffffff;
+  --covie-surface-elevated: #ffffff;
+  --covie-surface-muted: #f8fafc;
+  --covie-subtle: #f1f5f9;
+  --covie-overlay: rgba(15, 23, 42, 0.48);
+
+  /* Typography & Foreground (WCAG AA >= 4.5:1 on white) */
+  --covie-text: #0f172a;
+  --covie-text-secondary: #334155;
+  --covie-muted: #526175;
+  --covie-text-inverse: #ffffff;
+
+  /* Borders & Focus */
+  --covie-border: #e2e8f0;
+  --covie-border-strong: #cbd5e1;
+  --covie-focus-ring: rgba(4, 120, 87, 0.28);
+
+  /* CoVie Brand (Emerald) */
+  --covie-accent: #047857;
+  --covie-accent-hover: #065f46;
+  --covie-accent-active: #064e3b;
+  --covie-brand-subtle: #ecfdf5;
+  --covie-brand-border: #a7f3d0;
+
+  /* Semantic Status Tokens */
+  --covie-success: #047857;
+  --covie-success-bg: #ecfdf5;
+  --covie-success-border: #a7f3d0;
+  --covie-warning: #b45309;
+  --covie-warning-bg: #fffbeb;
+  --covie-warning-border: #fde68a;
+  --covie-danger: #b42318;
+  --covie-danger-bg: #fef2f2;
+  --covie-danger-border: #fecaca;
+  --covie-info: #0369a1;
+  --covie-info-bg: #f0f9ff;
+  --covie-info-border: #bae6fd;
+
+  /* Data Visualization Chart Palette (OrbynAdmin harmony anchored to CoVie Emerald) */
+  --covie-chart-1: #047857;
+  --covie-chart-2: #0284c7;
+  --covie-chart-3: #d97706;
+  --covie-chart-4: #7c3aed;
+  --covie-chart-5: #e11d48;
+  --covie-chart-grid: #e2e8f0;
+
+  /* Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Radius Scale */
+  --covie-radius-sm: 8px;
+  --covie-radius: 12px;
+  --covie-radius-lg: 16px;
+  --covie-radius-xl: 24px;
+  --covie-radius-full: 9999px;
+
+  /* Elevation */
+  --covie-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --covie-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --covie-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --covie-shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.14);
+
+  /* Layout & Containers */
+  --covie-content: 1360px;
+  --covie-content-editorial: 1280px;
+  --consumer-nav-height: 80px;
+
+  /* Motion & Easing (Mercur + Kiranism + Nimara) */
+  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-sidebar: cubic-bezier(0.2, 0, 0, 1);
+  --motion-duration-fast: 150ms;
+  --motion-duration-base: 200ms;
+  --motion-duration-slow: 320ms;
+
+  /* Workspace Layout Tokens (Unified Seller & Admin Shell) */
+  --ws-sidebar-expanded: 256px;
+  --ws-sidebar-collapsed: 68px;
+  --ws-sidebar-transition: 200ms var(--motion-ease-sidebar);
+  --ws-main-padding-y: 24px;
+  --ws-main-padding-x: clamp(20px, 2.5vw, 40px);
+  --ws-main-padding-bottom: 48px;
+  --ws-gap-page-sections: 20px;
+  --ws-gap-card-elements: 14px;
+  --ws-card-radius: 12px;
+  --ws-card-padding: 18px 22px;
+  --ws-max-width-dashboard: 1840px;
+  --ws-max-width-form: 1120px;
+
+  /* Clarity-ops & legacy --semantic-* compatibility aliases (mapped to single CoVie DS 2.0 token set) */
+  --clarity-bg-canvas: var(--covie-bg);
+  --clarity-bg-surface: var(--covie-surface);
+  --clarity-bg-subtle: var(--covie-surface-muted);
+  --clarity-border: var(--covie-border);
+  --clarity-text-primary: var(--covie-text);
+  --clarity-text-secondary: var(--covie-text-secondary);
+  --clarity-text-muted: var(--covie-muted);
+  --clarity-accent: var(--covie-accent);
+  --clarity-accent-soft: var(--covie-brand-subtle);
+  --clarity-danger: var(--covie-danger);
+  --clarity-warning: var(--covie-warning);
+  --clarity-success: var(--covie-success);
+  --semantic-bg-canvas: var(--covie-bg);
+  --semantic-bg-surface: var(--covie-surface);
+  --semantic-bg-subtle: var(--covie-surface-muted);
+  --semantic-border: var(--covie-border);
+  --semantic-text-primary: var(--covie-text);
+  --semantic-text-secondary: var(--covie-text-secondary);
+  --semantic-action-primary: var(--covie-accent);
+}
+
+/* Dark Theme Semantic Overrides (WCAG AA compliant; html[data-theme] beats :root cascade) */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --covie-bg: #0b1120;
+  --covie-surface: #111827;
+  --covie-surface-elevated: #1e293b;
+  --covie-surface-muted: #162033;
+  --covie-subtle: #1e293b;
+  --covie-overlay: rgba(2, 6, 23, 0.72);
+
+  --covie-text: #f8fafc;
+  --covie-text-secondary: #cbd5e1;
+  --covie-muted: #94a3b8;
+  --covie-text-inverse: #0b1120;
+
+  --covie-border: #1e293b;
+  --covie-border-strong: #334155;
+  --covie-focus-ring: rgba(52, 211, 153, 0.35);
+
+  --covie-accent: #10b981;
+  --covie-accent-hover: #34d399;
+  --covie-accent-active: #059669;
+  --covie-brand-subtle: rgba(16, 185, 129, 0.14);
+  --covie-brand-border: rgba(16, 185, 129, 0.36);
+
+  --covie-success: #34d399;
+  --covie-success-bg: rgba(16, 185, 129, 0.14);
+  --covie-success-border: rgba(16, 185, 129, 0.32);
+  --covie-warning: #fbbf24;
+  --covie-warning-bg: rgba(245, 158, 11, 0.14);
+  --covie-warning-border: rgba(245, 158, 11, 0.32);
+  --covie-danger: #f87171;
+  --covie-danger-bg: rgba(239, 68, 68, 0.14);
+  --covie-danger-border: rgba(239, 68, 68, 0.32);
+  --covie-info: #38bdf8;
+  --covie-info-bg: rgba(14, 165, 233, 0.14);
+  --covie-info-border: rgba(14, 165, 233, 0.32);
+
+  --covie-chart-1: #10b981;
+  --covie-chart-2: #38bdf8;
+  --covie-chart-3: #fbbf24;
+  --covie-chart-4: #a78bfa;
+  --covie-chart-5: #fb7185;
+  --covie-chart-grid: #1e293b;
+
+  --covie-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --covie-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --covie-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --covie-shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.6);
+}
+
+/* Safe Density Preset (OrbynAdmin constrained density customization) */
+html[data-density="compact"] {
+  --ws-main-padding-y: 16px;
+  --ws-gap-page-sections: 14px;
+  --ws-gap-card-elements: 10px;
+  --ws-card-padding: 12px 16px;
+}
+
+/* Tabular numerals helper for prices, counts, KPIs */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Skip link for keyboard navigation */
+.covie-skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 10000;
+  background: var(--covie-accent);
+  color: var(--covie-text-inverse);
+  padding: 10px 16px;
+  border-radius: var(--covie-radius-sm);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  box-shadow: var(--covie-shadow-md);
+  transition: top var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.covie-skip-link:focus {
+  top: 16px;
+}
+
+/* Circular Theme Reveal View Transitions (ported from 05-kiranism@80255d8) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: covie-theme-reveal 320ms var(--motion-ease-standard);
+}
+
+@keyframes covie-theme-reveal {
+  from {
+    clip-path: circle(0px at var(--theme-x, 50%) var(--theme-y, 50%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--theme-x, 50%) var(--theme-y, 50%));
+  }
+}
+
+/* Respect prefers-reduced-motion globally */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}

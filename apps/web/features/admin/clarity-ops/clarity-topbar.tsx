@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Check,
 } from "@phosphor-icons/react";
+import { SearchInput } from "@/components/ui/input";
 import styles from "./clarity-ops.module.css";
 
 interface NotificationItem {
@@ -129,17 +130,15 @@ export function ClarityTopbar({ onSearch }: ClarityTopbarProps) {
 
       <div className={styles.topbarActions}>
         {/* Global Search */}
-        <div className={styles.searchBox}>
-          <MagnifyingGlass size={16} style={{ color: "var(--clarity-text-muted)" }} />
-          <input
-            type="text"
-            className={styles.searchInput}
+        <div style={{ maxWidth: "300px", width: "100%" }}>
+          <SearchInput
             placeholder="Tìm kiếm nhanh trên hệ thống..."
             value={searchVal}
             onChange={handleSearchChange}
             aria-label="Tìm kiếm nhanh toàn hệ thống"
+            iconRight={<kbd className={styles.kbdShortcut}>Ctrl K</kbd>}
+            size="sm"
           />
-          <kbd className={styles.kbdShortcut}>Ctrl K</kbd>
         </div>
 
         {/* Theme Toggle */}

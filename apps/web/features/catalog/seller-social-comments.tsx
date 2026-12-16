@@ -14,8 +14,17 @@ export function SellerSocialComments({ itemId }: { itemId: string }) {
       <h2>Phản hồi về tin đăng</h2>
     </div>
     <p>Bình luận được tải theo quyền hiển thị hiện tại của tin đăng. Tin chưa công khai hoặc không khả dụng có thể không tải được bình luận.</p>
-    <button ref={trigger} type="button" className="seller-button seller-button--secondary"
-      aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(true)}>Xem bình luận</button>
+    <button
+      ref={trigger}
+      type="button"
+      className="seller-button seller-button--secondary"
+      aria-expanded={open}
+      aria-controls={panelId}
+      onClick={() => setOpen(true)}
+    >
+      <ChatCircle size={16} weight="bold" aria-hidden="true" />
+      <span>Xem bình luận</span>
+    </button>
     <div id={panelId}>
       {open && <SocialComments key={itemId} itemId={itemId} onClose={() => {
         setOpen(false);

@@ -69,4 +69,16 @@ try {
   }
 }
 
+foreach ($requiredFunction in @('Find-DockerDesktop', 'Ensure-DockerDesktopReady', 'Ensure-ComposeServicesReady', 'Ensure-PayosBridgeReady', 'Ensure-DevCloudflaredReady', 'Test-CloudflareTunnel', 'Test-WebhookHttpsReady', 'Test-PaymentReadiness', 'Show-DevStatusDashboard')) {
+  $found = $ast.Find({
+    param($node)
+    $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $requiredFunction
+  }, $true)
+  if ($null -eq $found) {
+    throw "Expected scripts/dev.ps1 to define function '$requiredFunction'."
+  }
+}
+
 & (Join-Path $PSScriptRoot 'dev-web-environment.test.ps1')
+& (Join-Path $PSScriptRoot 'dev-docker.test.ps1')
+& (Join-Path $PSScriptRoot 'dev-bridge.test.ps1')

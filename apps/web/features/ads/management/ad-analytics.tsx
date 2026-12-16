@@ -12,6 +12,17 @@ import {
 } from "@phosphor-icons/react";
 import { getAdCampaignStats, type AdCampaign, type AdScope, type AdStats } from "../ad-api";
 import { CovieApiError } from "@/lib/api/api-error";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  TableContainer,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
 import styles from "./management.module.css";
 
 export function AdAnalytics({
@@ -106,13 +117,18 @@ export function AdAnalytics({
 
   const sourceDays = stats?.days ?? [];
   const range = Math.floor((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
+  const allWithinRange =
+    sourceDays.length > 0 &&
+    sourceDays.every(
+      (day) => Boolean(day.date) && day.date! >= from && day.date! <= to
+    );
   const days =
-    sourceDays.length && Number.isFinite(range) && range > 0 && range <= 93
+    sourceDays.length && allWithinRange && Number.isFinite(range) && range > 0 && range <= 93
       ? Array.from({ length: range }, (_, index) => {
           const date = new Date(Date.parse(from) + index * 86400000).toISOString().slice(0, 10);
           return sourceDays.find(day => day.date === date) ?? { date, impressions: 0, clicks: 0, ctr: 0 };
         })
-      : [];
+      : sourceDays;
 
   const [hoveredDay, setHoveredDay] = useState<{
     date: string;
@@ -131,16 +147,18 @@ export function AdAnalytics({
     <section className={styles.panel} aria-label="Thống kê quảng cáo">
       <div className={styles.row}>
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <ChartLineUp size={22} weight="bold" color="#047857" aria-hidden="true" />
+          <ChartLineUp size={22} weight="bold" color="var(--covie-accent)" aria-hidden="true" />
           <h2 style={{ margin: 0 }}>Hiệu quả · {campaign.title}</h2>
         </div>
-        <button
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
           onClick={onClose}
-          style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          iconLeft={<X size={16} aria-hidden="true" />}
         >
-          <X size={16} aria-hidden="true" />
-          <span>Đóng thống kê</span>
-        </button>
+          Đóng thống kê
+        </Button>
       </div>
 
       <p style={{ marginTop: "6px" }}>Tự cập nhật mỗi 30 giây khi trang đang mở. Ngày thống kê theo UTC.</p>
@@ -149,39 +167,41 @@ export function AdAnalytics({
         className={styles.fields}
         style={{
           marginTop: "16px",
-          background: "#f8fafc",
-          border: "1px solid #e2e8f0",
+          background: "var(--covie-surface-muted)",
+          border: "1px solid var(--covie-border)",
           borderRadius: "10px",
           padding: "16px",
         }}
       >
-        <label>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-            <CalendarBlank size={16} color="#047857" aria-hidden="true" />
-            <span>Từ ngày</span>
-          </span>
-          <input type="date" value={from} onChange={e => dateChange(e.target.value, true)} />
-        </label>
-        <label>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-            <CalendarBlank size={16} color="#047857" aria-hidden="true" />
-            <span>Đến ngày</span>
-          </span>
-          <input type="date" value={to} onChange={e => dateChange(e.target.value, false)} />
-        </label>
+        <Input
+          label="Từ ngày"
+          type="date"
+          value={from}
+          onChange={e => dateChange(e.target.value, true)}
+          leftIcon={<CalendarBlank size={16} color="var(--covie-accent)" aria-hidden="true" />}
+        />
+        <Input
+          label="Đến ngày"
+          type="date"
+          value={to}
+          onChange={e => dateChange(e.target.value, false)}
+          leftIcon={<CalendarBlank size={16} color="var(--covie-accent)" aria-hidden="true" />}
+        />
       </div>
 
-      {loading && !stats && <p role="status" style={{ color: "#047857", fontWeight: 600, marginTop: "12px" }}>Đang tải thống kê…</p>}
+      {loading && !stats && <p role="status" style={{ color: "var(--covie-accent)", fontWeight: 600, marginTop: "12px" }}>Đang tải thống kê…</p>}
       {error && <p role="alert" className={styles.reviewAlert} style={{ marginTop: "12px" }}>{error}</p>}
 
       <div style={{ marginTop: "14px", display: "flex", gap: "8px" }}>
-        <button
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
           onClick={() => void load(generation.current)}
-          style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          iconLeft={<ArrowsClockwise size={16} aria-hidden="true" />}
         >
-          <ArrowsClockwise size={16} aria-hidden="true" />
-          <span>Cập nhật thống kê</span>
-        </button>
+          Cập nhật thống kê
+        </Button>
       </div>
 
       {stats && (
@@ -189,14 +209,14 @@ export function AdAnalytics({
           <div className={styles.metrics}>
             <div>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                <Eye size={16} color="#047857" aria-hidden="true" />
+                <Eye size={16} color="var(--covie-accent)" aria-hidden="true" />
                 <span>Lượt xem</span>
               </span>
               <strong>{(stats.impressions ?? 0).toLocaleString("vi-VN")}</strong>
             </div>
             <div>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                <CursorClick size={16} color="#0284c7" aria-hidden="true" />
+                <CursorClick size={16} color="var(--covie-info)" aria-hidden="true" />
                 <span>Lượt nhấp</span>
               </span>
               <strong>{(stats.clicks ?? 0).toLocaleString("vi-VN")}</strong>
@@ -214,7 +234,7 @@ export function AdAnalytics({
             <>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "14px 0 8px" }}>
                 <p style={{ margin: 0, fontSize: "13px" }}>Lượt xem: đường liền · Lượt nhấp: đường nét đứt</p>
-                <span style={{ fontSize: "12px", color: "#64748b" }}>Số liệu chuẩn hóa UTC</span>
+                <span style={{ fontSize: "12px", color: "var(--covie-muted)" }}>Số liệu chuẩn hóa UTC</span>
               </div>
               <div className={styles.chartWrapper}>
                 <svg
@@ -280,29 +300,31 @@ export function AdAnalytics({
                   </div>
                 )}
               </div>
-              <div className={styles.table}>
-                <table>
-                  <caption>Lượt xem và lượt nhấp theo ngày UTC</caption>
-                  <thead>
-                    <tr>
-                      <th>Ngày</th>
-                      <th>Lượt xem</th>
-                      <th>Lượt nhấp</th>
-                      <th>CTR</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <TableContainer className={`${styles.table} admin-table-scroll`}>
+                <Table className="admin-data-table">
+                  <caption style={{ textAlign: "left", padding: "8px 12px", fontSize: "13px", fontWeight: 600, color: "var(--admin-text-subtle, #64748b)" }}>
+                    Lượt xem và lượt nhấp theo ngày UTC
+                  </caption>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Ngày</TableHead>
+                      <TableHead>Lượt xem</TableHead>
+                      <TableHead>Lượt nhấp</TableHead>
+                      <TableHead>CTR</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {days.map(day => (
-                      <tr key={day.date}>
-                        <th scope="row">{day.date}</th>
-                        <td>{day.impressions}</td>
-                        <td>{day.clicks}</td>
-                        <td>{(day.ctr ?? 0).toFixed(2)}%</td>
-                      </tr>
+                      <TableRow key={day.date}>
+                        <TableCell style={{ fontWeight: 600 }}>{day.date}</TableCell>
+                        <TableCell>{day.impressions}</TableCell>
+                        <TableCell>{day.clicks}</TableCell>
+                        <TableCell>{(day.ctr ?? 0).toFixed(2)}%</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </TableBody>
+                </Table>
+              </TableContainer>
             </>
           ) : (
             <p style={{ marginTop: "16px" }}>Chưa có lượt xem trong khoảng ngày này.</p>

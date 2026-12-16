@@ -19,6 +19,7 @@ import {
 } from "@phosphor-icons/react";
 import { LogoutButton } from "./logout-button";
 import { ProfileEditForm } from "./profile-edit-form";
+import { Button } from "@/components/ui/button";
 import styles from "./profile-overview.module.css";
 
 type Me = components["schemas"]["MeResponse"] & {
@@ -134,7 +135,19 @@ function ProfileOverviewContent({
               </div>
             </div>
 
-            <button ref={editButton} type="button" className={`button-secondary ${styles.editButton}`} aria-expanded={editing} aria-controls="profile-editor" disabled={editing} onClick={() => { setSaved(false); setEditing(true); }}>Chỉnh sửa hồ sơ</button>
+            <Button
+              ref={editButton}
+              variant="secondary"
+              size="sm"
+              className={styles.editButton}
+              type="button"
+              aria-expanded={editing}
+              aria-controls="profile-editor"
+              disabled={editing}
+              onClick={() => { setSaved(false); setEditing(true); }}
+            >
+              Chỉnh sửa hồ sơ
+            </Button>
             {saved && <p role="status" className={styles.saved}>Hồ sơ đã được cập nhật.</p>}
 
             <div className={styles.residentMeta}>

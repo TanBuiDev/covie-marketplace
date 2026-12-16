@@ -1,9 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Table, ChartLine } from "@phosphor-icons/react";
+import { Table as TableIcon, ChartLine } from "@phosphor-icons/react";
 import type { DateRangeKey, TimePoint } from "./clarity-types";
 import { formatVnd } from "./clarity-data";
+import {
+  TableContainer,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
 import styles from "./clarity-ops.module.css";
 
 interface ClarityTrendChartProps {
@@ -109,42 +118,42 @@ export function ClarityTrendChart({
             title={showTableView ? "Xem dạng biểu đồ" : "Xem dạng bảng (WCAG Accessible Table)"}
             aria-label={showTableView ? "Xem dạng biểu đồ" : "Xem dạng bảng"}
           >
-            {showTableView ? <ChartLine size={16} /> : <Table size={16} />}
+            {showTableView ? <ChartLine size={16} /> : <TableIcon size={16} />}
             <span>{showTableView ? "Biểu đồ" : "Bảng số liệu"}</span>
           </button>
         </div>
       </div>
 
       {showTableView ? (
-        <div className={styles.tableWrapper} style={{ maxHeight: "280px" }}>
-          <table className={styles.dataTable} aria-label="Bảng số liệu xu hướng doanh thu">
-            <thead>
-              <tr>
-                <th scope="col">Ngày / Kỳ</th>
-                <th scope="col">Kỳ này (VND)</th>
-                {showComparison && <th scope="col">Kỳ trước (VND)</th>}
-                {showComparison && <th scope="col">Chênh lệch</th>}
-              </tr>
-            </thead>
-            <tbody>
+        <TableContainer className={styles.tableWrapper} style={{ maxHeight: "280px" }}>
+          <Table className={styles.dataTable} aria-label="Bảng số liệu xu hướng doanh thu">
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">Ngày / Kỳ</TableHead>
+                <TableHead scope="col">Kỳ này (VND)</TableHead>
+                {showComparison && <TableHead scope="col">Kỳ trước (VND)</TableHead>}
+                {showComparison && <TableHead scope="col">Chênh lệch</TableHead>}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.map((item) => {
                 const diff = item.primary - item.compare;
                 return (
-                  <tr key={item.date}>
-                    <td><strong>{item.label}</strong> ({item.date})</td>
-                    <td>{formatVnd(item.primary)}</td>
-                    {showComparison && <td>{formatVnd(item.compare)}</td>}
+                  <TableRow key={item.date}>
+                    <TableCell><strong>{item.label}</strong> ({item.date})</TableCell>
+                    <TableCell>{formatVnd(item.primary)}</TableCell>
+                    {showComparison && <TableCell>{formatVnd(item.compare)}</TableCell>}
                     {showComparison && (
-                      <td style={{ color: diff >= 0 ? "var(--clarity-state-success)" : "var(--clarity-state-danger)" }}>
+                      <TableCell style={{ color: diff >= 0 ? "var(--clarity-state-success)" : "var(--clarity-state-danger)" }}>
                         {diff >= 0 ? "+" : ""}{formatVnd(diff)}
-                      </td>
+                      </TableCell>
                     )}
-                  </tr>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableContainer>
       ) : (
         <div
           className={styles.chartCanvasWrapper}

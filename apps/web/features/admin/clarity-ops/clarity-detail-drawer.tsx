@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
-  X,
   Copy,
   Check,
   ArrowSquareOut,
@@ -13,6 +12,7 @@ import {
   Package,
   ClockCounterClockwise,
 } from "@phosphor-icons/react";
+import { Drawer } from "@/components/ui/drawer";
 import type { TransactionRecord } from "./clarity-types";
 import { formatVnd } from "./clarity-data";
 import styles from "./clarity-ops.module.css";
@@ -24,20 +24,6 @@ interface ClarityDetailDrawerProps {
 
 export function ClarityDetailDrawer({ record, onClose }: ClarityDetailDrawerProps) {
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-    if (record) {
-      window.addEventListener("keydown", handleKeyDown);
-    }
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [record, onClose]);
 
   if (!record) return null;
 
@@ -63,42 +49,22 @@ export function ClarityDetailDrawer({ record, onClose }: ClarityDetailDrawerProp
   };
 
   return (
-    <div
-      className={styles.drawerOverlay}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="drawer-title"
-    >
-      <div className={styles.drawerPanel}>
-        {/* Drawer Header */}
-        <div className={styles.drawerHeader}>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
-              <h2 id="drawer-title" className={styles.drawerTitle}>
-                {record.orderCode}
-              </h2>
-              {getStatusBadge()}
-            </div>
-            <span style={{ fontSize: "12px", color: "var(--clarity-text-muted)" }}>
-              Khởi tạo lúc {record.formattedDate} · Kênh: {record.channel}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            className={styles.drawerCloseBtn}
-            onClick={onClose}
-            aria-label="Đóng bảng chi tiết"
-          >
-            <X size={20} weight="bold" />
-          </button>
+    <Drawer
+      isOpen={Boolean(record)}
+      onClose={onClose}
+      placement="right"
+      size="lg"
+      width={480}
+      closeButtonAriaLabel="Đóng bảng chi tiết"
+      title={
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <span>{record.orderCode}</span>
+          {getStatusBadge()}
         </div>
-
-        {/* Drawer Body */}
-        <div className={styles.drawerContent}>
+      }
+      subtitle={`Khởi tạo lúc ${record.formattedDate} · Kênh: ${record.channel}`}
+    >
+      <div className={styles.drawerContent} style={{ padding: "8px 0 0 0" }}>
           {/* Quick Actions Row */}
           <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
             <button
@@ -227,7 +193,6 @@ export function ClarityDetailDrawer({ record, onClose }: ClarityDetailDrawerProp
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
+      </Drawer>
+    );
+  }

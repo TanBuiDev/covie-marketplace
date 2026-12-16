@@ -17,6 +17,7 @@ import {
   User,
 } from "@phosphor-icons/react";
 import { ModerationActions, type ModerationActionKind } from "./moderation-actions";
+import { Button } from "@/components/ui/button";
 import {
   AdminPageHeader,
   AdminStatusChip,
@@ -24,6 +25,16 @@ import {
   formatAdminDate,
   presentModerationStatus,
 } from "./admin-ui";
+import {
+  TableContainer,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  TableEmpty,
+} from "@/components/ui/table";
 
 type CaseSummary = { id: string; caseType?: string; status?: string; targetType?: string; targetId?: string; reasonCode?: string; openedAt?: string; resolvedAt?: string };
 type CaseAction = { id?: string; action?: string; actorAdminUserId?: string; reasonCode?: string; note?: string; createdAt?: string };
@@ -141,7 +152,7 @@ export function AdminModerationDetail({ caseId }: { caseId: string }) {
       <Link
         className="admin-inline-link"
         href="/admin/reports"
-        style={{ display: "inline-flex", alignItems: "center", gap: "6px", width: "fit-content", fontWeight: "600", color: "#047857" }}
+        style={{ display: "inline-flex", alignItems: "center", gap: "6px", width: "fit-content", fontWeight: "600", color: "var(--covie-accent)" }}
       >
         <ArrowLeft size={16} weight="bold" />
         <span>Quay lại hàng đợi báo cáo</span>
@@ -150,13 +161,13 @@ export function AdminModerationDetail({ caseId }: { caseId: string }) {
       {conflict ? (
         <AdminSurface className="admin-warning-alert">
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <ShieldWarning size={18} weight="fill" style={{ color: "#b45309" }} />
+            <ShieldWarning size={18} weight="fill" style={{ color: "var(--covie-warning)" }} />
             <strong>Hồ sơ đã thay đổi</strong>
           </div>
           <p>{conflict}</p>
-          <button className="admin-inline-link admin-link-button" type="button" onClick={reload}>
+          <Button variant="ghost" type="button" onClick={reload}>
             Tải lại hồ sơ
-          </button>
+          </Button>
         </AdminSurface>
       ) : null}
 
@@ -169,14 +180,13 @@ export function AdminModerationDetail({ caseId }: { caseId: string }) {
       {error ? (
         <AdminSurface>
           <p className="admin-error" role="alert">{error}</p>
-          <button
-            className="admin-button admin-button--secondary"
+          <Button
+            variant="secondary"
             onClick={reload}
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+            iconLeft={<ArrowsClockwise size={16} weight="bold" />}
           >
-            <ArrowsClockwise size={16} weight="bold" />
-            <span>Thử lại</span>
-          </button>
+            Thử lại
+          </Button>
         </AdminSurface>
       ) : null}
 
@@ -243,8 +253,8 @@ export function AdminModerationDetail({ caseId }: { caseId: string }) {
                 </div>
               </dl>
 
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", borderTop: "1px solid #f1f5f9", paddingTop: "8px", marginTop: "4px" }}>
-                <ShieldCheck size={16} weight="fill" style={{ color: "#047857", flexShrink: 0 }} />
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", borderTop: "1px solid var(--covie-border)", paddingTop: "8px", marginTop: "4px" }}>
+                <ShieldCheck size={16} weight="fill" style={{ color: "var(--covie-accent)", flexShrink: 0 }} />
                 <p className="admin-caption" style={{ margin: 0 }}>
                   Chỉ hiển thị dữ liệu case do Admin API trả về; không dựng thông tin người báo cáo hoặc độ ưu tiên nội bộ.
                 </p>
@@ -253,7 +263,7 @@ export function AdminModerationDetail({ caseId }: { caseId: string }) {
 
             <AdminSurface>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
-                <ShieldCheck size={20} weight="duotone" style={{ color: "#047857" }} />
+                <ShieldCheck size={20} weight="duotone" style={{ color: "var(--covie-accent)" }} />
                 <h2 style={{ margin: 0 }}>Hành động theo trạng thái hồ sơ</h2>
               </div>
               <p>
@@ -271,46 +281,42 @@ export function AdminModerationDetail({ caseId }: { caseId: string }) {
           </div>
 
           <AdminSurface className="admin-table-surface">
-            <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--admin-border-subtle, #f1f5f9)", display: "flex", alignItems: "center", gap: "8px" }}>
-              <Scroll size={18} weight="duotone" style={{ color: "#047857" }} />
+            <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--admin-border-subtle, var(--covie-border))", display: "flex", alignItems: "center", gap: "8px" }}>
+              <Scroll size={18} weight="duotone" style={{ color: "var(--covie-accent)" }} />
               <strong style={{ fontSize: "14px", color: "var(--admin-text, #0f172a)" }}>
                 Lịch sử hành động kiểm duyệt
               </strong>
             </div>
-            <div className="admin-table-scroll">
-              <table className="admin-data-table">
-                <thead>
-                  <tr>
-                    <th>Hành động</th>
-                    <th>Quản trị viên</th>
-                    <th>Lý do</th>
-                    <th>Ghi chú</th>
-                    <th>Thời gian</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <TableContainer className="admin-table-scroll">
+              <Table className="admin-data-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Hành động</TableHead>
+                    <TableHead>Quản trị viên</TableHead>
+                    <TableHead>Lý do</TableHead>
+                    <TableHead>Ghi chú</TableHead>
+                    <TableHead>Thời gian</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {detail.actions?.length ? (
                     detail.actions.map((action, index) => (
-                      <tr key={action.id ?? index}>
-                        <td>
+                      <TableRow key={action.id ?? index}>
+                        <TableCell>
                           <strong>{action.action ?? "—"}</strong>
-                        </td>
-                        <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{action.actorAdminUserId ?? "—"}</td>
-                        <td>{action.reasonCode ?? "—"}</td>
-                        <td>{action.note ?? "—"}</td>
-                        <td>{formatAdminDate(action.createdAt)}</td>
-                      </tr>
+                        </TableCell>
+                        <TableCell style={{ fontFamily: "monospace", fontSize: "12px" }}>{action.actorAdminUserId ?? "—"}</TableCell>
+                        <TableCell>{action.reasonCode ?? "—"}</TableCell>
+                        <TableCell>{action.note ?? "—"}</TableCell>
+                        <TableCell>{formatAdminDate(action.createdAt)}</TableCell>
+                      </TableRow>
                     ))
                   ) : (
-                    <tr>
-                      <td colSpan={5}>
-                        <span className="admin-muted">Chưa có hành động trong hồ sơ.</span>
-                      </td>
-                    </tr>
+                    <TableEmpty colSpan={5} message="Chưa có hành động trong hồ sơ." />
                   )}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
+            </TableContainer>
           </AdminSurface>
         </>
       ) : null}

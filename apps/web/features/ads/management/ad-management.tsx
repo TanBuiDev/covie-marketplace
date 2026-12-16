@@ -33,6 +33,9 @@ import {
 import { AdCampaignForm } from "./ad-campaign-form";
 import { AdAnalytics } from "./ad-analytics";
 import { StatusChip } from "@/components/ui/status-chip";
+import { Button } from "@/components/ui/button";
+import { SellerPageHeader, SellerHeaderAction } from "@/features/seller/seller-page-header";
+import { SellerEmptyCard } from "@/features/seller/seller-empty-card";
 import styles from "./management.module.css";
 
 const statuses: Record<string, string> = {
@@ -229,22 +232,24 @@ function AdManagementContent({ scope }: { scope: AdScope }) {
 
   return (
     <section className={styles.root}>
-      <header className={`surface-header ${styles.surfaceHeader}`}>
-        <div className={styles.headerText}>
-          <p className="eyebrow">{scope.kind === "admin" ? "Quản trị" : "Trung tâm bán hàng"}</p>
-          <h1 className={styles.title}>Quảng cáo</h1>
-          <p className={styles.subtitle}>Quản lý nội dung, lịch hiển thị và hiệu quả chiến dịch.</p>
-        </div>
-        <button
-          className={scope.kind === "admin" ? "admin-button admin-button--primary" : "button-primary"}
-          disabled={pending || stale || loading}
-          onClick={() => setEditor("new")}
-          style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-        >
-          <PlusCircle size={18} weight="bold" aria-hidden="true" />
-          <span>Tạo chiến dịch</span>
-        </button>
-      </header>
+      <SellerPageHeader
+        title={scope.kind === "admin" ? "Chiến dịch quảng cáo toàn sàn" : "Quảng cáo"}
+        description={
+          scope.kind === "admin"
+            ? "Xét duyệt, kiểm soát vị trí hiển thị và phân bổ chiến dịch tài trợ nội khu"
+            : undefined
+        }
+        icon={<MegaphoneSimple size={22} weight="duotone" />}
+        actions={
+          <SellerHeaderAction
+            disabled={pending || stale || loading}
+            onClick={() => setEditor("new")}
+          >
+            <PlusCircle size={18} weight="bold" aria-hidden="true" />
+            <span>Tạo chiến dịch</span>
+          </SellerHeaderAction>
+        }
+      />
 
       {/* Summary Stats Overview */}
       {!loading && !error && items.length > 0 ? (
@@ -255,7 +260,7 @@ function AdManagementContent({ scope }: { scope: AdScope }) {
               <span className={styles.statTileValue}>{items.length}</span>
             </div>
             <div className={styles.statTileIcon}>
-              <MegaphoneSimple size={20} weight="bold" color="#047857" aria-hidden="true" />
+              <MegaphoneSimple size={20} weight="bold" color="var(--covie-accent)" aria-hidden="true" />
             </div>
           </div>
           <div className={styles.statTile}>
@@ -330,50 +335,28 @@ function AdManagementContent({ scope }: { scope: AdScope }) {
         </div>
       ) : null}
 
-      {/* Quick Filter Tabs */}
       {!loading && !error && items.length > 0 ? (
         <div className={styles.filterBar}>
           <div className={styles.filterTabs}>
-            <button
-              type="button"
-              className={`${styles.filterTab} ${filterStatus === "ALL" ? styles.filterTabActive : ""}`}
-              onClick={() => setFilterStatus("ALL")}
-            >
-              <span>Tất cả</span>
-              <span className={styles.filterTabCount}>{items.length}</span>
-            </button>
-            <button
-              type="button"
-              className={`${styles.filterTab} ${filterStatus === "APPROVED" ? styles.filterTabActive : ""}`}
-              onClick={() => setFilterStatus("APPROVED")}
-            >
-              <span>Đã duyệt</span>
-              <span className={styles.filterTabCount}>{approvedCount}</span>
-            </button>
-            <button
-              type="button"
-              className={`${styles.filterTab} ${filterStatus === "PENDING" ? styles.filterTabActive : ""}`}
-              onClick={() => setFilterStatus("PENDING")}
-            >
-              <span>Chờ duyệt</span>
-              <span className={styles.filterTabCount}>{pendingCount}</span>
-            </button>
-            <button
-              type="button"
-              className={`${styles.filterTab} ${filterStatus === "REJECTED" ? styles.filterTabActive : ""}`}
-              onClick={() => setFilterStatus("REJECTED")}
-            >
-              <span>Cần chỉnh sửa</span>
-              <span className={styles.filterTabCount}>{rejectedCount}</span>
-            </button>
-            <button
-              type="button"
-              className={`${styles.filterTab} ${filterStatus === "DRAFT" ? styles.filterTabActive : ""}`}
-              onClick={() => setFilterStatus("DRAFT")}
-            >
-              <span>Bản nháp</span>
-              <span className={styles.filterTabCount}>{draftCount}</span>
-            </button>
+            {([
+              { key: "ALL", label: "Tất cả", count: items.length },
+              { key: "APPROVED", label: "Đã duyệt", count: approvedCount },
+              { key: "PENDING", label: "Chờ duyệt", count: pendingCount },
+              { key: "REJECTED", label: "Cần chỉnh sửa", count: rejectedCount },
+              { key: "DRAFT", label: "Bản nháp", count: draftCount },
+            ] as const).map((tab) => (
+              <Button
+                key={tab.key}
+                type="button"
+                variant={filterStatus === tab.key ? "primary" : "secondary"}
+                size="sm"
+                className={`${styles.filterTab} ${filterStatus === tab.key ? styles.filterTabActive : ""}`}
+                onClick={() => setFilterStatus(tab.key)}
+              >
+                <span>{tab.label}</span>
+                <span className={styles.filterTabCount}>{tab.count}</span>
+              </Button>
+            ))}
           </div>
         </div>
       ) : null}
@@ -381,42 +364,44 @@ function AdManagementContent({ scope }: { scope: AdScope }) {
       {error && (
         <div role="alert" className={styles.notice}>
           <span>{error}</span>{" "}
-          <button
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
             disabled={pending}
             onClick={() => void load()}
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+            iconLeft={<ArrowsClockwise size={16} aria-hidden="true" />}
           >
-            <ArrowsClockwise size={16} aria-hidden="true" />
-            <span>Tải lại danh sách</span>
-          </button>
+            Tải lại danh sách
+          </Button>
         </div>
       )}
 
       {loading ? (
-        <p role="status" style={{ color: "#047857", fontWeight: 600 }}>
+        <p role="status" style={{ color: "var(--covie-accent)", fontWeight: 600 }}>
           Đang tải chiến dịch…
         </p>
       ) : (
         <>
           {!items.length && !error && (
-            <div className={styles.panel} style={{ textAlign: "center", padding: "40px 20px" }}>
-              <MegaphoneSimple size={48} weight="duotone" color="#94a3b8" aria-hidden="true" style={{ margin: "0 auto 12px" }} />
-              <h2>Chưa có chiến dịch quảng cáo.</h2>
-              <p>Tạo nội dung đầu tiên và chọn lịch hiển thị phù hợp.</p>
-            </div>
+            <SellerEmptyCard
+              icon={<MegaphoneSimple size={40} weight="duotone" />}
+              title="Chưa có chiến dịch quảng cáo."
+              description="Tạo nội dung đầu tiên và chọn lịch hiển thị phù hợp."
+            />
           )}
 
           {items.length > 0 && !visibleItems.length && (
             <div className={styles.panel} style={{ textAlign: "center", padding: "30px 20px" }}>
               <p>Không có chiến dịch nào ở trạng thái này.</p>
-              <button
+              <Button
                 type="button"
-                className={styles.btnPrimaryAction}
+                variant="primary"
                 onClick={() => setFilterStatus("ALL")}
-                style={{ marginTop: "12px", display: "inline-flex", alignItems: "center", gap: "6px" }}
+                style={{ marginTop: "12px" }}
               >
-                <span>Xem tất cả</span>
-              </button>
+                Xem tất cả
+              </Button>
             </div>
           )}
 
@@ -435,11 +420,11 @@ function AdManagementContent({ scope }: { scope: AdScope }) {
                       {item.mediaUrl ? (
                         <img src={item.mediaUrl} alt="" aria-hidden="true" />
                       ) : item.creativeType === "VIDEO" ? (
-                        <PlayCircle size={28} color="#0284c7" weight="duotone" aria-hidden="true" />
+                        <PlayCircle size={28} color="var(--covie-info)" weight="duotone" aria-hidden="true" />
                       ) : item.creativeType === "CSS" ? (
-                        <Sparkle size={26} color="#047857" weight="duotone" aria-hidden="true" />
+                        <Sparkle size={26} color="var(--covie-accent)" weight="duotone" aria-hidden="true" />
                       ) : (
-                        <ImageSquare size={26} color="#64748b" weight="duotone" aria-hidden="true" />
+                        <ImageSquare size={26} color="var(--covie-muted)" weight="duotone" aria-hidden="true" />
                       )}
                     </div>
                     <div className={styles.cardTitleSection}>
@@ -463,7 +448,7 @@ function AdManagementContent({ scope }: { scope: AdScope }) {
                 </div>
 
                 <p className={styles.scheduleLine}>
-                  <CalendarBlank size={15} color="#047857" aria-hidden="true" />
+                  <CalendarBlank size={15} color="var(--covie-accent)" aria-hidden="true" />
                   <span>
                     {new Date(item.startsAt).toLocaleString("vi-VN")} – {new Date(item.endsAt).toLocaleString("vi-VN")}
                   </span>
@@ -471,85 +456,93 @@ function AdManagementContent({ scope }: { scope: AdScope }) {
 
                 {item.reviewReason && (
                   <div className={styles.reviewAlert}>
-                    <WarningCircle size={20} weight="bold" color="#991b1b" aria-hidden="true" style={{ flexShrink: 0 }} />
+                    <WarningCircle size={20} weight="bold" color="var(--covie-danger)" aria-hidden="true" style={{ flexShrink: 0 }} />
                     <div>
                       <strong>Lý do kiểm duyệt</strong>
-                      <p style={{ color: "#991b1b", margin: 0 }}>Lý do kiểm duyệt: {item.reviewReason}</p>
+                      <p style={{ color: "var(--covie-danger)", margin: 0 }}>Lý do kiểm duyệt: {item.reviewReason}</p>
                     </div>
                   </div>
                 )}
 
                 <div className={styles.actions}>
                   {item.allowedActions.includes("UPDATE") && (
-                    <button
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
                       disabled={pending || stale}
                       onClick={() => setEditor(item)}
-                      style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                      iconLeft={<PencilSimple size={15} aria-hidden="true" />}
                     >
-                      <PencilSimple size={15} aria-hidden="true" />
-                      <span>Chỉnh sửa</span>
-                    </button>
+                      Chỉnh sửa
+                    </Button>
                   )}
                   {item.allowedActions.includes("DELETE") && (
-                    <button
-                      className={styles.btnDangerAction}
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
                       disabled={pending || stale}
                       onClick={() => setConfirmation({ campaign: item, action: "DELETE" })}
-                      style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                      iconLeft={<Trash size={15} aria-hidden="true" />}
                     >
-                      <Trash size={15} aria-hidden="true" />
-                      <span>Xóa</span>
-                    </button>
+                      Xóa
+                    </Button>
                   )}
                   {item.allowedActions.includes("SUBMIT") && (
-                    <button
-                      className={styles.btnPrimaryAction}
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
                       disabled={pending || stale}
                       onClick={() =>
                         void command(() => performAdCampaignAction(scope, item.id, item.version, "SUBMIT", undefined))
                       }
-                      style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                      iconLeft={<PaperPlaneTilt size={15} weight="bold" aria-hidden="true" />}
                     >
-                      <PaperPlaneTilt size={15} weight="bold" aria-hidden="true" />
-                      <span>Gửi duyệt</span>
-                    </button>
+                      Gửi duyệt
+                    </Button>
                   )}
                   {item.allowedActions.includes("APPROVE") && (
-                    <button
-                      className={styles.btnPrimaryAction}
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
                       disabled={pending || stale}
                       onClick={() =>
                         void command(() => performAdCampaignAction(scope, item.id, item.version, "APPROVE", undefined))
                       }
-                      style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                      iconLeft={<CheckCircle size={15} weight="bold" aria-hidden="true" />}
                     >
-                      <CheckCircle size={15} weight="bold" aria-hidden="true" />
-                      <span>Duyệt</span>
-                    </button>
+                      Duyệt
+                    </Button>
                   )}
                   {item.allowedActions.includes("REJECT") && (
-                    <button
-                      className={styles.btnDangerAction}
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
                       disabled={pending || stale}
                       onClick={() => {
                         setReason("");
                         setConfirmation({ campaign: item, action: "REJECT" });
                       }}
-                      style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                      iconLeft={<XCircle size={15} weight="bold" aria-hidden="true" />}
                     >
-                      <XCircle size={15} weight="bold" aria-hidden="true" />
-                      <span>Từ chối</span>
-                    </button>
+                      Từ chối
+                    </Button>
                   )}
                   {item.allowedActions.includes("VIEW_STATS") && (
-                    <button
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
                       disabled={pending || stale}
                       onClick={() => setStats(item)}
-                      style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                      iconLeft={<ChartLineUp size={15} aria-hidden="true" />}
                     >
-                      <ChartLineUp size={15} aria-hidden="true" />
-                      <span>Thống kê</span>
-                    </button>
+                      Thống kê
+                    </Button>
                   )}
                 </div>
               </article>
@@ -559,9 +552,14 @@ function AdManagementContent({ scope }: { scope: AdScope }) {
           {moreError && <p role="alert">{moreError}</p>}
           {hasMore && (
             <div className={styles.actions} style={{ marginTop: "16px" }}>
-              <button disabled={pending || stale || moreLoading} onClick={() => void loadMore()}>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={pending || stale || moreLoading}
+                onClick={() => void loadMore()}
+              >
                 {moreLoading ? "Đang tải thêm…" : moreError ? "Thử tải thêm" : "Xem thêm chiến dịch"}
-              </button>
+              </Button>
             </div>
           )}
         </>
@@ -581,12 +579,12 @@ function AdManagementContent({ scope }: { scope: AdScope }) {
       {confirmation && (
         <section className={styles.panel} aria-label="Xác nhận thao tác">
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <WarningCircle size={22} weight="bold" color="#dc2626" aria-hidden="true" />
+            <WarningCircle size={22} weight="bold" color="var(--covie-danger)" aria-hidden="true" />
             <h2 style={{ margin: 0 }}>
               {confirmation.action === "DELETE" ? "Xóa chiến dịch?" : "Từ chối chiến dịch"}
             </h2>
           </div>
-          <p style={{ marginTop: "6px", fontWeight: 600, color: "#0f172a" }}>{confirmation.campaign.title}</p>
+          <p style={{ marginTop: "6px", fontWeight: 600, color: "var(--covie-text)" }}>{confirmation.campaign.title}</p>
           {confirmation.action === "REJECT" && (
             <label style={{ marginTop: "12px" }}>
               Lý do từ chối
@@ -601,8 +599,9 @@ function AdManagementContent({ scope }: { scope: AdScope }) {
             </label>
           )}
           <div className={styles.actions} style={{ marginTop: "16px" }}>
-            <button
-              className={confirmation.action === "DELETE" ? styles.btnDangerAction : styles.btnPrimaryAction}
+            <Button
+              type="button"
+              variant={confirmation.action === "DELETE" ? "danger" : "primary"}
               disabled={pending || stale || (confirmation.action === "REJECT" && !reason.trim())}
               onClick={() =>
                 void command(() =>
@@ -619,10 +618,15 @@ function AdManagementContent({ scope }: { scope: AdScope }) {
               }
             >
               {confirmation.action === "DELETE" ? "Xác nhận xóa" : "Xác nhận từ chối"}
-            </button>
-            <button disabled={pending} onClick={() => setConfirmation(null)}>
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={pending}
+              onClick={() => setConfirmation(null)}
+            >
               Hủy
-            </button>
+            </Button>
           </div>
         </section>
       )}

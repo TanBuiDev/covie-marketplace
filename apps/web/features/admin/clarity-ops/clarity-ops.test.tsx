@@ -194,26 +194,22 @@ describe("Clarity Ops — Unified Analytics Dashboard", () => {
     expect(screen.getByText(/báo cáo vi phạm nội dung đang chờ kiểm duyệt/)).toBeInTheDocument();
   });
 
-  it("renders the integrated AdminDashboard with all 3 layers and operational shortcuts", async () => {
+  it("renders the integrated AdminDashboard with real analytics controls and operational shortcuts", async () => {
     render(<AdminDashboard />);
 
-    // Header
+    // Header & range selector controls
     expect(screen.getByText("Tổng quan vận hành sàn")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "7 ngày" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "30 ngày" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "90 ngày" })).toBeInTheDocument();
 
-    // 4 KPI cards
-    expect(screen.getByText("Doanh thu thuần")).toBeInTheDocument();
-    expect(screen.getByText("Đơn hàng")).toBeInTheDocument();
-    expect(screen.getByText("Tỷ lệ chuyển đổi")).toBeInTheDocument();
-    expect(screen.getByText("Tỷ lệ hoàn tiền")).toBeInTheDocument();
+    // Real operational shortcuts
+    expect(screen.getByText("Báo cáo & Kiểm duyệt")).toBeInTheDocument();
+    expect(screen.getByText("Đối soát thuê bao Seller")).toBeInTheDocument();
+    expect(screen.getByText("Quản lý Gian hàng")).toBeInTheDocument();
+    expect(screen.getByText("Người dùng & Phân quyền")).toBeInTheDocument();
 
-    // Operational shortcuts
-    expect(screen.getAllByText(/Hàng đợi kiểm duyệt/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/Người bán & Gian hàng/)).toBeInTheDocument();
-    expect(screen.getByText("Nhật ký kiểm toán")).toBeInTheDocument();
-
-    // Governance & Compliance cards
-    expect(screen.getByText("Trạng thái vận hành an toàn")).toBeInTheDocument();
-    expect(screen.getByText("Nguyên tắc thao tác & Quyền riêng tư")).toBeInTheDocument();
-    expect(screen.getByText("Đơn hàng Read-only")).toBeInTheDocument();
+    // Transparent unsourced metric state (never fabricated profit/traffic zeros)
+    expect(screen.getByText("Chưa có dữ liệu")).toBeInTheDocument();
   });
 });

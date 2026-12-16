@@ -2,12 +2,12 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  background-color: #f8fafc;
+  background-color: var(--covie-surface-muted);
 }
 
 .topBar {
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--covie-surface);
+  border-bottom: 1px solid var(--covie-border);
   height: 64px;
   width: 100%;
 }
@@ -37,14 +37,14 @@
 }
 
 .brandText strong {
-  color: #0f172a;
+  color: var(--covie-text);
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.015em;
 }
 
 .brandText small {
-  color: #047857;
+  color: var(--covie-accent);
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -58,10 +58,10 @@
 
 .backHomeLink {
   align-items: center;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-subtle);
+  border: 1px solid var(--covie-border);
   border-radius: 999px;
-  color: #334155;
+  color: var(--covie-text-secondary);
   display: inline-flex;
   font-size: 13px;
   font-weight: 500;
@@ -73,20 +73,20 @@
 }
 
 .backHomeLink:hover {
-  background: #e2e8f0;
-  border-color: #cbd5e1;
-  color: #0f172a;
+  background: var(--covie-border);
+  border-color: var(--covie-border-strong);
+  color: var(--covie-text);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 .backHomeIcon {
-  color: #64748b;
+  color: var(--covie-muted);
   flex-shrink: 0;
   transition: transform 0.15s ease, color 0.15s ease;
 }
 
 .backHomeLink:hover .backHomeIcon {
-  color: #047857;
+  color: var(--covie-accent);
   transform: translateX(-2px);
 }
 

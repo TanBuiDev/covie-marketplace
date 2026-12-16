@@ -4,6 +4,9 @@ import type { components } from "@covie/api-client";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Button } from "@/components/ui/button";
+import { Collapsible } from "@/components/ui/accordion";
+import { Input } from "@/components/ui/input";
 import { SelectDropdown } from "@/components/ui/select-dropdown";
 import { CovieApiError } from "@/lib/api/api-error";
 import {
@@ -221,17 +224,17 @@ export function ShippingPolicyForm({
           <div className="seller-section__heading seller-desktop-only">
             <h2>{editing ? "Sửa phí giao hàng" : "Thêm phí giao hàng"}</h2>
             {editing && onCancelEdit ? (
-              <button type="button" className="seller-button seller-button--secondary" disabled={pending} onClick={onCancelEdit}>
+              <Button type="button" variant="secondary" size="md" disabled={pending} onClick={onCancelEdit}>
                 Đóng chỉnh sửa
-              </button>
+              </Button>
             ) : null}
           </div>
 
           {/* POLICY MODE SELECTOR */}
           <div className="seller-shipping-mode-container">
-            <label>
-              Loại phí giao
+            <div>
               <SelectDropdown<ShippingMode>
+                label="Loại phí giao"
                 aria-label="Loại phí giao"
                 disabled={pending}
                 value={mode}
@@ -245,8 +248,10 @@ export function ShippingPolicyForm({
                 ]}
                 onChange={(val) => setMode(val)}
               />
-              <small className="field-hint">Freeship · Cố định · Theo điều kiện · Thỏa thuận</small>
-            </label>
+              <small className="field-hint" style={{ color: "var(--covie-muted)", fontSize: "12px", marginTop: "4px", display: "block" }}>
+                Freeship · Cố định · Theo điều kiện · Thỏa thuận
+              </small>
+            </div>
 
             {/* Visual Mode Selector Cards */}
             <div className="seller-shipping-mode-cards" aria-hidden="true">
@@ -312,34 +317,33 @@ export function ShippingPolicyForm({
             <p className="seller-contract-note">Phí giao được thỏa thuận với người mua và không được biểu diễn thành 0 ₫.</p>
           ) : mode === "FIXED" || mode === "CONDITIONAL" ? (
             <div className="seller-fee-input-group">
-              <label>
-                {mode === "CONDITIONAL" ? "Phí mặc định" : "Phí cố định"}
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min="0"
-                  step="1"
-                  value={baseFee}
-                  onChange={(event) => setBaseFee(event.target.value)}
-                  required
-                  disabled={pending}
-                />
-                <small className="field-hint">Nhập số tiền theo đồng (₫), không dùng số lẻ.</small>
-              </label>
+              <Input
+                label={mode === "CONDITIONAL" ? "Phí mặc định" : "Phí cố định"}
+                type="number"
+                inputMode="numeric"
+                min="0"
+                step="1"
+                value={baseFee}
+                onChange={(event) => setBaseFee(event.target.value)}
+                required
+                disabled={pending}
+                hint="Nhập số tiền theo đồng (₫), không dùng số lẻ."
+              />
 
-              {/* Quick Fee Presets */}
               <div className="seller-radius-preset-pills" aria-hidden="true">
                 {FIXED_FEE_PRESETS.map((preset) => (
-                  <button
+                  <Button
                     key={preset}
                     type="button"
+                    variant={Number(baseFee) === preset ? "primary" : "secondary"}
+                    size="sm"
                     tabIndex={-1}
                     className={`seller-preset-pill ${Number(baseFee) === preset ? "is-selected" : ""}`}
                     disabled={pending}
                     onClick={() => setBaseFee(String(preset))}
                   >
                     {preset.toLocaleString("vi-VN")} ₫
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -394,30 +398,30 @@ export function ShippingPolicyForm({
                             )
                           }
                         />
-                        <label>
-                          Ngưỡng ({conditionUnit(rule)})
-                          <input
-                            aria-label={`Ngưỡng điều kiện ${index + 1}`}
-                            type="number"
-                            inputMode="numeric"
-                            min="0"
-                            step="1"
-                            disabled={pending}
-                            value={rule.thresholdValue ?? 0}
-                            onChange={(event) => setRules((current) => current.map((item, ruleIndex) => ruleIndex === index ? {
-                              ...item,
-                              thresholdValue: Math.max(0, Math.trunc(Number(event.target.value))),
-                            } : item))}
-                          />
-                        </label>
-                        <button
-                          className="seller-button seller-button--secondary seller-condition-remove-btn"
+                        <Input
+                          label={`Ngưỡng (${conditionUnit(rule)})`}
+                          aria-label={`Ngưỡng điều kiện ${index + 1}`}
+                          type="number"
+                          inputMode="numeric"
+                          min="0"
+                          step="1"
+                          disabled={pending}
+                          value={rule.thresholdValue ?? 0}
+                          onChange={(event) => setRules((current) => current.map((item, ruleIndex) => ruleIndex === index ? {
+                            ...item,
+                            thresholdValue: Math.max(0, Math.trunc(Number(event.target.value))),
+                          } : item))}
+                        />
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="seller-condition-remove-btn"
                           type="button"
                           disabled={rules.length === 1 || pending}
                           onClick={() => setRules((current) => current.filter((_, ruleIndex) => ruleIndex !== index))}
                         >
                           Xóa điều kiện
-                        </button>
+                        </Button>
                       </div>
                     ) : (
                       <p className="seller-contract-note">Điều kiện này chưa được phiên bản hiện tại hỗ trợ nên được giữ ở chế độ chỉ đọc.</p>
@@ -426,15 +430,17 @@ export function ShippingPolicyForm({
                 );
               })}
 
-              <button
-                className="seller-button seller-button--secondary seller-condition-add-btn"
+              <Button
+                variant="secondary"
+                size="md"
+                className="seller-condition-add-btn"
                 type="button"
                 disabled={pending}
                 onClick={() => setRules((current) => [...current, { ...defaultRule, priority: current.length + 1 }])}
+                iconLeft={<PlusCircle size={16} weight="bold" />}
               >
-                <PlusCircle size={16} weight="bold" aria-hidden="true" />
-                <span>Thêm điều kiện</span>
-              </button>
+                Thêm điều kiện
+              </Button>
 
               <fieldset className="seller-shipping-match" disabled={pending}>
                 <legend>Logic điều kiện</legend>
@@ -453,26 +459,30 @@ export function ShippingPolicyForm({
           ) : null}
 
           {editing ? (
-            <details className="seller-technical-fields">
-              <summary>Trạng thái & quản lý</summary>
-              <p className="field-hint">Trạng thái hiện tại: {policy?.status ?? "không xác định"}. Trạng thái này được giữ nguyên khi lưu.</p>
-              {policy?.status !== "INACTIVE" ? (
-                <button type="button" className="button-danger" disabled={pending} onClick={() => setConfirmDelete(true)}>
-                  Tạm ngưng chính sách
-                </button>
-              ) : null}
-            </details>
+            <div style={{ marginBottom: "16px" }}>
+              <Collapsible title="Trạng thái & quản lý" variant="bordered" className="seller-technical-fields">
+                <p className="field-hint">Trạng thái hiện tại: {policy?.status ?? "không xác định"}. Trạng thái này được giữ nguyên khi lưu.</p>
+                {policy?.status !== "INACTIVE" ? (
+                  <Button type="button" variant="danger" size="md" disabled={pending} onClick={() => setConfirmDelete(true)}>
+                    Tạm ngưng chính sách
+                  </Button>
+                ) : null}
+              </Collapsible>
+            </div>
           ) : null}
 
           {message ? <p role="alert">{message}</p> : null}
-          <button
-            className="seller-button seller-button--primary seller-shipping-save"
+          <Button
+            className="seller-shipping-save"
             type="submit"
+            variant="primary"
+            size="md"
+            loading={pending}
             disabled={pending}
+            iconLeft={!pending ? <FloppyDisk size={16} weight="bold" /> : undefined}
           >
-            <FloppyDisk size={16} weight="bold" aria-hidden="true" />
-            <span>{pending ? "Đang lưu…" : "Lưu phí giao"}</span>
-          </button>
+            {pending ? "Đang lưu…" : "Lưu phí giao"}
+          </Button>
 
           <ConfirmDialog
             open={confirmDelete}
@@ -535,22 +545,26 @@ export function ShippingPolicyForm({
             <div className="seller-simulator-scenarios" aria-hidden="true">
               <span className="seller-scenarios-title">Tình huống mẫu:</span>
               <div className="seller-scenarios-chips">
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   tabIndex={-1}
                   className="seller-scenario-chip"
                   onClick={() => { setSimDistanceKm(1.5); setSimOrderAmount(60000); }}
                 >
                   Đơn nhỏ gần nhà (1.5km - 60k)
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   tabIndex={-1}
                   className="seller-scenario-chip"
                   onClick={() => { setSimDistanceKm(4.0); setSimOrderAmount(250000); }}
                 >
                   Đơn lớn xa nhà (4km - 250k)
-                </button>
+                </Button>
               </div>
             </div>
 

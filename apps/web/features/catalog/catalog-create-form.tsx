@@ -18,12 +18,15 @@ import {
   UploadSimple,
   Wrench,
 } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { SelectDropdown } from "@/components/ui/select-dropdown";
 import { createCatalogItem, getCategoryDetail } from "./catalog-api";
 import { SellerBarcodeLookup } from "./seller-barcode-lookup";
 import { SocialCaptionField } from "./social-caption-field";
 import { CatalogSocialPreview } from "./catalog-social-preview";
 import { CatalogMediaEditor, useCatalogGallery } from "./catalog-media-editor";
+import { isBillingSubscriptionRequiredError, SellerBillingGuardModal } from "@/features/seller/seller-billing-guard-modal";
 
 type Category = components["schemas"]["CategorySummary"];
 type CategoryDetail = components["schemas"]["CategoryDetail"];
@@ -166,18 +169,15 @@ function CategoryAttributeFields({ definitions, pending }: { definitions: Attrib
         }
 
         return (
-          <label key={attributeKey}>
-            <span className="seller-field-title">
-              {label}{requiredMark}
-            </span>
-            <input
-              name={name}
-              type={definition.dataType === "NUMBER" ? "number" : "text"}
-              inputMode={definition.dataType === "NUMBER" ? "decimal" : undefined}
-              step={definition.dataType === "NUMBER" ? "any" : undefined}
-              required={definition.required}
-            />
-          </label>
+          <Input
+            key={attributeKey}
+            label={label}
+            name={name}
+            type={definition.dataType === "NUMBER" ? "number" : "text"}
+            inputMode={definition.dataType === "NUMBER" ? "decimal" : undefined}
+            step={definition.dataType === "NUMBER" ? "any" : undefined}
+            required={definition.required}
+          />
         );
       })}
     </fieldset>
@@ -220,6 +220,7 @@ export function CatalogCreateForm({
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string>();
   const [progress, setProgress] = useState<string>();
+  const [showBillingGuard, setShowBillingGuard] = useState(false);
 
   const compatibleCategories = useMemo(
     () => categories.filter((category) => category.catalogType === "BOTH" || category.catalogType === type),
@@ -354,6 +355,9 @@ export function CatalogCreateForm({
       setProgress(undefined);
       if (error instanceof CovieApiError && error.code === "RESOURCE_VERSION_CONFLICT") {
         setMessage("Dữ liệu đã thay đổi. Hãy kiểm tra lại thông tin rồi thử lại.");
+      } else if (isBillingSubscriptionRequiredError(error)) {
+        setShowBillingGuard(true);
+        setMessage("Cửa hàng chưa có gói mở bán hoặc gói đã hết hạn. Vui lòng kích hoạt gói để đăng sản phẩm.");
       } else if (error instanceof Error && error.message === "MEDIA_TYPE_NOT_SUPPORTED") {
         setMessage("Ảnh phải là JPEG, PNG hoặc WebP.");
       } else if (error instanceof Error && error.message === "MEDIA_FILE_TOO_LARGE") {
@@ -392,7 +396,6 @@ export function CatalogCreateForm({
       <div className="seller-catalog-create-main">
         <form className="seller-catalog-form" onSubmit={submit} onChange={invalidateIntent} aria-busy={pending}>
           <header>
-            <p className="eyebrow">Catalog / Tạo mới</p>
             <h1>Tạo nội dung bán</h1>
             <p className="seller-muted">Tạo sản phẩm, dịch vụ hoặc hàng thanh lý từ danh mục và điểm bán hiện có.</p>
           </header>
@@ -491,25 +494,21 @@ export function CatalogCreateForm({
               />
             ) : null}
 
-            <label>
-              <span className="seller-field-title">
-                Tên <span className="seller-required-star" aria-hidden="true">*</span>
-              </span>
-              <input
-                aria-label="Tên"
-                name="name"
-                autoComplete="off"
-                maxLength={240}
-                required
-                value={name}
-                placeholder="Ví dụ: Cà phê muối 500ml, Bánh mì chảo, Vệ sinh máy lạnh..."
-                onChange={(e) => {
-                  setName(e.target.value);
-                  setPreviewName(e.target.value);
-                  invalidateIntent();
-                }}
-              />
-            </label>
+            <Input
+              label="Tên"
+              aria-label="Tên"
+              name="name"
+              autoComplete="off"
+              maxLength={240}
+              required
+              value={name}
+              placeholder="Ví dụ: Cà phê muối 500ml, Bánh mì chảo, Vệ sinh máy lạnh..."
+              onChange={(e) => {
+                setName(e.target.value);
+                setPreviewName(e.target.value);
+                invalidateIntent();
+              }}
+            />
 
             <label>
               <span className="seller-field-title">Mô tả chi tiết</span>
@@ -523,14 +522,12 @@ export function CatalogCreateForm({
 
             {socialAuthoringEnabled && <SocialCaptionField disabled={pending || socialHydrating} onChange={value => { setPreviewCaption(value); invalidateIntent(); }} />}
 
-            <label>
-              <span className="seller-field-title">Thẻ tìm kiếm (Tags)</span>
-              <input
-                aria-label="Thẻ"
-                name="tags"
-                placeholder="ví dụ: handmade, giao nhanh, nóng hổi"
-              />
-            </label>
+            <Input
+              label="Thẻ tìm kiếm (Tags)"
+              aria-label="Thẻ"
+              name="tags"
+              placeholder="ví dụ: handmade, giao nhanh, nóng hổi"
+            />
           </section>
 
           {/* CARD 3: HÌNH ẢNH NIÊM YẾT */}
@@ -545,7 +542,7 @@ export function CatalogCreateForm({
 
             {mediaAuthoringEnabled ? <CatalogMediaEditor gallery={gallery} disabled={pending || socialHydrating} /> : <>
             <label className="seller-catalog-upload-zone">
-              <UploadSimple size={28} weight="bold" color="#047857" aria-hidden="true" />
+              <UploadSimple size={28} weight="bold" color="var(--covie-accent)" aria-hidden="true" />
               <div>
                 <span className="seller-media-btn" style={{ display: "inline-flex" }}>
                   <UploadSimple size={16} weight="bold" aria-hidden="true" />
@@ -569,7 +566,7 @@ export function CatalogCreateForm({
 
             {files.length ? (
               <div style={{ marginTop: "4px" }}>
-                <p role="status" style={{ fontSize: "13px", fontWeight: 600, color: "#047857", marginBottom: "8px" }}>
+                <p role="status" style={{ fontSize: "13px", fontWeight: 600, color: "var(--covie-accent)", marginBottom: "8px" }}>
                   Đã chọn {files.length} ảnh (Ảnh đầu tiên sẽ là ảnh chính):
                 </p>
                 <div className="seller-catalog-staged-grid">
@@ -629,58 +626,57 @@ export function CatalogCreateForm({
                 ]}
               />
               {type === "PRODUCT" ? (
-                <SelectDropdown<InventoryMode>
-                  label="Quản lý tồn kho"
-                  name="inventoryMode"
-                  value={inventoryMode}
-                  radius="md"
-                  size="md"
-                  options={[
-                    { value: "UNTRACKED", label: "Không theo dõi số lượng" },
-                    { value: "TRACKED", label: "Theo dõi tồn kho" },
-                  ]}
-                  onChange={(val) => setInventoryMode(val)}
-                />
+                <div>
+                  <SelectDropdown<InventoryMode>
+                    label="Quản lý tồn kho"
+                    name="inventoryMode"
+                    value={inventoryMode}
+                    radius="md"
+                    size="md"
+                    options={[
+                      { value: "UNTRACKED", label: "Không theo dõi số lượng" },
+                      { value: "TRACKED", label: "Theo dõi tồn kho" },
+                    ]}
+                    onChange={(val) => setInventoryMode(val)}
+                  />
+                  {inventoryMode === "TRACKED" ? (
+                    <p className="seller-muted" style={{ fontSize: "0.8125rem", marginTop: "6px", lineHeight: "1.4" }}>
+                      Lưu ý: Món hàng được tạo với tồn kho ban đầu là 0. Sau khi tạo, bạn cần vào mục <strong>Quản lý tồn kho</strong> để cập nhật số lượng sẵn có.
+                    </p>
+                  ) : null}
+                </div>
               ) : null}
             </div>
             {!compatibleLocations.length ? <p className="warning-banner" role="status">Chưa có điểm bán phù hợp. Với dịch vụ, hãy bật phục vụ dịch vụ tại ít nhất một điểm bán.</p> : null}
 
             <div className="seller-studio-grid-2">
               {!serviceVariantOffers ? (
-                <label>
-                  <span className="seller-field-title">
-                    Giá chính xác (VND) <span className="seller-required-star" aria-hidden="true">*</span>
-                  </span>
-                  <input
-                    aria-label="Giá chính xác (VND)"
-                    name="price"
-                    type="number"
-                    inputMode="numeric"
-                    min="0"
-                    step="1"
-                    required
-                    placeholder="ví dụ: 25000"
-                    onChange={(e) => setPreviewPrice(Number(e.target.value) || undefined)}
-                  />
-                </label>
-              ) : <p className="seller-muted">Mỗi gói dịch vụ có giá và trạng thái nhận đơn riêng bên dưới.</p>}
-
-              <label>
-                <span className="seller-field-title">
-                  Thời gian chuẩn bị (phút) <span className="seller-required-star" aria-hidden="true">*</span>
-                </span>
-                <input
-                  aria-label="Thời gian chuẩn bị (phút)"
-                  name="preparationTimeMinutes"
+                <Input
+                  label="Giá chính xác (VND)"
+                  aria-label="Giá chính xác (VND)"
+                  name="price"
                   type="number"
                   inputMode="numeric"
                   min="0"
                   step="1"
-                  defaultValue="0"
                   required
-                  onChange={(e) => setPreviewPrepTime(Number(e.target.value) || 0)}
+                  placeholder="ví dụ: 25000"
+                  onChange={(e) => setPreviewPrice(Number(e.target.value) || undefined)}
                 />
-              </label>
+              ) : <p className="seller-muted">Mỗi gói dịch vụ có giá và trạng thái nhận đơn riêng bên dưới.</p>}
+
+              <Input
+                label="Thời gian chuẩn bị (phút)"
+                aria-label="Thời gian chuẩn bị (phút)"
+                name="preparationTimeMinutes"
+                type="number"
+                inputMode="numeric"
+                min="0"
+                step="1"
+                defaultValue="0"
+                required
+                onChange={(e) => setPreviewPrepTime(Number(e.target.value) || 0)}
+              />
             </div>
           </section>
 
@@ -696,35 +692,27 @@ export function CatalogCreateForm({
 
             <label className="seller-check-row">
               <input type="checkbox" checked={withOptions} onChange={(event) => setWithOptions(event.target.checked)} />
-              <span style={{ fontWeight: 600, color: "#0f172a" }}>{type === "SERVICE" ? "Dịch vụ có nhiều gói" : "Nội dung có lựa chọn / biến thể"}</span>
+              <span style={{ fontWeight: 600, color: "var(--covie-text)" }}>{type === "SERVICE" ? "Dịch vụ có nhiều gói" : "Nội dung có lựa chọn / biến thể"}</span>
             </label>
 
             {withOptions ? (
               <div className="seller-studio-grid-2" style={{ marginTop: "4px" }}>
-                <label>
-                  <span className="seller-field-title">
-                    Tên lựa chọn <span className="seller-required-star" aria-hidden="true">*</span>
-                  </span>
-                  <input
-                    aria-label="Tên lựa chọn"
-                    name="optionName"
-                    placeholder={type === "SERVICE" ? "Ví dụ: Số máy" : "Ví dụ: Kích cỡ"}
-                    required
-                  />
-                </label>
-                <label>
-                  <span className="seller-field-title">
-                    Các giá trị <span className="seller-required-star" aria-hidden="true">*</span>
-                  </span>
-                  <input
-                    aria-label="Các giá trị"
-                    name="optionValues"
-                    value={optionValuesInput}
-                    onChange={(event) => setOptionValuesInput(event.target.value)}
-                    placeholder={type === "SERVICE" ? "1 máy, 2 máy, 3 máy" : "S, M, L"}
-                    required
-                  />
-                </label>
+                <Input
+                  label="Tên lựa chọn"
+                  aria-label="Tên lựa chọn"
+                  name="optionName"
+                  placeholder={type === "SERVICE" ? "Ví dụ: Số máy" : "Ví dụ: Kích cỡ"}
+                  required
+                />
+                <Input
+                  label="Các giá trị"
+                  aria-label="Các giá trị"
+                  name="optionValues"
+                  value={optionValuesInput}
+                  onChange={(event) => setOptionValuesInput(event.target.value)}
+                  placeholder={type === "SERVICE" ? "1 máy, 2 máy, 3 máy" : "S, M, L"}
+                  required
+                />
                 {type !== "SERVICE" ? <p className="seller-muted" style={{ gridColumn: "1 / -1", margin: 0 }}>Mỗi giá trị tạo một biến thể và dùng chung giá cùng điểm bán trong lần tạo này.</p> : null}
               </div>
             ) : <p className="seller-muted" style={{ margin: 0 }}>Không có lựa chọn: nội dung sẽ dùng một phiên bản mặc định với giá đã đặt ở mục 4.</p>}
@@ -734,21 +722,17 @@ export function CatalogCreateForm({
                 {optionValues.map((value, index) => (
                   <section className="seller-service-variant-card" key={`${value}-${index}`}>
                     <strong>{value}</strong>
-                    <label>
-                      <span className="seller-field-title">
-                        Giá chính xác (VND) <span className="seller-required-star" aria-hidden="true">*</span>
-                      </span>
-                      <input
-                        aria-label="Giá chính xác (VND)"
-                        name={`variantPrice:${index}`}
-                        type="number"
-                        inputMode="numeric"
-                        min="0"
-                        step="1"
-                        required
-                      />
-                      <small>Giá của gói này tại điểm phục vụ</small>
-                    </label>
+                    <Input
+                      label="Giá chính xác (VND)"
+                      aria-label="Giá chính xác (VND)"
+                      name={`variantPrice:${index}`}
+                      type="number"
+                      inputMode="numeric"
+                      min="0"
+                      step="1"
+                      required
+                      hint="Giá của gói này tại điểm phục vụ"
+                    />
                     <label className="seller-switch-row">
                       <input type="checkbox" name={`variantAvailable:${index}`} defaultChecked />
                       <span>Đang nhận đơn</span>
@@ -762,17 +746,20 @@ export function CatalogCreateForm({
 
           {/* ACTION SUBMIT BAR */}
           <div className="seller-studio-card" style={{ padding: "20px" }}>
-            {progress ? <p role="status" aria-live="polite" style={{ margin: "0 0 10px", color: "#047857", fontWeight: 600 }}>{progress}</p> : null}
+            {progress ? <p role="status" aria-live="polite" style={{ margin: "0 0 10px", color: "var(--covie-accent)", fontWeight: 600 }}>{progress}</p> : null}
             {message ? <p role="alert" className="warning-banner" style={{ margin: "0 0 12px" }}>{message}</p> : null}
-            <button
+            <Button
               type="submit"
+              variant="primary"
+              size="lg"
               disabled={pending || !canSubmit || socialHydrating}
+              loading={pending}
+              iconLeft={!pending ? <PlusCircle size={18} weight="bold" /> : undefined}
               className="seller-studio-submit-btn"
               style={{ width: "fit-content", minWidth: "200px" }}
             >
-              <PlusCircle size={18} weight="bold" aria-hidden="true" />
-              <span>{pending ? "Đang lưu…" : "Tạo nội dung"}</span>
-            </button>
+              {pending ? "Đang lưu…" : "Tạo nội dung"}
+            </Button>
           </div>
         </form>
       </div>
@@ -787,7 +774,52 @@ export function CatalogCreateForm({
           </div>
           <div className="seller-product-preview-card">
             <div className="seller-product-preview-card__image-box">
-              {previewUrls[0] ? (
+              {previewUrls.length > 1 ? (
+                <div
+                  style={{
+                    position: "relative",
+                    width: "100%",
+                    height: "100%",
+                    display: "grid",
+                    gap: "2px",
+                    background: "#cbd5e1",
+                    gridTemplateColumns: previewUrls.length === 2 ? "1fr 1fr" : "1.2fr 1fr 1fr",
+                    gridTemplateRows: "1.15fr 1fr",
+                  }}
+                >
+                  {previewUrls.slice(0, 4).map((url, i) => (
+                    <div
+                      key={url}
+                      style={{
+                        position: "relative",
+                        overflow: "hidden",
+                        gridRow: i === 0 && previewUrls.length > 2 ? "1 / span 2" : i === 1 && previewUrls.length > 3 ? "1" : undefined,
+                        gridColumn: i === 0 && previewUrls.length > 2 ? "1" : i === 1 && previewUrls.length > 3 ? "2 / span 2" : undefined,
+                      }}
+                    >
+                      <img src={url} alt={`Xem trước ảnh ${i + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      {i === 3 && previewUrls.length > 4 ? (
+                        <div
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            background: "rgba(15, 23, 42, 0.65)",
+                            backdropFilter: "blur(2px)",
+                            color: "#ffffff",
+                            fontSize: "20px",
+                            fontWeight: 850,
+                          }}
+                        >
+                          +{previewUrls.length - 3}
+                        </div>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              ) : previewUrls[0] ? (
                 <img
                   src={previewUrls[0]}
                   alt="Xem trước ảnh sản phẩm"
@@ -847,6 +879,12 @@ export function CatalogCreateForm({
           </ul>
         </div>
       </aside>
+
+      <SellerBillingGuardModal
+        merchantId={merchantId}
+        isOpen={showBillingGuard}
+        onClose={() => setShowBillingGuard(false)}
+      />
     </div>
   );
 }

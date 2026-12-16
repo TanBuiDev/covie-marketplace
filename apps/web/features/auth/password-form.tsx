@@ -5,6 +5,7 @@ import { CheckCircle, WarningCircle } from "@phosphor-icons/react";
 import { CovieApiError } from "../../lib/api/api-error";
 import { PasswordInput } from "../../components/ui/password-input";
 import { PasswordStrengthMeter } from "./password-strength-meter";
+import { Button } from "../../components/ui/button";
 
 type PasswordFormProps = {
   submitPassword: (password: string) => Promise<void>;
@@ -114,9 +115,17 @@ export function PasswordForm({
 
       {message ? <p className="form-alert" role="alert">{message}</p> : null}
 
-      <button className="button-primary auth-form__submit" disabled={submitting} type="submit">
+      <Button
+        className="button-primary auth-form__submit"
+        variant="primary"
+        size="lg"
+        fullWidth
+        disabled={submitting}
+        loading={submitting}
+        type="submit"
+      >
         {submitting ? "Đang lưu…" : "Lưu mật khẩu"}
-      </button>
+      </Button>
     </form>
   );
 }

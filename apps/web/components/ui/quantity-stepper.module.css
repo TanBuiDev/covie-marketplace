@@ -1,4 +1,46 @@
-.stepper{display:grid;gap:4px;grid-template-columns:44px minmax(52px,max-content) 44px;min-height:44px}
-.stepper button{align-items:center;background:#fff;border:1px solid #e2e8f0;border-radius:12px;display:flex;height:44px;justify-content:center;width:44px}
-.stepper output{align-items:center;background:#f1f5f9;border-radius:8px;color:#0f172a;display:flex;font-size:14px;font-weight:600;justify-content:center;line-height:20px;min-width:52px;padding:0 4px}
-.stepper button:disabled{cursor:not-allowed;opacity:.5}
+.stepper {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: 44px minmax(52px, max-content) 44px;
+  min-height: 44px;
+}
+
+.stepper button {
+  align-items: center;
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-border);
+  border-radius: var(--covie-radius);
+  color: var(--covie-text);
+  cursor: pointer;
+  display: flex;
+  height: 44px;
+  justify-content: center;
+  width: 44px;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.stepper button:hover:not(:disabled) {
+  background: var(--covie-surface-muted);
+  border-color: var(--covie-border-strong);
+}
+
+.stepper output {
+  align-items: center;
+  background: var(--covie-surface-muted);
+  border: 1px solid var(--covie-border);
+  border-radius: var(--covie-radius-sm);
+  color: var(--covie-text);
+  display: flex;
+  font-size: 14px;
+  font-weight: 600;
+  justify-content: center;
+  line-height: 20px;
+  min-width: 52px;
+  padding: 0 4px;
+}
+
+.stepper button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

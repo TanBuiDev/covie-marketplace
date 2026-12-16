@@ -1,13 +1,13 @@
 @import "./clarity-tokens.css";
 
-/* Dashboard Layout & Page Header */
+/* Dashboard Layout & Page Header (Archetype B) */
 .dashboardStack {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--ws-gap-page-sections, 20px);
   width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
+  max-width: var(--ws-max-width-dashboard, 1680px);
+  margin: 0;
   color: var(--clarity-text-primary);
 }
 
@@ -622,8 +622,8 @@
 }
 
 .statusIssue {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--covie-warning-bg);
+  color: var(--covie-warning);
 }
 
 .tablePagination {

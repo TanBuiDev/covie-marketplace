@@ -29,19 +29,28 @@ pnpm infra:up
 
 ### Fast path (after the one-time setup)
 
-Run the full local stack with one command:
+Run the full local stack with one single terminal command:
 
 ```powershell
 pnpm dev
 ```
 
-It starts PostgreSQL, Redis, MinIO, the API on `8081`, and the web app on `3000`. Open http://localhost:3000. To stop the local stack:
+The launcher coordinates the entire environment:
+1. **Docker Desktop & Engine**: Checks installation, automatically starts Docker Desktop on Windows if closed, and waits for Docker Engine readiness. Reuses running Docker if already active.
+2. **Infrastructure Containers**: Automatically verifies and reuses PostgreSQL (5433), Redis (6379), and MinIO (9000/9001). Reuses healthy containers without recreation or data reset.
+3. **Backend API**: Starts Spring Boot API on `8081` with active `local` profile.
+4. **Frontend Web**: Starts Next.js on `3000` with strict secret environment isolation.
+5. **payOS Bridge**: Starts and supervises the loopback bridge (`127.0.0.1:18889`) for payment return redirects and webhook proxies.
+6. **Cloudflare Tunnel & Webhook Verification**: Verifies Windows Service `Cloudflared`, the fixed hostname `https://payos-covie.builehoangtan.id.vn`, and tests cryptographic webhook signature validation (HTTP 401 probe).
+7. **Status Dashboard**: Displays a comprehensive status dashboard table.
+
+To stop the development session, press **Ctrl+C** in the terminal, or run:
 
 ```powershell
 pnpm dev:stop
 ```
 
-Logs are written to ignored `.local/dev/`. The manual steps below are useful only when you need to inspect or run one process separately.
+Ctrl+C stops the web app, backend API, and bridge created by the launcher, while Docker Desktop, container instances, and database volumes remain safely preserved. See [Local development guide](docs/operations/local-development.md) for full details.
 
 ### Repeatable Public Buyer UI acceptance
 

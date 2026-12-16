@@ -4,6 +4,8 @@
 import type { components } from "@covie/api-client";
 import { useEffect, useRef, useState } from "react";
 import { ReportButton } from "@/features/reports/report-button";
+import { Rating } from "@/components/ui/rating";
+import { LoadMoreButton } from "@/components/ui/load-more-button";
 import { listCatalogReviews, listMerchantReviews, type PublicReview } from "./review-api";
 
 type ReviewPage = components["schemas"]["ReviewPageResponse"];
@@ -78,8 +80,13 @@ export function ReviewList({ targetId, targetType, contextMerchantId, initialPag
         {items.map((review) => (
           <article className="review-card" key={review.id}>
             <div className="review-card__topline">
-              <div>
-                <strong className="review-card__stars" aria-label={review.rating != null ? `${review.rating} trên 5 sao` : "Chưa có điểm đánh giá"}>{starLabel(review.rating)}</strong>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Rating
+                  value={review.rating ?? 0}
+                  readOnly
+                  size="sm"
+                  ariaLabel={review.rating != null ? `${review.rating} trên 5 sao` : "Chưa có điểm đánh giá"}
+                />
                 <span>{review.reviewer?.displayName ?? "Người mua CoVie"}</span>
               </div>
               {review.id ? <ReportButton targetType="REVIEW" targetId={review.id} contextMerchantId={contextMerchantId} label="Báo cáo đánh giá" /> : null}
@@ -91,9 +98,14 @@ export function ReviewList({ targetId, targetType, contextMerchantId, initialPag
       </div>
 
       {cursor ? (
-        <button className="button-secondary review-list__more" type="button" disabled={loading} onClick={() => void load(cursor)}>
-          {loading ? "Đang tải…" : "Xem thêm đánh giá"}
-        </button>
+        <LoadMoreButton
+          hasMore={Boolean(cursor)}
+          loading={loading}
+          onLoadMore={() => void load(cursor)}
+          label="Xem thêm đánh giá"
+          loadingLabel="Đang tải…"
+          showEndMessage={false}
+        />
       ) : null}
     </section>
   );

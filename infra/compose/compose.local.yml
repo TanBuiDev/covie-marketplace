@@ -6,7 +6,8 @@ services:
       POSTGRES_USER: covie
       POSTGRES_PASSWORD: covie_local
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
+      - "[::1]:5433:5432"
     volumes:
       - covie_postgres:/var/lib/postgresql
     healthcheck:
@@ -21,7 +22,8 @@ services:
     volumes:
       - covie_redis:/data
     ports:
-      - "6379:6379"
+      - "127.0.0.1:${COVIE_REDIS_PORT:-6380}:6379"
+      - "[::1]:${COVIE_REDIS_PORT:-6380}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -35,8 +37,10 @@ services:
       MINIO_ROOT_USER: covie_local
       MINIO_ROOT_PASSWORD: covie_local_password
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "[::1]:9000:9000"
+      - "127.0.0.1:9001:9001"
+      - "[::1]:9001:9001"
     volumes:
       - covie_minio:/data
 

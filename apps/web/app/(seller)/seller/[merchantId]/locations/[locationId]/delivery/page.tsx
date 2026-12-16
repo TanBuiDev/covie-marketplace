@@ -27,7 +27,6 @@ export default async function DeliveryPage({ params }: { params: Promise<{ merch
         </Link>
       </p>
       <header className="surface-header seller-desktop-only">
-        <p className="eyebrow">Seller Center / Vùng phục vụ</p>
         <h1>Vùng giao hàng &amp; phục vụ</h1>
         <p>Cấu hình bán kính hoặc khu vực phục vụ cho điểm bán này.</p>
       </header>

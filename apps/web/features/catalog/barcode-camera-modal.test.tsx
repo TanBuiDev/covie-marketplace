@@ -3,6 +3,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 import { BarcodeCameraModal } from "./barcode-camera-modal";
 
+vi.mock("@zxing/browser", () => ({
+  BarcodeFormat: {
+    EAN_13: 7,
+    EAN_8: 6,
+    UPC_A: 14,
+    UPC_E: 15,
+    CODE_128: 4,
+    ITF: 8,
+  },
+  BrowserMultiFormatReader: class {
+    async decodeFromVideoElement() {
+      return { stop: vi.fn() };
+    }
+    async decodeFromImageUrl() {
+      return { getText: () => "" };
+    }
+  },
+}));
+
 class MockTrack {
   kind = "video";
   stop = vi.fn();
@@ -125,15 +144,15 @@ describe("BarcodeCameraModal Unit Tests", () => {
   it("5. Quét thành công: gọi onScan với mã hợp lệ và dừng media track ngay lập tức", async () => {
     const onScan = vi.fn();
     const onClose = vi.fn();
-    mockDetect.mockResolvedValueOnce([{ rawValue: "8934673501354", format: "ean_13" }]);
+    mockDetect.mockResolvedValue([{ rawValue: "8934673501354", format: "ean_13" }]);
 
-    render(<BarcodeCameraModal onScan={onScan} onClose={onClose} />);
-
-    // Mock HTMLMediaElement.prototype.readyState
+    // Mock HTMLMediaElement.prototype.readyState before mount so first animation frame sees ready video
     Object.defineProperty(HTMLMediaElement.prototype, "readyState", {
       get: () => 4, // HAVE_ENOUGH_DATA
       configurable: true,
     });
+
+    render(<BarcodeCameraModal onScan={onScan} onClose={onClose} />);
 
     await waitFor(() => {
       expect(onScan).toHaveBeenCalledWith("8934673501354");

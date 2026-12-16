@@ -1,7 +1,7 @@
 .footer {
-  background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
-  color: #334155;
+  background: var(--covie-surface-muted);
+  border-top: 1px solid var(--covie-border);
+  color: var(--covie-text-secondary);
   margin-top: 48px;
   padding-bottom: 96px; /* Space for ConsumerBottomNav on mobile */
   position: relative;
@@ -50,14 +50,14 @@
 }
 
 .logoText {
-  color: #0f172a;
+  color: var(--covie-text);
   font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.03em;
 }
 
 .brandTagline {
-  color: #64748b;
+  color: var(--covie-muted);
   font-size: 13px;
   line-height: 20px;
   margin: 0;
@@ -66,8 +66,8 @@
 /* Location Widget */
 .locationWidget {
   align-items: center;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  background: var(--covie-brand-subtle);
+  border: 1px solid var(--covie-brand-border);
   border-radius: 12px;
   display: flex;
   justify-content: space-between;
@@ -81,28 +81,28 @@
 }
 
 .locationPin {
-  color: #059669;
+  color: var(--covie-accent);
   flex-shrink: 0;
 }
 
 .locationInfo small {
-  color: #065f46;
+  color: var(--covie-accent);
   display: block;
   font-size: 11px;
   font-weight: 600;
 }
 
 .locationInfo strong {
-  color: #047857;
+  color: var(--covie-accent);
   font-size: 13px;
   font-weight: 700;
 }
 
 .changeLocationBtn {
-  background: #ffffff;
-  border: 1px solid #6ee7b7;
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-brand-border);
   border-radius: 8px;
-  color: #047857;
+  color: var(--covie-accent);
   cursor: pointer;
   font-size: 12px;
   font-weight: 600;
@@ -111,9 +111,9 @@
 }
 
 .changeLocationBtn:hover {
-  background: #059669;
-  border-color: #059669;
-  color: #ffffff;
+  background: var(--covie-accent);
+  border-color: var(--covie-accent);
+  color: var(--covie-text-inverse);
 }
 
 /* Direct Contacts */
@@ -125,7 +125,7 @@
 
 .contactItem {
   align-items: center;
-  color: #475569;
+  color: var(--covie-text-secondary);
   display: flex;
   font-size: 13px;
   gap: 8px;
@@ -134,7 +134,7 @@
 }
 
 .contactItem:hover {
-  color: #059669;
+  color: var(--covie-accent);
 }
 
 /* Social Buttons */
@@ -145,10 +145,10 @@
 
 .socialBtn {
   align-items: center;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-border-strong);
   border-radius: 10px;
-  color: #475569;
+  color: var(--covie-text-secondary);
   display: flex;
   height: 36px;
   justify-content: center;
@@ -158,9 +158,9 @@
 }
 
 .socialBtn:hover {
-  background: #059669;
-  border-color: #059669;
-  color: #ffffff;
+  background: var(--covie-accent);
+  border-color: var(--covie-accent);
+  color: var(--covie-text-inverse);
   transform: translateY(-1px);
 }
 
@@ -172,7 +172,7 @@
 }
 
 .colTitle {
-  color: #0f172a;
+  color: var(--covie-text);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -189,7 +189,7 @@
 }
 
 .navList a {
-  color: #64748b;
+  color: var(--covie-muted);
   display: inline-block;
   font-size: 13px;
   line-height: 20px;
@@ -198,7 +198,7 @@
 }
 
 .navList a:hover {
-  color: #059669;
+  color: var(--covie-accent);
   transform: translateX(3px);
 }
 
@@ -210,7 +210,7 @@
 }
 
 .newsletterSubtitle {
-  color: #64748b;
+  color: var(--covie-muted);
   font-size: 13px;
   line-height: 20px;
   margin: 0;
@@ -224,24 +224,14 @@
 
 .inputWrapper {
   align-items: center;
-  background: #ffffff;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 12px;
   display: flex;
-  overflow: hidden;
-  padding: 4px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.inputWrapper:focus-within {
-  border-color: #059669;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+  gap: 8px;
 }
 
 .newsletterInput {
   background: transparent;
   border: 0;
-  color: #0f172a;
+  color: var(--covie-text);
   flex: 1;
   font-size: 13px;
   min-width: 0;
@@ -250,15 +240,15 @@
 }
 
 .newsletterInput::placeholder {
-  color: #94a3b8;
+  color: var(--covie-muted);
 }
 
 .newsletterSubmitBtn {
   align-items: center;
-  background: #059669;
+  background: var(--covie-accent);
   border: 0;
   border-radius: 8px;
-  color: #ffffff;
+  color: var(--covie-text-inverse);
   cursor: pointer;
   display: flex;
   height: 34px;
@@ -268,15 +258,15 @@
 }
 
 .newsletterSubmitBtn:hover {
-  background: #047857;
+  background: var(--covie-accent);
   transform: scale(1.05);
 }
 
 .newsletterSuccess {
   align-items: center;
-  background: #ecfdf5;
+  background: var(--covie-brand-subtle);
   border-radius: 8px;
-  color: #065f46;
+  color: var(--covie-accent);
   display: flex;
   font-size: 12px;
   font-weight: 600;
@@ -286,9 +276,9 @@
 }
 
 .newsletterError {
-  background: #fef2f2;
+  background: var(--covie-danger-bg);
   border-radius: 8px;
-  color: #b91c1c;
+  color: var(--covie-danger);
   font-size: 12px;
   font-weight: 600;
   padding: 8px 12px;
@@ -296,10 +286,10 @@
 
 .safetyBadge {
   align-items: center;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-border);
   border-radius: 10px;
-  color: #475569;
+  color: var(--covie-text-secondary);
   display: flex;
   font-size: 12px;
   gap: 8px;
@@ -308,13 +298,13 @@
 }
 
 .safetyIcon {
-  color: #059669;
+  color: var(--covie-accent);
   flex-shrink: 0;
 }
 
 /* 2. Trust Pillars Bar (Phần dưới, liền mạch trong cùng khối) */
 .trustBar {
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--covie-border);
   padding: 28px 0 32px;
   width: 100%;
 }
@@ -327,8 +317,8 @@
 
 .trustItem {
   align-items: center;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--covie-surface);
+  border: 1px solid var(--covie-border);
   border-radius: 14px;
   display: flex;
   gap: 12px;
@@ -337,16 +327,16 @@
 }
 
 .trustItem:hover {
-  border-color: #cbd5e1;
+  border-color: var(--covie-border-strong);
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
   transform: translateY(-2px);
 }
 
 .trustIconWrapper {
   align-items: center;
-  background: #ecfdf5;
+  background: var(--covie-brand-subtle);
   border-radius: 12px;
-  color: #059669;
+  color: var(--covie-accent);
   display: flex;
   flex-shrink: 0;
   height: 44px;
@@ -361,14 +351,14 @@
 }
 
 .trustContent strong {
-  color: #0f172a;
+  color: var(--covie-text);
   font-size: 13px;
   font-weight: 700;
   line-height: 18px;
 }
 
 .trustContent p {
-  color: #64748b;
+  color: var(--covie-muted);
   font-size: 12px;
   line-height: 16px;
   margin: 0;
@@ -377,7 +367,7 @@
 /* 3. Bottom Legal & Copyright Bar */
 .bottomBar {
   align-items: center;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--covie-border);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -387,7 +377,7 @@
 }
 
 .copyrightText {
-  color: #64748b;
+  color: var(--covie-muted);
   font-size: 12px;
   line-height: 18px;
 }
@@ -401,14 +391,14 @@
 }
 
 .legalLinks a {
-  color: #64748b;
+  color: var(--covie-muted);
   font-size: 12px;
   text-decoration: none;
   transition: color 0.15s ease;
 }
 
 .legalLinks a:hover {
-  color: #059669;
+  color: var(--covie-accent);
 }
 
 .legalLinks span {
@@ -465,7 +455,7 @@
 }
 
 .modalDialog {
-  background: #ffffff;
+  background: var(--covie-surface);
   border-radius: 20px;
   box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.3);
   max-height: 90vh;

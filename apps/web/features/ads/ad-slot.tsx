@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Eye, X } from "@phosphor-icons/react";
 import { AdCreative } from "@/components/ads/ad-creative";
+import { Button } from "@/components/ui/button";
 import { listActiveAds, trackAdEvent, type AdPlacement, type PublicAd } from "./ad-api";
 import styles from "./ad-slot.module.css";
 
@@ -128,19 +129,21 @@ export function AdSlot({ placement, className = "", device: requestedDevice }: {
   if (dismissed && placement === "SIDEBAR_LEFT") {
     return (
       <div className={styles.railDismissed}>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           className={styles.restoreBtn}
           aria-label="Mở lại quảng cáo bên trái"
           title="Mở lại quảng cáo"
+          iconLeft={<Eye size={14} weight="bold" />}
           onClick={() => {
             setDismissed(false);
             try { window.sessionStorage?.removeItem("covie_ad_rail_dismissed"); } catch {}
           }}
         >
-          <Eye size={14} weight="bold" />
-          <span>Quảng cáo</span>
-        </button>
+          Quảng cáo
+        </Button>
       </div>
     );
   }
@@ -165,8 +168,10 @@ export function AdSlot({ placement, className = "", device: requestedDevice }: {
       }}
     >
       {placement === "SIDEBAR_LEFT" && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           className={styles.dismissBtn}
           aria-label="Tạm ẩn quảng cáo"
           title="Tạm ẩn quảng cáo"
@@ -176,7 +181,7 @@ export function AdSlot({ placement, className = "", device: requestedDevice }: {
           }}
         >
           <X size={12} weight="bold" />
-        </button>
+        </Button>
       )}
       <AdDelivery key={`${ad.id}:${ad.deliveryToken}`} ad={ad} paused={paused || reducedMotion} countedDeliveries={countedDeliveries} onUnavailable={unavailable} />
       {ads.length > 1 && (

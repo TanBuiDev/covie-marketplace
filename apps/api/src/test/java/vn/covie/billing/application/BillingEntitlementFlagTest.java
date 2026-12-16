@@ -51,5 +51,69 @@ class BillingEntitlementFlagTest {
         assertThrows(vn.covie.shared.web.ApiException.class,
             ()->entitlement.requireCanSell(UUID.randomUUID()));
     }
+
+    @Test
+    void enforcementEnabledWithActiveGrantAllowsSelling() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        SystemSettingResolver settings = mock(SystemSettingResolver.class);
+        when(settings.bool(eq("billing.enforcement_enabled"), any(SystemSettingContext.class)))
+            .thenReturn(true);
+
+        Instant now = Instant.parse("2026-10-21T12:00:00Z");
+        Instant futureExpiry = now.plusSeconds(90 * 86400);
+        UUID merchantId = UUID.randomUUID();
+
+        doAnswer(inv -> {
+            ResultSet rs = mock(ResultSet.class);
+            when(rs.next()).thenReturn(true);
+            when(rs.getTimestamp(1)).thenReturn(Timestamp.from(futureExpiry));
+            @SuppressWarnings("unchecked")
+            ResultSetExtractor<Instant> extractor = (ResultSetExtractor<Instant>) inv.getArgument(1);
+            return extractor.extractData(rs);
+        }).when(jdbc).query(contains("max(valid_until)"), org.mockito.ArgumentMatchers.<ResultSetExtractor<Instant>>any(),
+            eq(merchantId), any(Timestamp.class), any(Timestamp.class));
+
+        var entitlement = new BillingEntitlementService(jdbc, () -> now, settings);
+        var result = entitlement.evaluate(merchantId);
+
+        assertTrue(result.enforced());
+        assertTrue(result.canSell());
+        assertEquals("ACTIVE_ENTITLEMENT", result.reasonCode());
+        assertEquals(futureExpiry, result.expiry());
+        assertDoesNotThrow(() -> entitlement.requireCanSell(merchantId));
+    }
+
+    @Test
+    void enforcementEnabledWithExpiredOrMissingGrantBlocksSelling() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        SystemSettingResolver settings = mock(SystemSettingResolver.class);
+        when(settings.bool(eq("billing.enforcement_enabled"), any(SystemSettingContext.class)))
+            .thenReturn(true);
+
+        Instant now = Instant.parse("2026-10-21T12:00:00Z");
+        UUID merchantId = UUID.randomUUID();
+
+        // No active grant (returns null)
+        doAnswer(inv -> {
+            ResultSet rs = mock(ResultSet.class);
+            when(rs.next()).thenReturn(false);
+            @SuppressWarnings("unchecked")
+            ResultSetExtractor<Instant> extractor = (ResultSetExtractor<Instant>) inv.getArgument(1);
+            return extractor.extractData(rs);
+        }).when(jdbc).query(anyString(), org.mockito.ArgumentMatchers.<ResultSetExtractor<Instant>>any(),
+            any(), any(), any());
+
+        var entitlement = new BillingEntitlementService(jdbc, () -> now, settings);
+        var result = entitlement.evaluate(merchantId);
+
+        assertTrue(result.enforced());
+        assertFalse(result.canSell());
+        assertEquals("SUBSCRIPTION_REQUIRED", result.reasonCode());
+        assertNull(result.expiry());
+
+        var ex = assertThrows(vn.covie.shared.web.ApiException.class,
+            () -> entitlement.requireCanSell(merchantId));
+        assertEquals(vn.covie.shared.web.ErrorCode.BILLING_SUBSCRIPTION_REQUIRED, ex.code());
+    }
 }
 

@@ -1,9 +1,15 @@
 import type { components } from "@covie/api-client";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { StatCard } from "@/components/ui/stat-card";
 import { OrderStatusLabel } from "@/features/orders/order-status";
 import {
   ArrowRight,
+  Bell,
   CheckCircle,
+  CreditCard,
   Gear,
   MagnifyingGlass,
   MapPin,
@@ -11,10 +17,13 @@ import {
   Megaphone,
   Package,
   PlusCircle,
+  ShieldCheck,
   Sparkle,
+  SquaresFour,
   Storefront,
   Wrench,
 } from "@phosphor-icons/react/dist/ssr";
+import { SellerPageHeader } from "./seller-page-header";
 
 type OrderSummary = components["schemas"]["OrderSummaryResponse"];
 type MerchantLocation = components["schemas"]["MerchantLocationResponse"];
@@ -62,53 +71,51 @@ export function SellerDashboard({
 
   return (
     <div className="seller-stack seller-dashboard">
-      {/* HEADER SECTION */}
-      <header className="seller-dashboard__header">
-        <div className="seller-dashboard__header-content">
-          <div>
-            <h1>Tổng quan</h1>
-            <p>{merchantName ? `${merchantName} · Trung tâm bán hàng` : "Trung tâm bán hàng"}</p>
-          </div>
+      {/* UNIFIED HEADER SECTION */}
+      <SellerPageHeader
+        className="seller-dashboard__header"
+        title="Tổng quan"
+        description={<span className="sr-only">{merchantName ? `${merchantName} · Trung tâm bán hàng` : "Trung tâm bán hàng"}</span>}
+        icon={<SquaresFour size={22} weight="duotone" />}
+        actions={
           <div className="seller-dashboard__header-actions">
-            <Link className="seller-btn-header seller-btn-header--brand" href={`${base}/catalog`}>
-              <Storefront size={16} weight="bold" />
-              <span>Xem gian hàng</span>
-            </Link>
-            <Link className="seller-btn-header" href={`${base}/settings`}>
-              <Gear size={16} weight="bold" />
-              <span>Cài đặt gian hàng</span>
-            </Link>
+            <Button href={`${base}/catalog`} variant="primary" size="md" iconLeft={<Storefront size={16} weight="bold" />}>
+              Xem gian hàng
+            </Button>
+            <Button href={`${base}/billing`} variant="secondary" size="md" iconLeft={<CreditCard size={16} weight="bold" />}>
+              Thuê bao bán hàng
+            </Button>
+            <Button href={`${base}/settings`} variant="secondary" size="md" iconLeft={<Gear size={16} weight="bold" />}>
+              Cài đặt gian hàng
+            </Button>
           </div>
-        </div>
-      </header>
+        }
+      />
 
       {/* SHOP PROFILE BANNER */}
       <section
         className="seller-shop-banner"
         aria-label="Hồ sơ gian hàng"
         style={coverUrl ? {
-          backgroundImage: `linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%), url(${coverUrl})`,
+          backgroundImage: `linear-gradient(135deg, color-mix(in srgb, var(--covie-surface) 94%, transparent) 0%, color-mix(in srgb, var(--covie-surface) 84%, transparent) 100%), url(${coverUrl})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
         } : undefined}
       >
         <div className="seller-shop-banner__left">
           <div className="seller-shop-banner__avatar" aria-hidden="true">
-            {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={logoUrl}
-                alt={merchantName ?? "Logo"}
-                style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "14px" }}
-              />
-            ) : (
-              <Storefront size={34} weight="duotone" />
-            )}
+            <Avatar
+              src={logoUrl}
+              name={merchantName ?? "Gian hàng"}
+              size="xl"
+              shape="rounded"
+              fallbackIcon={<Storefront size={34} weight="duotone" />}
+            />
           </div>
           <div className="seller-shop-banner__details">
             <div className="seller-shop-banner__title-row">
               <h2>{merchantName ?? "Gian hàng CoVie"}</h2>
-              <span className="seller-shop-banner__badge">Gian hàng nội khu</span>
+              <Badge tone="success" variant="subtle" size="sm">Gian hàng nội khu</Badge>
             </div>
             <p className="seller-shop-banner__sub">
               Trạng thái: <strong>{status.label}</strong> · {status.note}
@@ -158,9 +165,9 @@ export function SellerDashboard({
                 <strong>Ghim điểm bán sảnh/tầng</strong>
                 <small>Chưa thiết lập vị trí nhận</small>
               </div>
-              <Link href={`${base}/locations`} className="seller-setup-step__btn">
+              <Button href={`${base}/locations`} variant="primary" size="sm" className="seller-setup-step__btn">
                 Thiết lập ngay
-              </Link>
+              </Button>
             </div>
             <div className="seller-setup-step">
               <div className="seller-setup-step__icon">
@@ -170,9 +177,9 @@ export function SellerDashboard({
                 <strong>Đăng món hoặc sản phẩm</strong>
                 <small>Lên kệ thực đơn đầu tiên</small>
               </div>
-              <Link href={`${base}/catalog`} className="seller-setup-step__btn seller-setup-step__btn--ghost">
+              <Button href={`${base}/catalog`} variant="ghost" size="sm" className="seller-setup-step__btn">
                 Lên kệ món
-              </Link>
+              </Button>
             </div>
           </div>
         </section>
@@ -180,49 +187,38 @@ export function SellerDashboard({
 
       {/* METRIC GRID */}
       <section className="seller-metric-grid" aria-label="Tóm tắt Seller Center">
-        <article className="seller-metric seller-metric--status">
-          <div className="seller-metric__top">
-            <div className="seller-metric__icon seller-metric__icon--emerald" aria-hidden="true">
-              <Storefront size={22} weight="duotone" />
-            </div>
-            <span>Trạng thái cửa hàng</span>
-          </div>
-          <strong>{status.label}</strong>
-          <small>{status.note}</small>
-        </article>
-
-        <article className="seller-metric seller-metric--locations">
-          <div className="seller-metric__top">
-            <div className="seller-metric__icon seller-metric__icon--blue" aria-hidden="true">
-              <MapPin size={22} weight="duotone" />
-            </div>
-            <span>Điểm bán</span>
-          </div>
-          <strong>{locations.length.toLocaleString("vi-VN")}</strong>
-          <small>Đang quản lý</small>
-        </article>
-
-        <article className="seller-metric seller-metric--pending">
-          <div className="seller-metric__top">
-            <div className="seller-metric__icon seller-metric__icon--amber" aria-hidden="true">
-              <Package size={22} weight="duotone" />
-            </div>
-            <span>Đơn chờ chuẩn bị</span>
-          </div>
-          <strong>{pendingOrders} đơn</strong>
-          <small>Cần xác nhận giao</small>
-        </article>
-
-        <article className="seller-metric seller-metric--needs">
-          <div className="seller-metric__top">
-            <div className="seller-metric__icon seller-metric__icon--purple" aria-hidden="true">
-              <Sparkle size={22} weight="duotone" />
-            </div>
-            <span>Cần mua phù hợp</span>
-          </div>
-          <strong>{needMatches.length} nhu cầu</strong>
-          <small>Trong phạm vi điểm bán</small>
-        </article>
+        <StatCard
+          className="seller-metric seller-metric--status"
+          title="Trạng thái cửa hàng"
+          titleAs="span"
+          value={status.label}
+          subtext={status.note}
+          icon={<Storefront size={22} weight="duotone" />}
+        />
+        <StatCard
+          className="seller-metric seller-metric--locations"
+          title="Điểm bán"
+          titleAs="span"
+          value={locations.length.toLocaleString("vi-VN")}
+          subtext="Đang quản lý"
+          icon={<MapPin size={22} weight="duotone" />}
+        />
+        <StatCard
+          className="seller-metric seller-metric--pending"
+          title="Đơn chờ chuẩn bị"
+          titleAs="span"
+          value={`${pendingOrders} đơn`}
+          subtext="Cần xác nhận giao"
+          icon={<Package size={22} weight="duotone" />}
+        />
+        <StatCard
+          className="seller-metric seller-metric--needs"
+          title="Cần mua phù hợp"
+          titleAs="span"
+          value={`${needMatches.length} nhu cầu`}
+          subtext="Trong phạm vi điểm bán"
+          icon={<Sparkle size={22} weight="duotone" />}
+        />
       </section>
 
       {/* QUICK ACTIONS */}
@@ -235,7 +231,17 @@ export function SellerDashboard({
             </div>
             <div className="seller-quick-action-text">
               <strong>Quản lý sản phẩm</strong>
-              <small>Thêm món & menu</small>
+              <small>Thêm món &amp; menu</small>
+            </div>
+          </Link>
+
+          <Link className="seller-quick-action-btn" href={`${base}/inventory`}>
+            <div className="seller-quick-action-icon seller-quick-action-icon--blue" aria-hidden="true">
+              <Package size={24} weight="duotone" />
+            </div>
+            <div className="seller-quick-action-text">
+              <strong>Tồn kho hàng hóa</strong>
+              <small>Cập nhật số lượng</small>
             </div>
           </Link>
 
@@ -255,7 +261,7 @@ export function SellerDashboard({
             </div>
             <div className="seller-quick-action-text">
               <strong>Cấu hình điểm bán</strong>
-              <small>Địa chỉ & bán kính</small>
+              <small>Địa chỉ &amp; bán kính</small>
             </div>
           </Link>
 
@@ -266,6 +272,36 @@ export function SellerDashboard({
             <div className="seller-quick-action-text">
               <strong>Quảng cáo nội khu</strong>
               <small>Tăng hiển thị shop</small>
+            </div>
+          </Link>
+
+          <Link className="seller-quick-action-btn" href={`${base}/reputation`}>
+            <div className="seller-quick-action-icon seller-quick-action-icon--emerald" aria-hidden="true">
+              <ShieldCheck size={24} weight="duotone" />
+            </div>
+            <div className="seller-quick-action-text">
+              <strong>Uy tín gian hàng</strong>
+              <small>Tỷ lệ hoàn tất &amp; đánh giá</small>
+            </div>
+          </Link>
+
+          <Link className="seller-quick-action-btn" href={`${base}/notices`}>
+            <div className="seller-quick-action-icon seller-quick-action-icon--amber" aria-hidden="true">
+              <Bell size={24} weight="duotone" />
+            </div>
+            <div className="seller-quick-action-text">
+              <strong>Thông báo kiểm duyệt</strong>
+              <small>Cảnh báo &amp; duyệt bài</small>
+            </div>
+          </Link>
+
+          <Link className="seller-quick-action-btn" href={`${base}/billing`}>
+            <div className="seller-quick-action-icon seller-quick-action-icon--emerald" aria-hidden="true">
+              <CreditCard size={24} weight="duotone" />
+            </div>
+            <div className="seller-quick-action-text">
+              <strong>Thuê bao mở bán</strong>
+              <small>payOS VietQR tự động</small>
             </div>
           </Link>
         </div>
@@ -279,7 +315,7 @@ export function SellerDashboard({
               <p className="seller-section__eyebrow">ĐƠN HÀNG</p>
               <h2 id="seller-recent-orders">Đơn gần đây</h2>
             </div>
-            <Link href={`${base}/orders`}>Xem tất cả</Link>
+            <Button href={`${base}/orders`} variant="ghost" size="sm">Xem tất cả</Button>
           </div>
           {orders.length ? (
             <div className="seller-row-list">
@@ -331,7 +367,7 @@ export function SellerDashboard({
               <p className="seller-section__eyebrow">NHU CẦU PHÙ HỢP</p>
               <h2 id="seller-needs-heading">Cần mua phù hợp</h2>
             </div>
-            <Link href={`${base}/needs`}>Xem tất cả</Link>
+            <Button href={`${base}/needs`} variant="ghost" size="sm">Xem tất cả</Button>
           </div>
           {needMatches.length ? (
             <div className="seller-row-list">

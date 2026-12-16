@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CovieApiError } from "@/lib/api/api-error";
 import { ErrorState } from "@/components/ui/error-state";
+import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import {
   listNeedAddresses,
@@ -117,7 +118,7 @@ function NeedResponseListState({ needId }: { needId: string }) {
   if (authRequired) return <ErrorState
     title="Vui lòng đăng nhập lại"
     description="Phiên đăng nhập đã hết hạn hoặc bạn chưa đăng nhập."
-    action={<Link className="button-primary" href={`/login?returnTo=${encodeURIComponent(`/needs/${encodeURIComponent(needId)}`)}`}>Đăng nhập lại</Link>}
+    action={<Button variant="primary" href={`/login?returnTo=${encodeURIComponent(`/needs/${encodeURIComponent(needId)}`)}`}>Đăng nhập lại</Button>}
   />;
 
   const activeResponses = responses.filter((r) => r.status === "ACTIVE");
@@ -157,11 +158,11 @@ function NeedResponseListState({ needId }: { needId: string }) {
       {loading ? <p className={`need-responses__loading ${styles.loading}`}>Đang tải phản hồi…</p> : null}
       {addressError ? <div className="form-alert" role="alert">
         <p>Không thể tải địa chỉ giao hàng. Bạn vẫn có thể xem phản hồi.</p>
-        <button className="button-secondary" type="button" disabled={loadingAddresses} onClick={() => {
+        <Button variant="secondary" size="sm" type="button" disabled={loadingAddresses} onClick={() => {
           setAddressError(false); setLoadingAddresses(true); setAddressAttempt(value => value + 1);
-        }}>Thử lại tải địa chỉ</button>
+        }}>Thử lại tải địa chỉ</Button>
       </div> : null}
-      {loadError ? <div className="form-alert" role="alert"><p>Không thể tải phản hồi. Vui lòng thử lại.</p><button type="button" disabled={loading} onClick={() => {setLoadError(false); setLoading(true); setAttempt(value => value + 1);}}>Thử lại tải phản hồi</button></div> : null}
+      {loadError ? <div className="form-alert" role="alert"><p>Không thể tải phản hồi. Vui lòng thử lại.</p><Button variant="secondary" size="sm" type="button" disabled={loading} onClick={() => {setLoadError(false); setLoading(true); setAttempt(value => value + 1);}}>Thử lại tải phản hồi</Button></div> : null}
       {!loading && !loadError && !responses.length ? (
         <div className={`need-empty ${styles.state}`}>
           <div className="need-empty__radar-wrap" aria-hidden="true">
@@ -247,8 +248,10 @@ function NeedResponseListState({ needId }: { needId: string }) {
 
                       {item.actionable ? (
                         <div className={`need-response-item__actions ${styles.responseActions}`}>
-                          <Link
-                            className="button-primary need-response-item__checkout-cta"
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            className="need-response-item__checkout-cta"
                             aria-label="Xem lại và đặt hàng"
                             href={`/checkout?${new URLSearchParams({
                               source: "NEED_REQUEST",
@@ -258,8 +261,8 @@ function NeedResponseListState({ needId }: { needId: string }) {
                               ...(addressId ? { addressId } : {}),
                             })}`}
                           >
-                            <span>Xem lại và đặt hàng</span>
-                          </Link>
+                            Xem lại và đặt hàng
+                          </Button>
                         </div>
                       ) : (
                         <span className={`need-response-item__unavailable ${styles.unavailable}`}>Không còn khả dụng</span>
@@ -273,8 +276,17 @@ function NeedResponseListState({ needId }: { needId: string }) {
         })}
       </div>
       {moreError ? <p className="form-alert" role="alert">Không thể tải thêm phản hồi. Vui lòng thử lại.</p> : null}
-      {nextCursor ? <button className="button-secondary" type="button" disabled={loadingMore}
-        onClick={() => void loadMore()}>{loadingMore ? "Đang tải thêm phản hồi…" : moreError ? "Thử lại tải thêm phản hồi" : "Tải thêm phản hồi"}</button> : null}
+      {nextCursor ? (
+        <Button
+          variant="secondary"
+          type="button"
+          disabled={loadingMore}
+          loading={loadingMore}
+          onClick={() => void loadMore()}
+        >
+          {loadingMore ? "Đang tải thêm phản hồi…" : moreError ? "Thử lại tải thêm phản hồi" : "Tải thêm phản hồi"}
+        </Button>
+      ) : null}
     </section>
   );
 }

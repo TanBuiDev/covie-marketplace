@@ -16,6 +16,10 @@ import {
 } from "@phosphor-icons/react";
 import { ReportButton } from "@/features/reports/report-button";
 import { ReviewList } from "@/features/reviews/review-list";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { listPublicMerchantCatalog } from "./merchant-api";
 import styles from "./merchant-profile.module.css";
 
@@ -200,15 +204,17 @@ export function MerchantProfile({
           <ArrowLeft size={22} weight="bold" />
         </Link>
         <h1>{surfaceLabel}</h1>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           aria-label="Chia sẻ gian hàng"
           onClick={handleShare}
           className={styles.headerShareBtn}
           title="Chia sẻ"
         >
           <ShareNetwork size={20} weight="bold" />
-        </button>
+        </Button>
       </header>
 
       {toastMsg && (
@@ -255,11 +261,12 @@ export function MerchantProfile({
 
           <section className={styles.identity} aria-label={`Thông tin ${surfaceLabel.toLocaleLowerCase("vi-VN")}`}>
             <div className={styles.avatar}>
-              {merchant.logo?.url ? (
-                <Image src={merchant.logo.url} alt="" fill sizes="56px" unoptimized />
-              ) : (
-                initials(merchant.name)
-              )}
+              <Avatar
+                src={merchant.logo?.url}
+                name={merchant.name ?? fallbackName}
+                size="lg"
+                shape="rounded"
+              />
             </div>
             <div className={styles.identityBody} aria-label={`Chi tiết ${surfaceLabel.toLocaleLowerCase("vi-VN")}`}>
               <strong>{merchant.name ?? fallbackName}</strong>
@@ -339,16 +346,18 @@ export function MerchantProfile({
                       <span>{action.label}</span>
                     </a>
                   ))}
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={handleShare}
                     className={styles.shareShopBtn}
                     aria-label="Chia sẻ thông tin gian hàng"
                     title="Sao chép link"
+                    iconLeft={<ShareNetwork size={16} weight="duotone" aria-hidden="true" />}
                   >
-                    <ShareNetwork size={16} weight="duotone" aria-hidden="true" />
-                    <span>Chia sẻ</span>
-                  </button>
+                    Chia sẻ
+                  </Button>
                 </div>
               )}
             </section>
@@ -381,50 +390,19 @@ export function MerchantProfile({
             <div className={styles.catalogHeader}>
               <h3>{provider ? "Dịch vụ công khai" : "Danh mục công khai"}</h3>
               {showTabs && (
-                <div className={styles.tabs} role="tablist" aria-label="Lọc mặt hàng">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === "ALL"}
-                    className={`${styles.tabBtn} ${activeTab === "ALL" ? styles.activeTab : ""}`}
-                    onClick={() => setActiveTab("ALL")}
-                  >
-                    Tất cả ({loadedItems.length})
-                  </button>
-                  {hasProduct && (
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === "PRODUCT"}
-                      className={`${styles.tabBtn} ${activeTab === "PRODUCT" ? styles.activeTab : ""}`}
-                      onClick={() => setActiveTab("PRODUCT")}
-                    >
-                      Sản phẩm
-                    </button>
-                  )}
-                  {hasService && (
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === "SERVICE"}
-                      className={`${styles.tabBtn} ${activeTab === "SERVICE" ? styles.activeTab : ""}`}
-                      onClick={() => setActiveTab("SERVICE")}
-                    >
-                      Dịch vụ
-                    </button>
-                  )}
-                  {hasResale && (
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === "RESALE"}
-                      className={`${styles.tabBtn} ${activeTab === "RESALE" ? styles.activeTab : ""}`}
-                      onClick={() => setActiveTab("RESALE")}
-                    >
-                      Thanh lý
-                    </button>
-                  )}
-                </div>
+                <Tabs
+                  items={[
+                    { key: "ALL", label: `Tất cả (${loadedItems.length})` },
+                    ...(hasProduct ? [{ key: "PRODUCT", label: "Sản phẩm" }] : []),
+                    ...(hasService ? [{ key: "SERVICE", label: "Dịch vụ" }] : []),
+                    ...(hasResale ? [{ key: "RESALE", label: "Thanh lý" }] : []),
+                  ]}
+                  value={activeTab}
+                  onChange={(val) => setActiveTab(val as "ALL" | "PRODUCT" | "SERVICE" | "RESALE")}
+                  variant="pills"
+                  size="sm"
+                  ariaLabel="Lọc mặt hàng"
+                />
               )}
             </div>
 
@@ -452,7 +430,7 @@ export function MerchantProfile({
                             <Package size={32} weight="duotone" />
                           </div>
                         )}
-                        <span>{itemTypeLabel(item)}</span>
+                        <Badge tone="primary" variant="solid" size="xs">{itemTypeLabel(item)}</Badge>
                       </div>
                       <div className={styles.catalogCardBody}>
                         <strong>{item.name ?? "Mặt hàng CoVie"}</strong>

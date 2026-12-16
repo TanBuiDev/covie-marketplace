@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { createApiClient } from "@/lib/api/api-client";
 import { readApiError } from "@/lib/api/api-error";
+import { Button } from "@/components/ui/button";
+import { DownloadSimple } from "@phosphor-icons/react";
 
 export function AdminBillingInvoiceExport() {
   const inFlight = useRef(false);
@@ -45,10 +47,17 @@ export function AdminBillingInvoiceExport() {
   }
 
   return <div>
-    <button type="button" className="admin-button admin-button--secondary" disabled={exporting}
-      aria-busy={exporting} onClick={() => void exportInvoices()}>
+    <Button
+      type="button"
+      variant="secondary"
+      size="sm"
+      disabled={exporting}
+      loading={exporting}
+      onClick={() => void exportInvoices()}
+      iconLeft={!exporting ? <DownloadSimple size={16} /> : undefined}
+    >
       {exporting ? "Đang xuất CSV…" : "Xuất trang CSV"}
-    </button>
+    </Button>
     {error ? <p role="alert" className="admin-error">{error}</p> : null}
   </div>;
 }

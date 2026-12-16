@@ -1,0 +1,70 @@
+{
+  "generatedAt": "2026-12-16T08:00:00Z",
+  "covieBaseline": {
+    "branch": "codex/acceptance-receipt-20261021",
+    "headSha": "d741a292fccd1d0585b6d55888603c4612e625d7",
+    "dirtyFilesBackupDir": "E:/WebApp/CoVie-refactor-inputs/_baseline-working-tree-backup",
+    "nodeVersion": "v24.11.1",
+    "pnpmVersion": "11.27.1",
+    "javaVersion": "25.0.4.1"
+  },
+  "stagingRoot": "E:/WebApp/CoVie-refactor-inputs",
+  "upstreamsRoot": "E:/WebApp/CoVie-refactor-upstreams",
+  "donors": [
+    {
+      "id": "01-mercur",
+      "repository": "https://github.com/mercurjs/mercur.git",
+      "commit": "fd2167a1a731ec1aadbbb39d68b760add6eda004",
+      "license": "MIT",
+      "zipName": "CoVie_01_Mercur_Partial_Source.zip",
+      "zipSha256": "42fa205c24832d1bda6e668cd00b96c06c513392bbccf9b0869cd2af41eb8635",
+      "previewBlobsVerified": 16,
+      "extractedFileCount": 3991,
+      "status": "VERIFIED"
+    },
+    {
+      "id": "02-gocart",
+      "repository": "https://github.com/GreatStackDev/gocart.git",
+      "commit": "8366667a730c700a63b020f3e8c493cac449bbe1",
+      "license": "MIT",
+      "zipName": "CoVie_02_GoCart_Partial_Source.zip",
+      "zipSha256": "59dcdfd58f8f2418181f4769dd0eaeed388fa451933ea047ae3452344d7045b3",
+      "previewBlobsVerified": 24,
+      "extractedFileCount": 81,
+      "status": "VERIFIED"
+    },
+    {
+      "id": "03-nimara",
+      "repository": "https://github.com/mirumee/nimara-ecommerce.git",
+      "commit": "deddf882baa4556959773aeb8f370e1c590d5d79",
+      "license": "BSD-3-Clause",
+      "zipName": "CoVie_03_Nimara_Partial_Source.zip",
+      "zipSha256": "b0c48bd1d43acbb54bab588e90e4c04fec7fe35fdb67346c8490969d57a09622",
+      "previewBlobsVerified": 15,
+      "extractedFileCount": 210,
+      "status": "VERIFIED"
+    },
+    {
+      "id": "04-orbynadmin",
+      "repository": "https://github.com/masondevx/orbynadmin.git",
+      "commit": "6c2796f7baf7330ca9f4e8260a92af59cb97070d",
+      "license": "MIT",
+      "zipName": "CoVie_04_OrbynAdmin_Partial_Source.zip",
+      "zipSha256": "b7fe9336281bf4dc09ae9889b4ebe069c8391c3b199ed2df063d2ec461cd1e13",
+      "previewBlobsVerified": 14,
+      "extractedFileCount": 92,
+      "status": "VERIFIED"
+    },
+    {
+      "id": "05-kiranism",
+      "repository": "https://github.com/Kiranism/next-shadcn-dashboard-starter.git",
+      "commit": "80255d8ef9dc2120ebfb5ab652342de257a4e979",
+      "license": "MIT",
+      "zipName": "CoVie_05_Kiranism_Partial_Source.zip",
+      "zipSha256": "24816f27dce38c20dd2fe7b1fad142af38c793f72b0330ccc6619c52743b9042",
+      "previewBlobsVerified": 16,
+      "extractedFileCount": 228,
+      "status": "VERIFIED"
+    }
+  ]
+}

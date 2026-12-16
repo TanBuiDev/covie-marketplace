@@ -4,17 +4,17 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
-  CheckCircle,
+  ArrowRight,
   Clock,
   ForkKnife,
   Package,
   Phone,
-  ShieldCheck,
   ShoppingBag,
   Storefront,
-  Truck,
   Wrench,
 } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { DisplayId } from "@/components/ui/display-id";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
 import { CovieApiError } from "@/lib/api/api-error";
@@ -34,8 +34,8 @@ function getItemVisual(name?: string | null, orderType?: string | null) {
   if (orderType === "SERVICE" || lower.includes("sửa") || lower.includes("dịch vụ") || lower.includes("bảo dưỡng")) {
     return {
       icon: <Wrench size={18} weight="duotone" />,
-      bg: "#ecfdf5",
-      color: "#059669",
+      bg: "var(--covie-brand-subtle)",
+      color: "var(--covie-accent)",
     };
   }
   if (
@@ -53,14 +53,14 @@ function getItemVisual(name?: string | null, orderType?: string | null) {
   ) {
     return {
       icon: <ForkKnife size={18} weight="duotone" />,
-      bg: "#fffbeb",
-      color: "#d97706",
+      bg: "var(--covie-warning-bg)",
+      color: "var(--covie-warning)",
     };
   }
   return {
     icon: <Package size={18} weight="duotone" />,
-    bg: "#f1f5f9",
-    color: "#475569",
+    bg: "var(--covie-subtle)",
+    color: "var(--covie-text-secondary)",
   };
 }
 
@@ -113,6 +113,7 @@ function BuyerOrderDetail({ order, error, refresh }: { order: OrderDetail; error
         <header className="order-detail__page-header">
           <div className="order-detail__title-wrap">
             <h1>Đơn {order.orderCode ?? order.id ?? ""}</h1>
+            {order.orderCode ? <DisplayId id={order.orderCode} prefix="" /> : null}
             <OrderStatusLabel status={order.status} />
           </div>
           {order.createdAt ? (
@@ -209,6 +210,25 @@ function BuyerOrderDetail({ order, error, refresh }: { order: OrderDetail; error
                   <small className="order-detail__merchant-note">Cư dân nội khu CoVie</small>
                 </div>
               </div>
+              {order.merchant?.merchantId ? (
+                <div style={{ marginTop: "6px" }}>
+                  <Link
+                    href={`/merchants/${encodeURIComponent(order.merchant.merchantId)}`}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      fontSize: "12px",
+                      color: "var(--covie-accent)",
+                      fontWeight: 600,
+                      textDecoration: "none",
+                    }}
+                  >
+                    <span>Xem gian hàng người bán</span>
+                    <ArrowRight size={13} weight="bold" />
+                  </Link>
+                </div>
+              ) : null}
               {contact ? (
                 <div className="order-detail__merchant-contact">
                   <span>Liên hệ: {contact}</span>
@@ -257,10 +277,14 @@ function BuyerOrderDetail({ order, error, refresh }: { order: OrderDetail; error
               <OrderReviewSection key={item.id ?? `review-${index}`} item={item} orderId={order.id} onChanged={refresh} />
             ))}
 
-            <Link href="/" className="button-secondary order-detail__reorder-cta">
-              <ShoppingBag size={16} weight="bold" />
-              <span>Tiếp tục mua sắm</span>
-            </Link>
+            <Button
+              href="/"
+              variant="secondary"
+              className="order-detail__reorder-cta"
+              iconLeft={<ShoppingBag size={16} weight="bold" />}
+            >
+              Tiếp tục mua sắm
+            </Button>
           </aside>
         </div>
       </article>
@@ -412,7 +436,7 @@ export function SellerOrderDetail({ order, merchantId, error, refresh }: { order
             </div>
             <div>
               <dt>Tỷ lệ hoàn tất</dt>
-              <dd style={{ color: "#047857" }}>
+              <dd style={{ color: "var(--covie-accent)" }}>
                 {buyerReputation.completionRateBasisPoints != null
                   ? `${(buyerReputation.completionRateBasisPoints / 100).toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%`
                   : "—"}
@@ -472,9 +496,9 @@ function OrderDetailContent({ orderId, sellerMerchantId }: { orderId: string; se
   if (isAuthError && !sellerMerchantId) return <ErrorState
     title="Vui lòng đăng nhập lại"
     description="Phiên đăng nhập đã hết hạn hoặc bạn chưa đăng nhập."
-    action={<Link className="button-primary" href={`/login?returnTo=${encodeURIComponent(`/orders/${encodeURIComponent(orderId)}`)}`}>Đăng nhập lại</Link>}
+    action={<Button variant="primary" href={`/login?returnTo=${encodeURIComponent(`/orders/${encodeURIComponent(orderId)}`)}`}>Đăng nhập lại</Button>}
   />;
-  if (error && !order) return <ErrorState title="Không thể tải đơn hàng" description={error} action={<button type="button" onClick={() => void refresh()}>Tải lại</button>} />;
+  if (error && !order) return <ErrorState title="Không thể tải đơn hàng" description={error} action={<Button variant="primary" type="button" onClick={() => void refresh()}>Tải lại</Button>} />;
   if (!order) return <LoadingState label="Đang tải đơn hàng…" />;
   return sellerMerchantId ? <SellerOrderDetail order={order} merchantId={sellerMerchantId} error={error} refresh={refresh} /> : <BuyerOrderDetail order={order} error={error} refresh={refresh} />;
 }
