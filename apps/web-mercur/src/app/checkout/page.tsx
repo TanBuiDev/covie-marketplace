@@ -1,9 +1,18 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { CalendarClock, CheckCircle2, CreditCard, MapPin, ShieldCheck, Truck } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  AlertCircle,
+  CalendarClock,
+  CheckCircle2,
+  CreditCard,
+  MapPin,
+  RefreshCw,
+  ShieldCheck,
+  Truck,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { clientApi, formatVnd, getCartSubtotal } from '@/lib/covie-api';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
@@ -17,22 +26,32 @@ interface SavedAddress {
 }
 
 interface CheckoutPreviewResponse {
-  checkoutToken?: string;
+  checkoutToken: string;
   expiresAt?: string;
   subtotal?: number;
   shippingFee?: number | null;
   total?: number | null;
   knownTotal?: number;
-  currency?: string;
-  fulfillmentMethod?: string;
+  shippingFeePending?: boolean;
 }
 
-type FulfillmentOption = 'PICKUP' | 'SELLER_DELIVERY' | 'SERVICE';
+interface CommitOrderResponse {
+  id?: string;
+  orderId?: string;
+  order?: { id?: string };
+}
+
+type FulfillmentOption = 'SELLER_DELIVERY' | 'PICKUP' | 'SERVICE';
 type PaymentOption = 'COD' | 'BANK_TRANSFER_NEGOTIATED';
 
-export default function CheckoutPage() {
+function CheckoutInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, carts, refreshCarts } = useStorefront();
+
+  const needRequestId = searchParams.get('needRequestId');
+  const needResponseItemId = searchParams.get('needResponseItemId');
+  const isNeedCheckout = Boolean(needRequestId && needResponseItemId);
 
   const [selectedCartId, setSelectedCartId] = useState<string>('');
   const [fulfillmentMethod, setFulfillmentMethod] = useState<FulfillmentOption>('SELLER_DELIVERY');
@@ -41,14 +60,27 @@ export default function CheckoutPage() {
   const [selectedAddressId, setSelectedAddressId] = useState<string>('');
   const [preview, setPreview] = useState<CheckoutPreviewResponse | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
+  const [quoteExpired, setQuoteExpired] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [servicePref] = useState<{ preferredDate?: string; preferredSlot?: string } | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = sessionStorage.getItem('covie_service_schedule_pref');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  // Guard against double-click submitting checkout commit twice
+  const submittingRef = useRef(false);
 
   const selectedCart = useMemo(
     () => carts.find((c) => c.id === selectedCartId) || carts[0] || null,
     [carts, selectedCartId]
   );
 
-  const isServiceCart = selectedCart?.cartType === 'SERVICE';
+  const isServiceCart = !isNeedCheckout && selectedCart?.cartType === 'SERVICE';
   const effectiveFulfillment: FulfillmentOption = isServiceCart
     ? 'SERVICE'
     : fulfillmentMethod === 'SERVICE'
@@ -70,24 +102,37 @@ export default function CheckoutPage() {
     };
   }, [user]);
 
-  const needsAddress = effectiveFulfillment === 'SELLER_DELIVERY' || effectiveFulfillment === 'SERVICE';
+  const needsAddress =
+    effectiveFulfillment === 'SELLER_DELIVERY' || effectiveFulfillment === 'SERVICE';
 
   const handlePreview = async () => {
-    if (!selectedCart) return;
+    if (!isNeedCheckout && !selectedCart) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setPreviewError(null);
+    setQuoteExpired(false);
     setBusy(true);
+
+    const source = isNeedCheckout
+      ? { type: 'NEED_REQUEST', needRequestId, needResponseItemId }
+      : { type: 'CART', cartId: selectedCart!.id };
+
     const res = await clientApi<CheckoutPreviewResponse>('/checkouts/preview', {
       method: 'POST',
       body: {
-        source: { type: 'CART', cartId: selectedCart.id },
+        source,
         fulfillmentMethod: effectiveFulfillment,
         addressId: needsAddress ? selectedAddressId || undefined : undefined,
         paymentMethod,
       },
     });
     setBusy(false);
+    submittingRef.current = false;
+
     if (!res.ok || !res.data) {
-      const msg = res.error || 'Không thể tính báo giá thanh toán. Vui lòng kiểm tra hình thức nhận hàng hoặc địa chỉ.';
+      const msg =
+        res.error ||
+        'Không thể tính báo giá thanh toán. Vui lòng kiểm tra hình thức nhận hàng hoặc địa chỉ.';
       setPreviewError(msg);
       toast.error(msg);
       return;
@@ -101,30 +146,49 @@ export default function CheckoutPage() {
       toast.error('Vui lòng nhấn "Tính tổng & xác nhận báo giá" trước.');
       return;
     }
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setBusy(true);
-    const res = await clientApi('/checkouts/commit', {
+    setPreviewError(null);
+
+    const res = await clientApi<CommitOrderResponse>('/checkouts/commit', {
       method: 'POST',
+      headers: {
+        'Idempotency-Key': `checkout-${preview.checkoutToken.slice(0, 48)}`,
+      },
       body: { checkoutToken: preview.checkoutToken },
     });
     setBusy(false);
+    submittingRef.current = false;
+
     if (!res.ok) {
-      const msg = res.error || 'Đặt hàng thất bại. Vui lòng thử lại.';
+      const msg = res.error || 'Đặt hàng thất bại. Vui lòng tính lại báo giá và thử lại.';
+      if (res.status === 409 || res.status === 410 || res.status === 422) {
+        setQuoteExpired(true);
+        setPreview(null);
+      }
       setPreviewError(msg);
       toast.error(msg);
       return;
     }
+
     await refreshCarts();
+    const createdOrderId = res.data?.id || res.data?.orderId || res.data?.order?.id;
     toast.success('Đặt hàng thành công!');
-    router.push('/orders');
+    if (createdOrderId) {
+      router.replace(`/checkout/success/${createdOrderId}`);
+    } else {
+      router.replace('/orders');
+    }
   };
 
   if (!user) {
     return (
       <main id="main-content" className="mercur-container py-16 text-center">
-        <h1 className="text-[26px] font-bold text-[#111827]">Đăng nhập để thanh toán</h1>
+        <h1 className="text-[26px] font-bold text-[#0F172A]">Đăng nhập để thanh toán</h1>
         <Link
           href="/login?next=/checkout"
-          className="mt-5 inline-flex h-11 items-center rounded-full bg-[#111827] px-6 text-[14px] font-semibold text-white"
+          className="mt-5 inline-flex h-11 items-center rounded-full bg-[#047857] px-6 text-[14px] font-semibold text-white hover:bg-[#065F46]"
         >
           Đăng nhập
         </Link>
@@ -134,16 +198,16 @@ export default function CheckoutPage() {
 
   return (
     <main id="main-content" className="mercur-container py-8">
-      <h1 className="text-[30px] font-bold tracking-[-0.025em] text-[#111827]">
+      <h1 className="text-[28px] font-bold tracking-[-0.025em] text-[#0F172A]">
         Thanh toán đơn hàng
       </h1>
 
-      {carts.length === 0 ? (
-        <div className="mt-6 rounded-2xl bg-[#F8F9FB] p-10 text-center">
-          <p className="text-[15px] text-[#6B7280]">Giỏ hàng hiện đang trống.</p>
+      {!isNeedCheckout && carts.length === 0 ? (
+        <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-10 text-center">
+          <p className="text-[15px] text-[#475569]">Giỏ hàng hiện đang trống.</p>
           <Link
             href="/categories"
-            className="mt-4 inline-flex h-10 items-center rounded-full bg-[#F5A600] px-6 text-[14px] font-bold text-[#111827]"
+            className="mt-4 inline-flex h-11 items-center rounded-full bg-[#047857] px-6 text-[14px] font-semibold text-white hover:bg-[#065F46]"
           >
             Quay lại mua sắm
           </Link>
@@ -151,51 +215,79 @@ export default function CheckoutPage() {
       ) : (
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
-            {/* Step 1: Select Cart */}
-            <section className="rounded-[22px] border border-[#E5E7EB] bg-white p-6">
-              <h2 className="text-[16px] font-bold text-[#111827]">1. Chọn giỏ thanh toán</h2>
-              <div className="mt-3 space-y-2">
-                {carts.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedCartId(c.id);
-                      setPreview(null);
-                      setPreviewError(null);
-                    }}
-                    className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left transition-colors duration-150 ${
-                      selectedCart?.id === c.id
-                        ? 'border-2 border-[#111827] bg-white font-bold'
-                        : 'border border-[#E5E7EB] hover:border-[#9CA3AF]'
-                    }`}
-                  >
-                    <span>
-                      {c.merchantName || (c.cartType === 'SERVICE' ? 'Giỏ dịch vụ CoVie' : 'Giỏ cửa hàng CoVie')} ({c.items.length} món)
-                    </span>
-                    <span className="tabular-nums">{formatVnd(getCartSubtotal(c))}</span>
-                  </button>
-                ))}
-              </div>
+            {/* Step 1: Select Cart or Need Quote */}
+            <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6">
+              <h2 className="text-[16px] font-bold text-[#0F172A]">
+                {isNeedCheckout ? '1. Đơn từ báo giá nhu cầu' : '1. Chọn giỏ thanh toán'}
+              </h2>
+              {isNeedCheckout ? (
+                <div className="mt-3 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-[14px] font-medium text-[#047857]">
+                  Thanh toán trực tiếp từ báo giá bạn đã chọn cho nhu cầu tìm mua.
+                </div>
+              ) : (
+                <div className="mt-3 space-y-2">
+                  {carts.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedCartId(c.id);
+                        setPreview(null);
+                        setPreviewError(null);
+                        setQuoteExpired(false);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left transition-colors duration-150 ${
+                        selectedCart?.id === c.id
+                          ? 'border-2 border-[#059669] bg-[#ECFDF5]/50 font-bold text-[#0F172A]'
+                          : 'border border-[#E2E8F0] text-[#0F172A] hover:border-[#94A3B8]'
+                      }`}
+                    >
+                      <span>
+                        {c.merchantName ||
+                          (c.cartType === 'SERVICE' ? 'Giỏ dịch vụ CoVie' : 'Giỏ cửa hàng CoVie')}{' '}
+                        ({c.items.length} món)
+                      </span>
+                      <span className="tabular-nums">{formatVnd(getCartSubtotal(c))}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </section>
 
             {/* Step 2: Fulfillment & Address */}
-            <section className="rounded-[22px] border border-[#E5E7EB] bg-white p-6">
-              <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#111827]">
+            <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6">
+              <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#0F172A]">
                 {isServiceCart ? (
-                  <CalendarClock className="h-5 w-5 text-[#4F46E5]" aria-hidden="true" />
+                  <CalendarClock className="h-5 w-5 text-[#059669]" aria-hidden="true" />
                 ) : (
-                  <Truck className="h-5 w-5 text-[#4F46E5]" aria-hidden="true" />
+                  <Truck className="h-5 w-5 text-[#059669]" aria-hidden="true" />
                 )}
-                <span>2. {isServiceCart ? 'Địa chỉ & phương thức thực hiện dịch vụ' : 'Hình thức nhận hàng'}</span>
+                <span>
+                  2. {isServiceCart ? 'Địa chỉ & thời gian dự kiến' : 'Hình thức nhận hàng'}
+                </span>
               </h2>
 
               {isServiceCart ? (
-                <div className="mt-3 rounded-xl border-2 border-[#111827] bg-white px-4 py-3 text-[14px] font-bold text-[#111827]">
-                  Thực hiện dịch vụ tận nơi theo địa chỉ đã chọn
+                <div className="mt-3 space-y-2.5">
+                  <div className="rounded-xl border-2 border-[#059669] bg-[#ECFDF5]/50 px-4 py-3 text-[14px] font-semibold text-[#0F172A]">
+                    Thực hiện dịch vụ tận nơi theo địa chỉ đã chọn
+                  </div>
+                  {servicePref?.preferredDate && (
+                    <p className="rounded-xl bg-[#F8FAFC] px-3.5 py-2.5 text-[13px] text-[#475569]">
+                      Khung giờ bạn ưu tiên:{' '}
+                      <strong className="text-[#0F172A]">
+                        {servicePref.preferredDate} ({servicePref.preferredSlot})
+                      </strong>{' '}
+                      — nhà cung cấp sẽ liên hệ xác nhận lịch ngay sau khi tiếp nhận đơn.
+                    </p>
+                  )}
                 </div>
               ) : (
-                <div className="mt-3 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Hình thức nhận hàng">
+                <div
+                  className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"
+                  role="radiogroup"
+                  aria-label="Hình thức nhận hàng"
+                >
                   {[
                     { id: 'SELLER_DELIVERY', label: 'Cửa hàng giao tận nơi' },
                     { id: 'PICKUP', label: 'Tự đến lấy tại cửa hàng' },
@@ -209,11 +301,12 @@ export default function CheckoutPage() {
                         setFulfillmentMethod(opt.id as FulfillmentOption);
                         setPreview(null);
                         setPreviewError(null);
+                        setQuoteExpired(false);
                       }}
-                      className={`rounded-xl px-4 py-3 text-left text-[14px] transition-colors duration-150 ${
+                      className={`min-h-[48px] rounded-xl px-4 py-3 text-left text-[14px] transition-colors duration-150 ${
                         effectiveFulfillment === opt.id
-                          ? 'border-2 border-[#111827] font-bold text-[#111827]'
-                          : 'border border-[#E5E7EB] text-[#4B5563]'
+                          ? 'border-2 border-[#059669] bg-[#ECFDF5]/50 font-bold text-[#0F172A]'
+                          : 'border border-[#E2E8F0] text-[#475569] hover:border-[#94A3B8]'
                       }`}
                     >
                       {opt.label}
@@ -224,36 +317,38 @@ export default function CheckoutPage() {
 
               {needsAddress && (
                 <div className="mt-4">
-                  <label
-                    htmlFor="checkout-address"
-                    className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-[#374151]"
-                  >
-                    <MapPin className="h-4 w-4 text-[#4F46E5]" aria-hidden="true" />
-                    <span>Địa chỉ đã lưu</span>
-                  </label>
+                  <div className="mb-2 flex items-center justify-between text-[13px] font-semibold text-[#0F172A]">
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="h-4 w-4 text-[#059669]" aria-hidden="true" />
+                      <span>Địa chỉ nhận hàng / phục vụ</span>
+                    </span>
+                    <Link href="/account#addresses" className="text-[#047857] hover:underline">
+                      Quản lý sổ địa chỉ
+                    </Link>
+                  </div>
                   {addresses.length > 0 ? (
                     <select
-                      id="checkout-address"
+                      aria-label="Chọn địa chỉ đã lưu"
                       value={selectedAddressId}
                       onChange={(e) => {
                         setSelectedAddressId(e.target.value);
                         setPreview(null);
                       }}
-                      className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F8F9FB] px-3 text-[14px]"
+                      className="h-11 w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-[14px] text-[#0F172A] focus:border-[#059669] focus:outline-none"
                     >
                       {addresses.map((a) => (
                         <option key={a.id} value={a.id}>
-                          {a.label || a.recipientName || 'Địa chỉ'} — {a.addressText}
+                          {[a.label, a.addressText].filter(Boolean).join(' — ') || a.id}
                         </option>
                       ))}
                     </select>
                   ) : (
-                    <p className="rounded-xl bg-[#F8F9FB] px-3.5 py-2.5 text-[13px] text-[#6B7280]">
-                      Tài khoản chưa có địa chỉ đã lưu. Bạn có thể thêm địa chỉ tại{' '}
-                      <Link href="/account#addresses" className="font-semibold text-[#4F46E5] underline">
-                        Quản lý địa chỉ
-                      </Link>
-                      {!isServiceCart ? ' hoặc chọn Tự đến lấy tại cửa hàng.' : '.'}
+                    <p className="rounded-xl bg-[#FFFBEB] px-3.5 py-2.5 text-[13px] text-[#B45309]">
+                      Bạn chưa có địa chỉ đã lưu. Vui lòng{' '}
+                      <Link href="/account#addresses" className="font-semibold underline">
+                        thêm địa chỉ trong tài khoản
+                      </Link>{' '}
+                      hoặc chọn hình thức tự đến lấy.
                     </p>
                   )}
                 </div>
@@ -261,12 +356,16 @@ export default function CheckoutPage() {
             </section>
 
             {/* Step 3: Payment */}
-            <section className="rounded-[22px] border border-[#E5E7EB] bg-white p-6">
-              <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#111827]">
-                <CreditCard className="h-5 w-5 text-[#4F46E5]" aria-hidden="true" />
+            <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6">
+              <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#0F172A]">
+                <CreditCard className="h-5 w-5 text-[#059669]" aria-hidden="true" />
                 <span>3. Phương thức thanh toán</span>
               </h2>
-              <div className="mt-3 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Phương thức thanh toán">
+              <div
+                className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"
+                role="radiogroup"
+                aria-label="Phương thức thanh toán"
+              >
                 {[
                   { id: 'COD', label: 'Thanh toán khi nhận / hoàn tất (COD)' },
                   { id: 'BANK_TRANSFER_NEGOTIATED', label: 'Chuyển khoản thỏa thuận' },
@@ -279,11 +378,12 @@ export default function CheckoutPage() {
                     onClick={() => {
                       setPaymentMethod(opt.id as PaymentOption);
                       setPreview(null);
+                      setPreviewError(null);
                     }}
-                    className={`rounded-xl px-4 py-3 text-left text-[14px] transition-colors duration-150 ${
+                    className={`min-h-[48px] rounded-xl px-4 py-3 text-left text-[14px] transition-colors duration-150 ${
                       paymentMethod === opt.id
-                        ? 'border-2 border-[#111827] font-bold text-[#111827]'
-                        : 'border border-[#E5E7EB] text-[#4B5563]'
+                        ? 'border-2 border-[#059669] bg-[#ECFDF5]/50 font-bold text-[#0F172A]'
+                        : 'border border-[#E2E8F0] text-[#475569] hover:border-[#94A3B8]'
                     }`}
                   >
                     {opt.label}
@@ -294,51 +394,71 @@ export default function CheckoutPage() {
           </div>
 
           {/* Right Summary & Commit */}
-          <aside className="rounded-[22px] border border-[#E5E7EB] bg-[#F8F9FB] p-6 lg:sticky lg:top-[164px] lg:col-span-5">
-            <h2 className="text-[18px] font-bold text-[#111827]">Xác nhận thanh toán</h2>
-            <p className="mt-1 text-[13px] text-[#6B7280]">
+          <aside className="rounded-[22px] border border-[#E2E8F0] bg-[#F8FAFC] p-6 lg:sticky lg:top-[132px] lg:col-span-5">
+            <h2 className="text-[18px] font-bold text-[#0F172A]">Xác nhận thanh toán</h2>
+            <p className="mt-1 text-[13px] text-[#475569]">
               Kiểm tra tổng tiền và phí giao nhận theo khu vực trước khi xác nhận đặt đơn.
             </p>
 
             {previewError && (
               <div
                 role="alert"
-                className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] font-medium text-red-700"
+                className="mt-4 space-y-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[13px] text-[#B91C1C]"
               >
-                {previewError}
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{previewError}</span>
+                </div>
+                {quoteExpired && (
+                  <button
+                    type="button"
+                    onClick={handlePreview}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-[#B91C1C] shadow-xs hover:bg-[#FEE2E2]"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Tính lại báo giá mới</span>
+                  </button>
+                )}
               </div>
             )}
 
             {preview && (
-              <div className="mt-5 space-y-2.5 rounded-2xl bg-white p-4 text-[14px]" data-testid="checkout-preview-summary">
-                <div className="flex justify-between text-[#4B5563]">
+              <div
+                data-testid="checkout-preview-summary"
+                className="mt-5 space-y-2.5 rounded-2xl border border-[#E2E8F0] bg-white p-4 text-[14px]"
+              >
+                <div className="flex justify-between text-[#475569]">
                   <span>Tiền hàng / dịch vụ</span>
-                  <span className="font-semibold tabular-nums text-[#111827]">
+                  <span className="font-semibold tabular-nums text-[#0F172A]">
                     {formatVnd(preview.subtotal)}
                   </span>
                 </div>
-                <div className="flex justify-between text-[#4B5563]">
+                <div className="flex justify-between text-[#475569]">
                   <span>Phí giao nhận</span>
-                  <span className="font-semibold tabular-nums text-[#111827]">
-                    {preview.shippingFee != null ? formatVnd(preview.shippingFee) : 'Thỏa thuận theo khu vực'}
+                  <span className="font-semibold tabular-nums text-[#0F172A]">
+                    {preview.shippingFeePending || preview.shippingFee == null
+                      ? 'Thỏa thuận với cửa hàng'
+                      : formatVnd(preview.shippingFee)}
                   </span>
                 </div>
-                <div className="flex justify-between border-t border-[#E5E7EB] pt-3 text-[18px] font-extrabold tabular-nums text-[#111827]">
+                <div className="flex justify-between border-t border-[#E2E8F0] pt-3 text-[17px] font-bold text-[#0F172A]">
                   <span>Tổng thanh toán</span>
-                  <span>{formatVnd(preview.total ?? preview.knownTotal ?? preview.subtotal)}</span>
+                  <span className="tabular-nums text-[#047857]">
+                    {formatVnd(preview.total ?? preview.knownTotal ?? preview.subtotal)}
+                  </span>
                 </div>
               </div>
             )}
 
-            <div className="mt-6 space-y-3">
+            <div className="mt-5 space-y-2.5">
               <button
                 type="button"
                 disabled={busy}
                 onClick={handlePreview}
                 data-testid="checkout-preview-btn"
-                className="flex h-11 w-full items-center justify-center rounded-full border border-[#111827] bg-white text-[14px] font-semibold text-[#111827] transition-colors duration-150 hover:bg-[#111827] hover:text-white disabled:opacity-50"
+                className="flex h-11 w-full items-center justify-center rounded-full border border-[#0F172A] bg-white text-[14px] font-semibold text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] disabled:opacity-50"
               >
-                {busy ? 'Đang xử lý...' : 'Tính tổng & xác nhận báo giá'}
+                {busy && !preview ? 'Đang tính báo giá...' : 'Tính tổng & xác nhận báo giá'}
               </button>
 
               <button
@@ -346,20 +466,34 @@ export default function CheckoutPage() {
                 disabled={busy || !preview?.checkoutToken}
                 onClick={handleCommit}
                 data-testid="checkout-commit-btn"
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#F5A600] text-[15px] font-bold text-[#111827] transition-colors duration-150 hover:bg-[#E09600] disabled:cursor-not-allowed disabled:opacity-45"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#047857] text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-[#065F46] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                <span>Đặt hàng ngay</span>
+                <span>{busy && preview ? 'Đang gửi đơn...' : 'Đặt hàng ngay'}</span>
               </button>
             </div>
 
-            <div className="mt-4 flex items-center gap-2 text-[12px] text-[#6B7280]">
-              <ShieldCheck className="h-4 w-4 text-[#4F46E5]" aria-hidden="true" />
+            <div className="mt-4 flex items-center gap-2 text-[12px] text-[#475569]">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true" />
               <span>Thông tin đơn hàng được xác thực minh bạch và bảo vệ bởi chính sách CoVie.</span>
             </div>
           </aside>
         </div>
       )}
     </main>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="mercur-container py-12 text-center text-[14px] text-[#475569]">
+          Đang tải trang thanh toán...
+        </main>
+      }
+    >
+      <CheckoutInner />
+    </Suspense>
   );
 }

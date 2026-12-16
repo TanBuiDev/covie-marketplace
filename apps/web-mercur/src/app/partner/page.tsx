@@ -17,7 +17,7 @@ export default function PartnerPage() {
       </nav>
 
       <section className="max-w-[820px]">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-[12px] font-semibold text-[#4F46E5]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-[12px] font-semibold text-[#047857]">
           <Store className="h-3.5 w-3.5" />
           CoVie Seller Onboarding
         </span>
@@ -47,7 +47,7 @@ export default function PartnerPage() {
             },
           ].map(({ icon: Icon, title, desc }) => (
             <div key={title} className="rounded-2xl bg-[#F3F4F8] p-5">
-              <Icon className="h-5 w-5 text-[#4F46E5]" />
+              <Icon className="h-5 w-5 text-[#047857]" />
               <h2 className="mt-3 text-[15px] font-bold text-[#111827]">{title}</h2>
               <p className="mt-1.5 text-[13px] leading-relaxed text-[#4B5563]">{desc}</p>
             </div>

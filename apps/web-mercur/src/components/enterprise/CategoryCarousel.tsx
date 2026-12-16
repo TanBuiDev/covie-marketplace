@@ -119,12 +119,12 @@ export function CategoryCarousel({ title, categories }: CategoryCarouselProps) {
                 </div>
               ) : (
                 <div className="mb-2.5 flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-2xl bg-[#EDEFF3] transition-colors duration-150 group-hover:bg-[#E4E7EE]">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#4F46E5] shadow-xs">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#059669] shadow-xs">
                     <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                   </div>
                 </div>
               )}
-              <span className="line-clamp-2 text-[15px] leading-[21px] font-semibold text-[#191A20] transition-colors duration-150 group-hover:text-[#4F46E5]">
+              <span className="line-clamp-2 text-[15px] leading-[21px] font-semibold text-[#0F172A] transition-colors duration-150 group-hover:text-[#047857]">
                 {cat.name}
               </span>
             </Link>

@@ -38,7 +38,7 @@ export default function TermsPolicyPage() {
           <h2 className="text-[20px] font-bold text-[#111827]">2. Đặt hàng, thanh toán và hủy đơn</h2>
           <p className="mt-2">
             Đơn hàng có hiệu lực sau khi hoàn tất bước xác nhận báo giá và tạo đơn trên hệ thống. Người mua có thể kiểm tra trạng thái đơn và gửi yêu cầu hỗ trợ tại mục{' '}
-            <Link href="/orders" className="font-semibold text-[#4F46E5] underline underline-offset-2">
+            <Link href="/orders" className="font-semibold text-[#047857] underline underline-offset-2">
               Đơn hàng của tôi
             </Link>
             .

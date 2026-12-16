@@ -125,7 +125,7 @@ export default function NeedsPage() {
   return (
     <main id="main-content" className="mercur-container py-8">
       <div className="max-w-2xl">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-[12px] font-semibold text-[#4F46E5]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-[12px] font-semibold text-[#047857]">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           CoVie Need Marketplace
         </span>
@@ -147,7 +147,7 @@ export default function NeedsPage() {
           data-testid="needs-guest-card"
           className="mt-8 max-w-xl rounded-[24px] border border-[#E5E7EB] bg-[#F8F9FB] p-8"
         >
-          <Megaphone className="h-10 w-10 text-[#4F46E5]" aria-hidden="true" />
+          <Megaphone className="h-10 w-10 text-[#047857]" aria-hidden="true" />
           <h2 className="mt-4 text-[20px] font-bold text-[#111827]">
             Đăng nhập để đăng nhu cầu và nhận báo giá
           </h2>
@@ -175,7 +175,7 @@ export default function NeedsPage() {
           {/* Creation Form */}
           <section className="rounded-[22px] border border-[#E5E7EB] bg-white p-6 lg:col-span-5">
             <h2 className="flex items-center gap-2 text-[17px] font-bold text-[#111827]">
-              <Plus className="h-5 w-5 text-[#4F46E5]" aria-hidden="true" />
+              <Plus className="h-5 w-5 text-[#047857]" aria-hidden="true" />
               <span>Tạo yêu cầu mới</span>
             </h2>
 
@@ -199,8 +199,8 @@ export default function NeedsPage() {
                     onClick={() => setType(t)}
                     className={`h-10 rounded-xl text-[13px] font-semibold transition-colors duration-150 ${
                       type === t
-                        ? 'border-2 border-[#111827] bg-white text-[#111827]'
-                        : 'border border-[#E5E7EB] bg-[#F8F9FB] text-[#4B5563]'
+                        ? 'border-2 border-[#059669] bg-[#ECFDF5]/60 text-[#047857]'
+                        : 'border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]'
                     }`}
                   >
                     {t === 'PRODUCT' ? 'Tìm sản phẩm' : 'Tìm dịch vụ'}
@@ -237,7 +237,7 @@ export default function NeedsPage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="VD: Cần 5kg cam sành tươi giao chiều nay"
-                  className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F8F9FB] px-4 text-[14px] focus:border-[#4F46E5] focus:bg-white focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F8F9FB] px-4 text-[14px] focus:border-[#047857] focus:bg-white focus:outline-none"
                 />
               </div>
 
@@ -251,7 +251,7 @@ export default function NeedsPage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Ghi chú thêm về ngân sách, thời gian giao hoặc yêu cầu chất lượng..."
-                  className="w-full rounded-xl border border-[#D1D5DB] bg-[#F8F9FB] p-3 text-[14px] focus:border-[#4F46E5] focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#D1D5DB] bg-[#F8F9FB] p-3 text-[14px] focus:border-[#047857] focus:bg-white focus:outline-none"
                 />
               </div>
 
@@ -259,7 +259,7 @@ export default function NeedsPage() {
                 type="submit"
                 disabled={submitting}
                 data-testid="need-submit-btn"
-                className="flex h-12 w-full items-center justify-center rounded-full bg-[#F5A600] text-[14px] font-bold text-[#111827] transition-colors duration-150 hover:bg-[#E09600] disabled:opacity-50"
+                className="flex h-12 w-full items-center justify-center rounded-full bg-[#047857] text-[14px] font-semibold text-white transition-colors duration-150 hover:bg-[#065F46] disabled:opacity-50"
               >
                 {submitting ? 'Đang gửi...' : 'Đăng nhu cầu ngay'}
               </button>
@@ -287,22 +287,32 @@ export default function NeedsPage() {
             ) : (
               <div className="space-y-3.5" data-testid="needs-list">
                 {needs.map((n) => (
-                  <div key={n.id} className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
+                  <Link
+                    key={n.id}
+                    href={`/needs/${n.id}`}
+                    data-testid={`need-card-${n.id}`}
+                    className="group block rounded-2xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-[#6EE7B7] hover:bg-[#F8FAFC]"
+                  >
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-[15px] font-bold text-[#111827]">{n.title}</h3>
-                      <span className="rounded-full bg-[#EEF2FF] px-3 py-0.5 text-[11px] font-semibold text-[#4F46E5]">
+                      <h3 className="text-[15px] font-bold text-[#0F172A] group-hover:text-[#047857]">
+                        {n.title}
+                      </h3>
+                      <span className="rounded-full bg-[#ECFDF5] px-3 py-0.5 text-[11px] font-semibold text-[#047857]">
                         {n.status}
                       </span>
                     </div>
                     {n.description && (
-                      <p className="mt-1.5 text-[14px] text-[#4B5563]">{n.description}</p>
+                      <p className="mt-1.5 text-[14px] text-[#475569]">{n.description}</p>
                     )}
-                    {typeof n.responseCount === 'number' && (
-                      <p className="mt-2 text-[12px] font-medium text-[#6B7280]">
-                        Báo giá đã nhận: {n.responseCount}
-                      </p>
-                    )}
-                  </div>
+                    <div className="mt-2.5 flex items-center justify-between text-[12px]">
+                      <span className="font-medium text-[#475569]">
+                        {typeof n.responseCount === 'number'
+                          ? `Báo giá đã nhận: ${n.responseCount}`
+                          : 'Đang mở tiếp nhận báo giá'}
+                      </span>
+                      <span className="font-semibold text-[#047857]">Xem chi tiết &amp; báo giá →</span>
+                    </div>
+                  </Link>
                 ))}
               </div>
             )}

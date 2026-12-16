@@ -2,37 +2,69 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * CoVie Official Brand Foundation Tokens (docs/CoVie-brand-foundation-spec-v1.1.md)
+ * Locked visual identity: Friendly Local Marketplace · Emerald Green + Warm Slate Neutrals
+ */
 :root {
-  --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --surface-page: #ffffff;
-  --surface-card: #f3f4f8;
-  --surface-tile: #edeff3;
-  --surface-subtle: #f8f9fb;
-  --surface-input: #edeff3;
-  --ink-primary: #191a20;
-  --ink-secondary: #545862;
-  --ink-muted: #545862;
-  --border-hairline: #e3e5ea;
-  --brand-indigo: #4f46e5;
-  --brand-indigo-dark: #4338ca;
-  --brand-amber: #f5a600;
-  --brand-amber-hover: #e09600;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Surfaces (75-85% clean white & neutral canvas) */
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f8fafc;
+  --bg-subtle: #f1f5f9;
+  --bg-brand-subtle: #ecfdf5;
+
+  /* Text / Ink */
+  --ink-primary: #0f172a;
+  --ink-secondary: #475569;
+  --ink-tertiary: #64748b;
+  --ink-inverse: #ffffff;
+  --ink-brand: #047857;
+
+  /* Borders */
+  --border-default: #e2e8f0;
+  --border-subtle: #f1f5f9;
+  --border-strong: #cbd5e1;
+  --border-brand: #6ee7b7;
+  --border-focus: #10b981;
+
+  /* CoVie Brand Emerald (Emerald 600 brand identity; Emerald 700 AA primary action = 5.48:1) */
+  --brand-emerald-50: #ecfdf5;
+  --brand-emerald-100: #d1fae5;
+  --brand-emerald-200: #a7f3d0;
+  --brand-emerald-500: #10b981;
+  --brand-emerald-600: #059669;
+  --brand-emerald-700: #047857;
+  --brand-emerald-800: #065f46;
+  --brand-emerald-900: #064e3b;
+  --brand-emerald-950: #022c22;
+
+  /* Semantics */
+  --semantic-success: #047857;
+  --semantic-success-bg: #ecfdf5;
+  --semantic-warning: #b45309;
+  --semantic-warning-bg: #fffbeb;
+  --semantic-error: #b91c1c;
+  --semantic-error-bg: #fef2f2;
+  --semantic-info: #1d4ed8;
+  --semantic-info-bg: #eff6ff;
   --star-gold: #f59e0b;
-  --success-green: #16a34a;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     color: var(--ink-primary);
-    background-color: var(--surface-page);
+    background-color: var(--bg-surface);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
     margin: 0;
-    background-color: var(--surface-page);
+    background-color: var(--bg-surface);
     color: var(--ink-primary);
     overflow-x: hidden;
   }
@@ -42,19 +74,23 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible,
-  [role='radio']:focus-visible {
-    outline: 2px solid var(--brand-indigo);
+  [role='radio']:focus-visible,
+  [role='option']:focus-visible {
+    outline: 2px solid var(--border-focus);
     outline-offset: 2px;
   }
 }
 
-/* Mercur Enterprise hero indigo -> warm amber horizon gradient with protected left text contrast (>=4.5:1) */
-.mercur-hero-gradient {
+/*
+ * CoVie Signature Hero Gradient:
+ * Deep CoVie Emerald (#022C22 -> #064E3B -> #047857) meeting warm local sunlight on right edge.
+ * Left text column is deeply protected (>= 8.5:1 contrast for white H1/body).
+ */
+.covie-hero-gradient {
   background:
-    radial-gradient(62% 110% at 16% 45%, rgba(43, 35, 166, 0.72) 0%, rgba(43, 35, 166, 0.25) 55%, transparent 100%),
-    radial-gradient(120% 85% at 88% 100%, rgba(238, 178, 66, 0.92) 0%, rgba(238, 178, 66, 0.35) 38%, transparent 65%),
-    radial-gradient(80% 65% at 8% 100%, rgba(224, 158, 48, 0.45) 0%, rgba(196, 146, 86, 0.14) 36%, transparent 62%),
-    linear-gradient(112deg, #372fc0 0%, #4f42d8 48%, #6857e2 78%, #5846d4 100%);
+    radial-gradient(64% 115% at 15% 45%, rgba(2, 44, 34, 0.82) 0%, rgba(6, 78, 59, 0.34) 55%, transparent 100%),
+    radial-gradient(115% 88% at 90% 100%, rgba(245, 180, 68, 0.68) 0%, rgba(217, 152, 54, 0.24) 40%, transparent 66%),
+    linear-gradient(112deg, #022c22 0%, #064e3b 46%, #047857 78%, #065f46 100%);
 }
 
 /* Smooth hide scrollbars for horizontal carousels */
@@ -67,9 +103,9 @@
 }
 
 /*
- * Container width matched to enterprise.mercurjs.com:
+ * Container width aligned to Mercur Enterprise proportions:
  * max-width 1520px with 32px desktop side padding aligns content edge at 232px on 1920px viewport
- * (224.5px with 15px desktop scrollbar) — matching Mercur Enterprise within ±1px without hardcoded coordinates.
+ * (224.5px with 15px desktop scrollbar).
  */
 .mercur-container {
   width: 100%;
@@ -94,7 +130,7 @@
   }
 }
 
-/* Small popover entrance (area menu, sort dropdown) */
+/* Small popover entrance (area menu, search combobox, sort dropdown) */
 @keyframes covie-popover-in {
   from {
     opacity: 0;
@@ -111,12 +147,10 @@
 }
 
 /*
- * P0 Mega Menu Two-Phase Motion (matched to Mercur Enterprise):
+ * P0 Mega Menu Two-Phase Motion (Mercur reveal cadence + CoVie surface tokens):
  * - Open reveal: clip-path inset from bottom 100% -> 0% over 380ms cubic-bezier(0.32, 0.72, 0, 1)
- *   with solid white background from frame 0.
- * - Close exit: opacity 1 -> 0 over 150ms ease-out while keeping node mounted & non-interactive
- *   until transition completes, then hidden/unmounted.
- * - Re-entering mid-close reverses seamlessly from current computed state.
+ *   with solid white surface from frame 0.
+ * - Close exit: opacity 1 -> 0 over 150ms ease-out while non-interactive before unmount.
  */
 .covie-megamenu-panel {
   background-color: #ffffff;

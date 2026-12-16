@@ -8,6 +8,7 @@ import {
   fetchRatingsForItems,
   getCanonicalRootCategories,
 } from '@/lib/covie-api';
+import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { CatalogListingClient } from '@/components/enterprise/CatalogListingClient';
 
 export const dynamic = 'force-dynamic';
@@ -59,6 +60,7 @@ export default async function CategorySlugPage({
   const parsedMax = maxPriceRaw && Number(maxPriceRaw) >= 0 ? Number(maxPriceRaw) : undefined;
   const priceInvalid = parsedMin != null && parsedMax != null && parsedMin > parsedMax;
 
+  const activeArea = await getActiveAreaFromCookies();
   // Strictly fetch items belonging to this category (or its own valid child subcategories) — ZERO cross-category leakage
   const catalogRes = priceInvalid
     ? { items: [], hasMore: false }
@@ -71,6 +73,8 @@ export default async function CategorySlugPage({
         maxPrice: parsedMax,
         pickup: pickup || undefined,
         openNow: openNow || undefined,
+        lat: activeArea.lat,
+        lng: activeArea.lng,
         limit: 30,
       });
 

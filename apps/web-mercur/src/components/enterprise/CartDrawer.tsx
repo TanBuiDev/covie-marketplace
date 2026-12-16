@@ -40,7 +40,7 @@ export function CartDrawer() {
           <Link
             href="/checkout"
             onClick={closeCart}
-            className="flex h-11 w-full items-center justify-center rounded-full bg-[#F5A600] text-[14px] font-semibold text-[#111827] transition-colors duration-150 hover:bg-[#E09600]"
+            className="flex h-11 w-full items-center justify-center rounded-full bg-[#047857] text-[14px] font-semibold text-white transition-colors duration-150 hover:bg-[#065F46]"
           >
             Tiến hành thanh toán
           </Link>
@@ -122,7 +122,7 @@ export function CartDrawer() {
             <div key={cart.id} className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
               <div className="mb-3 flex items-center justify-between gap-2 border-b border-[#F3F4F6] pb-2.5 text-[13px] font-semibold text-[#111827]">
                 <span className="flex items-center gap-2">
-                  <Store className="h-4 w-4 text-[#4F46E5]" aria-hidden="true" />
+                  <Store className="h-4 w-4 text-[#059669]" aria-hidden="true" />
                   <span>{cart.merchantName || (cart.cartType === 'SERVICE' ? 'Giỏ dịch vụ CoVie' : 'Giỏ cửa hàng CoVie')}</span>
                 </span>
                 {cart.cartType && (

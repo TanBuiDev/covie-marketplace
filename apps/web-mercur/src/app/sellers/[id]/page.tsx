@@ -17,6 +17,7 @@ import {
   fetchMerchantReviews,
   fetchRatingsForItems,
 } from '@/lib/covie-api';
+import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { EnterpriseProductCard } from '@/components/enterprise/EnterpriseProductCard';
 
 export const dynamic = 'force-dynamic';
@@ -27,11 +28,12 @@ export default async function SellerPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const activeArea = await getActiveAreaFromCookies();
   const [merchant, merchantItems, reviews, allItemsRes] = await Promise.all([
     fetchMerchantProfile(id),
     fetchMerchantItems(id),
     fetchMerchantReviews(id),
-    fetchCatalogItems({ limit: 24 }),
+    fetchCatalogItems({ limit: 24, lat: activeArea.lat, lng: activeArea.lng }),
   ]);
 
   if (!merchant) {
@@ -71,7 +73,7 @@ export default async function SellerPage({
       <section className="rounded-[24px] border border-[#E5E7EB] bg-[#F8F9FB] p-6 sm:p-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="flex items-start gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#4F46E5] text-white shadow-sm">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#047857] text-white shadow-sm">
               <Store className="h-8 w-8" aria-hidden="true" />
             </div>
             <div>
@@ -79,7 +81,7 @@ export default async function SellerPage({
                 <h1 className="text-[26px] font-bold tracking-[-0.025em] text-[#111827]">
                   {merchant.name}
                 </h1>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF2FF] px-3 py-1 text-[12px] font-semibold text-[#4F46E5]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-3 py-1 text-[12px] font-semibold text-[#047857]">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                   Đối tác xác minh
                 </span>
@@ -92,7 +94,7 @@ export default async function SellerPage({
               <div className="mt-3 flex flex-wrap items-center gap-4 text-[13px] text-[#4B5563]">
                 {merchant.locations?.[0] && (
                   <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4 text-[#4F46E5]" aria-hidden="true" />
+                    <MapPin className="h-4 w-4 text-[#047857]" aria-hidden="true" />
                     {merchant.locations[0].name} — {merchant.locations[0].addressText}
                   </span>
                 )}

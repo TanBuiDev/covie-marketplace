@@ -50,7 +50,7 @@ export default function VerificationPolicyPage() {
             },
           ].map(({ icon: Icon, title, body }) => (
             <div key={title} className="rounded-2xl border border-[#E5E7EB] bg-[#F8F9FB] p-5">
-              <Icon className="h-6 w-6 text-[#4F46E5]" strokeWidth={1.75} />
+              <Icon className="h-6 w-6 text-[#047857]" strokeWidth={1.75} />
               <h2 className="mt-3 text-[16px] font-bold text-[#111827]">{title}</h2>
               <p className="mt-1.5 text-[14px] leading-relaxed text-[#4B5563]">{body}</p>
             </div>

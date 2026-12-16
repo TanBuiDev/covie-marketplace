@@ -52,7 +52,7 @@ function LoginFormInner() {
     <main id="main-content" className="mercur-container flex min-h-[68vh] items-center justify-center py-12">
       <div className="w-full max-w-[440px] rounded-[24px] border border-[#E5E7EB] bg-white p-8 shadow-[0_6px_28px_rgba(17,24,39,0.05)]">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EEF2FF] text-[#4F46E5]">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ECFDF5] text-[#047857]">
             <ShieldCheck className="h-6 w-6" aria-hidden="true" />
           </div>
           <h1 className="text-[24px] font-bold tracking-[-0.025em] text-[#111827]">
@@ -94,7 +94,7 @@ function LoginFormInner() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="ban@example.com"
-                className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F8F9FB] pl-10 pr-4 text-[14px] text-[#111827] focus:border-[#4F46E5] focus:bg-white focus:outline-none"
+                className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F8F9FB] pl-10 pr-4 text-[14px] text-[#111827] focus:border-[#047857] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
@@ -117,7 +117,7 @@ function LoginFormInner() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Nhập mật khẩu của bạn"
-                className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F8F9FB] pl-10 pr-4 text-[14px] text-[#111827] focus:border-[#4F46E5] focus:bg-white focus:outline-none"
+                className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F8F9FB] pl-10 pr-4 text-[14px] text-[#111827] focus:border-[#047857] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
@@ -146,7 +146,7 @@ function LoginFormInner() {
             .
           </p>
           <div className="mt-3">
-            <Link href="/" className="font-semibold text-[#4F46E5] hover:underline">
+            <Link href="/" className="font-semibold text-[#047857] hover:underline">
               ← Quay lại trang chủ
             </Link>
           </div>

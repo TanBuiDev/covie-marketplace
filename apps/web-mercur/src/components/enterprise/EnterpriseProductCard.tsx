@@ -27,7 +27,7 @@ export function EnterpriseProductCard({
   hideMerchantName = false,
 }: EnterpriseProductCardProps) {
   const router = useRouter();
-  const { addToCart } = useStorefront();
+  const { addToCart, activeArea } = useStorefront();
   const [adding, setAdding] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
 
@@ -41,15 +41,16 @@ export function EnterpriseProductCard({
   const badgeClass = isService
     ? 'bg-white/95 text-[#047857]'
     : isResale
-    ? 'bg-white/95 text-[#4F46E5]'
-    : 'bg-white/95 text-[#191A20]';
+    ? 'bg-white/95 text-[#B45309]'
+    : 'bg-white/95 text-[#0F172A]';
 
   const handleQuickAdd = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (adding) return;
     setAdding(true);
     const detailRes = await clientApi<CovieItemDetail>(
-      `/catalog/items/${encodeURIComponent(item.id)}?lat=10.8012&lng=106.7145`
+      `/catalog/items/${encodeURIComponent(item.id)}?lat=${activeArea.lat}&lng=${activeArea.lng}`
     );
     const availableVariants = (detailRes.data?.variants || []).filter((v) => v.offer?.available);
     const lowestVar = availableVariants
@@ -87,7 +88,18 @@ export function EnterpriseProductCard({
       className="group relative flex flex-col justify-between overflow-hidden rounded-[20px] border border-[#E3E5EA]/70 bg-white transition-colors duration-150 hover:border-[#C7CBD4]"
     >
       {/* 1. Full-bleed 4:3 Image -> 2. Name -> 3. Fulfillment/Booking -> 4. Secondary Meta */}
-      <Link href={`/products/${item.id}`} className="block flex-1">
+      <Link
+        href={`/products/${item.id}`}
+        onClick={() => {
+          if (typeof window !== 'undefined') {
+            sessionStorage.setItem(
+              `covie_scroll_${window.location.pathname}${window.location.search}`,
+              String(window.scrollY)
+            );
+          }
+        }}
+        className="block flex-1"
+      >
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EDEFF3]">
           <img
             src={imgSrc}
@@ -104,7 +116,7 @@ export function EnterpriseProductCard({
 
         <div className="px-4 pt-3.5">
           {/* Reserve 2-line min-height so 1-line & 2-line titles share identical alignment across a row */}
-          <h3 className="line-clamp-2 min-h-[44px] text-[16px] leading-[22px] font-semibold tracking-[-0.01em] text-[#191A20] transition-colors duration-150 group-hover:text-[#4F46E5]">
+          <h3 className="line-clamp-2 min-h-[44px] text-[16px] leading-[22px] font-semibold tracking-[-0.01em] text-[#0F172A] transition-colors duration-150 group-hover:text-[#047857]">
             {item.name}
           </h3>
 
@@ -150,7 +162,7 @@ export function EnterpriseProductCard({
             href={`/products/${item.id}`}
             aria-label={`Chọn gói ${item.name}`}
             data-testid="card-choose-package"
-            className="inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#E3E5EA] bg-[#EDEFF3] px-3.5 text-[13px] font-semibold text-[#191A20] transition-colors duration-150 hover:border-[#191A20] hover:bg-[#191A20] hover:text-white"
+            className="inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 text-[13px] font-semibold text-[#047857] transition-colors duration-150 hover:border-[#047857] hover:bg-[#047857] hover:text-white"
           >
             <span>Chọn gói</span>
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -164,8 +176,8 @@ export function EnterpriseProductCard({
             data-testid="card-add-to-cart"
             className={`inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55 ${
               justAdded
-                ? 'bg-[#16A34A] text-white'
-                : 'border border-[#E3E5EA] bg-[#EDEFF3] text-[#191A20] hover:border-[#191A20] hover:bg-[#191A20] hover:text-white'
+                ? 'bg-[#047857] text-white'
+                : 'border border-[#E2E8F0] bg-[#F1F5F9] text-[#0F172A] hover:border-[#047857] hover:bg-[#047857] hover:text-white'
             }`}
           >
             {justAdded ? (

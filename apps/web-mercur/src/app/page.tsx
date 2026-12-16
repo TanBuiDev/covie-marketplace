@@ -4,6 +4,7 @@ import {
   BadgeCheck,
   CheckCircle2,
   Lock,
+  MapPin,
   ShieldCheck,
   Star,
   Truck,
@@ -16,6 +17,7 @@ import {
   ItemRatingSummary,
   resolveCategoryVisual,
 } from '@/lib/covie-api';
+import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { CategoryCarousel } from '@/components/enterprise/CategoryCarousel';
 import { EnterpriseProductCard } from '@/components/enterprise/EnterpriseProductCard';
 
@@ -43,9 +45,10 @@ const SHOP_BY_NEED = [
 ];
 
 export default async function HomePage() {
+  const activeArea = await getActiveAreaFromCookies();
   const [allCategories, catalogRes] = await Promise.all([
     fetchCategoriesWithChildren(),
-    fetchCatalogItems({ limit: 12 }),
+    fetchCatalogItems({ limit: 12, lat: activeArea.lat, lng: activeArea.lng }),
   ]);
 
   const items = catalogRes.items;
@@ -120,25 +123,29 @@ export default async function HomePage() {
 
   return (
     <main id="main-content" className="bg-white">
-      {/* 1. Full-Bleed Indigo-to-Amber Hero Banner aligned to Mercur Enterprise proportions (400px height, 36px/38.88px H1 in 576px, single primary pill CTA) */}
-      <section className="relative overflow-hidden mercur-hero-gradient">
-        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[56%] lg:block">
+      {/* 1. CoVie Deep Emerald -> Warm Sunlight Hero Banner (exact Mercur 400px / 36px / 232px proportions) */}
+      <section className="relative overflow-hidden covie-hero-gradient">
+        <div className="pointer-events-none absolute inset-0 hidden lg:block">
           <img
-            src="/studio/hero-marketplace.jpg"
+            src="/studio/hero-marketplace-emerald.jpg"
             alt=""
             aria-hidden="true"
             className="h-full w-full object-cover object-right"
             style={{
               maskImage:
-                'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 18%, black 38%, black 100%)',
+                'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.2) 32%, rgba(0,0,0,0.85) 52%, black 70%, black 100%)',
               WebkitMaskImage:
-                'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 18%, black 38%, black 100%)',
+                'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.2) 32%, rgba(0,0,0,0.85) 52%, black 70%, black 100%)',
             }}
           />
         </div>
 
         <div className="mercur-container relative z-10 grid min-h-[340px] grid-cols-1 items-center gap-8 py-10 lg:min-h-[400px] lg:grid-cols-12 lg:py-0">
-          <div className="max-w-[576px] lg:col-span-6 lg:py-12">
+          <div className="max-w-[576px] lg:col-span-6 lg:py-10">
+            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[12px] font-medium text-white backdrop-blur-xs">
+              <MapPin className="h-3.5 w-3.5 text-[#6EE7B7]" aria-hidden="true" />
+              <span>Đang khám phá quanh {activeArea.label}</span>
+            </div>
             <h1 className="text-[32px] font-bold leading-[1.08] tracking-[-0.025em] text-white sm:text-[36px]">
               Sản phẩm &amp; dịch vụ tin cậy, đúng giá khu vực.
             </h1>
@@ -148,14 +155,14 @@ export default async function HomePage() {
             <div className="mt-6 flex flex-wrap items-center gap-5">
               <Link
                 href="/categories"
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[14px] font-semibold text-[#111827] shadow-sm transition-colors duration-150 hover:bg-[#F3F4F6]"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[14px] font-semibold text-[#0F172A] shadow-sm transition-colors duration-150 hover:bg-[#ECFDF5] hover:text-[#047857]"
               >
                 <span>Khám phá ngay</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/needs"
-                className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-white/95 underline decoration-white/40 underline-offset-4 transition-colors duration-150 hover:text-white hover:decoration-white"
+                className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-white/95 underline decoration-white/45 underline-offset-4 transition-colors duration-150 hover:text-white hover:decoration-white"
               >
                 <span>Đăng nhu cầu tìm mua</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -165,7 +172,7 @@ export default async function HomePage() {
 
           <div className="relative flex items-center justify-center lg:hidden">
             <img
-              src="/studio/hero-marketplace.jpg"
+              src="/studio/hero-marketplace-emerald.jpg"
               alt=""
               aria-hidden="true"
               className="h-[200px] w-full rounded-2xl object-cover object-right shadow-lg"
@@ -175,22 +182,22 @@ export default async function HomePage() {
       </section>
 
       {/* 2. 4-Item Trust Strip */}
-      <section className="border-b border-[#E3E5EA] bg-white">
-        <div className="mercur-container flex flex-wrap items-center justify-center gap-x-10 gap-y-4 py-5 text-[14px] leading-5 font-medium text-[#545862]">
+      <section className="border-b border-[#E2E8F0] bg-white">
+        <div className="mercur-container flex flex-wrap items-center justify-center gap-x-10 gap-y-4 py-5 text-[14px] leading-5 font-medium text-[#475569]">
           <div className="flex items-center gap-2.5">
-            <Truck className="h-5 w-5 text-[#4F46E5]" strokeWidth={1.75} aria-hidden="true" />
+            <Truck className="h-5 w-5 text-[#059669]" strokeWidth={1.75} aria-hidden="true" />
             <span>Giao nhanh trong khu vực</span>
           </div>
           <div className="flex items-center gap-2.5">
-            <ShieldCheck className="h-5 w-5 text-[#4F46E5]" strokeWidth={1.75} aria-hidden="true" />
+            <ShieldCheck className="h-5 w-5 text-[#059669]" strokeWidth={1.75} aria-hidden="true" />
             <span>Bảo đảm &amp; đổi trả minh bạch</span>
           </div>
           <div className="flex items-center gap-2.5">
-            <BadgeCheck className="h-5 w-5 text-[#4F46E5]" strokeWidth={1.75} aria-hidden="true" />
+            <BadgeCheck className="h-5 w-5 text-[#059669]" strokeWidth={1.75} aria-hidden="true" />
             <span>Cửa hàng đã xác minh</span>
           </div>
           <div className="flex items-center gap-2.5">
-            <Lock className="h-5 w-5 text-[#4F46E5]" strokeWidth={1.75} aria-hidden="true" />
+            <Lock className="h-5 w-5 text-[#059669]" strokeWidth={1.75} aria-hidden="true" />
             <span>Thanh toán an toàn</span>
           </div>
         </div>
@@ -248,7 +255,7 @@ export default async function HomePage() {
           </div>
           <Link
             href="/categories"
-            className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#191A20] transition-colors duration-150 hover:text-[#4F46E5]"
+            className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#047857] transition-colors duration-150 hover:text-[#065F46]"
           >
             <span>Xem tất cả ({items.length})</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -350,10 +357,10 @@ export default async function HomePage() {
               <Link
                 key={m.id}
                 href={`/sellers/${m.id}`}
-                className="flex items-center justify-between rounded-2xl bg-[#EDEFF3] px-6 py-5 text-[15px] font-semibold text-[#191A20] transition-colors duration-150 hover:bg-[#E4E7EE] hover:text-[#4F46E5]"
+                className="flex items-center justify-between rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-6 py-5 text-[15px] font-semibold text-[#0F172A] transition-colors duration-150 hover:border-[#6EE7B7] hover:bg-[#ECFDF5] hover:text-[#047857]"
               >
                 <span>{m.name}</span>
-                <ArrowRight className="h-4 w-4 text-[#545862]" strokeWidth={1.75} aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 text-[#475569]" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             ))}
           </div>

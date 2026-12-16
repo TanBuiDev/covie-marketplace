@@ -31,7 +31,7 @@ export default function ReturnsPolicyPage() {
         </h2>
         <p className="mt-3 text-[15px] leading-relaxed text-[#374151]">
           Người mua có quyền kiểm tra ngoại quan khi nhận hàng. Nếu phát hiện sai khác, vui lòng gửi yêu cầu từ trang{' '}
-          <Link href="/orders" className="font-semibold text-[#4F46E5] underline underline-offset-2">
+          <Link href="/orders" className="font-semibold text-[#047857] underline underline-offset-2">
             Đơn hàng của tôi
           </Link>{' '}
           trong khung thời gian áp dụng cho từng nhóm hàng hóa bên dưới.

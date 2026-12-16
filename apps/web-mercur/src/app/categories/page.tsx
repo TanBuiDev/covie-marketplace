@@ -6,6 +6,7 @@ import {
   fetchRatingsForItems,
   getCanonicalRootCategories,
 } from '@/lib/covie-api';
+import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { CatalogListingClient } from '@/components/enterprise/CatalogListingClient';
 
 export const dynamic = 'force-dynamic';
@@ -34,6 +35,7 @@ export default async function CategoriesPage({
   const parsedMax = maxPriceRaw && Number(maxPriceRaw) >= 0 ? Number(maxPriceRaw) : undefined;
   const priceInvalid = parsedMin != null && parsedMax != null && parsedMin > parsedMax;
 
+  const activeArea = await getActiveAreaFromCookies();
   const [allCategories, catalogRes] = await Promise.all([
     fetchCategoriesWithChildren(),
     priceInvalid
@@ -47,6 +49,8 @@ export default async function CategoriesPage({
           maxPrice: parsedMax,
           pickup: pickup || undefined,
           openNow: openNow || undefined,
+          lat: activeArea.lat,
+          lng: activeArea.lng,
           limit: 30,
         }),
   ]);

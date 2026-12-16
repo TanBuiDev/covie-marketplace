@@ -57,7 +57,7 @@ export default function CartPage() {
           </p>
           <Link
             href="/categories"
-            className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-[#F5A600] px-7 text-[14px] font-bold text-[#111827] hover:bg-[#E09600]"
+            className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-[#047857] px-7 text-[14px] font-semibold text-white hover:bg-[#065F46]"
           >
             <span>Khám phá sản phẩm</span>
             <ArrowRight className="h-4 w-4" />
@@ -70,7 +70,7 @@ export default function CartPage() {
               <div key={cart.id} className="rounded-[22px] border border-[#E5E7EB] bg-white p-6">
                 <div className="mb-4 flex items-center justify-between border-b border-[#F3F4F6] pb-3">
                   <div className="flex items-center gap-2.5 text-[15px] font-bold text-[#111827]">
-                    <Store className="h-5 w-5 text-[#4F46E5]" />
+                    <Store className="h-5 w-5 text-[#059669]" />
                     <span>{cart.merchantName || 'Cửa hàng CoVie'}</span>
                   </div>
                   {cart.locationName && (
@@ -168,7 +168,7 @@ export default function CartPage() {
 
             <Link
               href="/checkout"
-              className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#F5A600] text-[15px] font-bold text-[#111827] transition-colors hover:bg-[#E09600]"
+              className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#047857] text-[15px] font-semibold text-white transition-colors hover:bg-[#065F46]"
             >
               <span>Tiến hành thanh toán</span>
               <ArrowRight className="h-4 w-4" />

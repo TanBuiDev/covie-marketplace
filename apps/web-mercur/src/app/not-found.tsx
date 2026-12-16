@@ -3,7 +3,7 @@ import Link from 'next/link';
 export default function NotFound() {
   return (
     <main className="mercur-container flex min-h-[55vh] flex-col items-center justify-center py-16 text-center">
-      <span className="rounded-full bg-[#EEF2FF] px-3 py-1 text-[12px] font-bold text-[#4F46E5]">
+      <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-[12px] font-bold text-[#047857]">
         404
       </span>
       <h1 className="mt-4 text-[30px] font-extrabold tracking-[-0.03em] text-[#111827]">

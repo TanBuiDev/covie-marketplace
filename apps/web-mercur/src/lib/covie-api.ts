@@ -163,8 +163,20 @@ export interface CovieMe {
   userId?: string;
   email?: string;
   displayName?: string;
-  phone?: string;
+  phone?: string | null;
+  accountStatus?: string;
+  version?: number;
+  globalRoles?: string[];
   roles?: string[];
+  avatarUrl?: string | null;
+}
+
+export interface CovieMerchantSummary {
+  id: string;
+  name: string;
+  slug: string;
+  status?: string;
+  role?: string;
 }
 
 export const DEFAULT_LOCATION = {
@@ -303,10 +315,10 @@ const CATEGORY_VISUAL_BY_SLUG: Record<string, CategoryVisual> = {
   'mon-nau-chin-an-lien': { type: 'photo', src: '/studio/cat-cooked-meal.jpg' },
   'banh-ngot-trang-mieng': { type: 'photo', src: '/studio/cat-bakery-dessert.jpg' },
 
-  // Nông sản & Thực phẩm sạch (distinct produce, pantry, and semantic fruit visual — zero repeated photos)
+  // Nông sản & Thực phẩm sạch (distinct produce, rice/grains, and fruit visual — zero repeated photos)
   'nong-san-thuc-pham-sach': { type: 'photo', src: '/studio/item-produce.png' },
   'rau-cu-qua-huu-co': { type: 'photo', src: '/studio/item-produce.png' },
-  'gao-ngu-coc-sach': { type: 'photo', src: '/studio/item-pantry.png' },
+  'gao-ngu-coc-sach': { type: 'photo', src: '/studio/cat-rice-grains.jpg' },
   'trai-cay-dac-san': {
     type: 'icon',
     iconKey: 'fruit',
@@ -472,9 +484,13 @@ export async function fetchCatalogItems(query: DiscoverQuery = {}): Promise<{
   };
 }
 
-export async function fetchCatalogItemDetail(itemId: string): Promise<CovieItemDetail | null> {
+export async function fetchCatalogItemDetail(
+  itemId: string,
+  lat: number = DEFAULT_LOCATION.lat,
+  lng: number = DEFAULT_LOCATION.lng
+): Promise<CovieItemDetail | null> {
   return serverGet<CovieItemDetail>(
-    `/catalog/items/${encodeURIComponent(itemId)}?lat=${DEFAULT_LOCATION.lat}&lng=${DEFAULT_LOCATION.lng}`
+    `/catalog/items/${encodeURIComponent(itemId)}?lat=${lat}&lng=${lng}`
   );
 }
 
@@ -575,6 +591,12 @@ export async function clientApi<T = unknown>(
     const csrf = await fetchCsrfToken();
     if (csrf) {
       headers['X-CSRF-Token'] = csrf;
+    }
+    if (method === 'POST' && !path.startsWith('/auth/') && !headers['Idempotency-Key']) {
+      headers['Idempotency-Key'] =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `covie-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     }
   }
 

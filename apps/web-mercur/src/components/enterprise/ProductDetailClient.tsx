@@ -8,8 +8,8 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
+  MapPin,
   MessageCircle,
-  Minus,
   Phone,
   Plus,
   RotateCcw,
@@ -18,6 +18,7 @@ import {
   Sparkles,
   Star,
   Store,
+  Tag,
   X,
 } from 'lucide-react';
 import {
@@ -31,6 +32,8 @@ import {
   ItemRatingSummary,
   resolveItemImage,
 } from '@/lib/covie-api';
+import { ImageLightbox } from '@/components/commerce/ImageLightbox';
+import { QuantityInput } from '@/components/commerce/QuantityInput';
 import { useStorefront } from './StorefrontContext';
 import { EnterpriseProductCard } from './EnterpriseProductCard';
 
@@ -49,9 +52,11 @@ export function ProductDetailClient({
   ratingsByItemId,
   initialVariantId,
 }: ProductDetailClientProps) {
-  const { addToCart, isMutatingCart, cartError } = useStorefront();
+  const { addToCart, isMutatingCart, cartError, activeArea } = useStorefront();
   const variantGroupLabelId = useId();
   const [justAddedPrimary, setJustAddedPrimary] = useState(false);
+  const [preferredDate, setPreferredDate] = useState('Ngày mai');
+  const [preferredSlot, setPreferredSlot] = useState('09:00 – 11:00');
 
   const isService = item.type === 'SERVICE';
   const isResale = item.listingKind === 'RESALE';
@@ -121,8 +126,21 @@ export function ProductDetailClient({
   const handleAddPrimary = async () => {
     const locVarId = selectedVariant?.offer?.locationVariantId;
     if (!locVarId) return;
+    if (isService && typeof window !== 'undefined') {
+      sessionStorage.setItem(
+        'covie_service_schedule_pref',
+        JSON.stringify({
+          itemId: item.id,
+          itemName: item.name,
+          variantName: selectedVariant?.name,
+          preferredDate,
+          preferredSlot,
+          area: activeArea.label,
+        })
+      );
+    }
     const label = selectedVariant?.name ? `${item.name} (${selectedVariant.name})` : item.name;
-    const ok = await addToCart(locVarId, quantity, label);
+    const ok = await addToCart(locVarId, isService ? 1 : quantity, label);
     if (ok) {
       setJustAddedPrimary(true);
       setTimeout(() => setJustAddedPrimary(false), 1600);
@@ -203,17 +221,9 @@ export function ProductDetailClient({
           - Mobile order: Gallery (order-1) -> Buybox (order-2) -> Description & Specs (order-3)
           - Desktop: 12-col aligned Gallery (7 cols) + Sticky Buybox (5 cols) */}
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
-        {/* 1. Studio Image Stage (full-bleed 4:3 photography, no inner padding frame) */}
+        {/* 1. Studio Image Stage with Lightbox Zoom (Stackzero-adapted) */}
         <div className="order-1 lg:col-span-7">
-          <div className="overflow-hidden rounded-[22px] bg-[#EDEFF3]">
-            <div className="aspect-[4/3] w-full overflow-hidden">
-              <img
-                src={activeImage}
-                alt={item.name}
-                className="h-full w-full object-cover"
-              />
-            </div>
-          </div>
+          <ImageLightbox src={activeImage} alt={item.name} />
           {galleryImages.length > 1 && (
             <div className="mt-4 flex gap-3 overflow-x-auto no-scrollbar">
               {galleryImages.map((src, i) => (
@@ -223,7 +233,7 @@ export function ProductDetailClient({
                   onClick={() => setActiveImage(src)}
                   aria-label={`Xem ảnh ${i + 1}`}
                   className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition-opacity duration-150 ${
-                    activeImage === src ? 'border-[#4F46E5]' : 'border-transparent opacity-75 hover:opacity-100'
+                    activeImage === src ? 'border-[#059669]' : 'border-transparent opacity-75 hover:opacity-100'
                   }`}
                 >
                   <img src={src} alt="" aria-hidden="true" className="h-full w-full object-cover" />
@@ -235,19 +245,36 @@ export function ProductDetailClient({
 
         {/* 2. Sticky Buybox Card (2nd on mobile right under image, sticky right col on desktop) */}
         <aside className="order-2 lg:sticky lg:top-[132px] lg:col-span-5 lg:row-span-2">
-          <div className="rounded-[22px] border border-[#E3E5EA] bg-white p-6 shadow-[0_2px_12px_rgba(25,26,32,0.04)]">
-            <div className="mb-2 flex items-center gap-2">
+          <div className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
               <span
                 className={`inline-flex rounded-md px-2.5 py-0.5 text-[11px] font-semibold ${
                   isService
-                    ? 'bg-[#ECFDF5] text-[#059669]'
+                    ? 'bg-[#ECFDF5] text-[#047857]'
                     : isResale
-                    ? 'bg-[#EEF2FF] text-[#4F46E5]'
-                    : 'bg-[#F3F4F8] text-[#374151]'
+                    ? 'bg-[#FFFBEB] text-[#B45309]'
+                    : 'bg-[#F1F5F9] text-[#334155]'
                 }`}
               >
                 {listingModeLabel}
               </span>
+              {selectedVariant?.offer && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                    selectedVariant.offer.available
+                      ? 'bg-[#ECFDF5] text-[#047857]'
+                      : 'bg-[#FEF2F2] text-[#B91C1C]'
+                  }`}
+                >
+                  {selectedVariant.offer.available
+                    ? isResale
+                      ? 'Còn hàng'
+                      : 'Sẵn sàng tại chi nhánh'
+                    : isResale
+                    ? 'Đã bán'
+                    : 'Tạm hết hàng'}
+                </span>
+              )}
             </div>
 
             <h1 className="text-[24px] font-bold leading-tight tracking-[-0.025em] text-[#111827] sm:text-[26px]">
@@ -316,14 +343,14 @@ export function ProductDetailClient({
                         data-testid={`variant-option-${idx}`}
                         className={`flex min-h-[52px] w-full items-center justify-between rounded-xl px-4 py-3.5 text-left transition-colors duration-150 ${
                           isSelected
-                            ? 'border-2 border-[#4F46E5] bg-[#EEF2FF]/35 font-semibold text-[#191A20]'
-                            : 'border border-[#E3E5EA] bg-white text-[#191A20] hover:border-[#9CA3AF]'
+                            ? 'border-2 border-[#059669] bg-[#ECFDF5]/60 font-semibold text-[#0F172A]'
+                            : 'border border-[#E2E8F0] bg-white text-[#0F172A] hover:border-[#94A3B8]'
                         } ${!isAvail ? 'cursor-not-allowed border-dashed opacity-45' : ''}`}
                       >
                         <span className="flex items-center gap-2 text-[14px]">
                           <span>{variant.name}</span>
                           {showPopularBadge && (
-                            <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[11px] font-semibold text-[#4F46E5]">
+                            <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#047857]">
                               Phổ biến
                             </span>
                           )}
@@ -338,41 +365,82 @@ export function ProductDetailClient({
               </div>
             )}
 
-            {/* Clear Scheduling Step Notice for Services */}
+            {/* Service Preferred Date & Time Window Selector */}
             {isService && (
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-[#F8F9FB] px-3.5 py-3 text-[13px] text-[#374151]">
-                <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-[#4F46E5]" aria-hidden="true" />
-                <span>
-                  Chọn gói phù hợp và thêm vào giỏ. Địa chỉ phục vụ cùng thời gian hẹn sẽ được xác nhận rõ ràng ở bước thanh toán.
-                </span>
+              <div className="mt-4 space-y-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                <div className="flex items-center gap-2 text-[13px] font-semibold text-[#0F172A]">
+                  <CalendarClock className="h-4 w-4 text-[#059669]" aria-hidden="true" />
+                  <span>Khung giờ dự kiến tại {activeArea.shortLabel}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {['Hôm nay', 'Ngày mai', 'Cuối tuần'].map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setPreferredDate(d)}
+                      className={`h-9 rounded-lg text-[12px] font-semibold transition-colors ${
+                        preferredDate === d
+                          ? 'bg-[#047857] text-white'
+                          : 'border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#059669]'
+                      }`}
+                    >
+                      {d}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {['09:00 – 11:00', '11:00 – 13:00', '14:00 – 16:00', '16:00 – 18:00'].map((slot) => (
+                    <button
+                      key={slot}
+                      type="button"
+                      onClick={() => setPreferredSlot(slot)}
+                      className={`h-9 rounded-lg text-[12px] font-medium tabular-nums transition-colors ${
+                        preferredSlot === slot
+                          ? 'border-2 border-[#059669] bg-[#ECFDF5] font-semibold text-[#047857]'
+                          : 'border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#94A3B8]'
+                      }`}
+                    >
+                      {slot}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[12px] leading-snug text-[#475569]">
+                  Chọn gói phù hợp và thêm vào giỏ. Địa chỉ phục vụ cùng thời gian hẹn sẽ được xác nhận trực tiếp cùng nhà cung cấp ở bước thanh toán.
+                </p>
               </div>
             )}
 
-            {/* Pill Quantity Stepper (products/resale) + Warm Amber-Gold CTA */}
+            {/* Resale Condition & Pickup Point Summary */}
+            {isResale && (
+              <div className="mt-4 space-y-2 rounded-xl border border-[#FDE68A] bg-[#FFFBEB]/70 p-3.5 text-[13px] text-[#0F172A]">
+                <div className="flex items-center gap-2 font-semibold text-[#B45309]">
+                  <Tag className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Thông tin đồ thanh lý</span>
+                </div>
+                {item.description && (
+                  <p className="text-[13px] leading-snug text-[#475569]">Tình trạng: {item.description}</p>
+                )}
+                <div className="flex items-center gap-1.5 text-[12px] text-[#475569]">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#059669]" aria-hidden="true" />
+                  <span>
+                    Điểm nhận: {item.resolvedLocation?.name}
+                    {item.resolvedLocation?.addressText ? ` · ${item.resolvedLocation.addressText}` : ''}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Stackzero-adapted QuantityInput (products/resale) + CoVie Emerald Primary CTA (5.48:1 AA) */}
             <div className="mt-5 flex items-center gap-3">
               {!isService && (
-                <div className="inline-flex h-12 shrink-0 items-center rounded-full border border-[#E5E7EB] bg-white px-1.5">
-                  <button
-                    type="button"
-                    aria-label="Giảm số lượng"
-                    disabled={quantity <= 1}
-                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-[#111827] transition-colors duration-150 hover:bg-[#F3F4F6] disabled:opacity-35"
-                  >
-                    <Minus className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <span className="w-8 text-center text-[14px] font-bold tabular-nums text-[#111827]">
-                    {quantity}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Tăng số lượng"
-                    onClick={() => setQuantity((q) => Math.min(99, q + 1))}
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-[#111827] transition-colors duration-150 hover:bg-[#F3F4F6]"
-                  >
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
+                <QuantityInput
+                  quantity={quantity}
+                  min={1}
+                  max={selectedVariant?.offer?.stockQuantity ?? 99}
+                  disabled={!selectedVariant?.offer?.available || isMutatingCart}
+                  onChange={setQuantity}
+                  itemLabel={item.name}
+                />
               )}
 
               <button
@@ -380,10 +448,10 @@ export function ProductDetailClient({
                 disabled={isMutatingCart || !selectedVariant?.offer?.available}
                 onClick={handleAddPrimary}
                 data-testid="pdp-add-to-cart"
-                className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-bold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${
                   justAddedPrimary
-                    ? 'bg-[#16A34A] text-white'
-                    : 'bg-[#F5A600] text-[#191A20] hover:bg-[#E09600]'
+                    ? 'bg-[#059669]'
+                    : 'bg-[#047857] hover:bg-[#065F46] active:bg-[#064E3B]'
                 }`}
               >
                 {justAddedPrimary ? (
@@ -396,6 +464,10 @@ export function ProductDetailClient({
                     ? 'Đang thêm...'
                     : justAddedPrimary
                     ? 'Đã thêm vào giỏ'
+                    : !selectedVariant?.offer?.available
+                    ? isResale
+                      ? 'Món này đã bán'
+                      : 'Tạm hết hàng'
                     : isService
                     ? 'Thêm gói vào giỏ'
                     : 'Thêm vào giỏ'}
@@ -466,7 +538,7 @@ export function ProductDetailClient({
 
               {compRate !== null && item.merchant.reputation && item.merchant.reputation.eligibleOrders > 0 && (
                 <div className="flex items-center gap-3 px-4 py-3.5 text-[13px] text-[#111827]">
-                  <ShieldCheck className="h-5 w-5 text-[#4F46E5]" strokeWidth={1.75} aria-hidden="true" />
+                  <ShieldCheck className="h-5 w-5 text-[#047857]" strokeWidth={1.75} aria-hidden="true" />
                   <span>
                     Tỷ lệ hoàn tất <strong>{compRate}%</strong> ({item.merchant.reputation.completedOrders}/
                     {item.merchant.reputation.eligibleOrders} đơn)
@@ -504,7 +576,7 @@ export function ProductDetailClient({
                         href={c.value}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F4F8] px-3.5 py-1.5 text-[12px] font-semibold text-[#111827] transition-colors duration-150 hover:bg-[#EEF2FF] hover:text-[#4F46E5]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F4F8] px-3.5 py-1.5 text-[12px] font-semibold text-[#111827] transition-colors duration-150 hover:bg-[#ECFDF5] hover:text-[#047857]"
                       >
                         <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{label}</span>
@@ -513,7 +585,7 @@ export function ProductDetailClient({
                       <a
                         key={c.id}
                         href={`tel:${c.value.replace(/\s+/g, '')}`}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F4F8] px-3.5 py-1.5 text-[12px] font-semibold text-[#111827] transition-colors duration-150 hover:bg-[#EEF2FF] hover:text-[#4F46E5]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F4F8] px-3.5 py-1.5 text-[12px] font-semibold text-[#111827] transition-colors duration-150 hover:bg-[#ECFDF5] hover:text-[#047857]"
                       >
                         <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{label}</span>
@@ -619,7 +691,7 @@ export function ProductDetailClient({
                             href={c.value}
                             target="_blank"
                             rel="noreferrer"
-                            className="font-medium text-[#4F46E5] hover:underline"
+                            className="font-medium text-[#047857] hover:underline"
                           >
                             Mở liên kết →
                           </a>
@@ -658,7 +730,7 @@ export function ProductDetailClient({
                   </p>
                   <Link
                     href="/policies/returns"
-                    className="inline-flex items-center gap-1 font-semibold text-[#4F46E5] hover:underline"
+                    className="inline-flex items-center gap-1 font-semibold text-[#047857] hover:underline"
                   >
                     Xem chi tiết chính sách đổi trả →
                   </Link>
@@ -737,7 +809,7 @@ export function ProductDetailClient({
                 <span className="text-[11px] font-medium text-[#6B7280]">{companionItem.merchant.name}</span>
                 <Link
                   href={`/products/${companionItem.id}`}
-                  className="mt-0.5 line-clamp-1 text-[14px] font-bold text-[#111827] hover:text-[#4F46E5]"
+                  className="mt-0.5 line-clamp-1 text-[14px] font-bold text-[#111827] hover:text-[#047857]"
                 >
                   {companionItem.name}
                 </Link>
@@ -814,7 +886,7 @@ export function ProductDetailClient({
             {compRate !== null && item.merchant.reputation && item.merchant.reputation.eligibleOrders > 0 && (
               <div className="rounded-2xl border border-[#E5E7EB] bg-[#F8F9FB] p-5">
                 <div className="flex items-center gap-2 text-[14px] font-bold text-[#111827]">
-                  <Sparkles className="h-4 w-4 text-[#4F46E5]" aria-hidden="true" />
+                  <Sparkles className="h-4 w-4 text-[#047857]" aria-hidden="true" />
                   <span>Tổng quan uy tín cửa hàng</span>
                 </div>
                 <p className="mt-2 text-[14px] leading-relaxed text-[#4B5563]">

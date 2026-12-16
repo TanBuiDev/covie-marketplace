@@ -38,7 +38,7 @@ export default function PrivacyPolicyPage() {
           <h2 className="text-[20px] font-bold text-[#111827]">2. Bảo vệ phiên đăng nhập</h2>
           <p className="mt-2">
             Thông tin đăng nhập được bảo vệ bằng cơ chế xác thực phiên an toàn và mã hóa mật khẩu một chiều. Bạn có thể quản lý hồ sơ cá nhân, địa chỉ đã lưu và đăng xuất bất kỳ lúc nào tại{' '}
-            <Link href="/account" className="font-semibold text-[#4F46E5] underline underline-offset-2">
+            <Link href="/account" className="font-semibold text-[#047857] underline underline-offset-2">
               Tài khoản cá nhân
             </Link>
             .

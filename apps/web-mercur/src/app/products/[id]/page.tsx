@@ -5,6 +5,7 @@ import {
   fetchItemReviews,
   fetchRatingsForItems,
 } from '@/lib/covie-api';
+import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { ProductDetailClient } from '@/components/enterprise/ProductDetailClient';
 
 export const dynamic = 'force-dynamic';
@@ -20,10 +21,11 @@ export default async function ProductDetailPage({
   const sp = await searchParams;
   const variantParam = Array.isArray(sp.variant) ? sp.variant[0] : sp.variant;
 
+  const activeArea = await getActiveAreaFromCookies();
   const [item, reviews, relatedRes] = await Promise.all([
-    fetchCatalogItemDetail(id),
+    fetchCatalogItemDetail(id, activeArea.lat, activeArea.lng),
     fetchItemReviews(id),
-    fetchCatalogItems({ limit: 8 }),
+    fetchCatalogItems({ limit: 8, lat: activeArea.lat, lng: activeArea.lng }),
   ]);
 
   if (!item) {

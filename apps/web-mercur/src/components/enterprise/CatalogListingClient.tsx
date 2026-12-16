@@ -94,6 +94,20 @@ export function CatalogListingClient({
     SORT_OPTIONS.find((s) => s.key === currentSort)?.label || 'Phù hợp nhất';
   const basePath = activeCategorySlug ? `/categories/${activeCategorySlug}` : '/categories';
 
+  // Restore scroll position smoothly when returning via browser Back from PDP
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const key = `covie_scroll_${window.location.pathname}${window.location.search}`;
+    const saved = sessionStorage.getItem(key);
+    if (saved) {
+      const y = Number(saved);
+      sessionStorage.removeItem(key);
+      if (Number.isFinite(y) && y > 0) {
+        requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'auto' }));
+      }
+    }
+  }, [basePath, searchParams]);
+
   // Only render Popular rail when there are >= 5 items so small listings never duplicate the entire grid
   const showPopularRail = items.length >= 5;
 
@@ -356,7 +370,7 @@ export function CatalogListingClient({
                     className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
                   />
                 </div>
-                <span className="line-clamp-2 text-[14px] leading-5 font-semibold text-[#191A20] transition-colors duration-150 group-hover:text-[#4F46E5]">
+                <span className="line-clamp-2 text-[14px] leading-5 font-semibold text-[#191A20] transition-colors duration-150 group-hover:text-[#047857]">
                   {item.name}
                 </span>
               </Link>
@@ -375,8 +389,8 @@ export function CatalogListingClient({
             aria-expanded={filterDrawerOpen}
             className={`inline-flex h-11 items-center gap-2 rounded-full border px-4 text-[14px] font-semibold transition-colors duration-150 ${
               activeChips.length > 0
-                ? 'border-[#4F46E5] bg-[#4F46E5] text-white'
-                : 'border-[#E3E5EA] bg-white text-[#191A20] hover:border-[#191A20] hover:bg-[#EDEFF3]'
+                ? 'border-[#047857] bg-[#047857] text-white'
+                : 'border-[#E2E8F0] bg-white text-[#0F172A] hover:border-[#047857] hover:bg-[#ECFDF5]'
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -416,7 +430,7 @@ export function CatalogListingClient({
                     }}
                     className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] font-medium transition-colors duration-150 ${
                       currentSort === opt.key
-                        ? 'bg-[#EEF2FF] font-semibold text-[#4F46E5]'
+                        ? 'bg-[#ECFDF5] font-semibold text-[#047857]'
                         : 'text-[#111827] hover:bg-[#F3F4F6]'
                     }`}
                   >
@@ -432,7 +446,7 @@ export function CatalogListingClient({
             onClick={() => pushParams({ type: initialFilters.type === 'PRODUCT' ? null : 'PRODUCT' })}
             className={`hidden h-10 items-center rounded-full border px-4 text-[13px] font-medium transition-colors duration-150 sm:inline-flex ${
               initialFilters.type === 'PRODUCT'
-                ? 'border-[#4F46E5] bg-[#EEF2FF] text-[#4F46E5]'
+                ? 'border-[#047857] bg-[#ECFDF5] text-[#047857]'
                 : 'border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F8F9FB]'
             }`}
           >
@@ -443,7 +457,7 @@ export function CatalogListingClient({
             onClick={() => pushParams({ type: initialFilters.type === 'SERVICE' ? null : 'SERVICE' })}
             className={`hidden h-10 items-center rounded-full border px-4 text-[13px] font-medium transition-colors duration-150 sm:inline-flex ${
               initialFilters.type === 'SERVICE'
-                ? 'border-[#4F46E5] bg-[#EEF2FF] text-[#4F46E5]'
+                ? 'border-[#047857] bg-[#ECFDF5] text-[#047857]'
                 : 'border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F8F9FB]'
             }`}
           >
@@ -456,7 +470,7 @@ export function CatalogListingClient({
             }
             className={`hidden h-10 items-center rounded-full border px-4 text-[13px] font-medium transition-colors duration-150 sm:inline-flex ${
               initialFilters.listingKind === 'RESALE'
-                ? 'border-[#4F46E5] bg-[#EEF2FF] text-[#4F46E5]'
+                ? 'border-[#047857] bg-[#ECFDF5] text-[#047857]'
                 : 'border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F8F9FB]'
             }`}
           >
@@ -479,7 +493,7 @@ export function CatalogListingClient({
               type="button"
               onClick={chip.remove}
               aria-label={`Bỏ bộ lọc ${chip.label}`}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 text-[12px] font-semibold text-[#4F46E5] transition-colors duration-150 hover:bg-[#E0E7FF]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 text-[12px] font-semibold text-[#047857] transition-colors duration-150 hover:bg-[#D1FAE5]"
             >
               <span>{chip.label}</span>
               <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -537,7 +551,7 @@ export function CatalogListingClient({
             )}
             <Link
               href="/needs"
-              className="text-[13px] font-medium text-[#4F46E5] underline-offset-4 hover:underline"
+              className="text-[13px] font-medium text-[#047857] underline-offset-4 hover:underline"
             >
               Hoặc đăng nhu cầu tìm mua để cửa hàng gần bạn báo giá
             </Link>
@@ -679,7 +693,7 @@ export function CatalogListingClient({
                 type="checkbox"
                 checked={pickupOnly}
                 onChange={(e) => setPickupOnly(e.target.checked)}
-                className="h-4 w-4 accent-[#4F46E5]"
+                className="h-4 w-4 accent-[#047857]"
               />
             </label>
             <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#E5E7EB] px-4 py-3">
@@ -688,7 +702,7 @@ export function CatalogListingClient({
                 type="checkbox"
                 checked={openNowOnly}
                 onChange={(e) => setOpenNowOnly(e.target.checked)}
-                className="h-4 w-4 accent-[#4F46E5]"
+                className="h-4 w-4 accent-[#047857]"
               />
             </label>
           </div>
@@ -705,7 +719,7 @@ export function CatalogListingClient({
                   onClick={() => setFilterDrawerOpen(false)}
                   className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors duration-150 ${
                     activeCategorySlug === c.slug
-                      ? 'bg-[#4F46E5] text-white'
+                      ? 'bg-[#047857] text-white'
                       : 'bg-[#F3F4F6] text-[#374151] hover:bg-[#E5E7EB]'
                   }`}
                 >
