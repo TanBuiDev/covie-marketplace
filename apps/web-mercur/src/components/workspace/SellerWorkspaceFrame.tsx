@@ -13,6 +13,7 @@ import {
   Store,
 } from 'lucide-react';
 import { CovieMerchantSummary } from '@/lib/covie-api';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 import { WorkspaceNavItem, WorkspaceShell } from './WorkspaceShell';
 
@@ -54,8 +55,10 @@ export function SellerWorkspaceFrame({
   if (!user) {
     return (
       <main id="main-content" className="mercur-container py-16 text-center">
-        <Store className="mx-auto h-12 w-12 text-[#059669]" aria-hidden="true" />
-        <h1 className="mt-3 text-[24px] font-bold text-[#0F172A]">Đăng nhập Kênh người bán</h1>
+        <div className="mb-4 flex justify-center">
+          <BrandLogo variant="full" size="md" priority />
+        </div>
+        <h1 className="mt-2 text-[24px] font-bold text-[#0F172A]">Đăng nhập Kênh người bán</h1>
         <p className="mt-1 text-[14px] text-[#475569]">
           Vui lòng đăng nhập tài khoản đối tác để quản lý đơn hàng, tồn kho và báo giá nhu cầu.
         </p>
@@ -93,6 +96,7 @@ export function SellerWorkspaceFrame({
     <WorkspaceShell
       roleLabel="Kênh người bán"
       roleTone="seller"
+      homeHref="/seller"
       title={title}
       subtitle={subtitle}
       navItems={SELLER_NAV_ITEMS}

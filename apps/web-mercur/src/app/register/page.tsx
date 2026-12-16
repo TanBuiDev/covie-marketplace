@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
-import { CovieLogo } from '@/components/enterprise/CovieLogo';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export default function RegisterPage() {
   const [googleEnabled, setGoogleEnabled] = useState<boolean | null>(null);
@@ -19,7 +19,9 @@ export default function RegisterPage() {
     <main id="main-content" className="mercur-container py-12">
       <div className="mx-auto max-w-md rounded-[24px] border border-[#E2E8F0] bg-white p-8 shadow-sm">
         <div className="mb-6 flex justify-center">
-          <CovieLogo size="md" />
+          <Link href="/" aria-label="CoVie — Trang chủ" className="inline-flex py-1">
+            <BrandLogo variant="full" size="auth" decorative priority />
+          </Link>
         </div>
         <h1 className="text-center text-[24px] font-bold tracking-[-0.02em] text-[#0F172A]">
           Tạo tài khoản CoVie

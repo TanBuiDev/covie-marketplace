@@ -3,9 +3,10 @@
 import React, { Suspense, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowRight, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Lock, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { clientApi } from '@/lib/covie-api';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 
 function LoginFormInner() {
@@ -52,8 +53,10 @@ function LoginFormInner() {
     <main id="main-content" className="mercur-container flex min-h-[68vh] items-center justify-center py-12">
       <div className="w-full max-w-[440px] rounded-[24px] border border-[#E5E7EB] bg-white p-8 shadow-[0_6px_28px_rgba(17,24,39,0.05)]">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ECFDF5] text-[#047857]">
-            <ShieldCheck className="h-6 w-6" aria-hidden="true" />
+          <div className="mb-4 flex justify-center">
+            <Link href="/" aria-label="CoVie — Trang chủ" className="inline-flex py-1">
+              <BrandLogo variant="full" size="auth" decorative priority />
+            </Link>
           </div>
           <h1 className="text-[24px] font-bold tracking-[-0.025em] text-[#111827]">
             Đăng nhập CoVie

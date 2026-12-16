@@ -33,8 +33,9 @@ import {
   resolveItemImage,
 } from '@/lib/covie-api';
 import { COVIE_AREA_PRESETS } from '@/lib/covie-areas';
+import { BrandLogo } from '@/components/brand/BrandLogo';
+import { ThemeToggleButton } from '@/components/brand/ThemeToggleButton';
 import { AccessibleDialog } from './AccessibleDialog';
-import { CovieLogo } from './CovieLogo';
 import { useStorefront } from './StorefrontContext';
 
 const SEARCH_PLACEHOLDERS = [
@@ -511,24 +512,40 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
   return (
     <div className="sticky top-0 z-40 bg-white">
       <header className="border-b border-[#F1F5F9] bg-white">
-        <div className="mercur-container flex h-[72px] items-center justify-between gap-4 lg:gap-8">
-          {/* Left: Official CoVie Market Pin Logo */}
-          <div className="flex shrink-0 items-center gap-2">
+        <div className="mercur-container flex h-[72px] items-center justify-between gap-2 sm:gap-4 lg:gap-8">
+          {/* Left: Official CoVie Signature Flow BrandLogo */}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Mở menu điều hướng"
               data-testid="mobile-menu-trigger"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] lg:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] dark:text-[#E2E8F0] dark:hover:bg-[#1E293B] lg:hidden"
             >
               <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             </button>
             <Link
               href="/"
-              className="flex h-11 items-center transition-opacity duration-150 hover:opacity-90"
+              aria-label="CoVie — Trang chủ"
+              className="flex h-11 shrink-0 items-center py-1 transition-opacity duration-150 hover:opacity-90"
               data-testid="header-logo"
             >
-              <CovieLogo size="md" />
+              {/* Ultra-narrow mobile (<360px, e.g. 320px): symbol mark so header stays spacious */}
+              <span className="inline-flex min-[360px]:hidden">
+                <BrandLogo variant="symbol" size="sm" decorative priority />
+              </span>
+              {/* Standard mobile (360-639px, e.g. 390px): 122px Signature Flow full lockup */}
+              <span className="hidden min-[360px]:inline-flex sm:hidden">
+                <BrandLogo variant="full" width={122} decorative priority />
+              </span>
+              {/* Tablet (640-1023px, e.g. 768px): 138px Signature Flow full lockup */}
+              <span className="hidden sm:inline-flex lg:hidden">
+                <BrandLogo variant="full" width={138} decorative priority />
+              </span>
+              {/* Desktop (>=1024px): 158px Signature Flow full lockup */}
+              <span className="hidden lg:inline-flex">
+                <BrandLogo variant="full" size="md" decorative priority />
+              </span>
             </Link>
           </div>
 
@@ -703,10 +720,10 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                 aria-haspopup="menu"
                 aria-label="Chọn khu vực phục vụ"
                 data-testid="header-area-btn"
-                className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-2.5 text-[14px] font-medium text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9]"
+                className="inline-flex h-10 min-w-[40px] items-center justify-center gap-1 rounded-full px-1.5 text-[14px] font-medium text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] dark:text-[#E2E8F0] dark:hover:bg-[#1E293B] sm:h-11 sm:gap-1.5 sm:px-2.5"
               >
                 <MapPin className="h-[18px] w-[18px] text-[#059669]" strokeWidth={1.75} aria-hidden="true" />
-                <span className="hidden max-w-[135px] truncate sm:inline">{selectedArea}</span>
+                <span className="hidden max-w-[135px] truncate lg:inline">{selectedArea}</span>
                 <ChevronDown className="h-3.5 w-3.5 text-[#475569]" strokeWidth={1.75} aria-hidden="true" />
               </button>
               {areaDropdownOpen && (
@@ -767,31 +784,34 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               href={user ? '/account' : '/login'}
               aria-label={user ? 'Tài khoản cá nhân' : 'Đăng nhập'}
               data-testid="header-account-link"
-              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-2.5 text-[14px] font-medium text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9]"
+              className="inline-flex h-10 min-w-[40px] items-center justify-center gap-1.5 rounded-full px-1.5 text-[14px] font-medium text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] dark:text-[#E2E8F0] dark:hover:bg-[#1E293B] sm:h-11 sm:px-2.5"
             >
               <User className="h-[19px] w-[19px]" strokeWidth={1.75} aria-hidden="true" />
-              <span className="hidden max-w-[120px] truncate sm:inline">
+              <span className="hidden max-w-[120px] truncate lg:inline">
                 {user ? user.displayName || user.email?.split('@')[0] || 'Tài khoản' : 'Đăng nhập'}
               </span>
             </Link>
+
+            {/* Light/Dark Theme Switcher */}
+            <ThemeToggleButton />
 
             {/* Orders Shortcut */}
             <Link
               href="/orders"
               aria-label="Đơn hàng của tôi"
               title="Đơn hàng của tôi"
-              className="hidden h-11 w-11 items-center justify-center rounded-full text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] sm:inline-flex"
+              className="hidden h-11 w-11 items-center justify-center rounded-full text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] dark:text-[#E2E8F0] dark:hover:bg-[#1E293B] sm:inline-flex"
             >
               <ClipboardList className="h-[19px] w-[19px]" strokeWidth={1.75} aria-hidden="true" />
             </Link>
 
-            {/* Cart Drawer Trigger (>=44x44) */}
+            {/* Cart Drawer Trigger */}
             <button
               type="button"
               onClick={openCart}
               aria-label={totalCartItems > 0 ? `Mở giỏ hàng (${totalCartItems} món)` : 'Mở giỏ hàng'}
               data-testid="header-cart-button"
-              className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9]"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] dark:text-[#E2E8F0] dark:hover:bg-[#1E293B] sm:h-11 sm:w-11"
             >
               <ShoppingCart className="h-[19px] w-[19px]" strokeWidth={1.75} aria-hidden="true" />
               {totalCartItems > 0 && (

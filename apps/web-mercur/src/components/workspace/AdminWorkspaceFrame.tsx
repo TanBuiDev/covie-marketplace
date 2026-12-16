@@ -8,11 +8,11 @@ import {
   LayoutDashboard,
   MapPin,
   ScrollText,
-  Shield,
   ShieldAlert,
   Store,
   Users,
 } from 'lucide-react';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 import { WorkspaceNavItem, WorkspaceShell } from './WorkspaceShell';
 
@@ -49,8 +49,10 @@ export function AdminWorkspaceFrame({
   if (!user) {
     return (
       <main id="main-content" className="mercur-container py-16 text-center">
-        <Shield className="mx-auto h-12 w-12 text-[#0F172A]" aria-hidden="true" />
-        <h1 className="mt-3 text-[24px] font-bold text-[#0F172A]">Đăng nhập Quản trị CoVie</h1>
+        <div className="mb-4 flex justify-center">
+          <BrandLogo variant="full" size="md" priority />
+        </div>
+        <h1 className="mt-2 text-[24px] font-bold text-[#0F172A]">Đăng nhập Quản trị CoVie</h1>
         <Link
           href="/login?next=/admin"
           className="mt-5 inline-flex h-11 items-center rounded-full bg-[#047857] px-6 text-[14px] font-semibold text-white hover:bg-[#065F46]"
@@ -85,6 +87,7 @@ export function AdminWorkspaceFrame({
     <WorkspaceShell
       roleLabel="Quản trị viên"
       roleTone="admin"
+      homeHref="/admin"
       title={title}
       subtitle={subtitle}
       navItems={ADMIN_NAV_ITEMS}

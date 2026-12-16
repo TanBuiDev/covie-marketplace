@@ -264,6 +264,113 @@
   transition: opacity 150ms ease-out;
 }
 
+/*
+ * CoVie Signature Flow BrandLogo Light/Dark visibility (zero hydration flash, no CSS filter/invert)
+ */
+.covie-brand-light {
+  display: block;
+}
+
+.covie-brand-dark {
+  display: none;
+}
+
+html.dark .covie-brand-light,
+html[data-theme='dark'] .covie-brand-light {
+  display: none;
+}
+
+html.dark .covie-brand-dark,
+html[data-theme='dark'] .covie-brand-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']) .covie-brand-light {
+    display: none;
+  }
+
+  html:not([data-theme='light']) .covie-brand-dark {
+    display: block;
+  }
+}
+
+/*
+ * Cohesive Dark Mode surface & contrast overrides (Midnight #0B1120 / Deep Slate #111827 / #1E293B)
+ * Leaves Light Mode 100% untouched while ensuring Signature Flow dark SVGs and Mercur UI remain crisp.
+ */
+html.dark {
+  color-scheme: dark;
+  --covie-surface-bg: #0b1120;
+  --covie-surface-card: #111827;
+  --covie-surface-subtle: #1e293b;
+  --covie-border-default: #1f2937;
+  --covie-border-subtle: #334155;
+  --covie-text-primary: #f8fafc;
+  --covie-text-secondary: #cbd5e1;
+  --covie-text-muted: #94a3b8;
+}
+
+html.dark body {
+  background-color: #0b1120;
+  color: #f8fafc;
+}
+
+html.dark header,
+html.dark header nav,
+html.dark .covie-megamenu-panel,
+html.dark main.bg-white,
+html.dark section.bg-white,
+html.dark aside > div.bg-white,
+html.dark .bg-white {
+  background-color: #111827;
+  color: #f8fafc;
+}
+
+html.dark footer,
+html.dark .bg-\[\#F8FAFC\],
+html.dark .bg-\[\#F8F9FB\],
+html.dark .bg-\[\#F1F5F9\],
+html.dark .bg-\[\#EDEFF3\] {
+  background-color: #0f172a;
+}
+
+html.dark header input[type='search'],
+html.dark input,
+html.dark textarea,
+html.dark select {
+  background-color: #1e293b;
+  color: #f8fafc;
+  border-color: #334155;
+}
+
+html.dark .border-\[\#E2E8F0\],
+html.dark .border-\[\#E5E7EB\],
+html.dark .border-\[\#F1F5F9\],
+html.dark .border-\[\#F1F3F6\],
+html.dark .border-\[\#CBD5E1\] {
+  border-color: #1f2937;
+}
+
+html.dark .text-\[\#0F172A\],
+html.dark .text-\[\#111827\],
+html.dark .text-\[\#191A20\] {
+  color: #f8fafc;
+}
+
+html.dark .text-\[\#475569\],
+html.dark .text-\[\#374151\],
+html.dark .text-\[\#4B5563\],
+html.dark .text-\[\#545862\],
+html.dark .text-\[\#64748B\],
+html.dark .text-\[\#6B7280\] {
+  color: #cbd5e1;
+}
+
+html.dark .covie-nav-indicator {
+  background-color: #4ade80;
+}
+
 /* Respect prefers-reduced-motion across all transitions, scales, and scrolls */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -3,8 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowLeft, Menu, X } from 'lucide-react';
-import { CovieLogo } from '@/components/enterprise/CovieLogo';
+import { ArrowLeft, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export interface WorkspaceNavItem {
   href: string;
@@ -15,6 +15,7 @@ export interface WorkspaceNavItem {
 interface WorkspaceShellProps {
   roleLabel: string;
   roleTone: 'seller' | 'admin';
+  homeHref: string;
   title: string;
   subtitle?: string;
   navItems: WorkspaceNavItem[];
@@ -24,11 +25,12 @@ interface WorkspaceShellProps {
 
 /**
  * CoVie Role Workspace Shell (OrbynAdmin / Kiranism / shadcn sidebar-07 pattern)
- * Unified under CoVie Approved Brand Foundation v1.1 Emerald & Slate tokens.
+ * Uses official Signature Flow BrandLogo: full lockup when expanded, symbol mark when collapsed.
  */
 export function WorkspaceShell({
   roleLabel,
   roleTone,
+  homeHref,
   title,
   subtitle,
   navItems,
@@ -37,24 +39,67 @@ export function WorkspaceShell({
 }: WorkspaceShellProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   const badgeClass =
     roleTone === 'admin'
-      ? 'bg-[#0F172A] text-white'
-      : 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]';
+      ? 'bg-[#0F172A] text-white dark:bg-[#1E293B] dark:border dark:border-[#334155]'
+      : 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0] dark:bg-[#064E3B]/50 dark:text-[#6EE7B7] dark:border-[#047857]';
 
-  const navContent = (
-    <div className="flex h-full flex-col justify-between p-4">
+  const renderNavContent = (isCollapsed: boolean) => (
+    <div className={`flex h-full flex-col justify-between ${isCollapsed ? 'p-3' : 'p-4'}`}>
       <div>
-        <div className="mb-5 flex flex-col gap-2.5 border-b border-[#F1F5F9] px-2 pb-4">
-          <Link href="/" className="inline-flex w-fit items-center">
-            <CovieLogo size="sm" />
-          </Link>
-          <span
-            className={`inline-flex w-fit whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badgeClass}`}
-          >
-            {roleLabel}
-          </span>
+        <div
+          className={`mb-5 flex border-b border-[#F1F5F9] pb-4 ${
+            isCollapsed ? 'flex-col items-center gap-3' : 'flex-col gap-2.5 px-1'
+          }`}
+        >
+          <div className={`flex w-full items-center ${isCollapsed ? 'justify-center' : 'justify-between gap-2'}`}>
+            <Link
+              href={homeHref}
+              aria-label={`CoVie ${roleLabel}`}
+              data-testid="workspace-brand-link"
+              className="inline-flex items-center py-0.5 transition-opacity hover:opacity-90"
+            >
+              {isCollapsed ? (
+                <BrandLogo variant="symbol" size="sm" decorative />
+              ) : (
+                <BrandLogo variant="full" size="sm" decorative />
+              )}
+            </Link>
+
+            {!isCollapsed && (
+              <button
+                type="button"
+                onClick={() => setCollapsed(true)}
+                data-testid="workspace-sidebar-toggle"
+                aria-label="Thu gọn thanh bên"
+                title="Thu gọn thanh bên"
+                className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A] lg:inline-flex"
+              >
+                <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {isCollapsed ? (
+            <button
+              type="button"
+              onClick={() => setCollapsed(false)}
+              data-testid="workspace-sidebar-toggle"
+              aria-label="Mở rộng thanh bên"
+              title="Mở rộng thanh bên"
+              className="hidden h-8 w-8 items-center justify-center rounded-lg text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A] lg:inline-flex"
+            >
+              <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : (
+            <span
+              className={`inline-flex w-fit whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badgeClass}`}
+            >
+              {roleLabel}
+            </span>
+          )}
         </div>
 
         <nav aria-label={`Điều hướng ${roleLabel}`} className="space-y-1">
@@ -65,14 +110,18 @@ export function WorkspaceShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`flex min-h-[42px] items-center gap-2.5 rounded-xl px-3 text-[14px] font-medium transition-colors duration-150 ${
+                title={isCollapsed ? item.label : undefined}
+                aria-label={isCollapsed ? item.label : undefined}
+                className={`flex min-h-[42px] items-center rounded-xl text-[14px] font-medium transition-colors duration-150 ${
+                  isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3'
+                } ${
                   isExact
-                    ? 'bg-[#ECFDF5] font-semibold text-[#047857]'
-                    : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+                    ? 'bg-[#ECFDF5] font-semibold text-[#047857] dark:bg-[#064E3B]/50 dark:text-[#6EE7B7]'
+                    : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:bg-[#1E293B]'
                 }`}
               >
                 <span className="shrink-0">{item.icon}</span>
-                <span className="truncate">{item.label}</span>
+                {!isCollapsed && <span className="truncate">{item.label}</span>}
               </Link>
             );
           })}
@@ -82,10 +131,14 @@ export function WorkspaceShell({
       <div className="mt-6 border-t border-[#E2E8F0] pt-4">
         <Link
           href="/"
-          className="flex min-h-[40px] items-center gap-2 rounded-xl px-3 text-[13px] font-medium text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+          title={isCollapsed ? 'Về chợ CoVie' : undefined}
+          aria-label={isCollapsed ? 'Về chợ CoVie' : undefined}
+          className={`flex min-h-[40px] items-center rounded-xl text-[13px] font-medium text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A] ${
+            isCollapsed ? 'justify-center px-0' : 'gap-2 px-3'
+          }`}
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Về chợ CoVie</span>
+          <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {!isCollapsed && <span>Về chợ CoVie</span>}
         </Link>
       </div>
     </div>
@@ -94,11 +147,17 @@ export function WorkspaceShell({
   return (
     <div className="min-h-[75vh] bg-[#F8FAFC]">
       <div className="mercur-container py-6">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Desktop Sidebar */}
-          <aside className="hidden lg:col-span-3 lg:block">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+          {/* Desktop Collapsible Sidebar */}
+          <aside
+            data-testid="workspace-sidebar"
+            data-collapsed={collapsed ? 'true' : 'false'}
+            className={`hidden shrink-0 transition-[width] duration-200 lg:block ${
+              collapsed ? 'w-[76px]' : 'w-[264px]'
+            }`}
+          >
             <div className="sticky top-[92px] rounded-2xl border border-[#E2E8F0] bg-white shadow-xs">
-              {navContent}
+              {renderNavContent(collapsed)}
             </div>
           </aside>
 
@@ -120,12 +179,12 @@ export function WorkspaceShell({
 
           {mobileOpen && (
             <div className="rounded-2xl border border-[#E2E8F0] bg-white shadow-sm lg:hidden">
-              {navContent}
+              {renderNavContent(false)}
             </div>
           )}
 
           {/* Main Workspace Area */}
-          <main id="main-content" className="min-w-0 lg:col-span-9">
+          <main id="main-content" className="min-w-0 flex-1">
             <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-6">
               <div>
                 <h1 className="text-[24px] font-bold tracking-[-0.025em] text-[#0F172A]">

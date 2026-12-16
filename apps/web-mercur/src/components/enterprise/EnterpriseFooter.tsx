@@ -1,14 +1,17 @@
 import React from 'react';
 import Link from 'next/link';
-import { CovieLogo } from './CovieLogo';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export function EnterpriseFooter() {
   return (
     <footer className="mt-16 border-t border-[#E2E8F0] bg-[#F8FAFC]">
       <div className="mercur-container py-14">
         <div className="mb-10 flex flex-col justify-between gap-4 border-b border-[#E2E8F0] pb-8 sm:flex-row sm:items-center">
-          <Link href="/" className="inline-flex items-center">
-            <CovieLogo size="md" showTagline />
+          <Link href="/" aria-label="CoVie — Trang chủ" className="inline-flex flex-col items-start py-1">
+            <BrandLogo variant="full" size="md" decorative />
+            <span className="mt-1.5 text-[12px] font-medium text-[#475569] dark:text-[#94A3B8]">
+              Chợ Việt quanh bạn
+            </span>
           </Link>
           <p className="max-w-md text-[13px] leading-relaxed text-[#475569]">
             Chợ Việt hiện đại — khám phá và giao dịch sản phẩm tươi sạch, đồ thanh lý chọn lọc và

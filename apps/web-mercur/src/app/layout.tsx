@@ -21,13 +21,38 @@ const inter = Inter({
   display: 'swap',
 });
 
+const THEME_INIT_SCRIPT = `(function(){try{var k='covie_theme';var s=localStorage.getItem(k);var d=s==='dark'||(!s&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;if(d){r.classList.add('dark');r.dataset.theme='dark';r.style.colorScheme='dark';}else{r.classList.remove('dark');r.dataset.theme='light';r.style.colorScheme='light';}}catch(e){}})();`;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001'),
   title: {
     template: '%s | CoVie — Chợ Việt quanh bạn',
     default: 'CoVie — Chợ Việt quanh bạn · Mua sắm, Dịch vụ & Thanh lý địa phương',
   },
   description:
     'Chợ Việt hiện đại kết nối sản phẩm tươi sạch, đồ thanh lý chọn lọc và dịch vụ tận nơi từ các cửa hàng đã xác minh quanh khu vực của bạn.',
+  icons: {
+    icon: [
+      { url: '/brand/covie/favicon.ico', sizes: 'any' },
+      { url: '/brand/covie/icon-192.png', type: 'image/png', sizes: '192x192' },
+      { url: '/brand/covie/icon-512.png', type: 'image/png', sizes: '512x512' },
+    ],
+    shortcut: '/brand/covie/favicon.ico',
+    apple: [{ url: '/brand/covie/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+  openGraph: {
+    title: 'CoVie — Chợ Việt quanh bạn',
+    description:
+      'Chợ Việt hiện đại kết nối sản phẩm tươi sạch, đồ thanh lý chọn lọc và dịch vụ tận nơi từ các cửa hàng đã xác minh quanh khu vực của bạn.',
+    images: [
+      {
+        url: '/brand/covie/logo-light.png',
+        width: 2400,
+        height: 620,
+        alt: 'CoVie — Signature Flow',
+      },
+    ],
+  },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -40,7 +65,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const initialArea = resolveAreaPreset(cookieStore.get(COVIE_AREA_COOKIE)?.value);
 
   return (
-    <html lang="vi" className={inter.variable}>
+    <html lang="vi" className={inter.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-screen bg-white font-sans text-[#0F172A] antialiased">
         <StorefrontProvider initialAreaId={initialArea.id}>
           {/* Skip to main content link */}
