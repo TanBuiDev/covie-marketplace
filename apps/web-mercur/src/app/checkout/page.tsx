@@ -469,7 +469,13 @@ function CheckoutInner() {
                 className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#047857] text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-[#065F46] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                <span>{busy && preview ? 'Đang gửi đơn...' : 'Đặt hàng ngay'}</span>
+                <span>
+                  {busy && preview
+                    ? 'Đang gửi yêu cầu...'
+                    : effectiveFulfillment === 'SERVICE'
+                    ? 'Gửi yêu cầu hẹn lịch'
+                    : 'Đặt hàng ngay'}
+                </span>
               </button>
             </div>
 

@@ -108,8 +108,38 @@ export function CatalogListingClient({
     }
   }, [basePath, searchParams]);
 
-  // Only render Popular rail when there are >= 5 items so small listings never duplicate the entire grid
-  const showPopularRail = items.length >= 5;
+  // Compare Popular rail set vs active grid set by item ID (order-insensitive).
+  // Omit the Popular rail whenever it would repeat the exact same item set as the grid (or for <= 1 item).
+  const popularItems = useMemo(() => {
+    if (items.length <= 1) return [];
+    const ranked = items
+      .slice()
+      .sort((a, b) => {
+        const ra = ratingsByItemId[a.id]?.reviewCount || 0;
+        const rb = ratingsByItemId[b.id]?.reviewCount || 0;
+        if (rb !== ra) return rb - ra;
+        return (ratingsByItemId[b.id]?.averageRating || 0) - (ratingsByItemId[a.id]?.averageRating || 0);
+      })
+      .slice(0, 6);
+    return ranked;
+  }, [items, ratingsByItemId]);
+
+  const showPopularRail = useMemo(() => {
+    if (items.length === 0 || popularItems.length === 0) return false;
+    const gridIds = new Set(items.map((i) => i.id));
+    const popularIds = new Set(popularItems.map((i) => i.id));
+    if (popularIds.size === gridIds.size) {
+      let identical = true;
+      for (const id of popularIds) {
+        if (!gridIds.has(id)) {
+          identical = false;
+          break;
+        }
+      }
+      if (identical) return false;
+    }
+    return popularIds.size < gridIds.size;
+  }, [items, popularItems]);
 
   const updatePopularScroll = useCallback(() => {
     const el = popularScrollRef.current;
@@ -356,7 +386,7 @@ export function CatalogListingClient({
             ref={popularScrollRef}
             className="flex snap-x snap-proximity gap-4 overflow-x-auto pb-2 no-scrollbar"
           >
-            {items.slice(0, 7).map((item) => (
+            {popularItems.map((item) => (
               <Link
                 key={item.id}
                 href={`/products/${item.id}`}

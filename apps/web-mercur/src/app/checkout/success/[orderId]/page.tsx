@@ -5,6 +5,11 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowRight, CheckCircle2, ClipboardList, Store } from 'lucide-react';
 import { clientApi, formatVnd } from '@/lib/covie-api';
+import {
+  formatOrderStatusVi,
+  getOrderStatusBadgeClass,
+  getServiceScheduleStatusVi,
+} from '@/lib/order-status';
 
 interface OrderDetailSnapshot {
   id: string;
@@ -45,10 +50,12 @@ export default function CheckoutSuccessPage() {
           <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
         </div>
         <h1 className="mt-4 text-[26px] font-bold tracking-[-0.025em] text-[#0F172A]">
-          Đặt hàng thành công!
+          {order?.type === 'SERVICE' ? 'Đã gửi yêu cầu hẹn lịch!' : 'Đặt hàng thành công!'}
         </h1>
         <p className="mt-2 text-[14px] leading-relaxed text-[#475569]">
-          Đơn hàng của bạn đã được ghi nhận trên hệ thống CoVie. Tải lại trang này sẽ chỉ xem lại trạng thái đơn, không tạo đơn trùng.
+          {order?.type === 'SERVICE'
+            ? `${getServiceScheduleStatusVi(order.status)}. Tải lại trang này sẽ chỉ xem lại trạng thái đơn, không tạo yêu cầu trùng.`
+            : 'Đơn hàng của bạn đã được ghi nhận trên hệ thống CoVie. Tải lại trang này sẽ chỉ xem lại trạng thái đơn, không tạo đơn trùng.'}
         </p>
 
         {loading ? (
@@ -73,15 +80,19 @@ export default function CheckoutSuccessPage() {
                 <span className="font-semibold text-[#0F172A]">{order.merchant.name}</span>
               </div>
             )}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-[#475569]">Trạng thái</span>
-              <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[12px] font-semibold text-[#047857]">
-                {order.status || 'PENDING'}
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${getOrderStatusBadgeClass(order.status)}`}
+              >
+                {order.type === 'SERVICE'
+                  ? getServiceScheduleStatusVi(order.status)
+                  : formatOrderStatusVi(order.status)}
               </span>
             </div>
             <div className="flex items-center justify-between border-t border-[#E2E8F0] pt-3 text-[16px] font-bold">
               <span className="text-[#0F172A]">Tổng thanh toán</span>
-              <span className="tabular-nums text-[#047857]">{formatVnd(totalAmount)}</span>
+              <span className="whitespace-nowrap tabular-nums text-[#047857]">{formatVnd(totalAmount)}</span>
             </div>
           </div>
         ) : (

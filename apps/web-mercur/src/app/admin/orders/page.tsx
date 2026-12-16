@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { clientApi, formatVnd } from '@/lib/covie-api';
+import { formatOrderStatusVi, getOrderStatusBadgeClass } from '@/lib/order-status';
 import { AdminWorkspaceFrame } from '@/components/workspace/AdminWorkspaceFrame';
 
 interface AdminOrderRow {
@@ -56,11 +57,14 @@ export default function AdminOrdersPage() {
                       </Link>
                     </td>
                     <td className="px-5 py-3.5">
-                      <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
-                        {o.status || 'PENDING'}
+                      <span
+                        data-status={o.status}
+                        className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getOrderStatusBadgeClass(o.status)}`}
+                      >
+                        {formatOrderStatusVi(o.status)}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5 text-right font-bold tabular-nums text-[#0F172A]">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right font-bold tabular-nums text-[#0F172A]">
                       {formatVnd(o.pricing?.total ?? o.pricing?.knownTotal ?? o.pricing?.subtotal)}
                     </td>
                   </tr>

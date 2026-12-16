@@ -63,6 +63,8 @@ export default async function CategoriesPage({
       ? 'Đồ thanh lý chọn lọc'
       : type === 'SERVICE'
       ? 'Dịch vụ tận nơi'
+      : type === 'PRODUCT' && listingKind === 'STANDARD'
+      ? 'Thực phẩm tươi mỗi ngày'
       : type === 'PRODUCT'
       ? 'Sản phẩm & Thực phẩm'
       : q

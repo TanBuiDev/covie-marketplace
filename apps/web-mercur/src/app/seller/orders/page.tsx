@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { clientApi, CovieMerchantSummary, formatVnd } from '@/lib/covie-api';
+import { formatOrderStatusVi, getOrderStatusBadgeClass } from '@/lib/order-status';
 import { SellerWorkspaceFrame } from '@/components/workspace/SellerWorkspaceFrame';
 
 interface MerchantOrderRow {
@@ -73,11 +74,14 @@ function SellerOrdersContent({ merchant }: { merchant: CovieMerchantSummary }) {
                   {o.buyer?.displayName || 'Khách hàng CoVie'}
                 </td>
                 <td className="px-5 py-4">
-                  <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
-                    {o.status}
+                  <span
+                    data-status={o.status}
+                    className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getOrderStatusBadgeClass(o.status)}`}
+                  >
+                    {formatOrderStatusVi(o.status)}
                   </span>
                 </td>
-                <td className="px-5 py-4 text-right font-bold tabular-nums text-[#0F172A]">
+                <td className="whitespace-nowrap px-5 py-4 text-right font-bold tabular-nums text-[#0F172A]">
                   {formatVnd(o.pricing?.total ?? o.pricing?.knownTotal ?? o.pricing?.subtotal)}
                 </td>
                 <td className="px-5 py-4 text-right">

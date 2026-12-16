@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ClipboardList, ShieldAlert, Store, Users } from 'lucide-react';
 import { clientApi, formatVnd } from '@/lib/covie-api';
+import { formatOrderStatusVi, getOrderStatusBadgeClass } from '@/lib/order-status';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 import { AdminWorkspaceFrame } from '@/components/workspace/AdminWorkspaceFrame';
 
@@ -116,19 +117,34 @@ export default function AdminDashboardPage() {
               </Link>
             </div>
             {stats.recentOrders && stats.recentOrders.length > 0 ? (
-              <div className="mt-3 divide-y divide-[#F1F5F9]">
+              <div className="mt-3 divide-y divide-[#F1F5F9]" data-testid="admin-recent-orders">
                 {stats.recentOrders.slice(0, 4).map((o) => (
-                  <div key={o.id} className="flex items-center justify-between py-2.5 text-[13px]">
-                    <div>
-                      <span className="font-semibold text-[#0F172A]">{o.orderCode || o.id.slice(0, 8)}</span>
-                      {o.merchantName && <span className="ml-2 text-[#64748B]">{o.merchantName}</span>}
+                  <div
+                    key={o.id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1 py-2.5 text-[13px]"
+                  >
+                    <div className="min-w-0">
+                      <Link
+                        href={`/orders/${o.id}`}
+                        className="font-semibold text-[#0F172A] hover:text-[#047857] hover:underline"
+                      >
+                        {o.orderCode || o.id.slice(0, 8)}
+                      </Link>
+                      {o.merchantName && (
+                        <p className="mt-0.5 break-words text-[12px] text-[#64748B]">
+                          {o.merchantName}
+                        </p>
+                      )}
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-semibold text-[#475569]">
-                        {o.status}
-                      </span>
-                      <span className="font-bold tabular-nums text-[#0F172A]">{formatVnd(o.amountVnd ?? 0)}</span>
-                    </div>
+                    <span
+                      data-status={o.status}
+                      className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getOrderStatusBadgeClass(o.status)}`}
+                    >
+                      {formatOrderStatusVi(o.status)}
+                    </span>
+                    <span className="min-w-[96px] shrink-0 whitespace-nowrap text-right font-bold tabular-nums text-[#0F172A]">
+                      {formatVnd(o.amountVnd ?? 0)}
+                    </span>
                   </div>
                 ))}
               </div>

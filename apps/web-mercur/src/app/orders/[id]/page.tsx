@@ -14,6 +14,11 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { clientApi, formatVnd } from '@/lib/covie-api';
+import {
+  formatOrderStatusVi,
+  getOrderStatusBadgeClass,
+  getServiceScheduleStatusVi,
+} from '@/lib/order-status';
 
 interface OrderDetail {
   id: string;
@@ -195,9 +200,12 @@ export default function OrderDetailPage() {
             </h1>
             <span
               data-testid="order-detail-status"
-              className="rounded-full bg-[#ECFDF5] px-3 py-1 text-[12px] font-bold text-[#047857]"
+              data-status={order.status}
+              className={`rounded-full px-3 py-1 text-[12px] font-bold ${getOrderStatusBadgeClass(order.status)}`}
             >
-              {order.status}
+              {order.type === 'SERVICE'
+                ? getServiceScheduleStatusVi(order.status)
+                : formatOrderStatusVi(order.status)}
             </span>
           </div>
           <p className="mt-1 text-[13px] text-[#475569]">

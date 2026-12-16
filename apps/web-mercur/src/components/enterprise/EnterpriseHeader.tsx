@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -120,12 +120,18 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
   const [switchSeq, setSwitchSeq] = useState(0);
   const [openedFresh, setOpenedFresh] = useState(true);
   const [panelHeight, setPanelHeight] = useState<number | undefined>(undefined);
+  const [hoveredNavKey, setHoveredNavKey] = useState<string | null>(null);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileExpandedId, setMobileExpandedId] = useState<string | null>(null);
   const [areaDropdownOpen, setAreaDropdownOpen] = useState(false);
 
   const navRef = useRef<HTMLElement>(null);
+  const navListRef = useRef<HTMLUListElement>(null);
+  const navLabelRefs = useRef<Record<string, HTMLSpanElement | null>>({});
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const indicatorVisibleRef = useRef(false);
+  const suppressFocusOpenRef = useRef(false);
   const panelContentRef = useRef<HTMLDivElement>(null);
   const triggerRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -212,6 +218,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
       if (menuPhase === 'closed') return;
 
       if (immediate || prefersReducedMotion()) {
+        if (immediate) setHoveredNavKey(null);
         setMenuPhase('closed');
         setActiveCatId(null);
         setPanelHeight(undefined);
@@ -336,8 +343,17 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
         if (menuPhase !== 'closed') {
           e.preventDefault();
           const triggerToFocus = activeCatId ? triggerRefs.current[activeCatId] : null;
+          setHoveredNavKey(null);
           beginCloseMenu(true);
-          triggerToFocus?.focus();
+          if (triggerToFocus) {
+            suppressFocusOpenRef.current = true;
+            triggerToFocus.focus();
+            requestAnimationFrame(() => {
+              suppressFocusOpenRef.current = false;
+            });
+          }
+        } else if (hoveredNavKey) {
+          setHoveredNavKey(null);
         }
       }
     };
@@ -361,13 +377,14 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
       document.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('mousedown', handleMouseDown);
     };
-  }, [activeCatId, areaDropdownOpen, beginCloseMenu, menuPhase, searchOpen]);
+  }, [activeCatId, areaDropdownOpen, beginCloseMenu, hoveredNavKey, menuPhase, searchOpen]);
 
   const handleNavBlurCapture = (e: React.FocusEvent<HTMLElement>) => {
     const nextTarget = e.relatedTarget as Node | null;
     if (navRef.current && nextTarget && navRef.current.contains(nextTarget)) {
       return;
     }
+    setHoveredNavKey(null);
     if (menuPhase === 'open' || menuPhase === 'opening') {
       beginCloseMenu(false);
     }
@@ -423,6 +440,73 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
 
   const showLiveDropdown = searchOpen && query.trim().length >= 2;
   const isWorkspaceRoute = pathname?.startsWith('/seller') || pathname?.startsWith('/admin');
+
+  const activeRouteNavKey = useMemo(() => {
+    if (pathname === '/categories') return '__all__';
+    const matchedCat = navCategories.find((c) => pathname === `/categories/${c.slug}`);
+    return matchedCat ? matchedCat.id : null;
+  }, [pathname, navCategories]);
+
+  // Synchronized sliding indicator target: hover/focus -> open mega menu group -> active route -> hidden
+  const indicatorTargetKey =
+    hoveredNavKey ?? (isMenuInteractive && activeCatId ? activeCatId : activeRouteNavKey);
+
+  // Measure target label rect and update GPU transform (Mercur Enterprise translate + scaleX mechanism)
+  const syncSlidingIndicator = useCallback(
+    (forceInstant = false) => {
+      const indicator = indicatorRef.current;
+      const listEl = navListRef.current;
+      if (!indicator || !listEl) return;
+
+      if (!indicatorTargetKey) {
+        indicatorVisibleRef.current = false;
+        indicator.style.opacity = '0';
+        indicator.dataset.activeKey = '';
+        return;
+      }
+
+      const labelEl = navLabelRefs.current[indicatorTargetKey];
+      if (!labelEl) {
+        indicatorVisibleRef.current = false;
+        indicator.style.opacity = '0';
+        indicator.dataset.activeKey = '';
+        return;
+      }
+
+      const listRect = listEl.getBoundingClientRect();
+      const labelRect = labelEl.getBoundingClientRect();
+      const x = Math.round((labelRect.left - listRect.left) * 100) / 100;
+      const y = Math.round((listRect.height - 2) * 100) / 100;
+      const w = Math.round(labelRect.width * 100) / 100;
+      const transformVal = `translate(${x}px, ${y}px) scaleX(${w})`;
+
+      const isFirstAppear = !indicatorVisibleRef.current || forceInstant || prefersReducedMotion();
+      if (isFirstAppear) {
+        indicator.dataset.instant = 'true';
+        indicator.style.transform = transformVal;
+        // Flush layout so first appearance fades in at the target label without sliding in from x=0
+        void indicator.offsetWidth;
+        delete indicator.dataset.instant;
+      } else {
+        indicator.style.transform = transformVal;
+      }
+
+      indicatorVisibleRef.current = true;
+      indicator.style.opacity = '1';
+      indicator.dataset.activeKey = indicatorTargetKey;
+    },
+    [indicatorTargetKey]
+  );
+
+  useLayoutEffect(() => {
+    syncSlidingIndicator(false);
+  }, [syncSlidingIndicator]);
+
+  useEffect(() => {
+    const onResize = () => syncSlidingIndicator(true);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [syncSlidingIndicator]);
 
   return (
     <div className="sticky top-0 z-40 bg-white">
@@ -759,39 +843,66 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                 leaveTimerRef.current = null;
               }
             }}
-            onMouseLeave={scheduleCloseMenu}
+            onMouseLeave={() => {
+              setHoveredNavKey(null);
+              scheduleCloseMenu();
+            }}
             onBlurCapture={handleNavBlurCapture}
           >
-            <div className="mercur-container flex h-[41px] items-center gap-6 xl:gap-7">
-              <Link
-                href="/categories"
-                onMouseEnter={() => {
-                  if (menuPhase === 'open' || menuPhase === 'opening') {
-                    scheduleCloseMenu();
-                  }
-                }}
-                className={`relative flex h-full items-center whitespace-nowrap text-[14px] leading-5 font-medium transition-colors duration-150 ${
-                  pathname === '/categories'
-                    ? 'text-[#047857] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#059669]'
-                    : 'text-[#0F172A] hover:text-[#047857]'
-                }`}
-              >
-                Tất cả
-              </Link>
+            <ul
+              ref={navListRef}
+              className="mercur-container relative flex h-[41px] items-center gap-6 xl:gap-7"
+            >
+              <li className="flex h-full items-center">
+                <Link
+                  href="/categories"
+                  data-testid="nav-cat-all"
+                  onMouseEnter={() => {
+                    setHoveredNavKey('__all__');
+                    if (menuPhase === 'open' || menuPhase === 'opening') {
+                      scheduleCloseMenu();
+                    }
+                  }}
+                  onFocus={() => {
+                    setHoveredNavKey('__all__');
+                    if (menuPhase === 'open' || menuPhase === 'opening') {
+                      beginCloseMenu(false);
+                    }
+                  }}
+                  className={`relative flex h-full items-center whitespace-nowrap rounded-sm text-[14px] leading-5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                    indicatorTargetKey === '__all__'
+                      ? 'font-semibold text-[#047857]'
+                      : 'font-medium text-[#0F172A] hover:text-[#047857]'
+                  }`}
+                >
+                  <span
+                    ref={(el) => {
+                      navLabelRefs.current['__all__'] = el;
+                    }}
+                    data-label="Tất cả"
+                    className="covie-nav-label"
+                  >
+                    Tất cả
+                  </span>
+                </Link>
+              </li>
 
               {navCategories.map((cat) => {
                 const shortLabel = getShortCategoryNavLabel(cat.slug, cat.name);
                 const hasChildren = Boolean(cat.children && cat.children.length > 0);
                 const isOpenForThis = isMenuInteractive && activeCatId === cat.id;
-                const isRouteActive = pathname === `/categories/${cat.slug}`;
+                const isHighlighted = indicatorTargetKey === cat.id;
 
                 return (
-                  <div
+                  <li
                     key={cat.id}
                     className="relative flex h-full items-center"
                     onMouseEnter={() => {
+                      setHoveredNavKey(cat.id);
                       if (hasChildren) {
                         openCategoryMenu(cat.id);
+                      } else if (menuPhase === 'open' || menuPhase === 'opening') {
+                        scheduleCloseMenu();
                       }
                     }}
                   >
@@ -802,23 +913,37 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                       href={`/categories/${cat.slug}`}
                       data-testid={`nav-cat-${cat.slug}`}
                       aria-expanded={hasChildren ? isOpenForThis : undefined}
-                      onClick={() => beginCloseMenu(true)}
+                      onClick={() => {
+                        setHoveredNavKey(null);
+                        beginCloseMenu(true);
+                      }}
                       onFocus={() => {
+                        if (suppressFocusOpenRef.current) return;
+                        setHoveredNavKey(cat.id);
                         if (hasChildren) openCategoryMenu(cat.id);
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'ArrowDown' && hasChildren) {
                           e.preventDefault();
+                          setHoveredNavKey(cat.id);
                           openCategoryMenu(cat.id);
                         }
                       }}
-                      className={`relative flex h-full items-center whitespace-nowrap text-[14px] leading-5 font-medium transition-colors duration-150 ${
-                        isOpenForThis || isRouteActive
-                          ? 'text-[#047857] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#059669]'
-                          : 'text-[#0F172A] hover:text-[#047857]'
+                      className={`relative flex h-full items-center whitespace-nowrap rounded-sm text-[14px] leading-5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                        isHighlighted
+                          ? 'font-semibold text-[#047857]'
+                          : 'font-medium text-[#0F172A] hover:text-[#047857]'
                       }`}
                     >
-                      {shortLabel}
+                      <span
+                        ref={(el) => {
+                          navLabelRefs.current[cat.id] = el;
+                        }}
+                        data-label={shortLabel}
+                        className="covie-nav-label"
+                      >
+                        {shortLabel}
+                      </span>
                     </Link>
 
                     {hasChildren && (
@@ -830,8 +955,10 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                         onClick={(e) => {
                           e.preventDefault();
                           if (isOpenForThis) {
+                            setHoveredNavKey(null);
                             beginCloseMenu(false);
                           } else {
+                            setHoveredNavKey(cat.id);
                             openCategoryMenu(cat.id);
                           }
                         }}
@@ -842,22 +969,53 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                         <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                       </button>
                     )}
-                  </div>
+                  </li>
                 );
               })}
 
-              <Link
-                href="/categories?listingKind=RESALE"
-                onMouseEnter={() => {
-                  if (menuPhase === 'open' || menuPhase === 'opening') {
-                    scheduleCloseMenu();
-                  }
-                }}
-                className="relative flex h-full items-center whitespace-nowrap text-[14px] leading-5 font-medium text-[#0F172A] transition-colors duration-150 hover:text-[#047857]"
-              >
-                Đồ thanh lý
-              </Link>
-            </div>
+              <li className="flex h-full items-center">
+                <Link
+                  href="/categories?listingKind=RESALE"
+                  data-testid="nav-cat-resale"
+                  onMouseEnter={() => {
+                    setHoveredNavKey('__resale__');
+                    if (menuPhase === 'open' || menuPhase === 'opening') {
+                      scheduleCloseMenu();
+                    }
+                  }}
+                  onFocus={() => {
+                    setHoveredNavKey('__resale__');
+                    if (menuPhase === 'open' || menuPhase === 'opening') {
+                      beginCloseMenu(false);
+                    }
+                  }}
+                  className={`relative flex h-full items-center whitespace-nowrap rounded-sm text-[14px] leading-5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                    indicatorTargetKey === '__resale__'
+                      ? 'font-semibold text-[#047857]'
+                      : 'font-medium text-[#0F172A] hover:text-[#047857]'
+                  }`}
+                >
+                  <span
+                    ref={(el) => {
+                      navLabelRefs.current['__resale__'] = el;
+                    }}
+                    data-label="Đồ thanh lý"
+                    className="covie-nav-label"
+                  >
+                    Đồ thanh lý
+                  </span>
+                </Link>
+              </li>
+
+              {/* Shared GPU-composited sliding underline indicator (Mercur Enterprise pattern) */}
+              <span
+                ref={indicatorRef}
+                aria-hidden="true"
+                data-testid="nav-sliding-indicator"
+                className="covie-nav-indicator"
+                style={{ opacity: 0 }}
+              />
+            </ul>
 
             {/* Persistent Two-Phase Mega Menu Shell */}
             {isMenuMounted && activeCategory && (
@@ -868,6 +1026,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                 aria-hidden={!isMenuInteractive}
                 inert={!isMenuInteractive ? true : undefined}
                 onMouseEnter={() => {
+                  setHoveredNavKey(activeCategory.id);
                   if (menuPhase === 'closing') {
                     openCategoryMenu(activeCategory.id);
                   } else if (leaveTimerRef.current) {

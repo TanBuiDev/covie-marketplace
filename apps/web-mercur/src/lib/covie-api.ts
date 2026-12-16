@@ -299,7 +299,7 @@ export function resolveItemImage(item: {
     return '/studio/item-fruits.jpg';
   }
   if (hay.includes('mat-ong') || hay.includes('mật ong') || hay.includes('gao') || hay.includes('gạo')) {
-    return '/studio/item-pantry.png';
+    return '/studio/cat-rice-grains.jpg';
   }
   return '/studio/item-produce.png';
 }

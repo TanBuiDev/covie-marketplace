@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronRight, ClipboardList, Package } from 'lucide-react';
 import { clientApi, formatVnd } from '@/lib/covie-api';
+import { formatOrderStatusVi, getOrderStatusBadgeClass } from '@/lib/order-status';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 
 interface OrderSummary {
@@ -164,8 +165,11 @@ export default function OrdersPage() {
                       <span className="text-[15px] font-bold text-[#0F172A] group-hover:text-[#047857]">
                         Đơn #{o.orderCode || o.id.slice(0, 8)}
                       </span>
-                      <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
-                        {o.status}
+                      <span
+                        data-status={o.status}
+                        className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getOrderStatusBadgeClass(o.status)}`}
+                      >
+                        {formatOrderStatusVi(o.status)}
                       </span>
                     </div>
                     <p className="mt-1 text-[13px] text-[#475569]">
@@ -179,7 +183,7 @@ export default function OrdersPage() {
                   <div className="flex items-center gap-3">
                     <div className="text-right">
                       <span className="block text-[11px] text-[#64748B]">Tổng thanh toán</span>
-                      <span className="text-[16px] font-bold tabular-nums text-[#0F172A]">
+                      <span className="whitespace-nowrap text-[16px] font-bold tabular-nums text-[#0F172A]">
                         {formatVnd(
                           o.pricing?.total ??
                             o.pricing?.knownTotal ??

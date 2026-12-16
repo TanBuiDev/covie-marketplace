@@ -28,7 +28,7 @@ const SHOP_BY_NEED = [
     title: 'Thực phẩm tươi mỗi ngày',
     subtitle: 'Rau củ theo mùa, trái cây và đặc sản địa phương giao tận cửa.',
     image: '/studio/need-fresh.jpg',
-    href: '/categories?type=PRODUCT',
+    href: '/categories?type=PRODUCT&listingKind=STANDARD',
   },
   {
     title: 'Dịch vụ tận nhà uy tín',
@@ -124,66 +124,73 @@ export default async function HomePage() {
   return (
     <main id="main-content" className="bg-white">
       {/* 1. CoVie Deep Emerald -> Warm Sunlight Hero Banner (exact Mercur 400px / 36px / 232px proportions) */}
-      <section className="relative overflow-hidden covie-hero-gradient">
-        <div className="pointer-events-none absolute inset-0 hidden lg:block">
+      <section className="relative overflow-hidden covie-hero-gradient" data-testid="home-hero">
+        {/* Desktop right-stage hero visual: object-contain flush full-height with seamless edge feather so all 4 objects are 100% uncropped with zero box edges */}
+        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[58%] items-center justify-end lg:flex xl:w-[55%]">
+          <img
+            src="/studio/hero-marketplace-emerald.jpg"
+            alt=""
+            aria-hidden="true"
+            data-testid="hero-desktop-img"
+            className="h-full w-auto max-w-full object-contain object-right"
+            style={{
+              maskImage:
+                'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 18%, black 38%, black 100%)',
+              WebkitMaskImage:
+                'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 18%, black 38%, black 100%)',
+            }}
+          />
+        </div>
+
+        {/* Mobile/Tablet compact atmospheric backdrop accent so categories appear cleanly in the first mobile viewport */}
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-[55%] opacity-30 sm:w-[48%] sm:opacity-45 lg:hidden">
           <img
             src="/studio/hero-marketplace-emerald.jpg"
             alt=""
             aria-hidden="true"
             className="h-full w-full object-cover object-right"
             style={{
-              maskImage:
-                'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.2) 32%, rgba(0,0,0,0.85) 52%, black 70%, black 100%)',
-              WebkitMaskImage:
-                'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.2) 32%, rgba(0,0,0,0.85) 52%, black 70%, black 100%)',
+              maskImage: 'linear-gradient(to right, transparent 0%, black 55%, black 100%)',
+              WebkitMaskImage: 'linear-gradient(to right, transparent 0%, black 55%, black 100%)',
             }}
           />
         </div>
 
-        <div className="mercur-container relative z-10 grid min-h-[340px] grid-cols-1 items-center gap-8 py-10 lg:min-h-[400px] lg:grid-cols-12 lg:py-0">
+        <div className="mercur-container relative z-10 grid grid-cols-1 items-center py-6 sm:py-8 lg:min-h-[400px] lg:grid-cols-12 lg:py-0">
           <div className="max-w-[576px] lg:col-span-6 lg:py-10">
-            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[12px] font-medium text-white backdrop-blur-xs">
+            <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[12px] font-medium text-white backdrop-blur-xs lg:mb-3">
               <MapPin className="h-3.5 w-3.5 text-[#6EE7B7]" aria-hidden="true" />
               <span>Đang khám phá quanh {activeArea.label}</span>
             </div>
-            <h1 className="text-[32px] font-bold leading-[1.08] tracking-[-0.025em] text-white sm:text-[36px]">
+            <h1 className="text-[28px] font-bold leading-[1.1] tracking-[-0.025em] text-white sm:text-[34px] lg:text-[36px] lg:leading-[1.08]">
               Sản phẩm &amp; dịch vụ tin cậy, đúng giá khu vực.
             </h1>
-            <p className="mt-3.5 max-w-[490px] text-[15px] leading-relaxed text-white/90 sm:text-[16px]">
+            <p className="mt-2.5 max-w-[490px] text-[14px] leading-relaxed text-white/90 sm:text-[15px] lg:mt-3.5 lg:text-[16px]">
               Khám phá thực phẩm tươi sạch, đồ thanh lý chọn lọc và dịch vụ tận nơi từ các cửa hàng đã xác minh ngay gần bạn.
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-5">
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2.5 lg:mt-6">
               <Link
                 href="/categories"
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[14px] font-semibold text-[#0F172A] shadow-sm transition-colors duration-150 hover:bg-[#ECFDF5] hover:text-[#047857]"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[14px] font-semibold text-[#0F172A] shadow-sm transition-colors duration-150 hover:bg-[#ECFDF5] hover:text-[#047857] lg:px-6"
               >
                 <span>Khám phá ngay</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/needs"
-                className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-white/95 underline decoration-white/45 underline-offset-4 transition-colors duration-150 hover:text-white hover:decoration-white"
+                className="inline-flex min-h-[40px] items-center gap-1.5 text-[14px] font-semibold text-white/95 underline decoration-white/45 underline-offset-4 transition-colors duration-150 hover:text-white hover:decoration-white"
               >
                 <span>Đăng nhu cầu tìm mua</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
           </div>
-
-          <div className="relative flex items-center justify-center lg:hidden">
-            <img
-              src="/studio/hero-marketplace-emerald.jpg"
-              alt=""
-              aria-hidden="true"
-              className="h-[200px] w-full rounded-2xl object-cover object-right shadow-lg"
-            />
-          </div>
         </div>
       </section>
 
       {/* 2. 4-Item Trust Strip */}
       <section className="border-b border-[#E2E8F0] bg-white">
-        <div className="mercur-container flex flex-wrap items-center justify-center gap-x-10 gap-y-4 py-5 text-[14px] leading-5 font-medium text-[#475569]">
+        <div className="mercur-container grid grid-cols-2 gap-x-4 gap-y-2.5 py-3.5 text-[13px] leading-5 font-medium text-[#475569] sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-10 sm:gap-y-4 sm:py-5 sm:text-[14px]">
           <div className="flex items-center gap-2.5">
             <Truck className="h-5 w-5 text-[#059669]" strokeWidth={1.75} aria-hidden="true" />
             <span>Giao nhanh trong khu vực</span>

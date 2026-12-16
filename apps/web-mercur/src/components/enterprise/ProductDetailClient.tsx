@@ -22,7 +22,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  clientApi,
   completionRatePercent,
   CovieCatalogItem,
   CovieItemDetail,
@@ -82,13 +81,6 @@ export function ProductDetailClient({
   const [selectedVariantId, setSelectedVariantId] = useState<string>(initialVariant?.id || '');
   const [quantity, setQuantity] = useState(1);
   const [openAccordion, setOpenAccordion] = useState<string>('specs');
-  const [bundleSelectedIds, setBundleSelectedIds] = useState<string[]>(() => {
-    const companion = relatedItems.find((r) => r.id !== item.id && r.type === item.type);
-    const fallbackCompanion = relatedItems.find((r) => r.id !== item.id);
-    const chosen = companion || fallbackCompanion;
-    return chosen ? [item.id, chosen.id] : [item.id];
-  });
-  const [addingBundle, setAddingBundle] = useState(false);
 
   const selectedVariant = useMemo(
     () => orderedVariants.find((v) => v.id === selectedVariantId) || orderedVariants[0] || null,
@@ -105,23 +97,19 @@ export function ProductDetailClient({
   const dist = formatDistance(item.resolvedLocation?.distanceMeters);
   const compRate = completionRatePercent(item.merchant.reputation?.completionRateBasisPoints);
 
-  const companionItem =
-    relatedItems.find((r) => r.id !== item.id && r.type === item.type) ||
-    relatedItems.find((r) => r.id !== item.id) ||
-    null;
+  // Separate same-shop suggestions from other marketplace suggestions with zero item duplication
+  const sameShopItems = useMemo(
+    () =>
+      relatedItems
+        .filter((r) => r.id !== item.id && r.merchant?.id === item.merchant.id)
+        .slice(0, 4),
+    [relatedItems, item.id, item.merchant.id]
+  );
 
-  const bundleTotal = useMemo(() => {
-    let sum = 0;
-    if (bundleSelectedIds.includes(item.id) && activePrice) sum += activePrice;
-    if (
-      companionItem &&
-      bundleSelectedIds.includes(companionItem.id) &&
-      companionItem.priceFrom?.amount
-    ) {
-      sum += companionItem.priceFrom.amount;
-    }
-    return sum;
-  }, [bundleSelectedIds, item.id, activePrice, companionItem]);
+  const otherDiscoverItems = useMemo(() => {
+    const shownIds = new Set<string>([item.id, ...sameShopItems.map((s) => s.id)]);
+    return relatedItems.filter((r) => !shownIds.has(r.id)).slice(0, 4);
+  }, [relatedItems, item.id, sameShopItems]);
 
   const handleAddPrimary = async () => {
     const locVarId = selectedVariant?.offer?.locationVariantId;
@@ -145,32 +133,6 @@ export function ProductDetailClient({
       setJustAddedPrimary(true);
       setTimeout(() => setJustAddedPrimary(false), 1600);
     }
-  };
-
-  const handleAddBundle = async () => {
-    setAddingBundle(true);
-    if (bundleSelectedIds.includes(item.id) && selectedVariant?.offer?.locationVariantId) {
-      await addToCart(selectedVariant.offer.locationVariantId, 1, item.name);
-    }
-    if (companionItem && bundleSelectedIds.includes(companionItem.id)) {
-      const res = await clientApi<CovieItemDetail>(
-        `/catalog/items/${encodeURIComponent(companionItem.id)}?lat=10.8012&lng=106.7145`
-      );
-      const avail = (res.data?.variants || []).filter((v) => v.offer?.available);
-      const lowest = avail
-        .slice()
-        .sort((a, b) => (a.offer?.price?.amount ?? Infinity) - (b.offer?.price?.amount ?? Infinity))[0];
-      if (lowest?.offer?.locationVariantId) {
-        await addToCart(lowest.offer.locationVariantId, 1, companionItem.name);
-      }
-    }
-    setAddingBundle(false);
-  };
-
-  const toggleBundleItem = (id: string) => {
-    setBundleSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
   };
 
   const handleVariantKeyDown = (e: React.KeyboardEvent, idx: number) => {
@@ -405,7 +367,7 @@ export function ProductDetailClient({
                   ))}
                 </div>
                 <p className="text-[12px] leading-snug text-[#475569]">
-                  Chọn gói phù hợp và thêm vào giỏ. Địa chỉ phục vụ cùng thời gian hẹn sẽ được xác nhận trực tiếp cùng nhà cung cấp ở bước thanh toán.
+                  Chọn ngày và khung giờ mong muốn rồi bấm <strong>Gửi yêu cầu hẹn lịch</strong>. Yêu cầu của bạn sẽ ở trạng thái <strong>Đang chờ cửa hàng xác nhận</strong> cho tới khi cửa hàng phản hồi trên đơn.
                 </p>
               </div>
             )}
@@ -463,13 +425,15 @@ export function ProductDetailClient({
                   {isMutatingCart
                     ? 'Đang thêm...'
                     : justAddedPrimary
-                    ? 'Đã thêm vào giỏ'
+                    ? isService
+                      ? 'Đã thêm yêu cầu · Chờ cửa hàng xác nhận'
+                      : 'Đã thêm vào giỏ'
                     : !selectedVariant?.offer?.available
                     ? isResale
                       ? 'Món này đã bán'
                       : 'Tạm hết hàng'
                     : isService
-                    ? 'Thêm gói vào giỏ'
+                    ? 'Gửi yêu cầu hẹn lịch'
                     : 'Thêm vào giỏ'}
                 </span>
               </button>
@@ -741,105 +705,28 @@ export function ProductDetailClient({
         </div>
       </div>
 
-      {/* Often Bought Together Bundle Box */}
-      {companionItem && !isService && (
-        <section className="mt-14">
-          <h2 className="mb-5 text-[22px] font-bold tracking-[-0.02em] text-[#111827]">
-            Thường được mua cùng
-          </h2>
-          <div className="grid grid-cols-1 items-center gap-5 rounded-[22px] bg-[#F0F1F6] p-6 lg:grid-cols-12">
-            <div className="flex flex-col items-center gap-4 sm:flex-row lg:col-span-8">
-              <div className="relative flex w-full flex-col rounded-2xl bg-white p-4 shadow-xs">
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={bundleSelectedIds.includes(item.id)}
-                  onClick={() => toggleBundleItem(item.id)}
-                  aria-label={`Chọn ${item.name}`}
-                  className={`absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-md border ${
-                    bundleSelectedIds.includes(item.id)
-                      ? 'border-[#111827] bg-[#111827] text-white'
-                      : 'border-[#D1D5DB] bg-white'
-                  }`}
-                >
-                  {bundleSelectedIds.includes(item.id) && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-                </button>
-                <div className="mx-auto mb-3 h-36 w-full overflow-hidden rounded-xl bg-[#F8F9FB]">
-                  <img src={primaryImg} alt="" aria-hidden="true" className="h-full w-full object-cover" />
-                </div>
-                <span className="text-[11px] font-medium text-[#6B7280]">Mục đang xem</span>
-                <p className="mt-0.5 line-clamp-1 text-[14px] font-bold text-[#111827]">{item.name}</p>
-                <p className="mt-1 text-[14px] font-extrabold tabular-nums text-[#111827]">
-                  {formatVnd(activePrice)}
-                </p>
-              </div>
-
-              <span className="text-[22px] font-light text-[#6B7280]" aria-hidden="true">
-                +
-              </span>
-
-              <div className="relative flex w-full flex-col rounded-2xl bg-white p-4 shadow-xs">
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={bundleSelectedIds.includes(companionItem.id)}
-                  onClick={() => toggleBundleItem(companionItem.id)}
-                  aria-label={`Chọn ${companionItem.name}`}
-                  className={`absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-md border ${
-                    bundleSelectedIds.includes(companionItem.id)
-                      ? 'border-[#111827] bg-[#111827] text-white'
-                      : 'border-[#D1D5DB] bg-white'
-                  }`}
-                >
-                  {bundleSelectedIds.includes(companionItem.id) && (
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                </button>
-                <Link
-                  href={`/products/${companionItem.id}`}
-                  className="mx-auto mb-3 block h-36 w-full overflow-hidden rounded-xl bg-[#F8F9FB]"
-                >
-                  <img
-                    src={resolveItemImage(companionItem)}
-                    alt=""
-                    aria-hidden="true"
-                    className="h-full w-full object-cover"
-                  />
-                </Link>
-                <span className="text-[11px] font-medium text-[#6B7280]">{companionItem.merchant.name}</span>
-                <Link
-                  href={`/products/${companionItem.id}`}
-                  className="mt-0.5 line-clamp-1 text-[14px] font-bold text-[#111827] hover:text-[#047857]"
-                >
-                  {companionItem.name}
-                </Link>
-                <p className="mt-1 text-[14px] font-extrabold tabular-nums text-[#111827]">
-                  {formatVnd(companionItem.priceFrom?.amount)}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-col justify-center lg:col-span-4 lg:pl-4">
-              <span className="text-[13px] text-[#4B5563]">
-                Tổng cho {bundleSelectedIds.length} món
-              </span>
-              <span className="mt-1 text-[26px] font-extrabold tracking-[-0.025em] tabular-nums text-[#111827]">
-                {formatVnd(bundleTotal)}
-              </span>
-              <button
-                type="button"
-                disabled={addingBundle || bundleSelectedIds.length === 0}
-                onClick={handleAddBundle}
-                className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#F5A600] px-6 text-[14px] font-bold text-[#111827] transition-colors duration-150 hover:bg-[#E09600] disabled:opacity-50"
-              >
-                <ShoppingCart className="h-4 w-4" aria-hidden="true" />
-                <span>
-                  {addingBundle
-                    ? 'Đang thêm...'
-                    : `Thêm ${bundleSelectedIds.length} món vào giỏ`}
-                </span>
-              </button>
-            </div>
+      {/* Independent Same-Shop Suggestions (no misleading pre-checked co-purchase bundle) */}
+      {sameShopItems.length > 0 && (
+        <section className="mt-14 border-t border-[#E2E8F0] pt-10" data-testid="pdp-same-shop-section">
+          <div className="mb-5 flex items-center justify-between gap-4">
+            <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#0F172A]">
+              Sản phẩm khác của cửa hàng
+            </h2>
+            <Link
+              href={`/sellers/${item.merchant.id}`}
+              className="text-[14px] font-semibold text-[#047857] hover:underline"
+            >
+              Xem tất cả tại {item.merchant.name} →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {sameShopItems.map((rel) => (
+              <EnterpriseProductCard
+                key={rel.id}
+                item={rel}
+                rating={ratingsByItemId[rel.id]}
+              />
+            ))}
           </div>
         </section>
       )}
@@ -940,23 +827,20 @@ export function ProductDetailClient({
         </div>
       </section>
 
-      {/* You May Also Like */}
-      {relatedItems.length > 1 && (
-        <section className="mt-16 border-t border-[#E5E7EB] pt-12">
+      {/* Deduplicated Discovery Suggestions (never repeats items already shown in Same-Shop section) */}
+      {otherDiscoverItems.length > 0 && (
+        <section className="mt-16 border-t border-[#E5E7EB] pt-12" data-testid="pdp-other-discover-section">
           <h2 className="mb-6 text-[24px] font-bold tracking-[-0.025em] text-[#111827]">
             Có thể bạn cũng thích
           </h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {relatedItems
-              .filter((r) => r.id !== item.id)
-              .slice(0, 4)
-              .map((rel) => (
-                <EnterpriseProductCard
-                  key={rel.id}
-                  item={rel}
-                  rating={ratingsByItemId[rel.id]}
-                />
-              ))}
+            {otherDiscoverItems.map((rel) => (
+              <EnterpriseProductCard
+                key={rel.id}
+                item={rel}
+                rating={ratingsByItemId[rel.id]}
+              />
+            ))}
           </div>
         </section>
       )}
