@@ -1,0 +1,187 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { ArrowRight, Check, ShoppingCart, Star } from 'lucide-react';
+import {
+  clientApi,
+  CovieCatalogItem,
+  CovieItemDetail,
+  formatDistance,
+  formatVnd,
+  ItemRatingSummary,
+  resolveItemImage,
+} from '@/lib/covie-api';
+import { useStorefront } from './StorefrontContext';
+
+interface EnterpriseProductCardProps {
+  item: CovieCatalogItem;
+  rating?: ItemRatingSummary;
+  hideMerchantName?: boolean;
+}
+
+export function EnterpriseProductCard({
+  item,
+  rating,
+  hideMerchantName = false,
+}: EnterpriseProductCardProps) {
+  const router = useRouter();
+  const { addToCart } = useStorefront();
+  const [adding, setAdding] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
+
+  const imgSrc = resolveItemImage(item);
+  const dist = formatDistance(item.resolvedLocation?.distanceMeters);
+  const isService = item.type === 'SERVICE';
+  const isResale = item.listingKind === 'RESALE';
+
+  // Single concise badge highlighting the primary purchase-decision attribute
+  const badgeLabel = isResale ? 'Thanh lý' : isService ? 'Dịch vụ' : 'Xác minh';
+  const badgeClass = isService
+    ? 'bg-white/95 text-[#047857]'
+    : isResale
+    ? 'bg-white/95 text-[#4F46E5]'
+    : 'bg-white/95 text-[#191A20]';
+
+  const handleQuickAdd = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setAdding(true);
+    const detailRes = await clientApi<CovieItemDetail>(
+      `/catalog/items/${encodeURIComponent(item.id)}?lat=10.8012&lng=106.7145`
+    );
+    const availableVariants = (detailRes.data?.variants || []).filter((v) => v.offer?.available);
+    const lowestVar = availableVariants
+      .slice()
+      .sort((a, b) => (a.offer?.price?.amount ?? Infinity) - (b.offer?.price?.amount ?? Infinity))[0];
+
+    const locVarId = lowestVar?.offer?.locationVariantId;
+    if (locVarId) {
+      const ok = await addToCart(locVarId, 1, item.name);
+      if (ok) {
+        setJustAdded(true);
+        setTimeout(() => setJustAdded(false), 1600);
+      }
+    } else {
+      router.push(`/products/${item.id}`);
+    }
+    setAdding(false);
+  };
+
+  // Fulfillment / booking summary line
+  const fulfillmentLine = isService
+    ? 'Dịch vụ theo gói · Xác nhận lịch khi đặt'
+    : isResale
+    ? 'Đồ thanh lý chọn lọc · Giao hoặc tự đến lấy'
+    : 'Giao tận nơi hoặc tự đến lấy';
+
+  // Secondary metadata line (shop + distance without duplicating shop name on seller page)
+  const secondaryMeta = hideMerchantName
+    ? [item.resolvedLocation?.name, dist].filter(Boolean).join(' · ')
+    : [item.merchant?.name || 'Đối tác CoVie', dist].filter(Boolean).join(' · ');
+
+  return (
+    <article
+      data-testid="enterprise-product-card"
+      className="group relative flex flex-col justify-between overflow-hidden rounded-[20px] border border-[#E3E5EA]/70 bg-white transition-colors duration-150 hover:border-[#C7CBD4]"
+    >
+      {/* 1. Full-bleed 4:3 Image -> 2. Name -> 3. Fulfillment/Booking -> 4. Secondary Meta */}
+      <Link href={`/products/${item.id}`} className="block flex-1">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EDEFF3]">
+          <img
+            src={imgSrc}
+            alt=""
+            aria-hidden="true"
+            className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
+          />
+          <span
+            className={`absolute left-3 top-3 inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-semibold shadow-[0_1px_3px_rgba(25,26,32,0.1)] backdrop-blur-xs ${badgeClass}`}
+          >
+            {badgeLabel}
+          </span>
+        </div>
+
+        <div className="px-4 pt-3.5">
+          {/* Reserve 2-line min-height so 1-line & 2-line titles share identical alignment across a row */}
+          <h3 className="line-clamp-2 min-h-[44px] text-[16px] leading-[22px] font-semibold tracking-[-0.01em] text-[#191A20] transition-colors duration-150 group-hover:text-[#4F46E5]">
+            {item.name}
+          </h3>
+
+          <p className="mt-1 line-clamp-1 text-[13px] leading-5 text-[#545862]">
+            {fulfillmentLine}
+          </p>
+
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-[13px] leading-5 text-[#545862]">
+            <span className="truncate">{secondaryMeta}</span>
+            {rating !== undefined && (
+              <span
+                className="inline-flex shrink-0 items-center gap-1 text-[12px]"
+                data-testid="card-rating"
+              >
+                {rating.reviewCount > 0 ? (
+                  <>
+                    <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
+                    <span className="font-semibold tabular-nums text-[#191A20]">
+                      {rating.averageRating.toFixed(1)}
+                    </span>
+                    <span className="text-[#545862]">({rating.reviewCount})</span>
+                  </>
+                ) : (
+                  <span className="text-[#545862]">Chưa có đánh giá</span>
+                )}
+              </span>
+            )}
+          </div>
+        </div>
+      </Link>
+
+      {/* Aligned Price + Action Baseline */}
+      <div className="mt-3.5 flex items-end justify-between gap-2 border-t border-[#E3E5EA]/70 px-4 py-3.5">
+        <div className="min-w-0">
+          <span className="block text-[11px] font-medium text-[#545862]">Giá từ</span>
+          <span className="block text-[18px] leading-6 font-bold tracking-[-0.02em] tabular-nums text-[#191A20]">
+            {formatVnd(item.priceFrom?.amount)}
+          </span>
+        </div>
+
+        {isService ? (
+          <Link
+            href={`/products/${item.id}`}
+            aria-label={`Chọn gói ${item.name}`}
+            data-testid="card-choose-package"
+            className="inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#E3E5EA] bg-[#EDEFF3] px-3.5 text-[13px] font-semibold text-[#191A20] transition-colors duration-150 hover:border-[#191A20] hover:bg-[#191A20] hover:text-white"
+          >
+            <span>Chọn gói</span>
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            disabled={adding}
+            onClick={handleQuickAdd}
+            aria-label={`Thêm ${item.name} vào giỏ`}
+            data-testid="card-add-to-cart"
+            className={`inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55 ${
+              justAdded
+                ? 'bg-[#16A34A] text-white'
+                : 'border border-[#E3E5EA] bg-[#EDEFF3] text-[#191A20] hover:border-[#191A20] hover:bg-[#191A20] hover:text-white'
+            }`}
+          >
+            {justAdded ? (
+              <>
+                <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                <span>Đã thêm</span>
+              </>
+            ) : (
+              <>
+                <ShoppingCart className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>{adding ? 'Đang thêm...' : 'Thêm giỏ'}</span>
+              </>
+            )}
+          </button>
+        )}
+      </div>
+    </article>
+  );
+}

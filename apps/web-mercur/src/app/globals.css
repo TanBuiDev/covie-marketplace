@@ -1,0 +1,204 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --surface-page: #ffffff;
+  --surface-card: #f3f4f8;
+  --surface-tile: #edeff3;
+  --surface-subtle: #f8f9fb;
+  --surface-input: #edeff3;
+  --ink-primary: #191a20;
+  --ink-secondary: #545862;
+  --ink-muted: #545862;
+  --border-hairline: #e3e5ea;
+  --brand-indigo: #4f46e5;
+  --brand-indigo-dark: #4338ca;
+  --brand-amber: #f5a600;
+  --brand-amber-hover: #e09600;
+  --star-gold: #f59e0b;
+  --success-green: #16a34a;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--ink-primary);
+    background-color: var(--surface-page);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--surface-page);
+    color: var(--ink-primary);
+    overflow-x: hidden;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role='radio']:focus-visible {
+    outline: 2px solid var(--brand-indigo);
+    outline-offset: 2px;
+  }
+}
+
+/* Mercur Enterprise hero indigo -> warm amber horizon gradient with protected left text contrast (>=4.5:1) */
+.mercur-hero-gradient {
+  background:
+    radial-gradient(62% 110% at 16% 45%, rgba(43, 35, 166, 0.72) 0%, rgba(43, 35, 166, 0.25) 55%, transparent 100%),
+    radial-gradient(120% 85% at 88% 100%, rgba(238, 178, 66, 0.92) 0%, rgba(238, 178, 66, 0.35) 38%, transparent 65%),
+    radial-gradient(80% 65% at 8% 100%, rgba(224, 158, 48, 0.45) 0%, rgba(196, 146, 86, 0.14) 36%, transparent 62%),
+    linear-gradient(112deg, #372fc0 0%, #4f42d8 48%, #6857e2 78%, #5846d4 100%);
+}
+
+/* Smooth hide scrollbars for horizontal carousels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/*
+ * Container width matched to enterprise.mercurjs.com:
+ * max-width 1520px with 32px desktop side padding aligns content edge at 232px on 1920px viewport
+ * (224.5px with 15px desktop scrollbar) — matching Mercur Enterprise within ±1px without hardcoded coordinates.
+ */
+.mercur-container {
+  width: 100%;
+  max-width: 1520px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 640px) {
+  .mercur-container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mercur-container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+/* Small popover entrance (area menu, sort dropdown) */
+@keyframes covie-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.covie-popover-enter {
+  animation: covie-popover-in 150ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/*
+ * P0 Mega Menu Two-Phase Motion (matched to Mercur Enterprise):
+ * - Open reveal: clip-path inset from bottom 100% -> 0% over 380ms cubic-bezier(0.32, 0.72, 0, 1)
+ *   with solid white background from frame 0.
+ * - Close exit: opacity 1 -> 0 over 150ms ease-out while keeping node mounted & non-interactive
+ *   until transition completes, then hidden/unmounted.
+ * - Re-entering mid-close reverses seamlessly from current computed state.
+ */
+.covie-megamenu-panel {
+  background-color: #ffffff;
+  will-change: clip-path, opacity;
+  transition:
+    clip-path 380ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 150ms ease-out;
+}
+
+.covie-megamenu-panel[data-state='opening'] {
+  clip-path: inset(0 0 100% 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.covie-megamenu-panel[data-state='open'] {
+  clip-path: inset(0 0 0% 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.covie-megamenu-panel[data-state='closing'] {
+  clip-path: inset(0 0 0% 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.covie-megamenu-backdrop {
+  transition: opacity 160ms ease-out;
+}
+
+.covie-megamenu-backdrop[data-state='open'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.covie-megamenu-backdrop[data-state='opening'],
+.covie-megamenu-backdrop[data-state='closing'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes covie-megamenu-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.covie-megamenu-card {
+  animation: covie-megamenu-card-in 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes covie-megamenu-swap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.covie-megamenu-content-swap {
+  animation: covie-megamenu-swap 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Respect prefers-reduced-motion across all transitions, scales, and scrolls */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,721 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
+import {
+  CovieCatalogItem,
+  CovieCategory,
+  formatVnd,
+  ItemRatingSummary,
+  resolveItemImage,
+} from '@/lib/covie-api';
+import { AccessibleDialog } from './AccessibleDialog';
+import { EnterpriseProductCard } from './EnterpriseProductCard';
+
+const SORT_OPTIONS: Array<{ key: string; label: string }> = [
+  { key: 'RELEVANCE', label: 'Phù hợp nhất' },
+  { key: 'DISTANCE', label: 'Gần bạn nhất' },
+  { key: 'PRICE_ASC', label: 'Giá thấp đến cao' },
+  { key: 'PRICE_DESC', label: 'Giá cao đến thấp' },
+  { key: 'NEWEST', label: 'Mới nhất' },
+];
+
+interface CatalogListingClientProps {
+  heading: string;
+  breadcrumbLabel?: string;
+  items: CovieCatalogItem[];
+  ratingsByItemId: Record<string, ItemRatingSummary>;
+  categories: CovieCategory[];
+  activeCategorySlug?: string;
+  priceRangeError?: string;
+  initialFilters: {
+    q?: string;
+    type?: string;
+    listingKind?: string;
+    sort?: string;
+    minPrice?: string;
+    maxPrice?: string;
+    pickup?: boolean;
+    openNow?: boolean;
+  };
+}
+
+export function CatalogListingClient({
+  heading,
+  breadcrumbLabel,
+  items,
+  ratingsByItemId,
+  categories,
+  activeCategorySlug,
+  priceRangeError,
+  initialFilters,
+}: CatalogListingClientProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const popularScrollRef = useRef<HTMLDivElement>(null);
+  const sortTriggerRef = useRef<HTMLButtonElement>(null);
+  const sortMenuRef = useRef<HTMLDivElement>(null);
+
+  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
+  const [drawerValidationError, setDrawerValidationError] = useState<string | null>(null);
+
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const [typeFilter, setTypeFilter] = useState(initialFilters.type || '');
+  const [listingKindFilter, setListingKindFilter] = useState(initialFilters.listingKind || '');
+  const [minPrice, setMinPrice] = useState(initialFilters.minPrice || '');
+  const [maxPrice, setMaxPrice] = useState(initialFilters.maxPrice || '');
+  const [pickupOnly, setPickupOnly] = useState(Boolean(initialFilters.pickup));
+  const [openNowOnly, setOpenNowOnly] = useState(Boolean(initialFilters.openNow));
+
+  const openFilterDrawer = () => {
+    setTypeFilter(initialFilters.type || '');
+    setListingKindFilter(initialFilters.listingKind || '');
+    setMinPrice(initialFilters.minPrice || '');
+    setMaxPrice(initialFilters.maxPrice || '');
+    setPickupOnly(Boolean(initialFilters.pickup));
+    setOpenNowOnly(Boolean(initialFilters.openNow));
+    setDrawerValidationError(null);
+    setFilterDrawerOpen(true);
+  };
+
+  const currentSort = initialFilters.sort || 'RELEVANCE';
+  const currentSortLabel =
+    SORT_OPTIONS.find((s) => s.key === currentSort)?.label || 'Phù hợp nhất';
+  const basePath = activeCategorySlug ? `/categories/${activeCategorySlug}` : '/categories';
+
+  // Only render Popular rail when there are >= 5 items so small listings never duplicate the entire grid
+  const showPopularRail = items.length >= 5;
+
+  const updatePopularScroll = useCallback(() => {
+    const el = popularScrollRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    setCanScrollLeft(el.scrollLeft > 2);
+    setCanScrollRight(maxScroll - el.scrollLeft > 2);
+  }, []);
+
+  useEffect(() => {
+    if (!showPopularRail) return;
+    updatePopularScroll();
+    const el = popularScrollRef.current;
+    if (!el) return;
+    const onScroll = () => updatePopularScroll();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', updatePopularScroll);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => updatePopularScroll());
+      ro.observe(el);
+    }
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', updatePopularScroll);
+      ro?.disconnect();
+    };
+  }, [showPopularRail, items.length, updatePopularScroll]);
+
+  // Close sort dropdown on Escape or outside click, returning focus to trigger
+  useEffect(() => {
+    if (!sortOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSortOpen(false);
+        sortTriggerRef.current?.focus();
+      }
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      if (
+        sortMenuRef.current &&
+        !sortMenuRef.current.contains(e.target as Node) &&
+        sortTriggerRef.current &&
+        !sortTriggerRef.current.contains(e.target as Node)
+      ) {
+        setSortOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onMouseDown);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onMouseDown);
+    };
+  }, [sortOpen]);
+
+  const pushParams = useCallback(
+    (overrides: Record<string, string | null | undefined>) => {
+      const next = new URLSearchParams(searchParams.toString());
+      for (const [k, v] of Object.entries(overrides)) {
+        if (v === null || v === undefined || v === '') {
+          next.delete(k);
+        } else {
+          next.set(k, v);
+        }
+      }
+      const qs = next.toString();
+      router.push(qs ? `${basePath}?${qs}` : basePath);
+    },
+    [basePath, router, searchParams]
+  );
+
+  const applyDrawerFilters = (e: React.FormEvent) => {
+    e.preventDefault();
+    setDrawerValidationError(null);
+
+    const parsedMin = minPrice.trim() ? Number(minPrice) : null;
+    const parsedMax = maxPrice.trim() ? Number(maxPrice) : null;
+
+    if ((parsedMin != null && parsedMin < 0) || (parsedMax != null && parsedMax < 0)) {
+      setDrawerValidationError('Giá lọc không được nhỏ hơn 0 ₫.');
+      return;
+    }
+    if (parsedMin != null && parsedMax != null && parsedMin > parsedMax) {
+      setDrawerValidationError('Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa.');
+      return;
+    }
+
+    pushParams({
+      type: typeFilter || null,
+      listingKind: listingKindFilter || null,
+      minPrice: parsedMin != null ? String(parsedMin) : null,
+      maxPrice: parsedMax != null ? String(parsedMax) : null,
+      pickup: pickupOnly ? 'true' : null,
+      openNow: openNowOnly ? 'true' : null,
+    });
+    setFilterDrawerOpen(false);
+  };
+
+  const resetAllFilters = () => {
+    setTypeFilter('');
+    setListingKindFilter('');
+    setMinPrice('');
+    setMaxPrice('');
+    setPickupOnly(false);
+    setOpenNowOnly(false);
+    setDrawerValidationError(null);
+    router.push(basePath);
+    setFilterDrawerOpen(false);
+  };
+
+  // Active filter chips for individual removal
+  const activeChips = useMemo(() => {
+    const chips: Array<{ id: string; label: string; remove: () => void }> = [];
+    if (initialFilters.q) {
+      chips.push({
+        id: 'q',
+        label: `Từ khóa: “${initialFilters.q}”`,
+        remove: () => pushParams({ q: null }),
+      });
+    }
+    if (initialFilters.type) {
+      chips.push({
+        id: 'type',
+        label: initialFilters.type === 'SERVICE' ? 'Loại: Dịch vụ' : 'Loại: Sản phẩm',
+        remove: () => pushParams({ type: null }),
+      });
+    }
+    if (initialFilters.listingKind) {
+      chips.push({
+        id: 'listingKind',
+        label: initialFilters.listingKind === 'RESALE' ? 'Đồ thanh lý' : 'Hàng mới / Chuẩn',
+        remove: () => pushParams({ listingKind: null }),
+      });
+    }
+    if (initialFilters.minPrice || initialFilters.maxPrice) {
+      const fromText = initialFilters.minPrice ? formatVnd(Number(initialFilters.minPrice)) : '0 ₫';
+      const toText = initialFilters.maxPrice ? formatVnd(Number(initialFilters.maxPrice)) : 'Không giới hạn';
+      chips.push({
+        id: 'price',
+        label: `Giá: ${fromText} – ${toText}`,
+        remove: () => pushParams({ minPrice: null, maxPrice: null }),
+      });
+    }
+    if (initialFilters.pickup) {
+      chips.push({
+        id: 'pickup',
+        label: 'Tự đến lấy',
+        remove: () => pushParams({ pickup: null }),
+      });
+    }
+    if (initialFilters.openNow) {
+      chips.push({
+        id: 'openNow',
+        label: 'Đang mở cửa',
+        remove: () => pushParams({ openNow: null }),
+      });
+    }
+    return chips;
+  }, [initialFilters, pushParams]);
+
+  const scrollPopular = (delta: number) => {
+    const el = popularScrollRef.current;
+    if (!el) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({ left: delta, behavior: prefersReduced ? 'auto' : 'smooth' });
+  };
+
+  return (
+    <main id="main-content" className="mercur-container py-6">
+      {/* Breadcrumb */}
+      <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-2 text-[13px] text-[#6B7280]">
+        <Link href="/" className="hover:text-[#111827]">
+          Trang chủ
+        </Link>
+        <span>›</span>
+        <Link href="/categories" className="hover:text-[#111827]">
+          Danh mục
+        </Link>
+        {breadcrumbLabel && (
+          <>
+            <span>›</span>
+            <span className="font-medium text-[#111827]">{breadcrumbLabel}</span>
+          </>
+        )}
+      </nav>
+
+      <h1 className="text-[32px] font-bold tracking-[-0.025em] text-[#111827] sm:text-[36px]">
+        {heading}
+      </h1>
+
+      {initialFilters.q && (
+        <p className="mt-1.5 text-[14px] text-[#6B7280]">
+          Kết quả tìm kiếm cho từ khóa <strong className="text-[#111827]">“{initialFilters.q}”</strong>
+        </p>
+      )}
+
+      {priceRangeError && (
+        <div
+          role="alert"
+          className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] font-medium text-amber-900"
+        >
+          {priceRangeError}
+        </div>
+      )}
+
+      {/* Pastel-Tile "Popular in ..." Rail — hidden automatically when items.length < 5 to prevent duplication */}
+      {showPopularRail && (
+        <section className="mt-7" data-testid="plp-popular-rail">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">
+              Phổ biến trong {heading}
+            </h2>
+            {(canScrollLeft || canScrollRight) && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!canScrollLeft}
+                  onClick={() => scrollPopular(-360)}
+                  aria-label="Cuộn trái mục phổ biến"
+                  data-testid="popular-rail-prev"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#374151] transition-colors duration-150 hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  disabled={!canScrollRight}
+                  onClick={() => scrollPopular(360)}
+                  aria-label="Cuộn phải mục phổ biến"
+                  data-testid="popular-rail-next"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#374151] transition-colors duration-150 hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div
+            ref={popularScrollRef}
+            className="flex snap-x snap-proximity gap-4 overflow-x-auto pb-2 no-scrollbar"
+          >
+            {items.slice(0, 7).map((item) => (
+              <Link
+                key={item.id}
+                href={`/products/${item.id}`}
+                className="group flex w-[200px] shrink-0 snap-start flex-col"
+              >
+                <div className="mb-2.5 aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#EDEFF3]">
+                  <img
+                    src={resolveItemImage(item)}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
+                  />
+                </div>
+                <span className="line-clamp-2 text-[14px] leading-5 font-semibold text-[#191A20] transition-colors duration-150 group-hover:text-[#4F46E5]">
+                  {item.name}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Clean Pill Filter & Sort Toolbar */}
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={openFilterDrawer}
+            data-testid="plp-all-filters-btn"
+            aria-expanded={filterDrawerOpen}
+            className={`inline-flex h-11 items-center gap-2 rounded-full border px-4 text-[14px] font-semibold transition-colors duration-150 ${
+              activeChips.length > 0
+                ? 'border-[#4F46E5] bg-[#4F46E5] text-white'
+                : 'border-[#E3E5EA] bg-white text-[#191A20] hover:border-[#191A20] hover:bg-[#EDEFF3]'
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            <span>Bộ lọc{activeChips.length > 0 ? ` (${activeChips.length})` : ''}</span>
+          </button>
+
+          <div className="relative">
+            <button
+              ref={sortTriggerRef}
+              type="button"
+              onClick={() => setSortOpen((v) => !v)}
+              data-testid="plp-sort-btn"
+              aria-haspopup="listbox"
+              aria-expanded={sortOpen}
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-[13px] font-semibold text-[#111827] transition-colors duration-150 hover:bg-[#F8F9FB]"
+            >
+              <span>Sắp xếp: {currentSortLabel}</span>
+              <ChevronDown className="h-4 w-4 text-[#6B7280]" aria-hidden="true" />
+            </button>
+            {sortOpen && (
+              <div
+                ref={sortMenuRef}
+                role="listbox"
+                aria-label="Sắp xếp kết quả"
+                className="covie-popover-enter absolute left-0 top-12 z-30 w-52 rounded-2xl border border-[#E5E7EB] bg-white p-1.5 shadow-xl"
+              >
+                {SORT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    role="option"
+                    aria-selected={currentSort === opt.key}
+                    onClick={() => {
+                      setSortOpen(false);
+                      pushParams({ sort: opt.key === 'RELEVANCE' ? null : opt.key });
+                      sortTriggerRef.current?.focus();
+                    }}
+                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] font-medium transition-colors duration-150 ${
+                      currentSort === opt.key
+                        ? 'bg-[#EEF2FF] font-semibold text-[#4F46E5]'
+                        : 'text-[#111827] hover:bg-[#F3F4F6]'
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => pushParams({ type: initialFilters.type === 'PRODUCT' ? null : 'PRODUCT' })}
+            className={`hidden h-10 items-center rounded-full border px-4 text-[13px] font-medium transition-colors duration-150 sm:inline-flex ${
+              initialFilters.type === 'PRODUCT'
+                ? 'border-[#4F46E5] bg-[#EEF2FF] text-[#4F46E5]'
+                : 'border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F8F9FB]'
+            }`}
+          >
+            Sản phẩm
+          </button>
+          <button
+            type="button"
+            onClick={() => pushParams({ type: initialFilters.type === 'SERVICE' ? null : 'SERVICE' })}
+            className={`hidden h-10 items-center rounded-full border px-4 text-[13px] font-medium transition-colors duration-150 sm:inline-flex ${
+              initialFilters.type === 'SERVICE'
+                ? 'border-[#4F46E5] bg-[#EEF2FF] text-[#4F46E5]'
+                : 'border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F8F9FB]'
+            }`}
+          >
+            Dịch vụ
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              pushParams({ listingKind: initialFilters.listingKind === 'RESALE' ? null : 'RESALE' })
+            }
+            className={`hidden h-10 items-center rounded-full border px-4 text-[13px] font-medium transition-colors duration-150 sm:inline-flex ${
+              initialFilters.listingKind === 'RESALE'
+                ? 'border-[#4F46E5] bg-[#EEF2FF] text-[#4F46E5]'
+                : 'border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F8F9FB]'
+            }`}
+          >
+            Đồ thanh lý
+          </button>
+        </div>
+
+        {/* Mixed-catalog accurate result count ("kết quả") */}
+        <span className="text-[13px] font-medium text-[#6B7280]" data-testid="plp-result-count">
+          Hiển thị {items.length} kết quả
+        </span>
+      </div>
+
+      {/* Removable Active Filter Chips */}
+      {activeChips.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="plp-active-chips">
+          {activeChips.map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              onClick={chip.remove}
+              aria-label={`Bỏ bộ lọc ${chip.label}`}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 text-[12px] font-semibold text-[#4F46E5] transition-colors duration-150 hover:bg-[#E0E7FF]"
+            >
+              <span>{chip.label}</span>
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={resetAllFilters}
+            className="text-[12px] font-semibold text-[#6B7280] underline underline-offset-2 hover:text-[#111827]"
+          >
+            Xóa tất cả
+          </button>
+        </div>
+      )}
+
+      {/* 4-Column Product Grid */}
+      {items.length > 0 ? (
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {items.map((item) => (
+            <EnterpriseProductCard
+              key={item.id}
+              item={item}
+              rating={ratingsByItemId[item.id]}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="mt-8 rounded-[22px] bg-[#EDEFF3]/65 px-6 py-16 text-center" data-testid="plp-empty-state">
+          <h3 className="text-[20px] font-bold text-[#191A20]">
+            {activeChips.length > 0
+              ? `Không có kết quả khớp bộ lọc trong ${heading}`
+              : `Hiện chưa có mặt hàng mở bán trong ${heading}`}
+          </h3>
+          <p className="mx-auto mt-2 max-w-md text-[14px] leading-6 text-[#545862]">
+            {activeChips.length > 0
+              ? 'Thử xóa bớt điều kiện giá hoặc loại sản phẩm để xem thêm lựa chọn gần bạn.'
+              : 'Danh mục này chưa có gian hàng mở bán trong khu vực hiện tại. Bạn có thể xem toàn bộ mặt hàng khả dụng.'}
+          </p>
+          <div className="mt-6 flex flex-col items-center justify-center gap-3">
+            {activeChips.length > 0 ? (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="inline-flex h-11 items-center rounded-full bg-[#191A20] px-6 text-[14px] font-semibold text-white transition-colors duration-150 hover:bg-[#2F313B]"
+              >
+                Xóa bộ lọc
+              </button>
+            ) : (
+              <Link
+                href="/categories"
+                className="inline-flex h-11 items-center rounded-full bg-[#191A20] px-6 text-[14px] font-semibold text-white transition-colors duration-150 hover:bg-[#2F313B]"
+              >
+                Xem tất cả mặt hàng
+              </Link>
+            )}
+            <Link
+              href="/needs"
+              className="text-[13px] font-medium text-[#4F46E5] underline-offset-4 hover:underline"
+            >
+              Hoặc đăng nhu cầu tìm mua để cửa hàng gần bạn báo giá
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* Accessible Slide-over Filter Drawer */}
+      <AccessibleDialog
+        open={filterDrawerOpen}
+        onClose={() => setFilterDrawerOpen(false)}
+        title="Bộ lọc tìm kiếm"
+        icon={<SlidersHorizontal className="h-5 w-5 text-[#111827]" aria-hidden="true" />}
+        maxWidthClass="max-w-[390px]"
+        testId="enterprise-filter-drawer"
+        footer={
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className="flex h-11 flex-1 items-center justify-center rounded-full border border-[#D1D5DB] bg-white text-[13px] font-semibold text-[#111827] transition-colors duration-150 hover:bg-[#F3F4F6]"
+            >
+              Đặt lại
+            </button>
+            <button
+              type="submit"
+              form="covie-filter-form"
+              className="flex h-11 flex-1 items-center justify-center rounded-full bg-[#111827] text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-[#1F2937]"
+            >
+              Áp dụng
+            </button>
+          </div>
+        }
+      >
+        <form id="covie-filter-form" onSubmit={applyDrawerFilters} className="space-y-6">
+          {drawerValidationError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] font-medium text-red-700"
+            >
+              {drawerValidationError}
+            </div>
+          )}
+
+          <div>
+            <h3 className="mb-2.5 text-[12px] font-bold uppercase tracking-wider text-[#374151]">
+              Loại hình
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { value: '', label: 'Tất cả' },
+                { value: 'PRODUCT', label: 'Sản phẩm' },
+                { value: 'SERVICE', label: 'Dịch vụ' },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setTypeFilter(opt.value)}
+                  className={`rounded-full border px-4 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
+                    typeFilter === opt.value
+                      ? 'border-[#111827] bg-[#111827] text-white'
+                      : 'border-[#E5E7EB] text-[#374151] hover:bg-[#F3F4F6]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="mb-2.5 text-[12px] font-bold uppercase tracking-wider text-[#374151]">
+              Tình trạng niêm yết
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { value: '', label: 'Tất cả' },
+                { value: 'STANDARD', label: 'Hàng mới / Chuẩn' },
+                { value: 'RESALE', label: 'Đồ thanh lý' },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setListingKindFilter(opt.value)}
+                  className={`rounded-full border px-4 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
+                    listingKindFilter === opt.value
+                      ? 'border-[#111827] bg-[#111827] text-white'
+                      : 'border-[#E5E7EB] text-[#374151] hover:bg-[#F3F4F6]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="mb-2.5 text-[12px] font-bold uppercase tracking-wider text-[#374151]">
+              Khoảng giá (VND)
+            </h3>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="filter-min-price" className="mb-1 block text-[12px] text-[#6B7280]">
+                  Từ (₫)
+                </label>
+                <input
+                  id="filter-min-price"
+                  type="number"
+                  min={0}
+                  step={10000}
+                  value={minPrice}
+                  onChange={(e) => setMinPrice(e.target.value)}
+                  placeholder="0"
+                  className="h-10 w-full rounded-xl border border-[#D1D5DB] px-3 text-[13px]"
+                />
+              </div>
+              <div>
+                <label htmlFor="filter-max-price" className="mb-1 block text-[12px] text-[#6B7280]">
+                  Đến (₫)
+                </label>
+                <input
+                  id="filter-max-price"
+                  type="number"
+                  min={0}
+                  step={10000}
+                  value={maxPrice}
+                  onChange={(e) => setMaxPrice(e.target.value)}
+                  placeholder="500000"
+                  className="h-10 w-full rounded-xl border border-[#D1D5DB] px-3 text-[13px]"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#E5E7EB] px-4 py-3">
+              <span className="text-[13px] font-medium text-[#111827]">Hỗ trợ tự đến lấy (Pickup)</span>
+              <input
+                type="checkbox"
+                checked={pickupOnly}
+                onChange={(e) => setPickupOnly(e.target.checked)}
+                className="h-4 w-4 accent-[#4F46E5]"
+              />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#E5E7EB] px-4 py-3">
+              <span className="text-[13px] font-medium text-[#111827]">Đang mở cửa lúc này</span>
+              <input
+                type="checkbox"
+                checked={openNowOnly}
+                onChange={(e) => setOpenNowOnly(e.target.checked)}
+                className="h-4 w-4 accent-[#4F46E5]"
+              />
+            </label>
+          </div>
+
+          <div>
+            <h3 className="mb-2.5 text-[12px] font-bold uppercase tracking-wider text-[#374151]">
+              Chuyển nhanh danh mục
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              {categories.slice(0, 8).map((c) => (
+                <Link
+                  key={c.id}
+                  href={`/categories/${c.slug}`}
+                  onClick={() => setFilterDrawerOpen(false)}
+                  className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors duration-150 ${
+                    activeCategorySlug === c.slug
+                      ? 'bg-[#4F46E5] text-white'
+                      : 'bg-[#F3F4F6] text-[#374151] hover:bg-[#E5E7EB]'
+                  }`}
+                >
+                  {c.name}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </form>
+      </AccessibleDialog>
+    </main>
+  );
+}

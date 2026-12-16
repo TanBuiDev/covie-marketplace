@@ -1,0 +1,46 @@
+import { notFound } from 'next/navigation';
+import {
+  fetchCatalogItemDetail,
+  fetchCatalogItems,
+  fetchItemReviews,
+  fetchRatingsForItems,
+} from '@/lib/covie-api';
+import { ProductDetailClient } from '@/components/enterprise/ProductDetailClient';
+
+export const dynamic = 'force-dynamic';
+
+export default async function ProductDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const variantParam = Array.isArray(sp.variant) ? sp.variant[0] : sp.variant;
+
+  const [item, reviews, relatedRes] = await Promise.all([
+    fetchCatalogItemDetail(id),
+    fetchItemReviews(id),
+    fetchCatalogItems({ limit: 8 }),
+  ]);
+
+  if (!item) {
+    notFound();
+  }
+
+  const ratingsByItemId = await fetchRatingsForItems(
+    relatedRes.items.filter((r) => r.id !== item.id).map((r) => r.id)
+  );
+
+  return (
+    <ProductDetailClient
+      item={item}
+      reviews={reviews}
+      relatedItems={relatedRes.items}
+      ratingsByItemId={ratingsByItemId}
+      initialVariantId={variantParam}
+    />
+  );
+}

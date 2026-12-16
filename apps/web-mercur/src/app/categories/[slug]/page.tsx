@@ -1,0 +1,105 @@
+import { Suspense } from 'react';
+import { notFound } from 'next/navigation';
+import {
+  CovieCategory,
+  DiscoverQuery,
+  fetchCatalogItemsForCategory,
+  fetchCategoriesWithChildren,
+  fetchRatingsForItems,
+  getCanonicalRootCategories,
+} from '@/lib/covie-api';
+import { CatalogListingClient } from '@/components/enterprise/CatalogListingClient';
+
+export const dynamic = 'force-dynamic';
+
+function findCategoryBySlug(categories: CovieCategory[], slug: string): CovieCategory | null {
+  for (const cat of categories) {
+    if (cat.slug === slug || cat.id === slug) return cat;
+    if (cat.children) {
+      for (const child of cat.children) {
+        if (child.slug === slug || child.id === slug) return child;
+      }
+    }
+  }
+  return null;
+}
+
+export default async function CategorySlugPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { slug } = await params;
+  const sp = await searchParams;
+  const pick = (k: string) => {
+    const v = sp[k];
+    return Array.isArray(v) ? v[0] : v;
+  };
+
+  const allCategories = await fetchCategoriesWithChildren();
+  const matched = findCategoryBySlug(allCategories, slug);
+
+  // Unknown category slug returns a genuine 404 instead of leaking unrelated items
+  if (!matched) {
+    notFound();
+  }
+
+  const q = pick('q');
+  const type = pick('type') as DiscoverQuery['type'] | undefined;
+  const listingKind = pick('listingKind') as DiscoverQuery['listingKind'] | undefined;
+  const sort = pick('sort') as DiscoverQuery['sort'] | undefined;
+  const minPriceRaw = pick('minPrice');
+  const maxPriceRaw = pick('maxPrice');
+  const pickup = pick('pickup') === 'true';
+  const openNow = pick('openNow') === 'true';
+
+  const parsedMin = minPriceRaw && Number(minPriceRaw) >= 0 ? Number(minPriceRaw) : undefined;
+  const parsedMax = maxPriceRaw && Number(maxPriceRaw) >= 0 ? Number(maxPriceRaw) : undefined;
+  const priceInvalid = parsedMin != null && parsedMax != null && parsedMin > parsedMax;
+
+  // Strictly fetch items belonging to this category (or its own valid child subcategories) — ZERO cross-category leakage
+  const catalogRes = priceInvalid
+    ? { items: [], hasMore: false }
+    : await fetchCatalogItemsForCategory(matched, {
+        q,
+        type,
+        listingKind,
+        sort,
+        minPrice: parsedMin,
+        maxPrice: parsedMax,
+        pickup: pickup || undefined,
+        openNow: openNow || undefined,
+        limit: 30,
+      });
+
+  const ratingsByItemId = await fetchRatingsForItems(catalogRes.items.map((i) => i.id));
+  const canonicalCategories = getCanonicalRootCategories(allCategories);
+
+  return (
+    <Suspense fallback={<div className="mercur-container py-12 text-[#6B7280]">Đang tải danh mục...</div>}>
+      <CatalogListingClient
+        heading={matched.name}
+        breadcrumbLabel={matched.name}
+        activeCategorySlug={slug}
+        items={catalogRes.items}
+        ratingsByItemId={ratingsByItemId}
+        categories={canonicalCategories}
+        priceRangeError={
+          priceInvalid ? 'Giá tối thiểu đang lớn hơn giá tối đa. Vui lòng điều chỉnh khoảng giá.' : undefined
+        }
+        initialFilters={{
+          q,
+          type,
+          listingKind,
+          sort,
+          minPrice: minPriceRaw,
+          maxPrice: maxPriceRaw,
+          pickup,
+          openNow,
+        }}
+      />
+    </Suspense>
+  );
+}

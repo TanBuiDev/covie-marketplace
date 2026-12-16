@@ -95,7 +95,7 @@ $homeAddressText = ConvertFrom-UiFixtureBase64 "UzUuMDMsIFZpbmhvbWVzIEdyYW5kIFBh
 $companyAddressText = ConvertFrom-UiFixtureBase64 "xJDGsOG7nW5nIFbDtSBDaMOtIEPDtG5nLCBUUCBUaOG7pyDEkOG7qWM="
 $companyAddressNote = ConvertFrom-UiFixtureBase64 "R2lhbyB04bqhaSBs4buFIHTDom4="
 $merchantName = ConvertFrom-UiFixtureBase64 "Q+G7rWEgaMOgbmcgQ2jhu6MgWGFuaA=="
-$merchantDescription = ConvertFrom-UiFixtureBase64 "UmF1IGPhu6cgdsOgIGThu4tjaCB24bulIMSR4buLYSBwaMawxqFuZyBjaG8gdmlzdWFsIHJldmlldy4="
+$merchantDescription = ConvertFrom-UiFixtureBase64 "UmF1IGPhu6cgdMawxqFpLCBuw7RuZyBz4bqjbiBz4bqhY2ggdsOgIMSR4buTIGdpYSBk4bulbmcgY2jhu41uIGzhu41jIHThuqFpIGtodSB24buxYy4="
 $locationName = ConvertFrom-UiFixtureBase64 "Q2jhu6MgWGFuaCBHcmFuZCBQYXJr"
 $publicServiceMerchantName = ConvertFrom-UiFixtureBase64 "TmjDoCBjdW5nIGPhuqVwIEThu4tjaCB24bulIENvVmll"
 $publicServiceMerchantDescription = ConvertFrom-UiFixtureBase64 "ROG7i2NoIHbhu6UgxJHhu4thIHBoxrDGoW5nIMSRw6MgeMOhYyBtaW5oLg=="

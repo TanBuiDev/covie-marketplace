@@ -49,7 +49,8 @@ import vn.covie.shared.web.ErrorCode;
 
 @Service
 public class CatalogDetailService {
-    private static final double EARTH_RADIUS_METERS = 6_371_000d;
+    private static final double WGS84_SEMI_MAJOR_METERS = 6_378_137d;
+    private static final double WGS84_FLATTENING = 1d / 298.257223563d;
 
     private final CatalogItemRepository items;
     private final VariantRepository variants;
@@ -221,12 +222,32 @@ public class CatalogDetailService {
 
     private static double distanceMeters(Point first, Point second) {
         double lat1 = Math.toRadians(first.getY());
+        double lng1 = Math.toRadians(first.getX());
         double lat2 = Math.toRadians(second.getY());
-        double deltaLat = lat2 - lat1;
-        double deltaLng = Math.toRadians(second.getX() - first.getX());
-        double a = Math.sin(deltaLat / 2d) * Math.sin(deltaLat / 2d)
-                + Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLng / 2d) * Math.sin(deltaLng / 2d);
-        return EARTH_RADIUS_METERS * 2d * Math.atan2(Math.sqrt(a), Math.sqrt(1d - a));
+        double lng2 = Math.toRadians(second.getX());
+        double fMean = (lat1 + lat2) / 2d;
+        double gHalf = (lat1 - lat2) / 2d;
+        double lHalf = (lng1 - lng2) / 2d;
+        double sinG = Math.sin(gHalf);
+        double cosG = Math.cos(gHalf);
+        double sinF = Math.sin(fMean);
+        double cosF = Math.cos(fMean);
+        double sinL = Math.sin(lHalf);
+        double cosL = Math.cos(lHalf);
+        double s = sinG * sinG * cosL * cosL + cosF * cosF * sinL * sinL;
+        double c = cosG * cosG * cosL * cosL + sinF * sinF * sinL * sinL;
+        double w = Math.atan2(Math.sqrt(s), Math.sqrt(c));
+        if (w == 0d) {
+            return 0d;
+        }
+        double d = 2d * w * WGS84_SEMI_MAJOR_METERS;
+        if (s == 0d || c == 0d) {
+            return d;
+        }
+        double r = Math.sqrt(s * c) / w;
+        double h1 = (3d * r - 1d) / (2d * c);
+        double h2 = (3d * r + 1d) / (2d * s);
+        return d * (1d + WGS84_FLATTENING * (h1 * sinF * sinF * cosG * cosG - h2 * cosF * cosF * sinG * sinG));
     }
 
     private static ApiException notFound() {
