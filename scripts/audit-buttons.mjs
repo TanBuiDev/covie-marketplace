@@ -225,7 +225,8 @@ Khi Người dùng phê duyệt kế hoạch này, tiến trình sẽ được t
 4. **Bước 4**: Báo cáo nghiệm thu hoàn tất.
 `;
 
-const planPathDoc = path.resolve('docs/plans/button-system-audit-and-migration-plan.md');
+const planPathDoc = path.resolve('.local/button-system-audit-and-migration-plan.md');
+fs.mkdirSync(path.dirname(planPathDoc), { recursive: true });
 fs.writeFileSync(planPathDoc, doc, 'utf8');
 console.log(`Saved plan to ${planPathDoc}`);
 
