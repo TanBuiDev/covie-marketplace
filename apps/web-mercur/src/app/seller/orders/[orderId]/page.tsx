@@ -12,7 +12,7 @@ import {
 import { Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import { clientApi, formatVnd } from '@/lib/covie-api';
-import { formatOrderStatusVi } from '@/lib/order-status';
+import { formatOrderStatusVi, getOrderStatusMeta } from '@/lib/order-status';
 import { useSeller } from '@/components/seller-core/seller-context';
 import {
   MercurBadge,
@@ -92,10 +92,7 @@ function amt(v: MoneyLike | number | null | undefined): number | null {
 }
 
 function statusTone(status: string): MercurBadgeTone {
-  if (status === 'COMPLETED' || status === 'DELIVERED') return 'green';
-  if (status === 'PENDING_CONFIRMATION') return 'orange';
-  if (status.includes('CANCEL') || status === 'REJECTED' || status === 'EXPIRED') return 'red';
-  return 'blue';
+  return getOrderStatusMeta(status).mercurTone;
 }
 
 const ACTION_CONFIG: Record<

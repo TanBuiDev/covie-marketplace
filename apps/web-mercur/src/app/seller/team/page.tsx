@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowPath, Users } from '@medusajs/icons';
 import { toast } from 'sonner';
+import { formatMerchantRoleVi } from '@/lib/order-status';
 import { useSeller } from '@/components/seller-core/seller-context';
 import { sellerApi } from '@/components/seller-core/seller-api';
 import {
@@ -179,10 +180,18 @@ export default function SellerTeamPage() {
                       <td className="px-5 py-3 font-medium text-[var(--ms-fg-base)]">{m.email}</td>
                       <td className="px-4 py-3">
                         <MercurBadge tone={m.role === 'OWNER' ? 'green' : m.role === 'MANAGER' ? 'blue' : 'neutral'}>
-                          {m.role}
+                          {formatMerchantRoleVi(m.role)}
                         </MercurBadge>
                       </td>
-                      <td className="px-4 py-3 text-[12px] text-[var(--ms-fg-subtle)]">{m.status}</td>
+                      <td className="px-4 py-3 text-[13px] text-[var(--ms-fg-subtle)]">
+                        {m.status === 'ACTIVE'
+                          ? 'Đang hoạt động'
+                          : m.status === 'INVITED'
+                            ? 'Đã gửi lời mời'
+                            : m.status === 'REVOKED'
+                              ? 'Đã thu hồi'
+                              : 'Chưa xác định'}
+                      </td>
                       <td className="px-5 py-3 text-right">
                         {can('MANAGE_MEMBERS') && m.role !== 'OWNER' ? (
                           <button

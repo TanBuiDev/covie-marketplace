@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowPath, CheckCircleSolid, CreditCard } from '@medusajs/icons';
 import { clientApi, formatVnd } from '@/lib/covie-api';
+import { formatInvoiceStatusVi } from '@/lib/order-status';
 import { useSeller } from '@/components/seller-core/seller-context';
 import {
   MercurBadge,
@@ -274,14 +275,16 @@ export default function SellerBillingPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y" style={{ borderColor: 'var(--ms-border-base)' }}>
-                    {invoices.map((inv) => (
+                    {invoices.map((inv) => {
+                      const invMeta = formatInvoiceStatusVi(inv.status);
+                      return (
                       <tr key={inv.id}>
-                        <td className="px-5 py-3 font-mono text-[12px]" style={{ color: 'var(--ms-fg-base)' }}>
+                        <td className="px-5 py-3 font-mono text-[13px]" style={{ color: 'var(--ms-fg-base)' }}>
                           {inv.invoiceNumber || inv.id.slice(0, 8)}
                         </td>
                         <td className="px-4 py-3">
-                          <MercurBadge tone={inv.status === 'PAID' ? 'green' : 'neutral'}>
-                            {inv.status || 'PENDING'}
+                          <MercurBadge tone={invMeta.mercurTone}>
+                            {invMeta.label}
                           </MercurBadge>
                         </td>
                         <td
@@ -290,11 +293,12 @@ export default function SellerBillingPage() {
                         >
                           {formatVnd(inv.amountVnd ?? 0)}
                         </td>
-                        <td className="px-5 py-3 text-right text-[12px]" style={{ color: 'var(--ms-fg-subtle)' }}>
+                        <td className="px-5 py-3 text-right text-[13px]" style={{ color: 'var(--ms-fg-subtle)' }}>
                           {inv.createdAt ? new Date(inv.createdAt).toLocaleDateString('vi-VN') : '—'}
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

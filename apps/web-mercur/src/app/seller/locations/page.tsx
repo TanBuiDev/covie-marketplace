@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowPath, ChevronRightMini, MapPin, Plus } from '@medusajs/icons';
 import { formatVnd } from '@/lib/covie-api';
+import { formatLocationStatusVi } from '@/lib/order-status';
 import { useSeller } from '@/components/seller-core/seller-context';
 import { sellerApi } from '@/components/seller-core/seller-api';
 import {
@@ -122,9 +123,10 @@ export default function SellerLocationsPage() {
                         <p className="text-[12px] text-[var(--ms-fg-subtle)]">{loc.addressText}</p>
                       </div>
                     </div>
-                    <MercurBadge tone={loc.status === 'ACTIVE' ? 'green' : 'neutral'}>
-                      {loc.status === 'ACTIVE' ? 'Hoạt động' : loc.status}
-                    </MercurBadge>
+                    {(() => {
+                      const locSt = formatLocationStatusVi(loc.status);
+                      return <MercurBadge tone={locSt.mercurTone}>{locSt.label}</MercurBadge>;
+                    })()}
                   </div>
 
                   <div className="mt-3 flex flex-wrap gap-1.5">

@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowPath, ExclamationCircle } from '@medusajs/icons';
 import { toast } from 'sonner';
 import { formatVnd } from '@/lib/covie-api';
+import { formatLocationStatusVi, formatShippingModeVi } from '@/lib/order-status';
 import { useSeller } from '@/components/seller-core/seller-context';
 import { sellerApi } from '@/components/seller-core/seller-api';
 import {
@@ -209,7 +210,12 @@ export default function SellerLocationDetailPage({
         <MercurPageHeader
           title={loc.name}
           subtitle={`${loc.addressText} · Phiên bản v${loc.version}`}
-          badge={<MercurBadge tone={loc.status === 'ACTIVE' ? 'green' : 'neutral'}>{loc.status}</MercurBadge>}
+          badge={
+            (() => {
+              const st = formatLocationStatusVi(loc.status);
+              return <MercurBadge tone={st.mercurTone}>{st.label}</MercurBadge>;
+            })()
+          }
           actions={
             <>
               <Link
@@ -337,14 +343,16 @@ export default function SellerLocationDetailPage({
                       Chưa thiết lập vùng phủ sóng giao hàng riêng.
                     </p>
                   ) : (
-                    coverages.map((cov) => (
+                    coverages.map((cov) => {
+                      const covSt = formatLocationStatusVi(cov.status);
+                      return (
                       <SectionRow
                         key={cov.id}
                         title={cov.coverageType === 'SERVICE_AREA' ? 'Vùng phục vụ dịch vụ' : 'Vùng tự giao hàng hóa'}
                         value={
                           <div className="flex flex-wrap items-center gap-2">
-                            <MercurBadge tone={cov.status === 'ACTIVE' ? 'green' : 'neutral'}>
-                              {cov.status}
+                            <MercurBadge tone={covSt.mercurTone}>
+                              {covSt.label}
                             </MercurBadge>
                             {cov.radiusEnabled && cov.radiusMeters && (
                               <span>Bán kính {(cov.radiusMeters / 1000).toFixed(1)} km</span>
@@ -353,7 +361,8 @@ export default function SellerLocationDetailPage({
                           </div>
                         }
                       />
-                    ))
+                      );
+                    })
                   )}
                 </div>
               </MercurContainer>
@@ -373,18 +382,20 @@ export default function SellerLocationDetailPage({
                       Chưa có chính sách phí vận chuyển nào được cấu hình cho chi nhánh này.
                     </p>
                   ) : (
-                    policies.map((p) => (
+                    policies.map((p) => {
+                      const pSt = formatLocationStatusVi(p.status);
+                      return (
                       <SectionRow
                         key={p.id}
-                        title={`Chế độ: ${p.mode}`}
+                        title={formatShippingModeVi(p.mode)}
                         value={
                           <div className="flex flex-wrap items-center gap-2">
-                            <MercurBadge tone={p.status === 'ACTIVE' ? 'green' : 'neutral'}>
-                              {p.status}
+                            <MercurBadge tone={pSt.mercurTone}>
+                              {pSt.label}
                             </MercurBadge>
                             <span>
                               {p.mode === 'NEGOTIATED'
-                                ? 'Phí giao hàng đang thỏa thuận (giữ null)'
+                                ? 'Phí giao hàng đang thỏa thuận (chưa chốt)'
                                 : p.baseFee != null
                                   ? formatVnd(p.baseFee)
                                   : 'Miễn phí (0 ₫)'}
@@ -392,7 +403,8 @@ export default function SellerLocationDetailPage({
                           </div>
                         }
                       />
-                    ))
+                      );
+                    })
                   )}
                 </div>
               </MercurContainer>

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowPath } from '@medusajs/icons';
 import { toast } from 'sonner';
+import { formatMerchantRoleVi, formatMerchantStatusVi } from '@/lib/order-status';
 import { useSeller } from '@/components/seller-core/seller-context';
 import { sellerApi } from '@/components/seller-core/seller-api';
 import {
@@ -186,10 +187,15 @@ export default function SellerSettingsPage() {
                 <SectionRow title="Slug" value={detail?.slug || activeMerchant.slug} />
                 <SectionRow
                   title="Trạng thái"
-                  value={<MercurBadge tone="green">{detail?.status || activeMerchant.status || 'ACTIVE'}</MercurBadge>}
+                  value={
+                    (() => {
+                      const st = formatMerchantStatusVi(detail?.status || activeMerchant.status);
+                      return <MercurBadge tone={st.mercurTone}>{st.label}</MercurBadge>;
+                    })()
+                  }
                 />
                 <SectionRow title="Tài khoản đăng nhập" value={user.email || '—'} />
-                <SectionRow title="Vai trò tại cửa hàng" value={activeMerchant.currentUserRole || 'OWNER'} />
+                <SectionRow title="Vai trò tại cửa hàng" value={formatMerchantRoleVi(activeMerchant.currentUserRole)} />
               </div>
               <div className="flex flex-wrap gap-2 border-t border-[var(--ms-border-base)] px-6 py-4 text-[12px]">
                 <Link

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowPath, ArrowUpRightOnBox, ExclamationCircle } from '@medusajs/icons';
 import { toast } from 'sonner';
 import { formatVnd } from '@/lib/covie-api';
+import { formatListingStatusVi, formatModerationStatusVi } from '@/lib/order-status';
 import { useSeller } from '@/components/seller-core/seller-context';
 import { sellerApi } from '@/components/seller-core/seller-api';
 import {
@@ -188,16 +189,20 @@ export default function SellerCatalogDetailPage({
           title={item.name}
           subtitle={`ID: ${item.id} · Phiên bản v${item.version}`}
           badge={
-            <>
-              <MercurBadge tone={item.listingStatus === 'ACTIVE' ? 'green' : 'neutral'}>
-                {item.listingStatus}
-              </MercurBadge>
-              {item.moderationStatus && (
-                <MercurBadge tone={item.moderationStatus === 'APPROVED' ? 'green' : 'orange'}>
-                  Kiểm duyệt: {item.moderationStatus}
-                </MercurBadge>
-              )}
-            </>
+            (() => {
+              const listSt = formatListingStatusVi(item.listingStatus);
+              const modSt = item.moderationStatus ? formatModerationStatusVi(item.moderationStatus) : null;
+              return (
+                <>
+                  <MercurBadge tone={listSt.mercurTone}>{listSt.label}</MercurBadge>
+                  {modSt && (
+                    <MercurBadge tone={modSt.mercurTone}>
+                      Kiểm duyệt: {modSt.label}
+                    </MercurBadge>
+                  )}
+                </>
+              );
+            })()
           }
           actions={
             <>

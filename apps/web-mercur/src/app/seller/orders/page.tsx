@@ -5,7 +5,12 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowPath, ChevronRightMini, MagnifyingGlass } from '@medusajs/icons';
 import { formatVnd } from '@/lib/covie-api';
-import { formatOrderStatusVi } from '@/lib/order-status';
+import {
+  CANONICAL_ORDER_STATUSES,
+  formatOrderStatusVi,
+  getOrderStatusMeta,
+  isTerminalOrderStatus,
+} from '@/lib/order-status';
 import { useSeller } from '@/components/seller-core/seller-context';
 import { sellerApi } from '@/components/seller-core/seller-api';
 import {
@@ -13,7 +18,6 @@ import {
   MercurContainer,
   MercurPageHeader,
   SingleColumnPage,
-  type MercurBadgeTone,
 } from '@/components/seller-core/page-layouts';
 
 interface MoneyLike {
@@ -51,13 +55,6 @@ function amt(v: MoneyLike | number | null | undefined): number | null {
     return v.amount;
   }
   return null;
-}
-
-function statusTone(status: string): MercurBadgeTone {
-  if (status === 'COMPLETED' || status === 'DELIVERED') return 'green';
-  if (status === 'PENDING_CONFIRMATION') return 'orange';
-  if (status.includes('CANCEL') || status === 'REJECTED' || status === 'EXPIRED') return 'red';
-  return 'blue';
 }
 
 function typeLabelVi(type?: string): string {
@@ -241,18 +238,14 @@ export default function SellerOrdersPage() {
                 syncUrl({ status: e.target.value });
               }}
               data-testid="seller-orders-status-filter"
-              className="h-8 rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] px-2.5 text-[12px] text-[var(--ms-fg-base)]"
+              className="h-9 rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] px-3 text-[13px] text-[var(--ms-fg-base)]"
             >
               <option value="ALL">Mọi trạng thái</option>
-              <option value="PENDING_CONFIRMATION">Chờ xác nhận</option>
-              <option value="CONFIRMED">Đã xác nhận</option>
-              <option value="OUT_FOR_DELIVERY">Đang giao</option>
-              <option value="READY_FOR_PICKUP">Chờ khách lấy</option>
-              <option value="DELIVERED">Đã giao</option>
-              <option value="COMPLETED">Hoàn tất</option>
-              <option value="CANCELLED_BEFORE_CONFIRMATION">Hủy trước xác nhận</option>
-              <option value="CANCELLED_BY_BUYER">Khách hủy</option>
-              <option value="REJECTED">Từ chối</option>
+              {CANONICAL_ORDER_STATUSES.map((st) => (
+                <option key={st} value={st}>
+                  {formatOrderStatusVi(st)}
+                </option>
+              ))}
             </select>
 
             <select
@@ -364,9 +357,10 @@ export default function SellerOrdersPage() {
                             )}
                           </td>
                           <td className="whitespace-nowrap px-4 py-3">
-                            <MercurBadge tone={statusTone(o.status)}>
-                              {formatOrderStatusVi(o.status)}
-                            </MercurBadge>
+                            {(() => {
+                              const stMeta = getOrderStatusMeta(o.status);
+                              return <MercurBadge tone={stMeta.mercurTone}>{stMeta.label}</MercurBadge>;
+                            })()}
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-[12px] text-[var(--ms-fg-subtle)]">
                             {o.createdAt
@@ -389,9 +383,9 @@ export default function SellerOrdersPage() {
                             <Link
                               href={`/seller/orders/${o.id}`}
                               data-testid={`seller-order-open-${o.id}`}
-                              className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[var(--ms-fg-interactive)] hover:underline"
+                              className="inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-[13px] font-medium text-[var(--ms-fg-interactive)] transition-colors hover:bg-[var(--ms-bg-highlight)] hover:text-[var(--ms-fg-interactive-hover)]"
                             >
-                              <span>Xử lý</span>
+                              <span>{isTerminalOrderStatus(o.status) ? 'Xem chi tiết' : 'Xử lý'}</span>
                               <ChevronRightMini className="size-4" />
                             </Link>
                           </td>
