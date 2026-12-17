@@ -1,10 +1,17 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Megaphone, Send } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowPath, CheckCircleSolid } from '@medusajs/icons';
+import { Megaphone, Send } from 'lucide-react';
 import { toast } from 'sonner';
-import { clientApi, CovieMerchantSummary, formatVnd } from '@/lib/covie-api';
-import { SellerWorkspaceFrame } from '@/components/workspace/SellerWorkspaceFrame';
+import { clientApi, formatVnd } from '@/lib/covie-api';
+import { useSeller } from '@/components/seller-core/seller-context';
+import {
+  MercurBadge,
+  MercurContainer,
+  MercurPageHeader,
+  SingleColumnPage,
+} from '@/components/seller-core/page-layouts';
 
 interface DiscoveredNeed {
   id?: string;
@@ -46,10 +53,16 @@ interface EligibleOffer {
   available?: boolean;
 }
 
-function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
+export default function SellerNeedsPage() {
+  const { activeMerchant, scopeVersion } = useSeller();
+  const merchantId = activeMerchant?.id;
+
   const [needs, setNeeds] = useState<DiscoveredNeed[]>([]);
   const [locations, setLocations] = useState<MerchantLocation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'OPEN' | 'RESPONDED'>('ALL');
+  const [refreshTick, setRefreshTick] = useState(0);
 
   // Active quote composer state
   const [quotingNeed, setQuotingNeed] = useState<DiscoveredNeed | null>(null);
@@ -60,47 +73,43 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
   const [loadingEligible, setLoadingEligible] = useState(false);
   const [submittingQuote, setSubmittingQuote] = useState(false);
 
-  const loadNeeds = useCallback(async () => {
-    const [nRes, lRes] = await Promise.all([
-      clientApi<{ items?: DiscoveredNeed[] }>(`/merchants/${merchant.id}/need-requests?limit=30`),
-      clientApi<MerchantLocation[] | { items?: MerchantLocation[] }>(
-        `/merchants/${merchant.id}/locations`
-      ),
-    ]);
-    if (nRes.ok && nRes.data) {
-      setNeeds(nRes.data.items || []);
-    }
-    if (lRes.ok && lRes.data) {
-      const locs = Array.isArray(lRes.data) ? lRes.data : lRes.data.items || [];
-      setLocations(locs);
-      if (locs[0]?.id) setSelectedLocId((prev) => prev || locs[0].id);
-    }
-    setLoading(false);
-  }, [merchant.id]);
-
   useEffect(() => {
+    if (!merchantId) return;
     let active = true;
+    const controller = new AbortController();
+
     Promise.all([
-      clientApi<{ items?: DiscoveredNeed[] }>(`/merchants/${merchant.id}/need-requests?limit=30`),
+      clientApi<{ items?: DiscoveredNeed[] }>(`/merchants/${merchantId}/need-requests?limit=30`, {
+        signal: controller.signal,
+      }),
       clientApi<MerchantLocation[] | { items?: MerchantLocation[] }>(
-        `/merchants/${merchant.id}/locations`
+        `/merchants/${merchantId}/locations`,
+        { signal: controller.signal }
       ),
     ]).then(([nRes, lRes]) => {
       if (!active) return;
-      if (nRes.ok && nRes.data) setNeeds(nRes.data.items || []);
+      if (!nRes.ok) {
+        setError(nRes.error || 'Không thể tải danh sách nhu cầu quanh chi nhánh.');
+      } else {
+        setError(null);
+        setNeeds(nRes.data?.items || []);
+      }
       if (lRes.ok && lRes.data) {
         const locs = Array.isArray(lRes.data) ? lRes.data : lRes.data.items || [];
         setLocations(locs);
-        if (locs[0]?.id) setSelectedLocId(locs[0].id);
+        if (locs[0]?.id) setSelectedLocId((prev) => prev || locs[0].id);
       }
       setLoading(false);
     });
+
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [merchant.id]);
+  }, [merchantId, scopeVersion, refreshTick]);
 
   const openQuoteDrawer = async (need: DiscoveredNeed) => {
+    if (!merchantId) return;
     const needId = need.need?.id || need.needRequestId || need.id;
     const locId = need.resolvedLocation?.id || selectedLocId || locations[0]?.id;
     if (!needId || !locId) {
@@ -113,7 +122,7 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
     setQuoteNote('Cửa hàng có sẵn hàng tươi mới, có thể giao ngay trong ngày.');
     setLoadingEligible(true);
     const res = await clientApi<{ items?: EligibleOffer[] }>(
-      `/merchants/${merchant.id}/need-requests/${needId}/eligible-items?locationId=${locId}&limit=20`
+      `/merchants/${merchantId}/need-requests/${needId}/eligible-items?locationId=${locId}&limit=20`
     );
     setLoadingEligible(false);
     const items = res.data?.items || [];
@@ -148,102 +157,211 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
     }
     toast.success('Đã gửi báo giá thành công tới người mua!');
     setQuotingNeed(null);
-    await loadNeeds();
+    setLoading(true);
+    setRefreshTick((t) => t + 1);
   };
 
+  const filteredNeeds = needs.filter((n) => {
+    const responded = Boolean(n.alreadyResponded || n.responseStatus);
+    if (statusFilter === 'OPEN') return !responded;
+    if (statusFilter === 'RESPONDED') return responded;
+    return true;
+  });
+
+  if (!merchantId) return null;
+
   return (
-    <div className="space-y-6">
-      {loading ? (
-        <div className="rounded-2xl border border-[#DEDAD1] bg-white p-10 text-center text-[14px] text-[#555C54]">
-          Đang tải danh sách nhu cầu quanh chi nhánh...
-        </div>
-      ) : needs.length === 0 ? (
-        <div className="rounded-2xl border border-[#DEDAD1] bg-white p-10 text-center">
-          <Megaphone className="mx-auto h-10 w-10 text-[#555C54]" aria-hidden="true" />
-          <p className="mt-3 text-[15px] font-semibold text-[#252824]">
-            Hiện chưa có nhu cầu mới khớp với khu vực cửa hàng
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3.5" data-testid="seller-needs-list">
-          {needs.map((n) => {
-            const needId = n.need?.id || n.needRequestId || n.id || '';
-            const needTitle = n.need?.title || n.title || 'Yêu cầu tìm mua';
-            const needDesc = n.need?.description || n.description;
-            const responded = Boolean(n.alreadyResponded || n.responseStatus);
-            return (
-              <div
-                key={needId}
-                data-testid={`seller-need-row-${needId}`}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#DEDAD1] bg-white p-5"
+    <SingleColumnPage>
+      <MercurPageHeader
+        title="Nhu cầu tìm mua quanh bạn"
+        subtitle="Tiếp cận các yêu cầu tìm mua từ cư dân trong phạm vi phục vụ và gửi báo giá trực tiếp từ danh mục thật. Thông tin liên hệ khách chỉ hiển thị sau khi đơn được xác nhận."
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              setRefreshTick((t) => t + 1);
+            }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-[12px] font-medium"
+            style={{
+              borderColor: 'var(--ms-border-base)',
+              backgroundColor: 'var(--ms-bg-base)',
+              color: 'var(--ms-fg-base)',
+            }}
+          >
+            <ArrowPath className="h-3.5 w-3.5" /> Làm mới
+          </button>
+        }
+      />
+
+      <MercurContainer>
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3"
+          style={{ borderColor: 'var(--ms-border-base)' }}
+        >
+          <div className="flex items-center gap-1.5">
+            {(
+              [
+                ['ALL', `Tất cả (${needs.length})`],
+                [
+                  'OPEN',
+                  `Chưa báo giá (${needs.filter((n) => !(n.alreadyResponded || n.responseStatus)).length})`,
+                ],
+                [
+                  'RESPONDED',
+                  `Đã báo giá (${needs.filter((n) => Boolean(n.alreadyResponded || n.responseStatus)).length})`,
+                ],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setStatusFilter(key)}
+                className="rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors"
+                style={{
+                  backgroundColor:
+                    statusFilter === key ? 'var(--ms-bg-component)' : 'transparent',
+                  color: statusFilter === key ? 'var(--ms-fg-base)' : 'var(--ms-fg-subtle)',
+                  boxShadow: statusFilter === key ? 'var(--ms-shadow-card-rest)' : 'none',
+                }}
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-[16px] font-bold text-[#252824]">{needTitle}</h2>
-                    {responded && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F3EB] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
-                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                        <span>Đã báo giá</span>
-                      </span>
+                {label}
+              </button>
+            ))}
+          </div>
+          <span className="text-[12px]" style={{ color: 'var(--ms-fg-muted)' }}>
+            Phạm vi khớp tự động theo vị trí chi nhánh đang hoạt động
+          </span>
+        </div>
+
+        {loading ? (
+          <div className="p-8 text-center text-[13px]" style={{ color: 'var(--ms-fg-subtle)' }}>
+            Đang tải danh sách nhu cầu quanh chi nhánh...
+          </div>
+        ) : error ? (
+          <div className="p-6 text-[13px]" style={{ color: 'var(--ms-tag-red-text)' }}>
+            {error}
+          </div>
+        ) : filteredNeeds.length === 0 ? (
+          <div className="p-10 text-center">
+            <Megaphone
+              className="mx-auto h-8 w-8"
+              style={{ color: 'var(--ms-fg-muted)' }}
+              aria-hidden="true"
+            />
+            <p className="mt-3 text-[14px] font-medium" style={{ color: 'var(--ms-fg-base)' }}>
+              Hiện chưa có nhu cầu phù hợp trong bộ lọc này
+            </p>
+            <p className="mt-1 text-[12px]" style={{ color: 'var(--ms-fg-subtle)' }}>
+              Đảm bảo chi nhánh đã bật vùng giao hàng và mặt hàng đã phát hành để nhận thông báo nhu cầu mới.
+            </p>
+          </div>
+        ) : (
+          <div
+            className="divide-y"
+            style={{ borderColor: 'var(--ms-border-base)' }}
+            data-testid="seller-needs-list"
+          >
+            {filteredNeeds.map((n) => {
+              const needId = n.need?.id || n.needRequestId || n.id || '';
+              const needTitle = n.need?.title || n.title || 'Yêu cầu tìm mua';
+              const needDesc = n.need?.description || n.description;
+              const responded = Boolean(n.alreadyResponded || n.responseStatus);
+              return (
+                <div
+                  key={needId}
+                  data-testid={`seller-need-row-${needId}`}
+                  className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2
+                        className="text-[14px] font-semibold"
+                        style={{ color: 'var(--ms-fg-base)' }}
+                      >
+                        {needTitle}
+                      </h2>
+                      {responded ? (
+                        <MercurBadge tone="green">
+                          <CheckCircleSolid className="h-3 w-3" /> Đã báo giá
+                        </MercurBadge>
+                      ) : (
+                        <MercurBadge tone="blue">Đang mở</MercurBadge>
+                      )}
+                      {typeof n.distanceMeters === 'number' && (
+                        <span className="text-[11px]" style={{ color: 'var(--ms-fg-muted)' }}>
+                          Cách {(n.distanceMeters / 1000).toFixed(1)} km
+                        </span>
+                      )}
+                    </div>
+                    {needDesc && (
+                      <p className="text-[13px]" style={{ color: 'var(--ms-fg-subtle)' }}>
+                        {needDesc}
+                      </p>
+                    )}
+                    {n.resolvedLocation?.name && (
+                      <p className="text-[12px]" style={{ color: 'var(--ms-fg-muted)' }}>
+                        Chi nhánh phù hợp: {n.resolvedLocation.name}
+                      </p>
                     )}
                   </div>
-                  {needDesc && (
-                    <p className="mt-1 text-[13px] text-[#555C54]">{needDesc}</p>
-                  )}
-                  {n.resolvedLocation?.name && (
-                    <p className="mt-1 text-[12px] text-[#555C54]">
-                      Chi nhánh phù hợp: {n.resolvedLocation.name}
-                    </p>
-                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => void openQuoteDrawer(n)}
+                    data-testid={`seller-quote-btn-${needId}`}
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3.5 text-[12px] font-medium text-white"
+                    style={{ backgroundColor: 'var(--ms-brand)' }}
+                  >
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{responded ? 'Xem / Gửi báo giá' : 'Gửi báo giá'}</span>
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => void openQuoteDrawer(n)}
-                  data-testid={`seller-quote-btn-${needId}`}
-                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#047857] px-5 text-[13px] font-semibold text-white hover:bg-[#065F46]"
-                >
-                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{responded ? 'Xem / Gửi báo giá' : 'Gửi báo giá'}</span>
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Quote Submission Panel */}
-      {quotingNeed && (
-        <form
-          onSubmit={handleSubmitQuote}
-          data-testid="seller-quote-form"
-          className="rounded-2xl border-2 border-[#047857] bg-white p-6 shadow-md"
-        >
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h3 className="text-[17px] font-bold text-[#252824]">
-                Gửi báo giá cho: {quotingNeed.need?.title || quotingNeed.title || 'Yêu cầu tìm mua'}
-              </h3>
-              <p className="mt-1 text-[13px] text-[#555C54]">
-                Chọn các mặt hàng khả dụng tại chi nhánh để đề xuất trực tiếp cho người mua.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setQuotingNeed(null)}
-              className="text-[13px] font-semibold text-[#555C54] hover:text-[#252824]"
-            >
-              Đóng
-            </button>
+              );
+            })}
           </div>
+        )}
+      </MercurContainer>
 
-          <div className="mt-4 space-y-4">
+      {quotingNeed && (
+        <MercurContainer>
+          <form onSubmit={handleSubmitQuote} data-testid="seller-quote-form" className="p-5 space-y-4">
+            <div
+              className="flex items-start justify-between gap-4 border-b pb-3"
+              style={{ borderColor: 'var(--ms-border-base)' }}
+            >
+              <div>
+                <h3 className="text-[15px] font-semibold" style={{ color: 'var(--ms-fg-base)' }}>
+                  Gửi báo giá cho: {quotingNeed.need?.title || quotingNeed.title || 'Yêu cầu tìm mua'}
+                </h3>
+                <p className="mt-0.5 text-[12px]" style={{ color: 'var(--ms-fg-subtle)' }}>
+                  Chọn các mặt hàng khả dụng tại chi nhánh để đề xuất trực tiếp cho người mua.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuotingNeed(null)}
+                className="rounded-md border px-2.5 py-1 text-[12px] font-medium"
+                style={{ borderColor: 'var(--ms-border-base)', color: 'var(--ms-fg-subtle)' }}
+              >
+                Đóng
+              </button>
+            </div>
+
             {loadingEligible ? (
-              <p className="text-[13px] text-[#555C54]">Đang tìm mặt hàng phù hợp trong kho...</p>
-            ) : eligibleItems.length === 0 ? (
-              <p className="rounded-xl bg-[#FFF1CF] p-3.5 text-[13px] text-[#704800]">
-                Chi nhánh hiện chưa có mặt hàng nào khớp danh mục của nhu cầu này.
+              <p className="text-[13px]" style={{ color: 'var(--ms-fg-subtle)' }}>
+                Đang tìm mặt hàng phù hợp trong kho...
               </p>
+            ) : eligibleItems.length === 0 ? (
+              <div
+                className="rounded-lg p-3.5 text-[13px]"
+                style={{
+                  backgroundColor: 'var(--ms-tag-orange-bg)',
+                  color: 'var(--ms-tag-orange-text)',
+                }}
+              >
+                Chi nhánh hiện chưa có mặt hàng nào khớp danh mục của nhu cầu này.
+              </div>
             ) : (
               <div className="space-y-2">
                 {eligibleItems.map((it) => {
@@ -254,11 +372,11 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
                   return (
                     <label
                       key={it.locationVariantId}
-                      className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3.5 text-[14px] ${
-                        checked
-                          ? 'border-[#047857] bg-[#E6F3EB]/60'
-                          : 'border-[#DEDAD1] hover:bg-[#FAF8F4]'
-                      }`}
+                      className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-[13px]"
+                      style={{
+                        borderColor: checked ? 'var(--ms-brand)' : 'var(--ms-border-base)',
+                        backgroundColor: checked ? 'var(--ms-brand-subtle)' : 'var(--ms-bg-base)',
+                      }}
                     >
                       <span className="flex items-center gap-3">
                         <input
@@ -271,14 +389,17 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
                                 : [...prev, it.locationVariantId]
                             )
                           }
-                          className="h-4 w-4 accent-[#047857]"
+                          className="h-4 w-4 accent-[var(--ms-brand)]"
                         />
-                        <span className="font-semibold text-[#252824]">
+                        <span className="font-medium" style={{ color: 'var(--ms-fg-base)' }}>
                           {it.catalogItemName || it.itemName || 'Mặt hàng'}{' '}
                           {it.variantName ? `(${it.variantName})` : ''}
                         </span>
                       </span>
-                      <span className="font-bold tabular-nums text-[#047857]">
+                      <span
+                        className="font-semibold tabular-nums"
+                        style={{ color: 'var(--ms-brand)' }}
+                      >
                         {formatVnd(priceVal)}
                       </span>
                     </label>
@@ -290,7 +411,8 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
             <div>
               <label
                 htmlFor="seller-quote-note"
-                className="mb-1 block text-[13px] font-semibold text-[#252824]"
+                className="mb-1 block text-[12px] font-medium"
+                style={{ color: 'var(--ms-fg-base)' }}
               >
                 Lời nhắn báo giá gửi người mua
               </label>
@@ -299,7 +421,12 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
                 rows={3}
                 value={quoteNote}
                 onChange={(e) => setQuoteNote(e.target.value)}
-                className="w-full rounded-xl border border-[#797F75] p-3 text-[14px] focus:border-[#047857] focus:outline-none"
+                className="w-full rounded-md border p-2.5 text-[13px] focus:outline-none"
+                style={{
+                  borderColor: 'var(--ms-border-base)',
+                  backgroundColor: 'var(--ms-bg-field)',
+                  color: 'var(--ms-fg-base)',
+                }}
               />
             </div>
 
@@ -307,25 +434,15 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
               type="submit"
               disabled={submittingQuote || selectedVariantIds.length === 0}
               data-testid="seller-quote-submit"
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#047857] px-6 text-[14px] font-semibold text-white hover:bg-[#065F46] disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md px-4 text-[13px] font-medium text-white disabled:opacity-50"
+              style={{ backgroundColor: 'var(--ms-brand)' }}
             >
-              <Send className="h-4 w-4" aria-hidden="true" />
+              <Send className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{submittingQuote ? 'Đang gửi báo giá...' : 'Xác nhận gửi báo giá'}</span>
             </button>
-          </div>
-        </form>
+          </form>
+        </MercurContainer>
       )}
-    </div>
-  );
-}
-
-export default function SellerNeedsPage() {
-  return (
-    <SellerWorkspaceFrame
-      title="Nhu cầu tìm mua quanh bạn"
-      subtitle="Tiếp cận các yêu cầu tìm mua từ cư dân trong khu vực và gửi báo giá từ danh mục thật."
-    >
-      {(merchant) => <SellerNeedsContent merchant={merchant} />}
-    </SellerWorkspaceFrame>
+    </SingleColumnPage>
   );
 }

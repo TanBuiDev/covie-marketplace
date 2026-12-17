@@ -1,0 +1,214 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ArrowPath } from '@medusajs/icons';
+import { toast } from 'sonner';
+import { useSeller } from '@/components/seller-core/seller-context';
+import { sellerApi } from '@/components/seller-core/seller-api';
+import {
+  MercurBadge,
+  MercurContainer,
+  MercurPageHeader,
+  SectionRow,
+  SingleColumnPage,
+  TwoColumnPage,
+} from '@/components/seller-core/page-layouts';
+
+interface MerchantDetailPayload {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  status: string;
+  version: number;
+}
+
+interface MerchantContactRow {
+  id: string;
+  type: string;
+  value: string;
+  label?: string;
+}
+
+/**
+ * Ported (L1/L2) from Mercur packages/vendor/src/pages/settings/store/store-detail-page.tsx
+ * (MIT, commit fd2167a1a731ec1aadbbb39d68b760add6eda004) — S65, S67, S70, S71.
+ */
+export default function SellerSettingsPage() {
+  const { activeMerchant, scopeVersion, refreshMerchants, user } = useSeller();
+  const [detail, setDetail] = useState<MerchantDetailPayload | null>(null);
+  const [contacts, setContacts] = useState<MerchantContactRow[]>([]);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      sellerApi<MerchantDetailPayload>(activeMerchant.id, '', { signal: controller.signal }),
+      sellerApi<MerchantContactRow[]>(activeMerchant.id, '/contacts', { signal: controller.signal }),
+    ]).then(([mRes, cRes]) => {
+      if (controller.signal.aborted) return;
+      if (mRes.ok && mRes.data) {
+        setDetail(mRes.data);
+        setName(mRes.data.name || '');
+        setDescription(mRes.data.description || '');
+      }
+      setContacts(cRes.ok && Array.isArray(cRes.data) ? cRes.data : []);
+      setLoading(false);
+    });
+    return () => controller.abort();
+  }, [activeMerchant.id, scopeVersion, refreshTick]);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!detail) return;
+    setSaving(true);
+    const res = await sellerApi<MerchantDetailPayload>(activeMerchant.id, '', {
+      method: 'PATCH',
+      headers: { 'If-Match': `"v${detail.version}"` },
+      body: { name: name.trim(), description: description.trim() },
+    });
+    setSaving(false);
+    if (!res.ok) {
+      toast.error(res.error || `Không thể cập nhật hồ sơ cửa hàng (${res.status})`);
+      return;
+    }
+    toast.success('Đã cập nhật hồ sơ cửa hàng.');
+    await refreshMerchants();
+    setRefreshTick((t) => t + 1);
+  };
+
+  return (
+    <SingleColumnPage>
+      <div data-testid="seller-settings-page" className="flex flex-col gap-y-3">
+        <MercurPageHeader
+          title="Cài đặt cửa hàng"
+          subtitle="Quản lý tên hiển thị, mô tả thương hiệu, kênh liên hệ công khai và liên kết tài khoản bảo mật (S65, S67, S71)."
+          actions={
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setRefreshTick((t) => t + 1);
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] px-3 text-[12px] font-medium text-[var(--ms-fg-base)]"
+            >
+              <ArrowPath className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Làm mới</span>
+            </button>
+          }
+        />
+
+        <TwoColumnPage>
+          <TwoColumnPage.Main>
+            <MercurContainer>
+              <div className="border-b border-[var(--ms-border-base)] px-6 py-3.5">
+                <h2 className="text-[14px] font-semibold text-[var(--ms-fg-base)]">
+                  Hồ sơ cửa hàng (ETag If-Match)
+                </h2>
+              </div>
+              {loading ? (
+                <p className="p-8 text-center text-[13px] text-[var(--ms-fg-muted)]">
+                  Đang tải hồ sơ cửa hàng...
+                </p>
+              ) : (
+                <form onSubmit={(e) => void handleSave(e)} className="space-y-4 p-6">
+                  <div>
+                    <label htmlFor="store-name" className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]">
+                      Tên cửa hàng
+                    </label>
+                    <input
+                      id="store-name"
+                      required
+                      maxLength={180}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="mt-1 h-9 w-full rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] px-3 text-[13px] text-[var(--ms-fg-base)]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="store-desc" className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]">
+                      Giới thiệu cửa hàng
+                    </label>
+                    <textarea
+                      id="store-desc"
+                      rows={4}
+                      maxLength={5000}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      className="mt-1 w-full rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] p-3 text-[13px] text-[var(--ms-fg-base)]"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    data-testid="seller-settings-save-btn"
+                    className="inline-flex h-8 items-center rounded-md bg-[var(--ms-brand)] px-4 text-[12px] font-medium text-white hover:bg-[var(--ms-brand-hover)] disabled:opacity-50"
+                  >
+                    {saving ? 'Đang lưu...' : 'Lưu hồ sơ cửa hàng'}
+                  </button>
+                </form>
+              )}
+            </MercurContainer>
+
+            <MercurContainer>
+              <div className="border-b border-[var(--ms-border-base)] px-6 py-3.5">
+                <h2 className="text-[14px] font-semibold text-[var(--ms-fg-base)]">
+                  Kênh liên hệ công khai ({contacts.length})
+                </h2>
+              </div>
+              <div className="divide-y divide-[var(--ms-border-base)]">
+                {contacts.length === 0 ? (
+                  <p className="p-6 text-[13px] text-[var(--ms-fg-muted)]">
+                    Chưa có kênh liên hệ bổ sung nào được đăng ký.
+                  </p>
+                ) : (
+                  contacts.map((c) => (
+                    <SectionRow key={c.id} title={c.label || c.type} value={c.value} />
+                  ))
+                )}
+              </div>
+            </MercurContainer>
+          </TwoColumnPage.Main>
+
+          <TwoColumnPage.Sidebar>
+            <MercurContainer>
+              <div className="border-b border-[var(--ms-border-base)] px-6 py-3.5">
+                <h2 className="text-[14px] font-semibold text-[var(--ms-fg-base)]">
+                  Thông tin định danh &amp; Bảo mật
+                </h2>
+              </div>
+              <div className="divide-y divide-[var(--ms-border-base)]">
+                <SectionRow title="Slug" value={detail?.slug || activeMerchant.slug} />
+                <SectionRow
+                  title="Trạng thái"
+                  value={<MercurBadge tone="green">{detail?.status || activeMerchant.status || 'ACTIVE'}</MercurBadge>}
+                />
+                <SectionRow title="Tài khoản đăng nhập" value={user.email || '—'} />
+                <SectionRow title="Vai trò tại cửa hàng" value={activeMerchant.currentUserRole || 'OWNER'} />
+              </div>
+              <div className="flex flex-wrap gap-2 border-t border-[var(--ms-border-base)] px-6 py-4 text-[12px]">
+                <Link
+                  href="/seller/team"
+                  className="inline-flex h-8 items-center rounded-md border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] px-3 font-medium text-[var(--ms-fg-base)]"
+                >
+                  Quản lý nhân sự
+                </Link>
+                <Link
+                  href="/account"
+                  className="inline-flex h-8 items-center rounded-md border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] px-3 font-medium text-[var(--ms-fg-base)]"
+                >
+                  Hồ sơ &amp; Bảo mật cá nhân
+                </Link>
+              </div>
+            </MercurContainer>
+          </TwoColumnPage.Sidebar>
+        </TwoColumnPage>
+      </div>
+    </SingleColumnPage>
+  );
+}
