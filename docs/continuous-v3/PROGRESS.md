@@ -216,38 +216,55 @@
 
 ### 2. Master Coverage Breakdown (`238` Tracked IDs — Separated Honestly, No Combined % Score)
 
-| Domain | Total IDs | `VERIFIED` (Real API/UI) | `UI_VERIFIED` (UI + Backend Contract Audited) | `MOCK_DEV_READONLY` | `DEFERRED_POLICY` | `BLOCKED` |
-|---|---:|---:|---:|---:|---:|---:|
-| **Admin Console V2 (`A01..N07`)** | **110** | `103` (`70` read + `33` write) | `0` | `1` (`N03` SMTP masked) | `6` (`POL-01/02/04/05/06/07`) | `0` |
-| **Seller Center (`S01..S72`)** | **72** | `63` | `8` (`S10-S12, S15, S19, S35, S45, S54`) | `0` | `1` (`S29` bulk mutations) | `0` |
-| **Buyer Center (`BUI-01..BUI-20`)** | **20** | `18` | `0` | `0` | `2` (`BUI-14/15` favorites/follows) | `0` |
-| **Storefront (`SF-01..SF-20`)** | **20** | `20` | `0` | `0` | `0` | `0` |
-| **Cross-Role Journeys (`X01..X16`)** | **16** | `16` | `0` | `0` | `0` | `0` |
-| **TOTAL (`docs/continuous-v3/COVERAGE.csv`)** | **238** | **220** | **8** | **1** | **9** | **0** |
+| Domain | Total IDs | `VERIFIED` (Real API/UI Runtime) | `UI_VERIFIED` | `MOCK_DEV_READONLY` | `OWNER_APPROVED_POLICY_DEFERRED` | `TECHNICAL_GAP_NO_BACKEND` | `BLOCKED` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Admin Console V2 (`A01..N07`)** | **110** | `103` (`70` read + `33` write) | `0` | `1` (`N03` SMTP masked) | `6` (`C09, E08, G03, G05, G09, H06` — `POL-01/02/04/07`) | `0` | `0` |
+| **Seller Center (`S01..S72`)** | **72** | `70` | `0` | `0` | `0` | `2` (`S29` catalog bulk, `S35` inventory movement history GET) | `0` |
+| **Buyer Center (`BUI-01..BUI-20`)** | **20** | `18` | `0` | `0` | `0` | `2` (`BUI-14` favorites, `BUI-15` store follows) | `0` |
+| **Storefront (`SF-01..SF-20`)** | **20** | `20` | `0` | `0` | `0` | `0` | `0` |
+| **Cross-Role Journeys (`X01..X16`)** | **16** | `16` | `0` | `0` | `0` | `0` | `0` |
+| **TOTAL (`docs/continuous-v3/COVERAGE.csv`)** | **238** | **227** | **0** | **1** | **6** | **4** | **0** |
 
-### 3. Complete Verification Suite Summary (All Exit Code `0`)
+> **Honest Separation Note:** Unlike the initial Phase 08 table, `COVERAGE.csv` now strictly separates the **6 Owner-approved business-policy deferrals** (`C09, E08, G03, G05, G09, H06` under locked `POL-01..POL-07`) from the **4 technical backend gaps** (`S29, S35, BUI-14, BUI-15` where no backend API endpoint exists yet — NOT business policy deferrals). All 7 previously `UI_VERIFIED` Seller IDs with real backend APIs (`S10, S11, S12, S15, S19, S45, S54`) have been runtime-verified via UI + real APIs and upgraded to `VERIFIED`; `S35` was honestly reclassified from `UI_VERIFIED` to `TECHNICAL_GAP_NO_BACKEND` (`InventoryMovementRepository` is internal-only with no GET endpoint).
+
+---
+
+## Final Acceptance & Stabilization Pass (2026-12-17) — **TECH_PASS (LOCAL DEV)**
+
+### 1. Real Bugs Found & Fixed During Stabilization Audit
+1. **`S19` Real Catalog Media Upload UI (`apps/web-mercur/src/components/seller-core/catalog-media-uploader.tsx`, `seller/catalog/new/page.tsx`, `seller/catalog/[itemId]/page.tsx`):** Implemented 3-step presigned upload (`POST /api/v1/media/uploads` with `CATALOG_IMAGE` → `PUT` to MinIO `uploadUrl` with `requiredHeaders` → `POST /api/v1/media/{id}/complete`) with JPG/PNG/WebP + 10MB validation, reorder/remove, and `URL.revokeObjectURL` cleanup. Verified live (`init=201, complete=200, uploadedUi=1, persisted=1, archive=204`).
+2. **Buyer Order Cancellation Validation Bug (`apps/web-mercur/src/app/(storefront)/orders/[id]/page.tsx`):** Fixed `REQUEST_CANCELLATION` / `CANCEL` payload from `{ reason }` to backend-required `{ reasonCode: 'BUYER_REQUEST', note }` per `CancellationRequestBody.java`. Verified live (`buyerReqCancel=200 → sellerAcceptCancel=200 → CANCELLED_BY_BUYER_AFTER_CONFIRMATION`).
+3. **Seller `SERVICE` Creation Validation Bug (`apps/web-mercur/src/app/seller/catalog/new/page.tsx`):** Fixed `inventoryMode: itemMode === 'SERVICE' ? null : inventoryMode` per `CatalogCreateService.validateOfferType` (`"Service offer must not define inventory mode."`). Verified live in `S12-SERVICE-ORDER-UI-FLOW`.
+4. **Raw English Order Status Enum Leak (`apps/web-mercur/src/lib/order-status.ts`, `apps/web-mercur/src/app/seller/page.tsx`):** Visual inspection of `seller-overview-dark-768.png` caught raw `CANCELLED_BY_BUYER_AFTER_CONFIRMATION` and `REJECTED_BY_SELLER` badges on `/seller`; expanded unified `formatOrderStatusVi()` dictionary and wired `/seller` overview to it (zero raw enums across Storefront, Buyer, Seller, Admin).
+5. **Cross-Surface Dark-Mode CSS Bleed (`apps/web-mercur/src/app/covie-colors.css`):** Visual inspection of `seller-catalog-light-1920.png` and `admin-dashboard-light-1920.png` caught unscoped `html.dark header / input / .bg-white` Storefront rules bleeding `#151c19`/`#1d2622` into `[data-mercur-seller]` and `[data-orbyn-admin]`. Scoped all Storefront dark overrides to `html.dark:not([data-orbyn-admin-theme]):not([data-mercur-seller-theme])` and visually re-verified pure Light & Dark palettes across all 4 surfaces.
+6. **Archived Items in Seller Inventory (`apps/web-mercur/src/app/seller/inventory/page.tsx`, `scripts/qa/verify-seller-e2e.mjs`):** `GET /merchants/{id}/inventory` includes archived catalog items whose `/set-stock` returns HTTP `404`; updated `/seller/inventory` to cross-filter against usable non-archived `/catalog-items` so Sellers only edit valid active/draft/paused stock rows.
+7. **`SOURCE_MAP.csv` Real-Tree Provenance Fixes (`docs/continuous-v3/SOURCE_MAP.csv`, `apps/web-mercur/scripts/qa/audit-source-map.mjs`):** Automated `git cat-file -e <sha>:<path>` auditor caught and fixed 10 invalid upstream paths (`AD-SIDEBAR` combined path + `S07..S66` using `packages/vendor/src/routes/...` instead of actual `packages/vendor/src/pages/...` in `01-mercur@fd2167a1`) and 1 unquoted-comma shift (`BUI-13-18`). Re-verified **`75/75 PASS`**.
+8. **Legacy `apps/web` Safe Retirement Plan ([LEGACY_WEB_RETIREMENT_PLAN.md](file:///e:/WebApp/CoVie/docs/continuous-v3/LEGACY_WEB_RETIREMENT_PLAN.md)):** Audited all CI/Docker/Playwright/OAuth/launcher dependencies on `apps/web` and documented a 5-step cutover plan **without deleting `apps/web`**.
+
+### 2. Complete Final Verification Suite Summary (All Exit Code `0`)
 
 | Suite / Command | Result | Evidence Path |
 |---|---|---|
-| `pnpm --dir apps/web-mercur build && typecheck && lint` | `65` routes + `robots.txt` + `sitemap.xml`, `0` TS/ESLint errors | Live stdout |
+| `pnpm --dir apps/web-mercur typecheck && lint && build` | `65` routes + `robots.txt` + `sitemap.xml`, `0` TS/ESLint errors | Live stdout |
 | `pnpm api-client:check` | `0` OpenAPI drift | Live stdout |
-| `node apps/web-mercur/scripts/qa/verify-admin-hardening.mjs` | **`7/7 PASS`** | `.local/continuous-v3/phase-01/hardening-qa-report.json` |
+| `pnpm --dir apps/web-mercur qa:source-map:audit` | **`75/75 PASS`** (`0` bad upstream, `0` bad target, `0` bad evidence) | Live stdout |
 | `pnpm --dir apps/web-mercur qa:admin:audit` | **`110/110` IDs, `24/24` routes, `0` secrets** | Live stdout |
+| `pnpm --dir apps/web-mercur qa:seller:audit` | **`72/72` IDs (`70 VERIFIED`, `2 TECHNICAL_GAP_NO_BACKEND`), `23` routes, `0` mocks, `0` secrets** | `.local/continuous-v3/phase-04/seller-audit-report.json` |
+| `pnpm --dir apps/web-mercur qa:stabilization:e2e` | **`7/7 PASS`** (`S10, S11, S12, S15, S19, S45, S54` + 7 4-surface Light/Dark captures visually verified) | `.local/continuous-v3/stabilization/stabilization-qa-report.json` |
+| `node apps/web-mercur/scripts/qa/verify-admin-hardening.mjs` | **`7/7 PASS`** | `.local/continuous-v3/phase-01/hardening-qa-report.json` |
+| `node apps/web-mercur/scripts/qa/verify-seller-core.mjs` | **`11/11 PASS`** | `.local/continuous-v3/phase-02/seller-core-qa-report.json` |
 | `pnpm --dir apps/web-mercur qa:admin:e2e` | **`16/16 PASS`** | `.local/admin-console-v2/phase-04/review-fixes/qa-report.json` |
 | `pnpm --dir apps/web-mercur qa:phase05:e2e` | **`19/19 PASS`** | `.local/admin-console-v2/phase-05/e2e/phase05-e2e-report.json` |
-| `node apps/web-mercur/scripts/qa/verify-seller-core.mjs` | **`11/11 PASS`** | `.local/continuous-v3/phase-02/seller-core-qa-report.json` |
-| `node apps/web-mercur/scripts/qa/verify-seller-screens.mjs` | **`10/10 PASS`** | `.local/continuous-v3/phase-03/seller-screens-qa-report.json` |
-| `pnpm --dir apps/web-mercur qa:seller:audit` | **`72/72` IDs, `23` routes, `0` mocks, `0` secrets** | `.local/continuous-v3/phase-04/seller-audit-report.json` |
 | `pnpm --dir apps/web-mercur qa:seller:e2e` | **`6/6 PASS`** | `.local/continuous-v3/phase-04/seller-e2e-report.json` |
 | `pnpm --dir apps/web-mercur qa:buyer:e2e` | **`7/7 PASS`** | `.local/continuous-v3/phase-05/buyer-center-qa-report.json` |
-| `pnpm --dir apps/web-mercur qa:storefront:e2e` | **`6/6 PASS`** | `.local/continuous-v3/phase-06/storefront-qa-report.json` |
+| `pnpm --dir apps/web-mercur qa:storefront:e2e` | **`6/6 PASS`** (`FCP/LCP 532ms`, `CLS 0.0006`, `canvas 0`) | `.local/continuous-v3/phase-06/storefront-qa-report.json` |
 | `pnpm --dir apps/web-mercur qa:cross-role:e2e` | **`6/6 PASS`** | `.local/continuous-v3/phase-07/cross-role-qa-report.json` |
-| `gitleaks detect --source ... --no-git` | **`0` leaks** (`EXIT=0,0,0`) | Live stdout |
+| `gitleaks detect` / `gitleaks protect --staged` | **`0` leaks** (`EXIT=0`) | Live stdout |
 | Backend Flyway/RBAC targeted suite + Full `V042` baseline (0 Java diffs) | `14/14 PASS` (Phase 01) + `1,241/1,241 PASS` (`19` opt-in skips) | `.local/continuous-v3/phase-01/backend-phase01-verify.log` |
 | Postgres Backup/Restore Drill (`covie_restore_drill`) | `42/42` Flyway, `16` orders, `UI-ORD-P05-OWNER` intact, `RTO = 2.67s` | Live stdout |
 
-### 4. Human Decisions Required Before Any Commit / Retirement / Production Release
+### 3. Human Decisions Remaining (Outside Automated Local Scope)
 1. **Owner Visual & Functional Sign-off:** Review live app on `http://localhost:3001` (Storefront `/`, Buyer `/account`, Seller `/seller`, Admin `/admin`).
-2. **Git Commit & Push Authorization:** Confirm permission to split working tree changes into clean atomic commits on `main` (per `.agents/rules/git-workflow.md`) and push to `origin/main`.
-3. **Legacy `apps/web` Retirement Plan:** Decide when to archive/retire `apps/web` (`:3000`) after updating any remaining CI/launcher scripts.
-4. **Separate Production Release & Policy Flags Sign-off:** Production deployment, cloud staging provisioning, real payment/billing flags, and any deferred policy items (`POL-01..07`) remain **NOT APPROVED / NOT DEPLOYED**.
+2. **Legacy `apps/web` Retirement Execution:** Review [LEGACY_WEB_RETIREMENT_PLAN.md](file:///e:/WebApp/CoVie/docs/continuous-v3/LEGACY_WEB_RETIREMENT_PLAN.md) and approve when to execute Steps 1–5 (`apps/web` remains untouched).
+3. **4 Technical Backend Gaps (`S29, S35, BUI-14, BUI-15`):** Decide whether to schedule backend endpoints in a future sprint or keep explicitly marked unavailable.
+4. **Separate Production Release & Policy Flags Sign-off:** Production deployment, cloud staging provisioning, real payment/billing flags, and the 6 Owner-deferred policy items (`C09, E08, G03, G05, G09, H06`) remain **NOT APPROVED / NOT DEPLOYED**.
