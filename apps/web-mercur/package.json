@@ -53,16 +53,8 @@
     "zod": "4.6.6"
   },
   "devDependencies": {
-    "@chromatic-com/storybook": "^3.2.3",
     "@eslint/eslintrc": "^3",
     "@ianvs/prettier-plugin-sort-imports": "^4.7.0",
-    "@storybook/addon-essentials": "^8.4.7",
-    "@storybook/addon-interactions": "^8.4.7",
-    "@storybook/addon-onboarding": "^8.4.7",
-    "@storybook/blocks": "^8.4.7",
-    "@storybook/nextjs": "^8.4.7",
-    "@storybook/react": "^8.4.7",
-    "@storybook/test": "^8.4.7",
     "@types/lodash": "^4.17.15",
     "@types/node": "^26",
     "@types/react": "^19",
@@ -70,17 +62,10 @@
     "@types/sanitize-html": "^2.16.1",
     "eslint": "^9",
     "eslint-config-next": "16.4.2",
-    "eslint-plugin-storybook": "^0.11.2",
     "postcss": "^8",
     "prettier": "^3.5.3",
     "prettier-plugin-tailwindcss": "^0.6.13",
-    "storybook": "^8.4.7",
     "tailwindcss": "^3.4.1",
     "typescript": "^5"
-  },
-  "eslintConfig": {
-    "extends": [
-      "plugin:storybook/recommended"
-    ]
   }
 }
