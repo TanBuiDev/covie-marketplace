@@ -15,7 +15,9 @@
     "qa:seller:e2e": "node scripts/qa/verify-seller-e2e.mjs",
     "qa:buyer:e2e": "node scripts/qa/verify-buyer-center.mjs",
     "qa:storefront:e2e": "node scripts/qa/verify-storefront.mjs",
-    "qa:cross-role:e2e": "node scripts/qa/verify-cross-role-journeys.mjs"
+    "qa:cross-role:e2e": "node scripts/qa/verify-cross-role-journeys.mjs",
+    "qa:stabilization:e2e": "node scripts/qa/verify-stabilization-acceptance.mjs",
+    "qa:source-map:audit": "node scripts/qa/audit-source-map.mjs"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.1",

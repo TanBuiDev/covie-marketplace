@@ -259,8 +259,17 @@ async function main() {
     await sellerPage.goto(`${BASE_URL}/seller/inventory`, { waitUntil: 'networkidle' });
     await sellerPage.waitForTimeout(300);
     const invRows = await sellerPage.evaluate(async (mId) => {
-      const r = await fetch(`/api/v1/merchants/${mId}/inventory`).then((x) => x.json());
-      return Array.isArray(r) ? r : r.items || [];
+      const [r, cats] = await Promise.all([
+        fetch(`/api/v1/merchants/${mId}/inventory`).then((x) => x.json()),
+        fetch(`/api/v1/merchants/${mId}/catalog-items`).then((x) => x.json()),
+      ]);
+      const arr = Array.isArray(r) ? r : r.items || [];
+      const usableIds = new Set(
+        (Array.isArray(cats) ? cats : cats.items || [])
+          .filter((c) => c.status !== 'ARCHIVED')
+          .map((c) => c.id)
+      );
+      return usableIds.size > 0 ? arr.filter((row) => usableIds.has(row.catalogItemId)) : arr;
     }, merchantId);
     const tracked =
       invRows.find(
