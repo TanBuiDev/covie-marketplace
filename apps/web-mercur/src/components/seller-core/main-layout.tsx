@@ -37,6 +37,7 @@ import {
 } from 'radix-ui';
 import { cn } from '@/lib/utils';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { formatMerchantRoleVi } from '@/lib/order-status';
 import { useSeller } from './seller-context';
 import {
   SellerSidebarProvider,
@@ -96,11 +97,11 @@ function MerchantSwitcherHeader() {
         </Link>
         <span
           className={cn(
-            'rounded bg-[var(--ms-tag-green-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ms-tag-green-text)]',
+            'shrink-0 whitespace-nowrap rounded-full bg-[var(--ms-tag-green-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ms-tag-green-text)]',
             SIDEBAR_RAIL_FADE
           )}
         >
-          Seller
+          Kênh bán
         </span>
       </div>
 
@@ -131,23 +132,24 @@ function MerchantSwitcherHeader() {
             side={state === 'collapsed' ? 'right' : 'bottom'}
             align="start"
             sideOffset={6}
+            collisionPadding={8}
             data-mercur-seller-portal=""
             data-testid="seller-merchant-switcher-menu"
             className={cn(
-              'ms-flyout z-50 rounded-lg border border-[var(--ms-border-base)] p-1',
+              'ms-flyout z-[50] rounded-lg border border-[var(--ms-border-base)] p-1.5',
               SIDEBAR_MENU_CONTENT
             )}
           >
-            <div className="flex items-center gap-x-2.5 px-2 py-1.5">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-subtle)] text-[12px] font-semibold text-[var(--ms-fg-base)]">
+            <div className="flex items-center gap-x-2.5 px-2.5 py-2">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[var(--ms-border-strong)] bg-[var(--ms-bg-subtle)] text-[12px] font-semibold text-[var(--ms-fg-base)]">
                 {initials}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-medium text-[var(--ms-fg-base)]">
+                <p className="truncate text-[13px] font-semibold text-[var(--ms-fg-base)]">
                   {activeMerchant.name}
                 </p>
-                <p className="text-[11px] text-[var(--ms-fg-subtle)]">
-                  Vai trò: {activeMerchant.currentUserRole || 'OWNER'}
+                <p className="text-[12px] text-[var(--ms-fg-subtle)]">
+                  Vai trò: {formatMerchantRoleVi(activeMerchant.currentUserRole)}
                 </p>
               </div>
             </div>
@@ -247,7 +249,7 @@ function SidebarGroupSection({
             SIDEBAR_RAIL_FADE
           )}
         >
-          <span className="text-[12px] font-medium leading-4">{group.label}</span>
+          <span className="text-[12px] font-semibold tracking-[0.01em] leading-4">{group.label}</span>
           <RadixCollapsible.Trigger asChild>
             <button
               type="button"
@@ -305,9 +307,11 @@ function SellerUserMenu({ onOpenShortcuts }: { onOpenShortcuts: () => void }) {
             side={state === 'collapsed' ? 'right' : 'top'}
             align="start"
             sideOffset={6}
+            collisionPadding={8}
             data-mercur-seller-portal=""
+            data-testid="seller-user-menu-content"
             className={cn(
-              'ms-flyout z-50 rounded-lg border border-[var(--ms-border-base)] p-1',
+              'ms-flyout z-[50] rounded-lg border border-[var(--ms-border-base)] p-1.5',
               SIDEBAR_MENU_CONTENT
             )}
           >
@@ -421,12 +425,12 @@ function SellerCommandPalette({
       <RadixDialog.Portal>
         <RadixDialog.Overlay
           data-mercur-seller-portal=""
-          className="fixed inset-0 z-50 bg-[var(--ms-bg-overlay)] backdrop-blur-[1px]"
+          className="fixed inset-0 z-[55] bg-[var(--ms-bg-overlay)] backdrop-blur-[2px]"
         />
         <RadixDialog.Content
           data-mercur-seller-portal=""
           data-testid="seller-command-dialog"
-          className="ms-modal fixed left-1/2 top-[15%] z-50 flex max-h-[70vh] w-[calc(100vw-2rem)] max-w-[540px] -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-[var(--ms-border-base)]"
+          className="ms-modal fixed left-1/2 top-[15%] z-[60] flex max-h-[70vh] w-[calc(100vw-2rem)] max-w-[540px] -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-[var(--ms-border-base)]"
         >
           <RadixDialog.Title className="sr-only">Tìm nhanh Kênh người bán</RadixDialog.Title>
           <RadixDialog.Description className="sr-only">
@@ -521,11 +525,12 @@ function SellerShortcutsModal({
       <RadixDialog.Portal>
         <RadixDialog.Overlay
           data-mercur-seller-portal=""
-          className="fixed inset-0 z-50 bg-[var(--ms-bg-overlay)] backdrop-blur-[1px]"
+          className="fixed inset-0 z-[55] bg-[var(--ms-bg-overlay)] backdrop-blur-[2px]"
         />
         <RadixDialog.Content
           data-mercur-seller-portal=""
-          className="ms-modal fixed left-1/2 top-1/2 z-50 flex max-h-[70vh] w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-[var(--ms-border-base)]"
+          data-testid="seller-shortcuts-dialog"
+          className="ms-modal fixed left-1/2 top-1/2 z-[60] flex max-h-[70vh] w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-[var(--ms-border-base)]"
         >
           <div className="flex items-center justify-between border-b border-[var(--ms-border-base)] px-5 py-3.5">
             <div>

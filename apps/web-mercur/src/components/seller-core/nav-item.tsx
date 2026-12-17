@@ -36,16 +36,16 @@ export function SellerNavItem({ icon, label, to, isSetting = false }: SellerNavI
       data-testid={`seller-nav-link-${to.replace(/\//g, '-').replace(/^-/, '')}`}
       aria-current={isActive ? 'page' : undefined}
       className={cn(
-        'flex items-center gap-x-2 rounded-md py-1 pl-1 pr-2 text-[13px] font-medium leading-5 transition-colors outline-none',
+        'flex items-center gap-x-2.5 rounded-md py-1.5 pl-1.5 pr-2.5 text-[14px] font-medium leading-5 transition-colors duration-150 outline-none',
         isSetting && 'pl-2',
-        isActive ? 'ms-nav-active' : 'ms-nav-idle'
+        isActive ? 'ms-nav-active font-semibold' : 'ms-nav-idle'
       )}
     >
       {icon && (
         <span
           className={cn(
-            'flex size-6 shrink-0 items-center justify-center [&>svg]:size-[15px]',
-            isActive ? 'text-[var(--ms-fg-base)]' : 'text-[var(--ms-fg-subtle)]'
+            'flex size-6 shrink-0 items-center justify-center [&>svg]:size-[16px]',
+            isActive ? 'text-[var(--ms-nav-active-fg)]' : 'text-[var(--ms-fg-subtle)]'
           )}
           aria-hidden="true"
         >
@@ -68,8 +68,10 @@ export function SellerNavItem({ icon, label, to, isSetting = false }: SellerNavI
             <RadixTooltip.Content
               side="right"
               sideOffset={8}
+              collisionPadding={8}
               data-mercur-seller-portal=""
-              className="ms-flyout z-50 rounded-md px-2.5 py-1 text-[12px] font-medium text-[var(--ms-fg-base)]"
+              data-testid="seller-rail-tooltip"
+              className="ms-tooltip z-[65] rounded-md px-2.5 py-1.5 text-[12px] font-medium text-[var(--ms-fg-base)]"
             >
               {label}
             </RadixTooltip.Content>

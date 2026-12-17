@@ -18,7 +18,7 @@ export function SingleColumnPage({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <div className={cn('flex w-full min-w-0 flex-col gap-y-3', className)}>{children}</div>;
+  return <div className={cn('flex w-full min-w-0 flex-col gap-y-4', className)}>{children}</div>;
 }
 
 function TwoColumnRoot({
@@ -32,10 +32,10 @@ function TwoColumnRoot({
   const [main, sidebar] = childrenArray;
 
   return (
-    <div className={cn('flex w-full flex-col gap-y-3', className)}>
-      <div className="flex w-full flex-col items-start gap-x-4 gap-y-3 xl:grid xl:grid-cols-[minmax(0,_1fr)_440px]">
-        <div className="flex w-full min-w-0 flex-col gap-y-3">{main}</div>
-        <div className="flex w-full flex-col gap-y-3 xl:mt-0">{sidebar}</div>
+    <div className={cn('flex w-full flex-col gap-y-4', className)}>
+      <div className="flex w-full flex-col items-start gap-x-5 gap-y-4 xl:grid xl:grid-cols-[minmax(0,_1fr)_400px] 2xl:grid-cols-[minmax(0,_1fr)_440px]">
+        <div className="flex w-full min-w-0 flex-col gap-y-4">{main}</div>
+        <div className="flex w-full flex-col gap-y-4 xl:mt-0">{sidebar}</div>
       </div>
     </div>
   );
@@ -47,7 +47,7 @@ function TwoColumnMain({
   ...props
 }: React.ComponentPropsWithoutRef<'div'>) {
   return (
-    <div className={cn('flex w-full min-w-0 flex-col gap-y-3', className)} {...props}>
+    <div className={cn('flex w-full min-w-0 flex-col gap-y-4', className)} {...props}>
       {children}
     </div>
   );
@@ -60,7 +60,7 @@ function TwoColumnSidebar({
 }: React.ComponentPropsWithoutRef<'div'>) {
   return (
     <div
-      className={cn('flex w-full max-w-full flex-col gap-y-3 xl:mt-0 xl:max-w-[440px]', className)}
+      className={cn('flex w-full max-w-full flex-col gap-y-4 xl:mt-0 xl:max-w-[440px]', className)}
       {...props}
     >
       {children}
@@ -98,16 +98,18 @@ export function MercurPageHeader({
   badge?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-[18px] font-semibold leading-7 tracking-[-0.01em] text-[var(--ms-fg-base)]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-[22px] font-semibold leading-7 tracking-[-0.015em] text-[var(--ms-fg-base)] sm:text-[24px] sm:leading-8">
             {title}
           </h1>
           {badge}
         </div>
         {subtitle && (
-          <p className="mt-0.5 text-[13px] leading-5 text-[var(--ms-fg-subtle)]">{subtitle}</p>
+          <p className="mt-1 text-[13px] leading-5 text-[var(--ms-fg-subtle)] sm:text-[14px]">
+            {subtitle}
+          </p>
         )}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -130,17 +132,17 @@ export function SectionRow({
   return (
     <div
       className={cn(
-        'grid w-full grid-cols-1 items-center gap-2 px-6 py-3.5 text-[var(--ms-fg-subtle)] sm:grid-cols-2 sm:gap-4',
+        'grid w-full grid-cols-1 items-center gap-2 px-6 py-4 text-[var(--ms-fg-subtle)] sm:grid-cols-2 sm:gap-4',
         actions && 'sm:grid-cols-[1fr_1fr_auto]'
       )}
     >
       <span className="text-[13px] font-medium leading-5 text-[var(--ms-fg-subtle)]">{title}</span>
       {isValueString ? (
-        <span className="whitespace-pre-line text-pretty text-[13px] leading-5 text-[var(--ms-fg-base)]">
+        <span className="whitespace-pre-line text-pretty text-[14px] leading-5 text-[var(--ms-fg-base)]">
           {value ?? '—'}
         </span>
       ) : (
-        <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--ms-fg-base)]">
+        <div className="flex flex-wrap items-center gap-1.5 text-[14px] text-[var(--ms-fg-base)]">
           {value}
         </div>
       )}
@@ -176,12 +178,75 @@ export function MercurBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium leading-4',
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-medium leading-4 whitespace-nowrap',
         TONE_STYLES[tone],
         className
       )}
     >
       {children}
     </span>
+  );
+}
+
+export type MercurButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+export type MercurButtonSize = 'sm' | 'md';
+
+const BUTTON_VARIANTS: Record<MercurButtonVariant, string> = {
+  primary:
+    'bg-[var(--ms-brand)] text-white border border-transparent hover:bg-[var(--ms-brand-hover)] shadow-xs',
+  secondary:
+    'bg-[var(--ms-button-neutral)] text-[var(--ms-fg-base)] border border-[var(--ms-border-strong)] hover:bg-[var(--ms-button-neutral-hover)]',
+  danger:
+    'bg-[var(--ms-button-danger)] text-white border border-transparent hover:bg-[var(--ms-button-danger-hover)]',
+  ghost:
+    'bg-transparent text-[var(--ms-fg-subtle)] border border-transparent hover:bg-[var(--ms-bg-subtle-hover)] hover:text-[var(--ms-fg-base)]',
+};
+
+const BUTTON_SIZES: Record<MercurButtonSize, string> = {
+  sm: 'h-8 px-3 text-[13px] gap-1.5 rounded-md',
+  md: 'h-9 px-3.5 text-[13px] gap-2 rounded-md',
+};
+
+export function MercurButton({
+  variant = 'secondary',
+  size = 'md',
+  className,
+  type = 'button',
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: MercurButtonVariant;
+  size?: MercurButtonSize;
+}) {
+  return (
+    <button
+      type={type}
+      className={cn(
+        'inline-flex items-center justify-center font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
+        BUTTON_VARIANTS[variant],
+        BUTTON_SIZES[size],
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
+export function MercurEmptyState({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
+      <p className="text-[14px] font-semibold text-[var(--ms-fg-base)]">{title}</p>
+      {description && (
+        <p className="max-w-md text-[13px] leading-5 text-[var(--ms-fg-subtle)]">{description}</p>
+      )}
+      {action && <div className="mt-2">{action}</div>}
+    </div>
   );
 }

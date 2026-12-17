@@ -107,7 +107,9 @@ html[data-orbyn-admin-theme='dark'] [data-orbyn-admin-portal] select {
   border-color: var(--input);
 }
 
+[data-orbyn-admin],
 [data-orbyn-admin] *,
+[data-orbyn-admin-portal],
 [data-orbyn-admin-portal] * {
   border-color: var(--border);
 }

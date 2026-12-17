@@ -12,92 +12,102 @@
 [data-mercur-seller],
 [data-mercur-seller-portal] {
   --ms-ease-sidebar: cubic-bezier(0.2, 0, 0, 1);
+  --ms-ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Light Mode — exact @medusajs/ui-preset light tokens */
-  --ms-bg-base: rgba(255, 255, 255, 1);
-  --ms-bg-base-hover: rgba(244, 244, 245, 1);
-  --ms-bg-base-pressed: rgba(228, 228, 231, 1);
-  --ms-bg-subtle: rgba(250, 250, 250, 1);
-  --ms-bg-subtle-hover: rgba(244, 244, 245, 1);
-  --ms-bg-subtle-pressed: rgba(228, 228, 231, 1);
-  --ms-bg-component: rgba(250, 250, 250, 1);
-  --ms-bg-component-hover: rgba(244, 244, 245, 1);
-  --ms-bg-field: rgba(250, 250, 250, 1);
-  --ms-bg-field-hover: rgba(244, 244, 245, 1);
-  --ms-bg-field-component: rgba(255, 255, 255, 1);
-  --ms-bg-highlight: rgba(239, 246, 255, 1);
-  --ms-bg-overlay: rgba(24, 24, 27, 0.4);
-  --ms-bg-interactive: rgba(59, 130, 246, 1);
+  /* Scoped radius & layering contract (Tailwind rounded-lg=10px, rounded-md=8px, rounded-sm=6px) */
+  --radius: 0.625rem;
+  --ms-radius-control: 0.5rem;
+  --ms-radius-card: 0.75rem;
+  --ms-radius-dialog: 0.875rem;
+  --ms-z-sticky: 20;
+  --ms-z-flyout: 50;
+  --ms-z-overlay: 55;
+  --ms-z-dialog: 60;
+  --ms-z-tooltip: 65;
 
-  --ms-fg-base: rgba(24, 24, 27, 1);
-  --ms-fg-subtle: rgba(82, 82, 91, 1);
-  --ms-fg-muted: rgba(113, 113, 122, 1);
-  --ms-fg-disabled: rgba(161, 161, 170, 1);
-  --ms-fg-on-color: rgba(255, 255, 255, 1);
-  --ms-fg-on-inverted: rgba(255, 255, 255, 1);
-  --ms-fg-interactive: rgba(59, 130, 246, 1);
-  --ms-fg-interactive-hover: rgba(37, 99, 235, 1);
-  --ms-fg-error: rgba(225, 29, 72, 1);
+  /* Light Mode — Mercur Vendor Refined for CoVie (calm, crisp, WCAG AA) */
+  --ms-bg-base: #ffffff;
+  --ms-bg-base-hover: #f3f5f4;
+  --ms-bg-base-pressed: #e6eae8;
+  --ms-bg-subtle: #f6f7f6;
+  --ms-bg-subtle-hover: #edf1ef;
+  --ms-bg-subtle-pressed: #e2e8e5;
+  --ms-bg-component: #f6f7f6;
+  --ms-bg-component-hover: #edf1ef;
+  --ms-bg-field: #ffffff;
+  --ms-bg-field-hover: #f8faf9;
+  --ms-bg-field-component: #ffffff;
+  --ms-bg-highlight: #e5efea;
+  --ms-bg-overlay: rgba(20, 29, 25, 0.42);
+  --ms-bg-interactive: #047857;
 
-  --ms-border-base: rgba(228, 228, 231, 1);
-  --ms-border-strong: rgba(212, 212, 216, 1);
-  --ms-border-interactive: rgba(59, 130, 246, 1);
-  --ms-border-error: rgba(225, 29, 72, 1);
+  --ms-fg-base: #25322d;
+  --ms-fg-subtle: #4c5b55;
+  --ms-fg-muted: #64746e;
+  --ms-fg-disabled: #9ba7a2;
+  --ms-fg-on-color: #ffffff;
+  --ms-fg-on-inverted: #ffffff;
+  --ms-fg-interactive: #047857;
+  --ms-fg-interactive-hover: #065f46;
+  --ms-fg-error: #be123c;
 
-  --ms-button-inverted: rgba(39, 39, 42, 1);
-  --ms-button-inverted-hover: rgba(63, 63, 70, 1);
-  --ms-button-neutral: rgba(255, 255, 255, 1);
-  --ms-button-neutral-hover: rgba(244, 244, 245, 1);
-  --ms-button-danger: rgba(225, 29, 72, 1);
-  --ms-button-danger-hover: rgba(190, 18, 60, 1);
+  --ms-border-base: #e3e8e5;
+  --ms-border-strong: #cdd6d1;
+  --ms-border-interactive: #047857;
+  --ms-border-error: #e11d48;
 
-  --ms-tag-neutral-bg: rgba(244, 244, 245, 1);
-  --ms-tag-neutral-border: rgba(228, 228, 231, 1);
-  --ms-tag-neutral-text: rgba(82, 82, 91, 1);
-  --ms-tag-green-bg: rgba(209, 250, 229, 1);
-  --ms-tag-green-border: rgba(167, 243, 208, 1);
-  --ms-tag-green-text: rgba(6, 95, 70, 1);
-  --ms-tag-blue-bg: rgba(219, 234, 254, 1);
-  --ms-tag-blue-border: rgba(191, 219, 254, 1);
-  --ms-tag-blue-text: rgba(30, 64, 175, 1);
-  --ms-tag-orange-bg: rgba(255, 237, 213, 1);
-  --ms-tag-orange-border: rgba(254, 215, 170, 1);
-  --ms-tag-orange-text: rgba(154, 52, 18, 1);
-  --ms-tag-red-bg: rgba(255, 228, 230, 1);
-  --ms-tag-red-border: rgba(254, 205, 211, 1);
-  --ms-tag-red-text: rgba(159, 18, 57, 1);
-  --ms-tag-purple-bg: rgba(237, 233, 254, 1);
-  --ms-tag-purple-border: rgba(221, 214, 254, 1);
-  --ms-tag-purple-text: rgba(91, 33, 182, 1);
+  --ms-button-inverted: #25322d;
+  --ms-button-inverted-hover: #35463f;
+  --ms-button-neutral: #ffffff;
+  --ms-button-neutral-hover: #f3f5f4;
+  --ms-button-danger: #be123c;
+  --ms-button-danger-hover: #9f1239;
+
+  --ms-tag-neutral-bg: #eef1f0;
+  --ms-tag-neutral-border: #dce2df;
+  --ms-tag-neutral-text: #45544e;
+  --ms-tag-green-bg: #e5f4ec;
+  --ms-tag-green-border: #bfe5d1;
+  --ms-tag-green-text: #065f46;
+  --ms-tag-blue-bg: #e6f2fa;
+  --ms-tag-blue-border: #c2dff2;
+  --ms-tag-blue-text: #0c4a6e;
+  --ms-tag-orange-bg: #fef3e2;
+  --ms-tag-orange-border: #f9d8a7;
+  --ms-tag-orange-text: #92400e;
+  --ms-tag-red-bg: #fdecee;
+  --ms-tag-red-border: #f8c6cc;
+  --ms-tag-red-text: #9f1239;
+  --ms-tag-purple-bg: #f1ecfe;
+  --ms-tag-purple-border: #d9cdfc;
+  --ms-tag-purple-text: #5b21b6;
 
   --ms-elevation-card-rest:
-    0px 0px 0px 1px rgba(0, 0, 0, 0.08),
-    0px 1px 2px -1px rgba(0, 0, 0, 0.08),
-    0px 2px 4px 0px rgba(0, 0, 0, 0.04);
+    0px 0px 0px 1px rgba(37, 50, 45, 0.07),
+    0px 1px 2px 0px rgba(37, 50, 45, 0.04);
   --ms-elevation-card-hover:
-    0px 0px 0px 1px rgba(0, 0, 0, 0.08),
-    0px 1px 2px -1px rgba(0, 0, 0, 0.08),
-    0px 2px 8px 0px rgba(0, 0, 0, 0.1);
+    0px 0px 0px 1px rgba(4, 120, 87, 0.16),
+    0px 4px 12px -2px rgba(37, 50, 45, 0.08);
   --ms-elevation-flyout:
-    0px 0px 0px 1px rgba(0, 0, 0, 0.08),
-    0px 4px 8px 0px rgba(0, 0, 0, 0.08),
-    0px 8px 16px 0px rgba(0, 0, 0, 0.08);
+    0px 0px 0px 1px rgba(37, 50, 45, 0.09),
+    0px 8px 20px -4px rgba(20, 29, 25, 0.12),
+    0px 2px 6px -1px rgba(20, 29, 25, 0.06);
   --ms-elevation-modal:
-    0px 0px 0px 1px rgba(255, 255, 255, 1) inset,
-    0px 0px 0px 1.5px rgba(228, 228, 231, 0.6) inset,
-    0px 0px 0px 1px rgba(0, 0, 0, 0.08),
-    0px 8px 16px 0px rgba(0, 0, 0, 0.08),
-    0px 16px 32px 0px rgba(0, 0, 0, 0.08);
+    0px 0px 0px 1px rgba(37, 50, 45, 0.1),
+    0px 16px 36px -6px rgba(20, 29, 25, 0.18),
+    0px 4px 12px -2px rgba(20, 29, 25, 0.08);
   --ms-borders-base:
-    0px 1px 2px 0px rgba(0, 0, 0, 0.12),
-    0px 0px 0px 1px rgba(0, 0, 0, 0.08);
+    0px 1px 2px 0px rgba(37, 50, 45, 0.06),
+    0px 0px 0px 1px rgba(37, 50, 45, 0.08);
   --ms-borders-focus:
-    0px 0px 0px 1px rgba(255, 255, 255, 1),
-    0px 0px 0px 3px rgba(59, 130, 246, 0.6);
+    0px 0px 0px 2px #ffffff,
+    0px 0px 0px 4px rgba(4, 120, 87, 0.42);
 
   /* Brand accent bridge for CoVie primary calls-to-action */
   --ms-brand: #047857;
   --ms-brand-hover: #065f46;
+  --ms-nav-active-bg: #e5efea;
+  --ms-nav-active-fg: #065f46;
 
   color: var(--ms-fg-base);
   font-family: var(--covie-font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
@@ -128,20 +138,20 @@ html[data-mercur-seller-theme='dark'] [data-mercur-seller-portal],
   --ms-bg-overlay: rgba(24, 24, 27, 0.72);
   --ms-bg-interactive: rgba(96, 165, 250, 1);
 
-  --ms-fg-base: rgba(244, 244, 245, 1);
-  --ms-fg-subtle: rgba(161, 161, 170, 1);
-  --ms-fg-muted: rgba(113, 113, 122, 1);
-  --ms-fg-disabled: rgba(82, 82, 91, 1);
-  --ms-fg-on-color: rgba(255, 255, 255, 1);
-  --ms-fg-on-inverted: rgba(24, 24, 27, 1);
-  --ms-fg-interactive: rgba(96, 165, 250, 1);
-  --ms-fg-interactive-hover: rgba(147, 197, 253, 1);
-  --ms-fg-error: rgba(251, 113, 133, 1);
+  --ms-fg-base: #eef2f0;
+  --ms-fg-subtle: #b6c2bc;
+  --ms-fg-muted: #8c9b94;
+  --ms-fg-disabled: #5d6963;
+  --ms-fg-on-color: #ffffff;
+  --ms-fg-on-inverted: #141b18;
+  --ms-fg-interactive: #34d399;
+  --ms-fg-interactive-hover: #6ee7b7;
+  --ms-fg-error: #fb7185;
 
-  --ms-border-base: rgba(255, 255, 255, 0.08);
-  --ms-border-strong: rgba(255, 255, 255, 0.16);
-  --ms-border-interactive: rgba(96, 165, 250, 1);
-  --ms-border-error: rgba(251, 113, 133, 1);
+  --ms-border-base: rgba(255, 255, 255, 0.09);
+  --ms-border-strong: rgba(255, 255, 255, 0.17);
+  --ms-border-interactive: #34d399;
+  --ms-border-error: #fb7185;
 
   --ms-button-inverted: rgba(82, 82, 91, 1);
   --ms-button-inverted-hover: rgba(113, 113, 122, 1);
@@ -200,11 +210,13 @@ html[data-mercur-seller-theme='dark'] [data-mercur-seller-portal],
     0px 0px 1px 1.5px rgba(0, 0, 0, 0.24),
     0px 2px 2px 0px rgba(0, 0, 0, 0.24);
   --ms-borders-focus:
-    0px 0px 0px 1px rgba(24, 24, 27, 1),
-    0px 0px 0px 3px rgba(96, 165, 250, 0.8);
+    0px 0px 0px 2px #18181b,
+    0px 0px 0px 4px rgba(52, 211, 153, 0.72);
 
   --ms-brand: #10b981;
   --ms-brand-hover: #059669;
+  --ms-nav-active-bg: rgba(16, 185, 129, 0.16);
+  --ms-nav-active-fg: #6ee7b7;
 }
 
 /* Shield Mercur Seller from global storefront dark rules in covie-colors.css */
@@ -225,33 +237,36 @@ html[data-mercur-seller-theme='dark'] [data-mercur-seller-portal] select {
   border-color: var(--ms-border-strong);
 }
 
-/* Mercur Vendor Surface & Elevation Utilities (scoped) */
+/* Mercur Vendor Surface & Elevation Utilities (scoped: supports both root portal node & descendants) */
 [data-mercur-seller] .ms-surface-base,
+[data-mercur-seller-portal].ms-surface-base,
 [data-mercur-seller-portal] .ms-surface-base {
   background-color: var(--ms-bg-base);
   color: var(--ms-fg-base);
 }
 
 [data-mercur-seller] .ms-surface-subtle,
+[data-mercur-seller-portal].ms-surface-subtle,
 [data-mercur-seller-portal] .ms-surface-subtle {
   background-color: var(--ms-bg-subtle);
   color: var(--ms-fg-base);
 }
 
 [data-mercur-seller] .ms-card,
+[data-mercur-seller-portal].ms-card,
 [data-mercur-seller-portal] .ms-card {
   background-color: var(--ms-bg-base);
   color: var(--ms-fg-base);
-  border-radius: 0.5rem;
+  border-radius: var(--ms-radius-card);
   box-shadow: var(--ms-elevation-card-rest);
 }
 
 [data-mercur-seller] .ms-card-interactive {
   background-color: var(--ms-bg-base);
   color: var(--ms-fg-base);
-  border-radius: 0.5rem;
+  border-radius: var(--ms-radius-card);
   box-shadow: var(--ms-elevation-card-rest);
-  transition: box-shadow 150ms ease, background-color 150ms ease;
+  transition: box-shadow 180ms var(--ms-ease-ui), background-color 180ms var(--ms-ease-ui), transform 180ms var(--ms-ease-ui);
 }
 
 [data-mercur-seller] .ms-card-interactive:hover {
@@ -267,17 +282,20 @@ html[data-mercur-seller-theme='dark'] [data-mercur-seller-portal] select {
   background-repeat: repeat-x;
 }
 
-[data-mercur-seller] .ms-nav-active {
-  background-color: var(--ms-bg-base);
-  color: var(--ms-fg-base);
-  box-shadow: var(--ms-elevation-card-rest);
+[data-mercur-seller] .ms-nav-active,
+[data-mercur-seller-portal] .ms-nav-active {
+  background-color: var(--ms-nav-active-bg);
+  color: var(--ms-nav-active-fg);
+  box-shadow: inset 3px 0 0 0 var(--ms-brand);
 }
 
-[data-mercur-seller] .ms-nav-idle {
+[data-mercur-seller] .ms-nav-idle,
+[data-mercur-seller-portal] .ms-nav-idle {
   color: var(--ms-fg-subtle);
 }
 
-[data-mercur-seller] .ms-nav-idle:hover {
+[data-mercur-seller] .ms-nav-idle:hover,
+[data-mercur-seller-portal] .ms-nav-idle:hover {
   background-color: var(--ms-bg-subtle-hover);
   color: var(--ms-fg-base);
 }
@@ -286,32 +304,93 @@ html[data-mercur-seller-theme='dark'] [data-mercur-seller-portal] select {
   transition: width 200ms var(--ms-ease-sidebar);
 }
 
-[data-mercur-seller-portal] .ms-flyout {
+/* Harmonized Seller table, input, and button ergonomics across all 23 routes */
+[data-mercur-seller] table thead th {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--ms-fg-subtle);
+}
+
+[data-mercur-seller] table tbody td {
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+[data-mercur-seller] input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']),
+[data-mercur-seller] select,
+[data-mercur-seller] textarea {
+  border-radius: var(--ms-radius-control);
+  transition: border-color 150ms var(--ms-ease-ui), background-color 150ms var(--ms-ease-ui), box-shadow 150ms var(--ms-ease-ui);
+}
+
+[data-mercur-seller] input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):hover,
+[data-mercur-seller] select:hover,
+[data-mercur-seller] textarea:hover {
+  border-color: var(--ms-border-strong);
+}
+
+[data-mercur-seller] button,
+[data-mercur-seller] a {
+  transition-property: color, background-color, border-color, box-shadow, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ms-ease-ui);
+}
+
+[data-mercur-seller-portal].ms-flyout,
+[data-mercur-seller-portal] .ms-flyout,
+[data-mercur-seller] .ms-flyout {
   background-color: var(--ms-bg-base);
   color: var(--ms-fg-base);
   box-shadow: var(--ms-elevation-flyout);
+  border-radius: var(--ms-radius-card);
 }
 
-[data-mercur-seller-portal] .ms-modal {
+[data-mercur-seller-portal].ms-modal,
+[data-mercur-seller-portal] .ms-modal,
+[data-mercur-seller] .ms-modal {
   background-color: var(--ms-bg-base);
   color: var(--ms-fg-base);
   box-shadow: var(--ms-elevation-modal);
+  border-radius: var(--ms-radius-dialog);
+}
+
+[data-mercur-seller-portal].ms-tooltip,
+[data-mercur-seller-portal] .ms-tooltip,
+[data-mercur-seller] .ms-tooltip {
+  background-color: var(--ms-bg-base);
+  color: var(--ms-fg-base);
+  border: 1px solid var(--ms-border-base);
+  box-shadow: var(--ms-elevation-flyout);
+  border-radius: var(--ms-radius-control);
 }
 
 [data-mercur-seller] *:focus-visible,
+[data-mercur-seller-portal]:focus-visible,
 [data-mercur-seller-portal] *:focus-visible {
   outline: none;
   box-shadow: var(--ms-borders-focus);
 }
 
-[data-mercur-seller] * {
+[data-mercur-seller-portal] [data-testid='seller-command-input']:focus,
+[data-mercur-seller-portal] [data-testid='seller-command-input']:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+[data-mercur-seller] *,
+[data-mercur-seller-portal] * {
   scrollbar-width: thin;
   scrollbar-color: var(--ms-border-strong) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-mercur-seller] .ms-sidebar-transition {
-    transition: none;
+  [data-mercur-seller] .ms-sidebar-transition,
+  [data-mercur-seller] .ms-card-interactive,
+  [data-mercur-seller-portal] * {
+    transition: none !important;
+    animation: none !important;
   }
 }
 

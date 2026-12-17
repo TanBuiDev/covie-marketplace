@@ -24,6 +24,7 @@ import {
 } from '@medusajs/icons';
 import { Dialog as RadixDialog } from 'radix-ui';
 import { cn } from '@/lib/utils';
+import { formatMerchantRoleVi, formatMerchantStatusVi } from '@/lib/order-status';
 import { useSeller } from './seller-context';
 import { useSellerSidebar } from './sidebar-provider';
 import { SELLER_SEGMENT_LABELS } from './nav-config';
@@ -112,17 +113,13 @@ function ToggleSidebarButton() {
 
 function SellerTopbar() {
   const { activeMerchant, isDark, toggleTheme } = useSeller();
-  const roleLabel =
-    activeMerchant.currentUserRole === 'OWNER'
-      ? 'Chủ cửa hàng'
-      : activeMerchant.currentUserRole === 'MANAGER'
-        ? 'Quản lý'
-        : 'Nhân viên';
+  const roleLabel = formatMerchantRoleVi(activeMerchant.currentUserRole);
+  const statusInfo = formatMerchantStatusVi(activeMerchant.status);
 
   return (
     <header
       data-slot="mercur-seller-topbar"
-      className="flex h-[52px] w-full shrink-0 items-center justify-between gap-3 border-b border-[var(--ms-border-base)] bg-[var(--ms-bg-subtle)] px-3"
+      className="flex h-[56px] w-full shrink-0 items-center justify-between gap-3 border-b border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] px-4"
     >
       <div className="flex min-w-0 items-center gap-x-1.5">
         <ToggleSidebarButton />
@@ -133,16 +130,14 @@ function SellerTopbar() {
         <span className="hidden items-center gap-1.5 md:inline-flex" data-testid="seller-active-merchant-pill">
           <MercurBadge tone="green">{roleLabel}</MercurBadge>
           {activeMerchant.status && (
-            <MercurBadge tone={activeMerchant.status === 'ACTIVE' ? 'neutral' : 'orange'}>
-              {activeMerchant.status === 'ACTIVE' ? 'Đang hoạt động' : activeMerchant.status}
-            </MercurBadge>
+            <MercurBadge tone={statusInfo.mercurTone}>{statusInfo.label}</MercurBadge>
           )}
         </span>
 
         <Link
           href={`/merchants/${activeMerchant.id}`}
           data-testid="seller-view-public-shop"
-          className="hidden h-7 items-center gap-1.5 rounded-md border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] px-2.5 text-[12px] font-medium text-[var(--ms-fg-subtle)] transition-colors hover:bg-[var(--ms-bg-base-hover)] hover:text-[var(--ms-fg-base)] sm:inline-flex"
+          className="hidden h-8 items-center gap-1.5 rounded-md border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] px-3 text-[13px] font-medium text-[var(--ms-fg-subtle)] transition-colors hover:bg-[var(--ms-bg-base-hover)] hover:text-[var(--ms-fg-base)] sm:inline-flex"
         >
           <span>Xem gian hàng</span>
           <ArrowUpRightOnBox className="size-3.5" aria-hidden="true" />
@@ -151,7 +146,7 @@ function SellerTopbar() {
         <Link
           href="/"
           data-testid="seller-back-to-storefront"
-          className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-[var(--ms-fg-subtle)] transition-colors hover:bg-[var(--ms-bg-subtle-hover)] hover:text-[var(--ms-fg-base)]"
+          className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] font-medium text-[var(--ms-fg-subtle)] transition-colors hover:bg-[var(--ms-bg-subtle-hover)] hover:text-[var(--ms-fg-base)]"
         >
           <span className="hidden sm:inline">Về chợ CoVie</span>
           <span className="sm:hidden">Chợ</span>
@@ -162,7 +157,7 @@ function SellerTopbar() {
           onClick={toggleTheme}
           data-testid="seller-theme-toggle"
           aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-          className="flex size-7 items-center justify-center rounded-md text-[var(--ms-fg-subtle)] transition-colors hover:bg-[var(--ms-bg-subtle-hover)] hover:text-[var(--ms-fg-base)]"
+          className="flex size-8 items-center justify-center rounded-md text-[var(--ms-fg-subtle)] transition-colors hover:bg-[var(--ms-bg-subtle-hover)] hover:text-[var(--ms-fg-base)]"
         >
           {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
         </button>
@@ -204,12 +199,12 @@ function MobileSidebarContainer({ children }: { children: React.ReactNode }) {
       <RadixDialog.Portal>
         <RadixDialog.Overlay
           data-mercur-seller-portal=""
-          className="fixed inset-0 z-40 bg-[var(--ms-bg-overlay)] backdrop-blur-[1px]"
+          className="fixed inset-0 z-[55] bg-[var(--ms-bg-overlay)] backdrop-blur-[2px]"
         />
         <RadixDialog.Content
           data-mercur-seller-portal=""
           data-testid="mercur-seller-mobile-drawer"
-          className="ms-modal fixed inset-y-2 left-2 z-50 flex w-[calc(100vw-1rem)] max-w-[304px] flex-col overflow-hidden rounded-lg border border-[var(--ms-border-base)] bg-[var(--ms-bg-subtle)]"
+          className="ms-modal ms-surface-subtle fixed inset-y-2 left-2 z-[60] flex w-[calc(100vw-1rem)] max-w-[304px] flex-col overflow-hidden rounded-xl border border-[var(--ms-border-base)] bg-[var(--ms-bg-subtle)]"
         >
           <div className="flex items-center justify-between border-b border-[var(--ms-border-base)] px-3 py-2.5">
             <RadixDialog.Title className="text-[13px] font-semibold text-[var(--ms-fg-base)]">
@@ -272,7 +267,7 @@ export function MercurSellerShell({
           id="main-content"
           className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto"
         >
-          <div className="flex w-full max-w-[1600px] flex-col gap-y-3 p-3 md:p-4">
+          <div className="flex w-full max-w-[1600px] flex-col gap-y-4 px-3 py-4 sm:px-5 sm:py-5 lg:px-6 lg:py-6">
             {invalidScopeNotice && (
               <div
                 role="alert"
@@ -301,7 +296,7 @@ export function MercurSellerShell({
                   Không đủ quyền truy cập mục này
                 </h1>
                 <p className="mt-2 text-[13px] text-[var(--ms-fg-subtle)]">
-                  Vai trò hiện tại (<strong>{activeMerchant.currentUserRole || 'STAFF'}</strong>) tại
+                  Vai trò hiện tại (<strong>{formatMerchantRoleVi(activeMerchant.currentUserRole)}</strong>) tại
                   cửa hàng <strong>{activeMerchant.name}</strong> không được phép mở đường dẫn{' '}
                   <span className="font-mono text-xs">{pathname}</span>.
                 </p>
