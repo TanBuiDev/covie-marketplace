@@ -24,7 +24,7 @@ CoVie is a Vietnamese local marketplace/PWA connecting buyers, verified local me
 
 | Area | Current Implementation |
 | --- | --- |
-| **Primary Buyer / Seller / Admin Web (`apps/web-mercur`)** | Next.js 16.4.5, React 19, TypeScript, Tailwind CSS (`http://localhost:3001`) — Mercur storefront foundation + CoVie Brand Kit (`Signature Flow`, Warm Ivory, `Fraunces` + `Plus Jakarta Sans`) + **OrbynAdmin Core** (`[data-orbyn-admin]` scoped) for Admin Console V2 (`Phases 01–05`, `OWNER_APPROVED` for dev env). |
+| **Primary Buyer / Seller / Admin Web (`apps/web-mercur`)** | Next.js 16.4.5, React 19, TypeScript, Tailwind CSS (`http://localhost:3001`) — Mercur Storefront (`Signature Flow`, Warm Ivory, `Fraunces` + `Plus Jakarta Sans`) + **Buyer Center** (`BuyerAccountShell`) + **Mercur Vendor Seller Center** (`[data-mercur-seller]` scoped, 23 routes) + **OrbynAdmin Core** (`[data-orbyn-admin]` scoped, 24 routes). |
 | **Legacy Reference Web (`apps/web`)** | Next.js 16.4.6, React 19, TypeScript (`http://localhost:3000`), Vitest + Playwright harness, frozen Figma V1 baseline. |
 | **Backend API (`apps/api`)** | Spring Boot 4.1.1, Java 25, Maven (`http://localhost:8081` locally; port `8080` occupied by host service). |
 | **Database & Storage** | PostgreSQL 18 + PostGIS (`localhost:5433/covie`, Flyway `V042`), Redis (`localhost:6380` for CoVie; `6379` reserved by Orvetrio), MinIO S3-compatible storage (`localhost:9000`). |
@@ -64,7 +64,7 @@ CoVie is a Vietnamese local marketplace/PWA connecting buyers, verified local me
 | Area | Status | Latest Verified Evidence & Limitations |
 | --- | --- | --- |
 | **Backend (`apps/api`)** | **Verified locally (`V042`)** | Full Maven regression on final code (`2026-12-17`): **`1,241` tests, `0` failures, `0` errors, `19` opt-in skips, `BUILD SUCCESS`, `EXIT_CODE=0`** (`.local/admin-console-v2/phase-05/backend-regression-final-20261217.log`, using local MinIO image via `-Dcovie.test.minio-image=...`). All 5 Flyway lineages upgrade cleanly to `V042`. |
-| **Admin Console V2 (`apps/web-mercur`)** | **`OWNER_APPROVED (DEV_ONLY)`** | Phases 01–04 `OWNER_APPROVED` (`qa:admin:e2e` **`16/16 PASS`**, 24/24 Admin routes); Phase 05 `OWNER_APPROVED (DEV_ONLY)` (`qa:phase05:e2e` **`19/19 PASS`**, 3-session Buyer/Seller/`SUPPORT`-only + live public CMS/SEO + zero internal leak, test case `SUP-261217-FF7663`; `qa:admin:audit` `110/110`, `0` secrets). |
+| **Continuous V3 Unified Web (`apps/web-mercur`)** | **`TECH_PASS` · `READY_FOR_OWNER_REVIEW` (DEV_ONLY)** | Phases 01–08 verified (`docs/continuous-v3/PROGRESS.md`, `238` tracked IDs in `COVERAGE.csv`, `75` upstream provenance rows in `SOURCE_MAP.csv`): Admin Hardening (`7/7`, `qa:admin:e2e 16/16`, `qa:phase05:e2e 19/19`), Mercur Vendor Seller Core & 23 routes (`verify-seller-core 11/11`, `verify-seller-screens 10/10`, `qa:seller:audit 72/72`, `qa:seller:e2e 6/6`), Buyer Center (`qa:buyer:e2e 7/7`), Storefront SEO/Perf (`qa:storefront:e2e 6/6`, `FCP/LCP 544ms`, `CLS 0.0006`), Cross-Role 3-context E2E (`qa:cross-role:e2e 6/6`), local Postgres backup/restore drill (`42/42` Flyway, `RTO 2.67s`), `gitleaks` clean (`0` leaks). |
 | **Legacy Web (`apps/web`) & Contracts** | **Verified locally** | `pnpm api-client:check`, `web:typecheck`, `web:lint`, `web:build`, targeted Vitest suites pass; `81` Figma cases / `201` captures previously bound in local acceptance ledger. |
 | **Git & Security Posture** | **Synced on `main`** | Single active branch `main == origin/main` (`https://github.com/TanBuiDev/covie-marketplace.git`), `0` open PRs, **`0` open CodeQL alerts**, **`0` open Dependabot alerts**, `gitleaks --staged` clean (`0` leaks). |
 | **Staging / Production Release** | **NOT COMPLETE / NOT APPROVED** | Staging harness (`staging-p0.spec.ts`), backup/restore verification (`verify-dump.sh`), monitoring configs (`promtool`/`amtool`), and runbooks exist locally, but no live staging/production deployment, real payment, or production acceptance has been executed. |
@@ -94,6 +94,11 @@ pnpm --dir apps/web-mercur build
 pnpm --dir apps/web-mercur qa:admin:audit
 pnpm --dir apps/web-mercur qa:admin:e2e
 pnpm --dir apps/web-mercur qa:phase05:e2e
+pnpm --dir apps/web-mercur qa:seller:audit
+pnpm --dir apps/web-mercur qa:seller:e2e
+pnpm --dir apps/web-mercur qa:buyer:e2e
+pnpm --dir apps/web-mercur qa:storefront:e2e
+pnpm --dir apps/web-mercur qa:cross-role:e2e
 
 # Legacy frontend (apps/web)
 pnpm web:typecheck && pnpm web:lint && pnpm web:test && pnpm web:build
