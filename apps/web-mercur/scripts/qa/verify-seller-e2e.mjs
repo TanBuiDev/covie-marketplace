@@ -420,7 +420,8 @@ async function main() {
     const csvLines = csvContent.trim().split(/\r?\n/);
     const csvOk =
       csvLines.length >= 2 &&
-      csvLines[0] === 'order_code,status,type,known_value_vnd,shipping_type,created_at';
+      csvLines[0] ===
+        'order_code,status,order_type,subtotal_vnd,known_value_vnd,total_amount_vnd,shipping_fee_type,negotiated_shipping_pending,included_in_valid_value,created_at';
     record('SBE-ANALYTICS-CSV', csvOk, `rows=${csvLines.length - 1}, headerOk=${csvOk}`);
 
     await sellerCtx.close();
