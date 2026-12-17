@@ -109,6 +109,7 @@ export default function AdminSystemHealthPage() {
   }, []);
 
   const healthyCount = probes.filter((p) => p.ok).length;
+  const failedCount = probes.filter((p) => !p.ok).length;
   const avgLatency =
     probes.length > 0
       ? Math.round(probes.reduce((s, p) => s + p.latencyMs, 0) / probes.length)
@@ -118,9 +119,14 @@ export default function AdminSystemHealthPage() {
     {
       label: 'Dịch vụ API sẵn sàng',
       value: checking ? '—' : `${healthyCount}/${probes.length}`,
-      badgeText: healthyCount === probes.length && probes.length > 0 ? 'Ổn định' : undefined,
-      trend: healthyCount === probes.length ? 'up' : 'down',
-      hint: `Kiểm tra lúc ${lastChecked || '—'}`,
+      badgeText:
+        !checking && probes.length > 0
+          ? failedCount === 0
+            ? 'Ổn định'
+            : `${failedCount} lỗi`
+          : undefined,
+      trend: failedCount === 0 ? 'up' : 'down',
+      hint: `Kiểm tra lúc ${lastChecked || '—'} · không dùng fallback mô phỏng`,
     },
     {
       label: 'Độ trễ trung bình',
@@ -129,24 +135,45 @@ export default function AdminSystemHealthPage() {
       hint: 'Đo trực tiếp qua proxy same-origin /api/v1',
     },
     {
-      label: 'Cơ sở dữ liệu & Bộ nhớ đệm',
-      value: 'PG + Redis 6380',
-      trend: 'up',
-      hint: 'PostgreSQL PostGIS 5433 · Redis riêng biệt 6380 · MinIO 9000',
+      label: 'Hạ tầng kết nối API',
+      value: checking ? '—' : healthyCount > 0 ? 'API trực tuyến' : 'Mất kết nối API',
+      trend: healthyCount > 0 ? 'up' : 'down',
+      hint: 'Kiểm chứng gián tiếp qua phản hồi thực tế của Spring Boot API',
     },
     {
       label: 'Chế độ bảo vệ tài chính',
-      value: 'Flags OFF',
+      value: 'Flags OFF (mặc định)',
       trend: 'up',
-      hint: 'Chưa kích hoạt thanh toán thật / tự động trừ tiền',
+      hint: 'Chưa kích hoạt thanh toán thật, payout hay giải phóng billing',
     },
   ];
 
   const integrations = [
-    { name: 'Google OAuth 2.0 (Đăng nhập / Quên mật khẩu)', status: 'Đang hoạt động', scope: 'Auth' },
-    { name: 'MinIO Object Storage (Ảnh sản phẩm & tài liệu)', status: 'Đang hoạt động', scope: 'Media' },
-    { name: 'PayOS / Thanh toán đối tác (Billing)', status: 'An toàn (Flags OFF)', scope: 'Payment' },
-    { name: 'Email / SMS Transactional Gateway', status: 'Chờ cấu hình Phase 05', scope: 'Notification' },
+    {
+      name: 'Google OAuth 2.0 (Đăng nhập / Quên mật khẩu)',
+      status: 'Quản lý qua Env (Read-only)',
+      scope: 'Auth',
+      detail: 'Client ID/Secret ẩn theo chính sách bảo mật bí mật hạ tầng.',
+    },
+    {
+      name: 'MinIO Object Storage (Ảnh sản phẩm & tài liệu)',
+      status: 'Quản lý qua Env (Read-only)',
+      scope: 'Media',
+      detail: 'Bucket & khóa truy cập chỉ cấp ở backend, không trả về trình duyệt.',
+    },
+    {
+      name: 'PayOS / Thanh toán đối tác (Billing)',
+      status: 'An toàn (Flags OFF)',
+      scope: 'Payment',
+      detail: 'PAYOS_PAYMENT_ENABLED=false; không thực hiện giao dịch tiền thật.',
+    },
+    {
+      name: 'Cấu hình Email SMTP (N03 · Masked Read-only)',
+      status: 'MOCK_DEV · Read-only',
+      scope: 'N03 · SMTP',
+      detail:
+        'Host: •••• · Auth: Managed via Ops Env · Không mở API ghi SMTP trực tuyến để bảo vệ bí mật hạ tầng (AGENTS.md).',
+    },
   ];
 
   return (
@@ -218,12 +245,17 @@ export default function AdminSystemHealthPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             {integrations.map((item) => (
-              <div key={item.name} className="rounded-lg border border-border p-3 text-sm">
+              <div
+                key={item.name}
+                data-testid={item.scope.startsWith('N03') ? 'n03-smtp-masked-card' : undefined}
+                className="rounded-lg border border-border p-3 text-sm"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <Badge variant="outline">{item.scope}</Badge>
                   <Badge variant="secondary">{item.status}</Badge>
                 </div>
                 <p className="mt-1.5 text-xs font-medium text-foreground">{item.name}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">{item.detail}</p>
               </div>
             ))}
             <div className="flex items-center gap-2 rounded-lg bg-muted/60 p-2.5 text-xs text-muted-foreground">

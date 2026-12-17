@@ -1,8 +1,9 @@
 /*
  * OrbynAdmin Scoped Design System for CoVie Admin Console V2
  * Source: OrbynAdmin (MIT) commit 6c2796f7baf7330ca9f4e8260a92af59cb97070d — src/app/globals.css
- * Strictly scoped to [data-orbyn-admin] and [data-orbyn-admin-portal] so Storefront,
- * Buyer, Auth, and Seller Warm Ivory styles have zero collision or leakage.
+ * Strictly scoped to [data-orbyn-admin] and [data-orbyn-admin-portal] with isolated
+ * admin theme state (`data-orbyn-admin-theme`) so Storefront, Buyer, Auth, and Seller
+ * Warm Ivory themes have zero collision or cross-route mutation (AD-04).
  */
 
 [data-orbyn-admin],
@@ -51,8 +52,9 @@
   width: 100%;
 }
 
-html.dark [data-orbyn-admin],
-html.dark [data-orbyn-admin-portal] {
+html[data-orbyn-admin-theme='dark'] [data-orbyn-admin],
+html[data-orbyn-admin-theme='dark'] [data-orbyn-admin-portal],
+[data-orbyn-admin][data-admin-theme='dark'] {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -88,18 +90,18 @@ html.dark [data-orbyn-admin-portal] {
 }
 
 /* Shield OrbynAdmin from global storefront dark rules in covie-colors.css */
-html.dark [data-orbyn-admin] header,
-html.dark [data-orbyn-admin] header nav {
+html[data-orbyn-admin-theme='dark'] [data-orbyn-admin] header,
+html[data-orbyn-admin-theme='dark'] [data-orbyn-admin] header nav {
   background-color: color-mix(in oklch, var(--background) 85%, transparent);
   color: var(--foreground);
 }
 
-html.dark [data-orbyn-admin] input:not([type="checkbox"]):not([type="radio"]),
-html.dark [data-orbyn-admin] textarea,
-html.dark [data-orbyn-admin] select,
-html.dark [data-orbyn-admin-portal] input:not([type="checkbox"]):not([type="radio"]),
-html.dark [data-orbyn-admin-portal] textarea,
-html.dark [data-orbyn-admin-portal] select {
+html[data-orbyn-admin-theme='dark'] [data-orbyn-admin] input:not([type='checkbox']):not([type='radio']),
+html[data-orbyn-admin-theme='dark'] [data-orbyn-admin] textarea,
+html[data-orbyn-admin-theme='dark'] [data-orbyn-admin] select,
+html[data-orbyn-admin-theme='dark'] [data-orbyn-admin-portal] input:not([type='checkbox']):not([type='radio']),
+html[data-orbyn-admin-theme='dark'] [data-orbyn-admin-portal] textarea,
+html[data-orbyn-admin-theme='dark'] [data-orbyn-admin-portal] select {
   background-color: color-mix(in oklch, var(--input) 30%, transparent);
   color: var(--foreground);
   border-color: var(--input);
@@ -111,15 +113,15 @@ html.dark [data-orbyn-admin-portal] select {
 }
 
 /* Remove global storefront focus outline leak on cmdk command input */
-[data-orbyn-admin-portal] [data-slot="command-input"]:focus,
-[data-orbyn-admin-portal] [data-slot="command-input"]:focus-visible {
+[data-orbyn-admin-portal] [data-slot='command-input']:focus,
+[data-orbyn-admin-portal] [data-slot='command-input']:focus-visible {
   outline: none !important;
   box-shadow: none !important;
   border-color: transparent !important;
 }
 
 /* OrbynAdmin Inset & Sidebar helpers */
-[data-orbyn-admin] [data-slot="sidebar-wrapper"][data-variant="inset"] {
+[data-orbyn-admin] [data-slot='sidebar-wrapper'][data-variant='inset'] {
   background-color: var(--sidebar);
 }
 
@@ -137,7 +139,7 @@ html.dark [data-orbyn-admin-portal] select {
 
 /* Prevent iOS Safari input focus zoom on touch devices */
 @media (hover: none) and (pointer: coarse) {
-  [data-orbyn-admin] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  [data-orbyn-admin] input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
   [data-orbyn-admin] textarea,
   [data-orbyn-admin] select {
     font-size: 16px !important;

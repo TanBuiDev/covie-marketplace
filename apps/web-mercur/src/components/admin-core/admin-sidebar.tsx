@@ -17,8 +17,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { CovieMe } from '@/lib/covie-api';
 import { BrandLogo } from '@/components/brand/BrandLogo';
-import { useStorefront } from '@/components/enterprise/StorefrontContext';
-import { ADMIN_NAV_GROUPS, type AdminNavItem } from './nav-config';
+import { filterAdminNavGroups, type AdminNavItem } from './nav-config';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { Badge } from './ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
@@ -56,17 +55,19 @@ export function AdminSidebar({
   openModerationCount,
   isDark,
   onToggleTheme,
+  onLogout,
 }: {
   initialUser: CovieMe;
   adminGroups?: string[];
   openModerationCount?: number;
   isDark: boolean;
   onToggleTheme: () => void;
+  onLogout: () => Promise<void>;
 }) {
   const pathname = usePathname();
   const { state, isMobile } = useSidebar();
-  const { user, logout } = useStorefront();
-  const activeUser = user ?? initialUser;
+  const activeUser = initialUser;
+  const visibleGroups = React.useMemo(() => filterAdminNavGroups(adminGroups), [adminGroups]);
   const isCollapsed = state === 'collapsed' && !isMobile;
   const roleBadgeLabel = adminGroups.includes('SYSTEM_ADMIN')
     ? 'Admin'
@@ -113,7 +114,7 @@ export function AdminSidebar({
       </SidebarHeader>
 
       <SidebarContent className="overscroll-contain">
-        {ADMIN_NAV_GROUPS.map((group) => (
+        {visibleGroups.map((group) => (
           <SidebarGroup key={group.label}>
             <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
             <SidebarMenu>
@@ -140,9 +141,10 @@ export function AdminSidebar({
       <SidebarFooter>
         <AdminNavUser
           user={activeUser}
+          roleBadgeLabel={roleBadgeLabel}
           isDark={isDark}
           onToggleTheme={onToggleTheme}
-          onLogout={logout}
+          onLogout={onLogout}
         />
       </SidebarFooter>
       <SidebarRail />
@@ -229,11 +231,13 @@ function getInitials(name?: string, email?: string) {
 
 function AdminNavUser({
   user,
+  roleBadgeLabel,
   isDark,
   onToggleTheme,
   onLogout,
 }: {
   user: CovieMe;
+  roleBadgeLabel: string;
   isDark: boolean;
   onToggleTheme: () => void;
   onLogout: () => Promise<void>;
@@ -285,7 +289,7 @@ function AdminNavUser({
                   variant="secondary"
                   className="bg-emerald-500/10 text-[10px] text-emerald-700 dark:text-emerald-400"
                 >
-                  ADMIN
+                  {roleBadgeLabel}
                 </Badge>
               </div>
             </DropdownMenuLabel>

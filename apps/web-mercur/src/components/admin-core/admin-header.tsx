@@ -16,8 +16,11 @@ import {
 } from '@tabler/icons-react';
 
 import type { CovieMe } from '@/lib/covie-api';
-import { useStorefront } from '@/components/enterprise/StorefrontContext';
-import { ADMIN_NAV_GROUPS, ADMIN_SEGMENT_LABELS } from './nav-config';
+import {
+  ADMIN_SEGMENT_LABELS,
+  filterAdminNavGroups,
+  hasAnyAdminGroup,
+} from './nav-config';
 import { Kbd, KbdGroup } from './ui/kbd';
 import { SidebarTrigger } from './ui/sidebar';
 import { Button } from './ui/button';
@@ -74,19 +77,24 @@ function getInitials(name?: string, email?: string) {
 
 export function AdminHeader({
   initialUser,
+  adminGroups = ['SYSTEM_ADMIN'],
   openModerationCount = 0,
   isDark,
   onToggleTheme,
+  onLogout,
 }: {
   initialUser: CovieMe;
+  adminGroups?: string[];
   openModerationCount?: number;
   isDark: boolean;
   onToggleTheme: () => void;
+  onLogout: () => Promise<void>;
 }) {
   const crumbs = useAdminBreadcrumbs();
   const router = useRouter();
-  const { user, logout } = useStorefront();
-  const activeUser = user ?? initialUser;
+  const activeUser = initialUser;
+  const visibleGroups = React.useMemo(() => filterAdminNavGroups(adminGroups), [adminGroups]);
+  const canSeeModeration = hasAnyAdminGroup(adminGroups, ['SYSTEM_ADMIN', 'MODERATION']);
   const [commandOpen, setCommandOpen] = React.useState(false);
 
   const go = React.useCallback(
@@ -200,20 +208,24 @@ export function AdminHeader({
               </Badge>
             </div>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild className="items-start gap-3 py-2.5">
-              <Link href="/admin/moderation">
-                <IconShieldCheck className="mt-0.5 size-4 text-amber-600 dark:text-amber-400" />
-                <div className="grid min-w-0 gap-0.5">
-                  <p className="text-sm font-medium">Hàng đợi kiểm duyệt</p>
-                  <span className="text-xs text-muted-foreground">
-                    {openModerationCount > 0
-                      ? `Hiện có ${openModerationCount} hồ sơ đang chờ Quản trị viên xử lý.`
-                      : 'Không có hồ sơ tồn đọng cần xử lý ngay.'}
-                  </span>
-                </div>
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
+            {canSeeModeration && (
+              <>
+                <DropdownMenuItem asChild className="items-start gap-3 py-2.5">
+                  <Link href="/admin/moderation">
+                    <IconShieldCheck className="mt-0.5 size-4 text-amber-600 dark:text-amber-400" />
+                    <div className="grid min-w-0 gap-0.5">
+                      <p className="text-sm font-medium">Hàng đợi kiểm duyệt</p>
+                      <span className="text-xs text-muted-foreground">
+                        {openModerationCount > 0
+                          ? `Hiện có ${openModerationCount} hồ sơ đang chờ Quản trị viên xử lý.`
+                          : 'Không có hồ sơ tồn đọng cần xử lý ngay.'}
+                      </span>
+                    </div>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuItem asChild className="justify-center text-sm font-medium">
               <Link href="/admin/audit">Xem nhật ký hệ thống</Link>
             </DropdownMenuItem>
@@ -278,7 +290,7 @@ export function AdminHeader({
             <DropdownMenuItem
               variant="destructive"
               data-testid="admin-logout-button"
-              onSelect={() => void logout()}
+              onSelect={() => void onLogout()}
             >
               <IconLogout className="size-4" /> Đăng xuất
             </DropdownMenuItem>
@@ -290,7 +302,7 @@ export function AdminHeader({
         <CommandInput placeholder="Tìm trang quản trị, tính năng hoặc thao tác..." />
         <CommandList>
           <CommandEmpty>Không tìm thấy mục phù hợp.</CommandEmpty>
-          {ADMIN_NAV_GROUPS.map((group) => (
+          {visibleGroups.map((group) => (
             <CommandGroup key={group.label} heading={group.label}>
               {group.items.flatMap((item) => {
                 if (item.items?.length) {

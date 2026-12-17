@@ -133,6 +133,30 @@ export function StorefrontProvider({
     setIsAuthLoading(false);
   }, [refreshCarts, refreshMerchants]);
 
+  // Ensure Storefront theme preference (`covie_theme`) is restored if navigating back from `/admin` (AD-04)
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    delete root.dataset.orbynAdminTheme;
+    try {
+      const saved = localStorage.getItem('covie_theme');
+      const dark =
+        saved === 'dark' ||
+        (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      if (dark) {
+        root.classList.add('dark');
+        root.dataset.theme = 'dark';
+        root.style.colorScheme = 'dark';
+      } else {
+        root.classList.remove('dark');
+        root.dataset.theme = 'light';
+        root.style.colorScheme = 'light';
+      }
+    } catch {
+      // ignore storage restrictions
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
     fetch('/api/session', { credentials: 'include', cache: 'no-store' })
