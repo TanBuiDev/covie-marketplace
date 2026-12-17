@@ -101,7 +101,7 @@ export function BrandLogo({
     loading: priority ? ('eager' as const) : ('lazy' as const),
     decoding: priority ? ('sync' as const) : ('async' as const),
     draggable: false,
-    style: { width: `${w}px`, height: `${h}px` },
+    style: { width: `${w}px`, height: `${h}px`, maxWidth: '100%' },
   };
 
   if (theme === 'auto') {

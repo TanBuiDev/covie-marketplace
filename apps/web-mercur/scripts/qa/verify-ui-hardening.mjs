@@ -221,6 +221,33 @@ function record(id, pass, detail) {
     await setTheme(sellerPage, 'covie_seller_theme', 'light');
     await sellerPage.screenshot({ path: path.join(VISUAL_DIR, 'seller-dashboard-1440-light.png') });
 
+    // Check BrandLogo zero-clipping & aspect-ratio integrity inside Seller sidebar
+    const sellerLogoCheck = await sellerPage.evaluate(() => {
+      const span = document.querySelector('[data-mercur-seller] [data-testid="brand-logo-full"]');
+      const img = span?.querySelector('img');
+      const headerRow = span?.closest('div');
+      if (!span || !img || !headerRow) return { found: false };
+      const rImg = img.getBoundingClientRect();
+      const rSpan = span.getBoundingClientRect();
+      const rRow = headerRow.getBoundingClientRect();
+      const naturalRatio = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 414.25 / 107;
+      const renderedRatio = rImg.width / Math.max(1, rImg.height);
+      const clipped =
+        rImg.right > rRow.right + 1 ||
+        rImg.bottom > rSpan.bottom + 1 ||
+        rImg.top < rSpan.top - 1 ||
+        rImg.left < rRow.left - 1;
+      const ratioDiff = Math.abs(renderedRatio - naturalRatio) / naturalRatio;
+      return {
+        found: true,
+        w: Math.round(rImg.width),
+        h: Math.round(rImg.height),
+        clipped,
+        ratioDiff: Number(ratioDiff.toFixed(4)),
+      };
+    });
+    telemetry.sellerLogoCheck = sellerLogoCheck;
+
     // Check computed borderRadius & --radius on Seller controls (UI-03)
     const sellerRadiiLight = await sellerPage.evaluate(() => {
       const root = document.querySelector('[data-mercur-seller]');
@@ -510,8 +537,9 @@ function record(id, pass, detail) {
         hasRadius(sellerRadiiLight.badgeRadius) &&
         hasRadius(sellerRadiiLight.cardRadius) &&
         hasRadius(merchantMenuInfo.borderRadius) &&
-        hasRadius(cmdInfo.borderRadius),
-      `--radius="${sellerRadiiLight.cssVarRadius}", btn=${sellerRadiiLight.buttonRadius}, badge=${sellerRadiiLight.badgeRadius}, card=${sellerRadiiLight.cardRadius}, menu=${merchantMenuInfo.borderRadius}, cmd=${cmdInfo.borderRadius}`
+        hasRadius(cmdInfo.borderRadius) &&
+        Boolean(sellerLogoCheck.found && !sellerLogoCheck.clipped && sellerLogoCheck.ratioDiff < 0.03),
+      `--radius="${sellerRadiiLight.cssVarRadius}", btn=${sellerRadiiLight.buttonRadius}, badge=${sellerRadiiLight.badgeRadius}, card=${sellerRadiiLight.cardRadius}, menu=${merchantMenuInfo.borderRadius}, cmd=${cmdInfo.borderRadius}, logo=${sellerLogoCheck.w}x${sellerLogoCheck.h}(clipped=${sellerLogoCheck.clipped})`
     );
 
     const allRawHits = [...dashRawHits, ...telemetry.rawEnums.flatMap((x) => x.hits)];

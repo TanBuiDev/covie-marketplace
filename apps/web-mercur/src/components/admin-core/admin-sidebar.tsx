@@ -88,15 +88,22 @@ export function AdminSidebar({
               <Link href="/admin" className="flex items-center gap-2.5">
                 {isCollapsed ? (
                   <div className="flex size-8 items-center justify-center rounded-lg">
-                    <BrandLogo variant="symbol" size="sm" theme={isDark ? 'dark' : 'light'} />
+                    <BrandLogo
+                      variant="symbol"
+                      height={24}
+                      theme={isDark ? 'dark' : 'light'}
+                      decorative
+                      priority
+                    />
                   </div>
                 ) : (
                   <div className="flex min-w-0 flex-1 items-center justify-between gap-2 px-1">
                     <BrandLogo
                       variant="full"
-                      size="sm"
+                      height={28}
                       theme={isDark ? 'dark' : 'light'}
-                      className="h-7 w-auto"
+                      decorative
+                      priority
                     />
                     <Badge
                       variant="secondary"

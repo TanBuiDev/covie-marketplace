@@ -89,7 +89,7 @@ function SellerNoMerchantView({ user }: { user: CovieMe }) {
     >
       <div className="ms-card w-full max-w-md p-6 text-center">
         <div className="mb-4 flex justify-center">
-          <BrandLogo variant="full" size="sm" className="h-7 w-auto" />
+          <BrandLogo variant="full" height={28} priority />
         </div>
         <div className="mx-auto flex size-11 items-center justify-center rounded-lg border border-[var(--ms-border-base)] bg-[var(--ms-bg-subtle)] text-[var(--ms-fg-subtle)]">
           <Buildings className="size-5" />

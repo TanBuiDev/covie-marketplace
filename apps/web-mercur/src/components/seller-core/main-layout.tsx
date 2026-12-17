@@ -82,16 +82,27 @@ function MerchantSwitcherHeader() {
 
   return (
     <div className="w-full p-3">
-      <div className="mb-2 flex items-center justify-between px-1">
-        <Link href="/seller" className="flex items-center gap-2 overflow-hidden">
+      <div className="mb-2.5 flex items-center justify-between gap-2 px-0.5">
+        <Link
+          href="/seller"
+          aria-label="CoVie Kênh người bán"
+          className="flex shrink-0 items-center"
+        >
           {state === 'collapsed' ? (
-            <BrandLogo variant="symbol" size="sm" theme={isDark ? 'dark' : 'light'} />
+            <BrandLogo
+              variant="symbol"
+              height={24}
+              theme={isDark ? 'dark' : 'light'}
+              decorative
+              priority
+            />
           ) : (
             <BrandLogo
               variant="full"
-              size="sm"
+              height={26}
               theme={isDark ? 'dark' : 'light'}
-              className="h-6 w-auto"
+              decorative
+              priority
             />
           )}
         </Link>
