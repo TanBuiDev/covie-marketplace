@@ -791,7 +791,10 @@ async function main() {
     await adminPage.setViewportSize({ width: 390, height: 844 });
     await adminPage.goto(`${BASE_URL}/admin/support`, { waitUntil: 'networkidle' });
     const mobileOverflow = await adminPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    await adminPage.evaluate(() => document.documentElement.classList.add('dark'));
+    await adminPage.evaluate(() => {
+      document.documentElement.classList.add('dark');
+      document.documentElement.dataset.orbynAdminTheme = 'dark';
+    });
     await adminPage.waitForTimeout(200);
     await adminPage.screenshot({
       path: path.join(OUT_DIR, 'phase05-07-admin-support-mobile-390-dark.png'),

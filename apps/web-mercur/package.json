@@ -10,7 +10,12 @@
     "typecheck": "tsc --noEmit",
     "qa:admin:audit": "node scripts/qa/audit-admin-inventory.mjs",
     "qa:admin:e2e": "node scripts/qa/verify-admin-console.mjs",
-    "qa:phase05:e2e": "node scripts/qa/verify-phase05-e2e.mjs"
+    "qa:phase05:e2e": "node scripts/qa/verify-phase05-e2e.mjs",
+    "qa:seller:audit": "node scripts/qa/audit-seller-coverage.mjs",
+    "qa:seller:e2e": "node scripts/qa/verify-seller-e2e.mjs",
+    "qa:buyer:e2e": "node scripts/qa/verify-buyer-center.mjs",
+    "qa:storefront:e2e": "node scripts/qa/verify-storefront.mjs",
+    "qa:cross-role:e2e": "node scripts/qa/verify-cross-role-journeys.mjs"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.1",

@@ -644,7 +644,10 @@ async function main() {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto(`${BASE_URL}/admin`, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid="admin-dashboard-overview"]', { timeout: 15000 });
-      await page.evaluate(() => document.documentElement.classList.remove('dark'));
+      await page.evaluate(() => {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.dataset.orbynAdminTheme = 'light';
+      });
       await page.waitForTimeout(250);
 
       const lightOverflow = await page.evaluate(
@@ -657,7 +660,10 @@ async function main() {
       if (lightOverflow > 1) responsiveOk = false;
 
       if (vp.dark) {
-        await page.evaluate(() => document.documentElement.classList.add('dark'));
+        await page.evaluate(() => {
+          document.documentElement.classList.add('dark');
+          document.documentElement.dataset.orbynAdminTheme = 'dark';
+        });
         await page.waitForTimeout(250);
         const darkOverflow = await page.evaluate(
           () => document.documentElement.scrollWidth - window.innerWidth
@@ -667,7 +673,10 @@ async function main() {
         report.screenshots.push(darkFile);
         responsiveResults.push({ viewport: vp.name, mode: 'dark', overflowPx: darkOverflow });
         if (darkOverflow > 1) responsiveOk = false;
-        await page.evaluate(() => document.documentElement.classList.remove('dark'));
+        await page.evaluate(() => {
+          document.documentElement.classList.remove('dark');
+          document.documentElement.dataset.orbynAdminTheme = 'light';
+        });
       }
     }
 
