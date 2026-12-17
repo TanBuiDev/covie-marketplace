@@ -13,7 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { clientApi, formatVnd } from '@/lib/covie-api';
+import { clientApi, extractMoneyAmount, formatVnd, type MoneyValue } from '@/lib/covie-api';
 import { OrderComplaintSection } from '@/components/orders/OrderComplaintSection';
 import {
   formatOrderStatusVi,
@@ -35,14 +35,15 @@ interface OrderDetail {
     itemName?: string;
     variantName?: string;
     quantity: number;
-    unitPrice?: number;
-    lineTotal?: number;
+    unitPrice?: MoneyValue;
+    lineTotal?: MoneyValue;
   }>;
   pricing?: {
-    subtotal?: number;
-    shippingFee?: number | null;
-    total?: number | null;
-    knownTotal?: number;
+    subtotal?: MoneyValue;
+    shippingFee?: MoneyValue;
+    shippingFeeType?: string | null;
+    total?: MoneyValue;
+    knownTotal?: MoneyValue;
   };
   fulfillment?: {
     method?: string;
@@ -180,8 +181,13 @@ export default function OrderDetailPage() {
   }
 
   const actionableButtons = (order.allowedActions || []).filter((a) => Boolean(ACTION_MAP[a]));
+  const totalAmt = extractMoneyAmount(order.pricing?.total);
+  const shippingAmt = extractMoneyAmount(order.pricing?.shippingFee);
   const totalAmount =
-    order.pricing?.total ?? order.pricing?.knownTotal ?? order.pricing?.subtotal ?? null;
+    totalAmt ??
+    extractMoneyAmount(order.pricing?.knownTotal) ??
+    extractMoneyAmount(order.pricing?.subtotal) ??
+    null;
 
   return (
     <main id="main-content" className="mercur-container py-8">
@@ -272,7 +278,10 @@ export default function OrderDetailPage() {
                     </p>
                   </div>
                   <span className="text-[15px] font-bold tabular-nums text-[#252824]">
-                    {formatVnd(it.lineTotal ?? (it.unitPrice || 0) * it.quantity)}
+                    {formatVnd(
+                      extractMoneyAmount(it.lineTotal) ??
+                        (extractMoneyAmount(it.unitPrice) ?? 0) * it.quantity
+                    )}
                   </span>
                 </li>
               ))}
@@ -307,7 +316,7 @@ export default function OrderDetailPage() {
 
           {/* Review form when COMPLETED */}
           {order.status === 'COMPLETED' && !reviewSubmitted && (
-            <section className="rounded-[22px] border border-[#DEDAD1] bg-white p-6">
+            <section id="review" className="scroll-mt-28 rounded-[22px] border border-[#DEDAD1] bg-white p-6">
               <h2 className="text-[16px] font-bold text-[#252824]">Đánh giá đơn hàng</h2>
               <form onSubmit={handleSubmitReview} className="mt-3 space-y-3">
                 <div className="flex items-center gap-1.5">
@@ -363,20 +372,24 @@ export default function OrderDetailPage() {
               <div className="flex justify-between text-[#555C54]">
                 <span>Phí giao nhận</span>
                 <span className="font-semibold tabular-nums text-[#252824]">
-                  {order.pricing?.shippingFee != null
-                    ? formatVnd(order.pricing.shippingFee)
+                  {shippingAmt != null
+                    ? formatVnd(shippingAmt)
                     : 'Phí giao hàng đang thỏa thuận'}
                 </span>
               </div>
               <div className="flex justify-between border-t border-[#DEDAD1] pt-3 text-[17px] font-bold text-[#252824]">
-                <span>{order.pricing?.total != null ? 'Tổng cộng' : 'Tiền hàng tạm tính'}</span>
+                <span>{totalAmt != null ? 'Tổng cộng' : 'Tiền hàng tạm tính'}</span>
                 <span className="tabular-nums text-[#047857]">{formatVnd(totalAmount)}</span>
               </div>
-              {order.pricing?.total == null && (
+              {totalAmt == null && (
                 <p className="text-[12px] text-[#704800]">
                   Phí giao hàng đang thỏa thuận trực tiếp với cửa hàng (chưa cộng vào tổng cuối).
                 </p>
               )}
+              <p className="border-t border-[#DEDAD1] pt-2.5 text-[12px] text-[#555C54]">
+                Thanh toán trực tiếp cho cửa hàng (COD hoặc chuyển khoản thỏa thuận). Trạng thái hoàn tất đơn
+                và xác nhận đã thanh toán được theo dõi độc lập theo chính sách POL-02.
+              </p>
             </div>
           </div>
 
