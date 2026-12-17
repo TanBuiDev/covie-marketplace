@@ -176,7 +176,9 @@ export interface CovieMerchantSummary {
   name: string;
   slug: string;
   status?: string;
+  currentUserRole?: 'OWNER' | 'MANAGER' | 'STAFF' | string;
   role?: string;
+  version?: number;
 }
 
 export const DEFAULT_LOCATION = {
@@ -192,9 +194,20 @@ export function getApiBase(isServer: boolean): string {
   return isServer ? `${INTERNAL_API}/api/v1` : '/api/v1';
 }
 
-export function formatVnd(amount?: number | null): string {
-  if (amount == null || Number.isNaN(amount)) return 'Liên hệ';
-  return `${new Intl.NumberFormat('vi-VN').format(Math.round(amount))} ₫`;
+export type MoneyValue = number | { amount?: number | null; currency?: string } | null | undefined;
+
+export function extractMoneyAmount(value: MoneyValue): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (value && typeof value === 'object' && typeof value.amount === 'number' && Number.isFinite(value.amount)) {
+    return value.amount;
+  }
+  return null;
+}
+
+export function formatVnd(amount?: MoneyValue): string {
+  const num = extractMoneyAmount(amount);
+  if (num == null || Number.isNaN(num)) return 'Liên hệ';
+  return `${new Intl.NumberFormat('vi-VN').format(Math.round(num))} ₫`;
 }
 
 export function formatDistance(meters?: number | null): string | null {
@@ -600,14 +613,24 @@ async function fetchCsrfToken(): Promise<string | null> {
   }
 }
 
+export interface ClientApiResult<T = unknown> {
+  ok: boolean;
+  status: number;
+  data: T | null;
+  error?: string;
+}
+
+export interface ClientApiOptions {
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+  body?: unknown;
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
+}
+
 export async function clientApi<T = unknown>(
   path: string,
-  options: {
-    method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
-    body?: unknown;
-    headers?: Record<string, string>;
-  } = {}
-): Promise<{ ok: boolean; status: number; data: T | null; error?: string }> {
+  options: ClientApiOptions = {}
+): Promise<ClientApiResult<T>> {
   const method = options.method || 'GET';
   const headers: Record<string, string> = {
     Accept: 'application/json',
@@ -636,6 +659,7 @@ export async function clientApi<T = unknown>(
       method,
       credentials: 'include',
       headers,
+      signal: options.signal,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
     if (res.status === 204) {

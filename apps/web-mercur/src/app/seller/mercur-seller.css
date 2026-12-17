@@ -1,0 +1,324 @@
+/*
+ * Mercur Vendor Scoped Design System for CoVie Seller Center (Phase 02)
+ * Source:
+ *   - Mercur packages/vendor/src/index.css (MIT, commit fd2167a1a731ec1aadbbb39d68b760add6eda004)
+ *   - @medusajs/ui-preset@2.23.2 theme/tokens/colors.ts & effects.ts (MIT)
+ *
+ * Strictly scoped to [data-mercur-seller] and [data-mercur-seller-portal] with isolated
+ * `covie_seller_theme` preference (`html[data-mercur-seller-theme="dark"]`) so Storefront
+ * Warm Ivory and Admin OrbynAdmin styles have zero collision or bleed.
+ */
+
+[data-mercur-seller],
+[data-mercur-seller-portal] {
+  --ms-ease-sidebar: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Light Mode — exact @medusajs/ui-preset light tokens */
+  --ms-bg-base: rgba(255, 255, 255, 1);
+  --ms-bg-base-hover: rgba(244, 244, 245, 1);
+  --ms-bg-base-pressed: rgba(228, 228, 231, 1);
+  --ms-bg-subtle: rgba(250, 250, 250, 1);
+  --ms-bg-subtle-hover: rgba(244, 244, 245, 1);
+  --ms-bg-subtle-pressed: rgba(228, 228, 231, 1);
+  --ms-bg-component: rgba(250, 250, 250, 1);
+  --ms-bg-component-hover: rgba(244, 244, 245, 1);
+  --ms-bg-field: rgba(250, 250, 250, 1);
+  --ms-bg-field-hover: rgba(244, 244, 245, 1);
+  --ms-bg-field-component: rgba(255, 255, 255, 1);
+  --ms-bg-highlight: rgba(239, 246, 255, 1);
+  --ms-bg-overlay: rgba(24, 24, 27, 0.4);
+  --ms-bg-interactive: rgba(59, 130, 246, 1);
+
+  --ms-fg-base: rgba(24, 24, 27, 1);
+  --ms-fg-subtle: rgba(82, 82, 91, 1);
+  --ms-fg-muted: rgba(113, 113, 122, 1);
+  --ms-fg-disabled: rgba(161, 161, 170, 1);
+  --ms-fg-on-color: rgba(255, 255, 255, 1);
+  --ms-fg-on-inverted: rgba(255, 255, 255, 1);
+  --ms-fg-interactive: rgba(59, 130, 246, 1);
+  --ms-fg-interactive-hover: rgba(37, 99, 235, 1);
+  --ms-fg-error: rgba(225, 29, 72, 1);
+
+  --ms-border-base: rgba(228, 228, 231, 1);
+  --ms-border-strong: rgba(212, 212, 216, 1);
+  --ms-border-interactive: rgba(59, 130, 246, 1);
+  --ms-border-error: rgba(225, 29, 72, 1);
+
+  --ms-button-inverted: rgba(39, 39, 42, 1);
+  --ms-button-inverted-hover: rgba(63, 63, 70, 1);
+  --ms-button-neutral: rgba(255, 255, 255, 1);
+  --ms-button-neutral-hover: rgba(244, 244, 245, 1);
+  --ms-button-danger: rgba(225, 29, 72, 1);
+  --ms-button-danger-hover: rgba(190, 18, 60, 1);
+
+  --ms-tag-neutral-bg: rgba(244, 244, 245, 1);
+  --ms-tag-neutral-border: rgba(228, 228, 231, 1);
+  --ms-tag-neutral-text: rgba(82, 82, 91, 1);
+  --ms-tag-green-bg: rgba(209, 250, 229, 1);
+  --ms-tag-green-border: rgba(167, 243, 208, 1);
+  --ms-tag-green-text: rgba(6, 95, 70, 1);
+  --ms-tag-blue-bg: rgba(219, 234, 254, 1);
+  --ms-tag-blue-border: rgba(191, 219, 254, 1);
+  --ms-tag-blue-text: rgba(30, 64, 175, 1);
+  --ms-tag-orange-bg: rgba(255, 237, 213, 1);
+  --ms-tag-orange-border: rgba(254, 215, 170, 1);
+  --ms-tag-orange-text: rgba(154, 52, 18, 1);
+  --ms-tag-red-bg: rgba(255, 228, 230, 1);
+  --ms-tag-red-border: rgba(254, 205, 211, 1);
+  --ms-tag-red-text: rgba(159, 18, 57, 1);
+  --ms-tag-purple-bg: rgba(237, 233, 254, 1);
+  --ms-tag-purple-border: rgba(221, 214, 254, 1);
+  --ms-tag-purple-text: rgba(91, 33, 182, 1);
+
+  --ms-elevation-card-rest:
+    0px 0px 0px 1px rgba(0, 0, 0, 0.08),
+    0px 1px 2px -1px rgba(0, 0, 0, 0.08),
+    0px 2px 4px 0px rgba(0, 0, 0, 0.04);
+  --ms-elevation-card-hover:
+    0px 0px 0px 1px rgba(0, 0, 0, 0.08),
+    0px 1px 2px -1px rgba(0, 0, 0, 0.08),
+    0px 2px 8px 0px rgba(0, 0, 0, 0.1);
+  --ms-elevation-flyout:
+    0px 0px 0px 1px rgba(0, 0, 0, 0.08),
+    0px 4px 8px 0px rgba(0, 0, 0, 0.08),
+    0px 8px 16px 0px rgba(0, 0, 0, 0.08);
+  --ms-elevation-modal:
+    0px 0px 0px 1px rgba(255, 255, 255, 1) inset,
+    0px 0px 0px 1.5px rgba(228, 228, 231, 0.6) inset,
+    0px 0px 0px 1px rgba(0, 0, 0, 0.08),
+    0px 8px 16px 0px rgba(0, 0, 0, 0.08),
+    0px 16px 32px 0px rgba(0, 0, 0, 0.08);
+  --ms-borders-base:
+    0px 1px 2px 0px rgba(0, 0, 0, 0.12),
+    0px 0px 0px 1px rgba(0, 0, 0, 0.08);
+  --ms-borders-focus:
+    0px 0px 0px 1px rgba(255, 255, 255, 1),
+    0px 0px 0px 3px rgba(59, 130, 246, 0.6);
+
+  /* Brand accent bridge for CoVie primary calls-to-action */
+  --ms-brand: #047857;
+  --ms-brand-hover: #065f46;
+
+  color: var(--ms-fg-base);
+  font-family: var(--covie-font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
+}
+
+[data-mercur-seller] {
+  background-color: var(--ms-bg-subtle);
+  min-height: 100svh;
+  width: 100%;
+}
+
+/* Dark Mode — exact @medusajs/ui-preset dark tokens */
+html[data-mercur-seller-theme='dark'] [data-mercur-seller],
+html[data-mercur-seller-theme='dark'] [data-mercur-seller-portal],
+[data-mercur-seller][data-seller-theme='dark'] {
+  --ms-bg-base: rgba(33, 33, 36, 1);
+  --ms-bg-base-hover: rgba(39, 39, 42, 1);
+  --ms-bg-base-pressed: rgba(63, 63, 70, 1);
+  --ms-bg-subtle: rgba(24, 24, 27, 1);
+  --ms-bg-subtle-hover: rgba(33, 33, 36, 1);
+  --ms-bg-subtle-pressed: rgba(39, 39, 42, 1);
+  --ms-bg-component: rgba(39, 39, 42, 1);
+  --ms-bg-component-hover: rgba(255, 255, 255, 0.1);
+  --ms-bg-field: rgba(255, 255, 255, 0.04);
+  --ms-bg-field-hover: rgba(255, 255, 255, 0.08);
+  --ms-bg-field-component: rgba(33, 33, 36, 1);
+  --ms-bg-highlight: rgba(23, 37, 84, 1);
+  --ms-bg-overlay: rgba(24, 24, 27, 0.72);
+  --ms-bg-interactive: rgba(96, 165, 250, 1);
+
+  --ms-fg-base: rgba(244, 244, 245, 1);
+  --ms-fg-subtle: rgba(161, 161, 170, 1);
+  --ms-fg-muted: rgba(113, 113, 122, 1);
+  --ms-fg-disabled: rgba(82, 82, 91, 1);
+  --ms-fg-on-color: rgba(255, 255, 255, 1);
+  --ms-fg-on-inverted: rgba(24, 24, 27, 1);
+  --ms-fg-interactive: rgba(96, 165, 250, 1);
+  --ms-fg-interactive-hover: rgba(147, 197, 253, 1);
+  --ms-fg-error: rgba(251, 113, 133, 1);
+
+  --ms-border-base: rgba(255, 255, 255, 0.08);
+  --ms-border-strong: rgba(255, 255, 255, 0.16);
+  --ms-border-interactive: rgba(96, 165, 250, 1);
+  --ms-border-error: rgba(251, 113, 133, 1);
+
+  --ms-button-inverted: rgba(82, 82, 91, 1);
+  --ms-button-inverted-hover: rgba(113, 113, 122, 1);
+  --ms-button-neutral: rgba(255, 255, 255, 0.04);
+  --ms-button-neutral-hover: rgba(255, 255, 255, 0.08);
+  --ms-button-danger: rgba(159, 18, 57, 1);
+  --ms-button-danger-hover: rgba(190, 18, 60, 1);
+
+  --ms-tag-neutral-bg: rgba(255, 255, 255, 0.08);
+  --ms-tag-neutral-border: rgba(255, 255, 255, 0.06);
+  --ms-tag-neutral-text: rgba(212, 212, 216, 1);
+  --ms-tag-green-bg: rgba(2, 44, 34, 1);
+  --ms-tag-green-border: rgba(6, 78, 59, 1);
+  --ms-tag-green-text: rgba(52, 211, 153, 1);
+  --ms-tag-blue-bg: rgba(23, 37, 84, 1);
+  --ms-tag-blue-border: rgba(30, 58, 138, 1);
+  --ms-tag-blue-text: rgba(147, 197, 253, 1);
+  --ms-tag-orange-bg: rgba(67, 20, 7, 1);
+  --ms-tag-orange-border: rgba(124, 45, 18, 1);
+  --ms-tag-orange-text: rgba(253, 186, 116, 1);
+  --ms-tag-red-bg: rgba(76, 5, 25, 1);
+  --ms-tag-red-border: rgba(136, 19, 55, 1);
+  --ms-tag-red-text: rgba(253, 164, 175, 1);
+  --ms-tag-purple-bg: rgba(46, 16, 101, 1);
+  --ms-tag-purple-border: rgba(91, 33, 182, 1);
+  --ms-tag-purple-text: rgba(196, 181, 253, 1);
+
+  --ms-elevation-card-rest:
+    0px -1px 0px 0px rgba(255, 255, 255, 0.06),
+    0px 0px 0px 1px rgba(255, 255, 255, 0.06),
+    0px 0px 0px 1px rgba(39, 39, 42, 1),
+    0px 1px 2px 0px rgba(0, 0, 0, 0.32),
+    0px 2px 4px 0px rgba(0, 0, 0, 0.32);
+  --ms-elevation-card-hover:
+    0px -1px 0px 0px rgba(255, 255, 255, 0.06),
+    0px 0px 0px 1px rgba(255, 255, 255, 0.06),
+    0px 0px 0px 1px rgba(39, 39, 42, 1),
+    0px 1px 4px 0px rgba(0, 0, 0, 0.48),
+    0px 2px 8px 0px rgba(0, 0, 0, 0.48);
+  --ms-elevation-flyout:
+    0px -1px 0px 0px rgba(255, 255, 255, 0.04),
+    0px 0px 0px 1px rgba(255, 255, 255, 0.1),
+    0px 4px 8px 0px rgba(0, 0, 0, 0.32),
+    0px 8px 16px 0px rgba(0, 0, 0, 0.32);
+  --ms-elevation-modal:
+    0px 0px 0px 1px rgba(24, 24, 27, 1) inset,
+    0px 0px 0px 1.5px rgba(255, 255, 255, 0.06) inset,
+    0px -1px 0px 0px rgba(255, 255, 255, 0.04),
+    0px 0px 0px 1px rgba(255, 255, 255, 0.1),
+    0px 4px 8px 0px rgba(0, 0, 0, 0.32),
+    0px 8px 16px 0px rgba(0, 0, 0, 0.32);
+  --ms-borders-base:
+    0px -1px 0px 0px rgba(255, 255, 255, 0.06),
+    0px 0px 0px 1px rgba(255, 255, 255, 0.06),
+    0px 0px 0px 1px rgba(39, 39, 42, 1),
+    0px 0px 1px 1.5px rgba(0, 0, 0, 0.24),
+    0px 2px 2px 0px rgba(0, 0, 0, 0.24);
+  --ms-borders-focus:
+    0px 0px 0px 1px rgba(24, 24, 27, 1),
+    0px 0px 0px 3px rgba(96, 165, 250, 0.8);
+
+  --ms-brand: #10b981;
+  --ms-brand-hover: #059669;
+}
+
+/* Shield Mercur Seller from global storefront dark rules in covie-colors.css */
+html[data-mercur-seller-theme='dark'] [data-mercur-seller] header,
+html[data-mercur-seller-theme='dark'] [data-mercur-seller] header nav {
+  background-color: var(--ms-bg-subtle);
+  color: var(--ms-fg-base);
+}
+
+html[data-mercur-seller-theme='dark'] [data-mercur-seller] input:not([type='checkbox']):not([type='radio']),
+html[data-mercur-seller-theme='dark'] [data-mercur-seller] textarea,
+html[data-mercur-seller-theme='dark'] [data-mercur-seller] select,
+html[data-mercur-seller-theme='dark'] [data-mercur-seller-portal] input:not([type='checkbox']):not([type='radio']),
+html[data-mercur-seller-theme='dark'] [data-mercur-seller-portal] textarea,
+html[data-mercur-seller-theme='dark'] [data-mercur-seller-portal] select {
+  background-color: var(--ms-bg-field);
+  color: var(--ms-fg-base);
+  border-color: var(--ms-border-strong);
+}
+
+/* Mercur Vendor Surface & Elevation Utilities (scoped) */
+[data-mercur-seller] .ms-surface-base,
+[data-mercur-seller-portal] .ms-surface-base {
+  background-color: var(--ms-bg-base);
+  color: var(--ms-fg-base);
+}
+
+[data-mercur-seller] .ms-surface-subtle,
+[data-mercur-seller-portal] .ms-surface-subtle {
+  background-color: var(--ms-bg-subtle);
+  color: var(--ms-fg-base);
+}
+
+[data-mercur-seller] .ms-card,
+[data-mercur-seller-portal] .ms-card {
+  background-color: var(--ms-bg-base);
+  color: var(--ms-fg-base);
+  border-radius: 0.5rem;
+  box-shadow: var(--ms-elevation-card-rest);
+}
+
+[data-mercur-seller] .ms-card-interactive {
+  background-color: var(--ms-bg-base);
+  color: var(--ms-fg-base);
+  border-radius: 0.5rem;
+  box-shadow: var(--ms-elevation-card-rest);
+  transition: box-shadow 150ms ease, background-color 150ms ease;
+}
+
+[data-mercur-seller] .ms-card-interactive:hover {
+  box-shadow: var(--ms-elevation-card-hover);
+}
+
+[data-mercur-seller] .ms-divider-dashed,
+[data-mercur-seller-portal] .ms-divider-dashed {
+  height: 1px;
+  width: 100%;
+  background-image: linear-gradient(90deg, var(--ms-border-strong) 4px, transparent 4px);
+  background-size: 8px 1px;
+  background-repeat: repeat-x;
+}
+
+[data-mercur-seller] .ms-nav-active {
+  background-color: var(--ms-bg-base);
+  color: var(--ms-fg-base);
+  box-shadow: var(--ms-elevation-card-rest);
+}
+
+[data-mercur-seller] .ms-nav-idle {
+  color: var(--ms-fg-subtle);
+}
+
+[data-mercur-seller] .ms-nav-idle:hover {
+  background-color: var(--ms-bg-subtle-hover);
+  color: var(--ms-fg-base);
+}
+
+[data-mercur-seller] .ms-sidebar-transition {
+  transition: width 200ms var(--ms-ease-sidebar);
+}
+
+[data-mercur-seller-portal] .ms-flyout {
+  background-color: var(--ms-bg-base);
+  color: var(--ms-fg-base);
+  box-shadow: var(--ms-elevation-flyout);
+}
+
+[data-mercur-seller-portal] .ms-modal {
+  background-color: var(--ms-bg-base);
+  color: var(--ms-fg-base);
+  box-shadow: var(--ms-elevation-modal);
+}
+
+[data-mercur-seller] *:focus-visible,
+[data-mercur-seller-portal] *:focus-visible {
+  outline: none;
+  box-shadow: var(--ms-borders-focus);
+}
+
+[data-mercur-seller] * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ms-border-strong) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-mercur-seller] .ms-sidebar-transition {
+    transition: none;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  [data-mercur-seller] input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  [data-mercur-seller] textarea,
+  [data-mercur-seller] select {
+    font-size: 16px !important;
+  }
+}
