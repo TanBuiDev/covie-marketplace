@@ -46,16 +46,29 @@ export default function SellerInventoryPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    sellerApi<InventoryRow[]>(activeMerchant.id, '/inventory', {
-      signal: controller.signal,
-    }).then((res) => {
+    Promise.all([
+      sellerApi<InventoryRow[]>(activeMerchant.id, '/inventory', {
+        signal: controller.signal,
+      }),
+      sellerApi<Array<{ id: string; status?: string }>>(activeMerchant.id, '/catalog-items', {
+        signal: controller.signal,
+      }),
+    ]).then(([invRes, catRes]) => {
       if (controller.signal.aborted) return;
-      if (!res.ok) {
-        setError(res.error || `Không thể tải tồn kho (HTTP ${res.status})`);
+      if (!invRes.ok) {
+        setError(invRes.error || `Không thể tải tồn kho (HTTP ${invRes.status})`);
         setRows([]);
       } else {
         setError(null);
-        setRows(Array.isArray(res.data) ? res.data : []);
+        const rawRows = Array.isArray(invRes.data) ? invRes.data : [];
+        if (catRes.ok && Array.isArray(catRes.data)) {
+          const usableCatalogIds = new Set(
+            catRes.data.filter((c) => c.status !== 'ARCHIVED').map((c) => c.id)
+          );
+          setRows(rawRows.filter((r) => usableCatalogIds.has(r.catalogItemId)));
+        } else {
+          setRows(rawRows);
+        }
       }
       setLoading(false);
     });

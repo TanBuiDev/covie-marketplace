@@ -26,6 +26,7 @@ import {
   YAxis,
 } from 'recharts';
 import { formatVnd } from '@/lib/covie-api';
+import { formatOrderStatusVi } from '@/lib/order-status';
 import { useSeller } from '@/components/seller-core/seller-context';
 import { normalizeSellerList, sellerApi } from '@/components/seller-core/seller-api';
 import {
@@ -85,23 +86,21 @@ interface MetricCell {
 
 type DateRangeDays = 7 | 30 | 90;
 
-const ORDER_STATUS_LABEL: Record<string, { label: string; tone: 'neutral' | 'green' | 'blue' | 'orange' | 'red' }> = {
-  PENDING_CONFIRMATION: { label: 'Chờ xác nhận', tone: 'orange' },
-  CONFIRMED: { label: 'Đã xác nhận', tone: 'blue' },
-  IN_PROGRESS: { label: 'Đang thực hiện', tone: 'blue' },
-  READY_FOR_PICKUP: { label: 'Chờ khách lấy', tone: 'blue' },
-  OUT_FOR_DELIVERY: { label: 'Đang giao', tone: 'blue' },
-  DELIVERED: { label: 'Đã giao', tone: 'green' },
-  COMPLETED: { label: 'Hoàn tất', tone: 'green' },
-  CANCELLED_BY_BUYER: { label: 'Khách hủy', tone: 'red' },
-  CANCELLED_BY_MERCHANT: { label: 'Shop hủy', tone: 'red' },
-  CANCELLED_BEFORE_CONFIRMATION: { label: 'Hủy trước xác nhận', tone: 'red' },
-  REJECTED: { label: 'Từ chối', tone: 'red' },
-};
-
-function statusMeta(status?: string) {
-  if (!status) return { label: 'Không rõ', tone: 'neutral' as const };
-  return ORDER_STATUS_LABEL[status] || { label: status, tone: 'neutral' as const };
+function statusMeta(status?: string): { label: string; tone: 'neutral' | 'green' | 'blue' | 'orange' | 'red' } {
+  if (!status) return { label: 'Không rõ', tone: 'neutral' };
+  const key = status.toUpperCase();
+  const label = formatOrderStatusVi(key);
+  if (key === 'COMPLETED' || key === 'DELIVERED') return { label, tone: 'green' };
+  if (key.includes('CANCEL') || key.includes('REJECT') || key === 'BUYER_NO_SHOW' || key === 'EXPIRED') {
+    return { label, tone: 'red' };
+  }
+  if (key.includes('PENDING') || key.includes('REQUESTED') || key.includes('ISSUE')) {
+    return { label, tone: 'orange' };
+  }
+  if (key === 'CONFIRMED' || key.includes('DELIVERY') || key.includes('PICKUP') || key.includes('AWAITING')) {
+    return { label, tone: 'blue' };
+  }
+  return { label, tone: 'neutral' };
 }
 
 export default function SellerOverviewPage() {

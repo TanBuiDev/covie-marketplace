@@ -15,6 +15,10 @@ import {
   SingleColumnPage,
   TwoColumnPage,
 } from '@/components/seller-core/page-layouts';
+import {
+  CatalogMediaUploader,
+  type UploadedCatalogMedia,
+} from '@/components/seller-core/catalog-media-uploader';
 
 interface CatalogDetailPayload {
   id: string;
@@ -28,6 +32,12 @@ interface CatalogDetailPayload {
   moderationReasonCode?: string;
   version: number;
   allowedActions: string[];
+  media?: Array<{
+    id: string;
+    url?: string;
+    status?: string;
+    sortOrder?: number;
+  }>;
   variants: Array<{
     id: string;
     sku?: string;
@@ -66,6 +76,7 @@ export default function SellerCatalogDetailPage({
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [mediaItems, setMediaItems] = useState<UploadedCatalogMedia[]>([]);
   const [saving, setSaving] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -90,6 +101,13 @@ export default function SellerCatalogDetailPage({
         setItem(res.data);
         setName(res.data.name || '');
         setDescription(res.data.description || '');
+        setMediaItems(
+          (res.data.media || []).map((m) => ({
+            id: m.id,
+            url: m.url || '',
+            status: m.status,
+          }))
+        );
       }
       setLoading(false);
     });
@@ -103,7 +121,11 @@ export default function SellerCatalogDetailPage({
     const res = await sellerApi(activeMerchant.id, `/catalog-items/${item.id}`, {
       method: 'PATCH',
       headers: { 'If-Match': `"v${item.version}"` },
-      body: { name: name.trim(), description: description.trim() },
+      body: {
+        name: name.trim(),
+        description: description.trim(),
+        mediaIds: mediaItems.map((m) => m.id),
+      },
     });
     setSaving(false);
     if (!res.ok) {
@@ -244,6 +266,16 @@ export default function SellerCatalogDetailPage({
                     onChange={(e) => setDescription(e.target.value)}
                     disabled={!actions.has('UPDATE')}
                     className="mt-1 w-full rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] p-3 text-[13px] text-[var(--ms-fg-base)]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-[12px] font-medium text-[var(--ms-fg-subtle)]">
+                    Hình ảnh mặt hàng ({mediaItems.length})
+                  </label>
+                  <CatalogMediaUploader
+                    items={mediaItems}
+                    onChange={setMediaItems}
+                    disabled={!actions.has('UPDATE')}
                   />
                 </div>
                 {actions.has('UPDATE') && (

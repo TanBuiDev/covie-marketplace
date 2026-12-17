@@ -122,7 +122,10 @@ export default function OrderDetailPage() {
     const res = await clientApi<OrderDetail>(`/orders/${order.id}/${cfg.endpoint}`, {
       method: 'POST',
       headers: { 'If-Match': `"v${order.version}"` },
-      body: actionKey.includes('CANCEL') || actionKey === 'REJECT' ? { reason: 'Cập nhật từ người dùng' } : {},
+      body:
+        actionKey.includes('CANCEL') || actionKey === 'REJECT'
+          ? { reasonCode: 'BUYER_REQUEST', note: 'Cập nhật từ người dùng' }
+          : {},
     });
     setActionBusy(null);
     if (!res.ok) {

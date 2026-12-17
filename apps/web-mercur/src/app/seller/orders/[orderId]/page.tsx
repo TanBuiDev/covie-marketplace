@@ -396,6 +396,7 @@ export default function SellerOrderDetailPage({
                 <button
                   type="button"
                   disabled={mutating !== null}
+                  data-testid="seller-order-reason-confirm"
                   onClick={() =>
                     void executeAction(reasonAction, { reasonCode, note: reasonNote || undefined })
                   }

@@ -15,6 +15,10 @@ import {
   SingleColumnPage,
   TwoColumnPage,
 } from '@/components/seller-core/page-layouts';
+import {
+  CatalogMediaUploader,
+  type UploadedCatalogMedia,
+} from '@/components/seller-core/catalog-media-uploader';
 
 interface CategoryOption {
   id: string;
@@ -53,6 +57,7 @@ export default function SellerCatalogNewPage() {
   const [selectedLocationIds, setSelectedLocationIds] = useState<string[]>([]);
   const [barcode, setBarcode] = useState('');
   const [barcodeResult, setBarcodeResult] = useState<string | null>(null);
+  const [mediaItems, setMediaItems] = useState<UploadedCatalogMedia[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -128,6 +133,7 @@ export default function SellerCatalogNewPage() {
       categoryId,
       name: name.trim(),
       description: description.trim() || undefined,
+      mediaIds: mediaItems.map((m) => m.id),
       options: hasCustomVariant
         ? [
             {
@@ -153,7 +159,7 @@ export default function SellerCatalogNewPage() {
         price: Math.round(price),
         currency: 'VND',
         available: true,
-        inventoryMode: itemMode === 'SERVICE' ? 'UNTRACKED' : inventoryMode,
+        inventoryMode: itemMode === 'SERVICE' ? null : inventoryMode,
         preparationTimeMinutes: Math.max(0, Number(prepMinutes) || 0),
       })),
     };
@@ -282,7 +288,18 @@ export default function SellerCatalogNewPage() {
               <MercurContainer>
                 <div className="border-b border-[var(--ms-border-base)] px-6 py-3.5">
                   <h2 className="text-[14px] font-semibold text-[var(--ms-fg-base)]">
-                    2. Biến thể, Giá bán &amp; Kiểm soát tồn kho
+                    2. Hình ảnh mặt hàng (S19)
+                  </h2>
+                </div>
+                <div className="p-6">
+                  <CatalogMediaUploader items={mediaItems} onChange={setMediaItems} />
+                </div>
+              </MercurContainer>
+
+              <MercurContainer>
+                <div className="border-b border-[var(--ms-border-base)] px-6 py-3.5">
+                  <h2 className="text-[14px] font-semibold text-[var(--ms-fg-base)]">
+                    3. Biến thể, Giá bán &amp; Kiểm soát tồn kho
                   </h2>
                 </div>
                 <div className="grid gap-4 p-6 sm:grid-cols-2">
