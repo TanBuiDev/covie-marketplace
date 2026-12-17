@@ -85,12 +85,12 @@
 
 .trigger:focus-visible {
   border-color: var(--covie-accent);
-  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.15);
+  box-shadow: 0 0 0 3px var(--covie-focus-ring);
 }
 
 .isOpen {
   border-color: var(--covie-accent) !important;
-  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12) !important;
+  box-shadow: 0 0 0 3px var(--covie-focus-ring) !important;
 }
 
 .hasError {

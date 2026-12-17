@@ -1,0 +1,13 @@
+allowBuilds:
+  '@medusajs/telemetry': false
+  core-js-pure: false
+  esbuild: true
+  msgpackr-extract: false
+  protobufjs: false
+  sharp: true
+
+overrides:
+  cross-spawn: "^7.1.2"
+  ws: "^8.23.2"
+  "semver@>=6.0.0 <6.3.2": "^6.3.2"
+  "semver@>=7.0.0 <7.8.6": "^7.8.6"

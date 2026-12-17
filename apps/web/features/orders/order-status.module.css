@@ -25,7 +25,7 @@
   color: var(--semantic-status-warning-text, #b45309);
 }
 :global(.consumer-shell) .status :global(.status-chip[data-tone="success"]) {
-  background: var(--semantic-status-success-bg, #ecfdf5);
-  border-color: var(--semantic-status-success-border, #a7f3d0);
-  color: var(--semantic-status-success-text, #047857);
+  background: var(--semantic-status-success-bg);
+  border-color: var(--semantic-status-success-border);
+  color: var(--semantic-status-success-text);
 }

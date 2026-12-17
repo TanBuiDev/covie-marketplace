@@ -76,7 +76,7 @@
 }
 
 .avatarOnlineDot {
-  background: #10b981;
+  background: var(--covie-accent);
   border: 2px solid #ffffff;
   border-radius: 999px;
   bottom: 2px;
@@ -253,7 +253,7 @@
   background: linear-gradient(135deg, var(--covie-surface) 0%, var(--covie-brand-subtle) 100%);
   border: 1px solid var(--covie-brand-border);
   border-radius: 16px;
-  box-shadow: 0 1px 3px rgba(4, 120, 87, 0.05);
+  box-shadow: 0 1px 3px var(--covie-focus-ring);
   color: inherit;
   display: flex;
   justify-content: space-between;
@@ -264,7 +264,7 @@
 
 .sellerBanner:hover {
   border-color: var(--covie-brand-border);
-  box-shadow: 0 4px 12px rgba(4, 120, 87, 0.1);
+  box-shadow: 0 4px 12px var(--covie-focus-ring);
   transform: translateY(-1px);
 }
 
@@ -300,7 +300,7 @@
 }
 
 .sellerTitle {
-  color: #064e3b;
+  color: var(--covie-accent-active);
   font-size: 15px;
   line-height: 20px;
 }
@@ -450,7 +450,7 @@
 }
 
 .menuCard:hover .menuChevron {
-  color: var(--covie-accent, #047857);
+  color: var(--covie-accent);
   transform: translateX(2px);
 }
 
@@ -458,6 +458,6 @@
 .reputationCard:focus-visible,
 .sellerBanner:focus-visible,
 .sidebarLogout button:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--covie-accent, #047857) 35%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--covie-accent) 35%, transparent);
   outline-offset: 2px;
 }

@@ -32,7 +32,7 @@ function SellerLocationsContent({ merchant }: { merchant: CovieMerchantSummary }
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-10 text-center text-[14px] text-[#475569]">
+      <div className="rounded-2xl border border-[#DEDAD1] bg-white p-10 text-center text-[14px] text-[#555C54]">
         Đang tải danh sách chi nhánh...
       </div>
     );
@@ -41,18 +41,18 @@ function SellerLocationsContent({ merchant }: { merchant: CovieMerchantSummary }
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {locations.map((loc) => (
-        <div key={loc.id} className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+        <div key={loc.id} className="rounded-2xl border border-[#DEDAD1] bg-white p-5">
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2 font-bold text-[#0F172A]">
-              <MapPin className="h-4 w-4 text-[#059669]" aria-hidden="true" />
+            <div className="flex items-center gap-2 font-bold text-[#252824]">
+              <MapPin className="h-4 w-4 text-[#047857]" aria-hidden="true" />
               <span>{loc.name}</span>
             </div>
-            <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
+            <span className="rounded-full bg-[#E6F3EB] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
               {loc.locationStatus || 'ACTIVE'}
             </span>
           </div>
           {loc.addressText && (
-            <p className="mt-2 text-[13px] text-[#475569]">{loc.addressText}</p>
+            <p className="mt-2 text-[13px] text-[#555C54]">{loc.addressText}</p>
           )}
         </div>
       ))}

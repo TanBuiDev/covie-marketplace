@@ -63,7 +63,7 @@ function CategoryTileMedia({
   const visual = resolveCategoryVisual(slug, catalogType);
   if (visual.type === 'photo') {
     return (
-      <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#F1F5F9]">
+      <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#F1EEE8] ring-1 ring-[#DEDAD1]/50">
         <img
           src={visual.src}
           alt=""
@@ -78,11 +78,11 @@ function CategoryTileMedia({
   const Icon =
     visual.iconKey === 'pet' ? PawPrint : visual.iconKey === 'fruit' ? Apple : ShoppingBag;
   return (
-    <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-xl bg-[#F1F5F9] px-4 text-center transition-colors duration-150 group-hover:bg-[#ECFDF5]">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#059669] shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
+    <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-xl bg-[#F1EEE8] px-4 text-center transition-colors duration-150 group-hover:bg-[#E6F3EB]">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#047857] shadow-[0_1px_2px_rgba(37,40,36,0.08)]">
         <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
       </div>
-      <span className="text-[12px] font-medium text-[#475569]">{visual.subtitle}</span>
+      <span className="text-[12px] font-medium text-[#555C54]">{visual.subtitle}</span>
     </div>
   );
 }
@@ -126,6 +126,9 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileExpandedId, setMobileExpandedId] = useState<string | null>(null);
   const [areaDropdownOpen, setAreaDropdownOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  const isHomeRoute = pathname === '/';
 
   const navRef = useRef<HTMLElement>(null);
   const navListRef = useRef<HTMLUListElement>(null);
@@ -509,9 +512,25 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
     return () => window.removeEventListener('resize', onResize);
   }, [syncSlidingIndicator]);
 
+  useEffect(() => {
+    const syncScroll = () => setIsScrolled(window.scrollY > 8);
+    syncScroll();
+    window.addEventListener('scroll', syncScroll, { passive: true });
+    return () => window.removeEventListener('scroll', syncScroll);
+  }, [pathname]);
+
+  const hideBottomBorder =
+    menuPhase !== 'closed' ||
+    (isHomeRoute && !isScrolled && !searchOpen && !areaDropdownOpen);
+
   return (
-    <div className="sticky top-0 z-40 bg-white">
-      <header className="border-b border-[#F1F5F9] bg-white">
+    <div className="sticky top-0 z-40 bg-[#FAF8F4]">
+      <header
+        data-seamless-home={hideBottomBorder ? 'true' : 'false'}
+        className={`border-b bg-[#FAF8F4] transition-[border-color] duration-200 motion-reduce:transition-none ${
+          hideBottomBorder ? 'border-transparent' : 'border-[#DEDAD1]'
+        }`}
+      >
         <div className="mercur-container flex h-[72px] items-center justify-between gap-2 sm:gap-4 lg:gap-8">
           {/* Left: Official CoVie Signature Flow BrandLogo */}
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -520,7 +539,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Mở menu điều hướng"
               data-testid="mobile-menu-trigger"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] dark:text-[#E2E8F0] dark:hover:bg-[#1E293B] lg:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] lg:hidden"
             >
               <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -560,7 +579,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               <button
                 type="submit"
                 aria-label="Tìm kiếm"
-                className="absolute left-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#475569] transition-colors duration-150 hover:text-[#047857]"
+                className="absolute left-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#555C54] transition-colors duration-150 hover:text-[#047857]"
               >
                 <Search className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
               </button>
@@ -585,7 +604,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                 placeholder={SEARCH_PLACEHOLDERS[placeholderIdx]}
                 aria-label="Tìm kiếm sản phẩm và dịch vụ"
                 data-testid="header-search-input"
-                className="h-[44px] w-full rounded-full border border-transparent bg-[#F1F5F9] pl-11 pr-4 text-[16px] leading-6 text-[#0F172A] placeholder-[#64748B] transition-colors duration-150 focus:border-[#059669] focus:bg-white focus:outline-none"
+                className="h-[44px] w-full rounded-full border border-[#DEDAD1] bg-[#F1EEE8] pl-11 pr-4 text-[16px] leading-6 text-[#252824] placeholder-[#555C54] transition-colors duration-150 focus:border-[#047857] focus:bg-white focus:outline-none"
               />
 
               {/* Live Vietnamese Search Preview Popover */}
@@ -594,32 +613,32 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                   id="covie-search-listbox"
                   role="listbox"
                   data-testid="header-search-popover"
-                  className="covie-popover-enter absolute left-0 right-0 top-[52px] z-50 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xl"
+                  className="covie-popover-enter absolute left-0 right-0 top-[52px] z-50 overflow-hidden rounded-2xl border border-[#DEDAD1] bg-white shadow-xl"
                 >
                   {searchLoading ? (
-                    <div className="flex items-center gap-2.5 px-4 py-4 text-[14px] text-[#475569]">
-                      <Loader2 className="h-4 w-4 animate-spin text-[#059669]" aria-hidden="true" />
+                    <div className="flex items-center gap-2.5 px-4 py-4 text-[14px] text-[#555C54]">
+                      <Loader2 className="h-4 w-4 animate-spin text-[#047857]" aria-hidden="true" />
                       <span>Đang tìm quanh {activeArea.shortLabel}...</span>
                     </div>
                   ) : searchError ? (
-                    <div className="flex items-center justify-between gap-3 px-4 py-4 text-[13px] text-[#B91C1C]">
+                    <div className="flex items-center justify-between gap-3 px-4 py-4 text-[13px] text-[#942F28]">
                       <span>{searchError}</span>
                       <button
                         type="button"
                         onClick={() => void runLiveSearch(query)}
-                        className="inline-flex items-center gap-1 rounded-full bg-[#FEF2F2] px-3 py-1 font-semibold text-[#B91C1C] hover:bg-[#FEE2E2]"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#FCEBE7] px-3 py-1 font-semibold text-[#942F28] hover:bg-[#F5D6CE]"
                       >
                         <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Thử lại</span>
                       </button>
                     </div>
                   ) : searchResults.length === 0 ? (
-                    <div className="px-4 py-4 text-[14px] text-[#475569]">
-                      Không tìm thấy kết quả cho <strong className="text-[#0F172A]">“{query.trim()}”</strong> quanh {activeArea.shortLabel}.
+                    <div className="px-4 py-4 text-[14px] text-[#555C54]">
+                      Không tìm thấy kết quả cho <strong className="text-[#252824]">“{query.trim()}”</strong> quanh {activeArea.shortLabel}.
                     </div>
                   ) : (
                     <div>
-                      <div className="border-b border-[#F1F5F9] px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      <div className="border-b border-[#DEDAD1] px-4 py-2 text-[12px] font-semibold text-[#555C54]">
                         Gợi ý gần {activeArea.shortLabel}
                       </div>
                       <ul>
@@ -629,27 +648,27 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                               href={`/products/${item.id}`}
                               onClick={() => setSearchOpen(false)}
                               className={`flex items-center gap-3 px-4 py-2.5 transition-colors duration-150 ${
-                                idx === searchActiveIdx ? 'bg-[#ECFDF5]' : 'hover:bg-[#F8FAFC]'
+                                idx === searchActiveIdx ? 'bg-[#E6F3EB]' : 'hover:bg-[#F1EEE8]'
                               }`}
                             >
                               <img
                                 src={resolveItemImage(item)}
                                 alt=""
                                 aria-hidden="true"
-                                className="h-10 w-12 shrink-0 rounded-lg object-cover bg-[#F1F5F9]"
+                                className="h-10 w-12 shrink-0 rounded-lg object-cover bg-[#F1EEE8]"
                               />
                               <div className="min-w-0 flex-1">
-                                <p className="truncate text-[14px] font-semibold text-[#0F172A]">
+                                <p className="truncate text-[14px] font-semibold text-[#252824]">
                                   {item.name}
                                 </p>
-                                <p className="truncate text-[12px] text-[#475569]">
+                                <p className="truncate text-[12px] text-[#555C54]">
                                   {item.merchant.name}
                                   {formatDistance(item.resolvedLocation?.distanceMeters)
                                     ? ` · ${formatDistance(item.resolvedLocation?.distanceMeters)}`
                                     : ''}
                                 </p>
                               </div>
-                              <span className="shrink-0 text-[13px] font-bold tabular-nums text-[#047857]">
+                              <span className="shrink-0 text-[13px] font-bold tabular-nums text-[#252824]">
                                 {formatVnd(item.priceFrom?.amount)}
                               </span>
                             </Link>
@@ -658,7 +677,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                       </ul>
                       <button
                         type="submit"
-                        className="flex w-full items-center justify-center gap-1.5 border-t border-[#F1F5F9] bg-[#F8FAFC] px-4 py-2.5 text-[13px] font-semibold text-[#047857] hover:bg-[#ECFDF5]"
+                        className="flex w-full items-center justify-center gap-1.5 border-t border-[#DEDAD1] bg-[#FAF8F4] px-4 py-2.5 text-[13px] font-semibold text-[#065F46] hover:bg-[#E6F3EB]"
                       >
                         <span>Xem toàn bộ kết quả cho “{query.trim()}”</span>
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -676,7 +695,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               <Link
                 href="/seller"
                 data-testid="header-seller-link"
-                className="hidden h-11 items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 text-[13px] font-semibold text-[#047857] transition-colors duration-150 hover:bg-[#D1FAE5] xl:inline-flex"
+                className="hidden h-11 items-center gap-1.5 rounded-full bg-[#E6F3EB] px-3 text-[13px] font-semibold text-[#065F46] transition-colors duration-150 hover:bg-[#D2EAD9] xl:inline-flex"
               >
                 <Store className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>Kênh người bán</span>
@@ -684,7 +703,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
             ) : (
               <Link
                 href="/partner"
-                className="hidden h-11 items-center rounded-full px-3 text-[14px] font-medium text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] xl:inline-flex"
+                className="hidden h-11 items-center rounded-full px-3 text-[14px] font-medium text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] xl:inline-flex"
               >
                 Bán trên CoVie
               </Link>
@@ -694,7 +713,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               <Link
                 href="/admin"
                 data-testid="header-admin-link"
-                className="hidden h-11 items-center gap-1.5 rounded-full bg-[#0F172A] px-3 text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-[#1E293B] xl:inline-flex"
+                className="hidden h-11 items-center gap-1.5 rounded-full bg-[#252824] px-3 text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-[#3A3F38] xl:inline-flex"
               >
                 <Shield className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>Quản trị</span>
@@ -702,13 +721,13 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
             ) : (
               <Link
                 href="/needs"
-                className="hidden h-11 items-center rounded-full px-3 text-[14px] font-medium text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] xl:inline-flex"
+                className="hidden h-11 items-center rounded-full px-3 text-[14px] font-medium text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] xl:inline-flex"
               >
                 Đăng nhu cầu
               </Link>
             )}
 
-            <div className="mx-1 hidden h-5 w-px bg-[#E2E8F0] xl:block" />
+            <div className="mx-1 hidden h-5 w-px bg-[#DEDAD1] xl:block" />
 
             {/* Real Location Area Popover (updates active coordinates & distances across SSR/API) */}
             <div className="relative">
@@ -720,31 +739,31 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                 aria-haspopup="menu"
                 aria-label="Chọn khu vực phục vụ"
                 data-testid="header-area-btn"
-                className="inline-flex h-10 min-w-[40px] items-center justify-center gap-1 rounded-full px-1.5 text-[14px] font-medium text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] dark:text-[#E2E8F0] dark:hover:bg-[#1E293B] sm:h-11 sm:gap-1.5 sm:px-2.5"
+                className="inline-flex h-10 min-w-[40px] items-center justify-center gap-1 rounded-full px-1.5 text-[14px] font-medium text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] sm:h-11 sm:gap-1.5 sm:px-2.5"
               >
-                <MapPin className="h-[18px] w-[18px] text-[#059669]" strokeWidth={1.75} aria-hidden="true" />
+                <MapPin className="h-[18px] w-[18px] text-[#047857]" strokeWidth={1.75} aria-hidden="true" />
                 <span className="hidden max-w-[135px] truncate lg:inline">{selectedArea}</span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#475569]" strokeWidth={1.75} aria-hidden="true" />
+                <ChevronDown className="h-3.5 w-3.5 text-[#555C54]" strokeWidth={1.75} aria-hidden="true" />
               </button>
               {areaDropdownOpen && (
                 <div
                   ref={areaMenuRef}
                   role="menu"
                   aria-label="Khu vực phục vụ"
-                  className="covie-popover-enter absolute right-0 top-12 z-50 w-80 rounded-2xl border border-[#E2E8F0] bg-white p-2 shadow-xl"
+                  className="covie-popover-enter absolute right-0 top-12 z-50 w-80 rounded-2xl border border-[#DEDAD1] bg-white p-2 shadow-xl"
                 >
-                  <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                  <div className="px-3 py-1.5 text-[12px] font-semibold text-[#555C54]">
                     Chọn khu vực khám phá
                   </div>
                   <button
                     type="button"
                     onClick={handleGeolocate}
-                    className="mb-1 flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[13px] font-semibold text-[#047857] transition-colors duration-150 hover:bg-[#ECFDF5]"
+                    className="mb-1 flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[13px] font-semibold text-[#065F46] transition-colors duration-150 hover:bg-[#E6F3EB]"
                   >
-                    <LocateFixed className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    <LocateFixed className="h-4 w-4 text-[#047857]" strokeWidth={1.75} aria-hidden="true" />
                     <span>Dùng vị trí hiện tại của tôi</span>
                   </button>
-                  <div className="my-1 h-px bg-[#F1F5F9]" />
+                  <div className="my-1 h-px bg-[#DEDAD1]" />
                   {COVIE_AREA_PRESETS.map((preset) => {
                     const isSelected = activeArea.id === preset.id;
                     return (
@@ -761,17 +780,17 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                         }}
                         className={`flex min-h-[40px] w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] font-medium transition-colors duration-150 ${
                           isSelected
-                            ? 'bg-[#ECFDF5] font-semibold text-[#047857]'
-                            : 'text-[#0F172A] hover:bg-[#F1F5F9]'
+                            ? 'bg-[#E6F3EB] font-semibold text-[#065F46]'
+                            : 'text-[#252824] hover:bg-[#F1EEE8]'
                         }`}
                       >
                         <span>{preset.label}</span>
-                        {isSelected && <span className="h-2 w-2 rounded-full bg-[#059669]" />}
+                        {isSelected && <span className="h-2 w-2 rounded-full bg-[#047857]" />}
                       </button>
                     );
                   })}
                   {areaNotice && (
-                    <p className="mt-2 rounded-xl bg-[#FFFBEB] px-3 py-2 text-[12px] leading-snug text-[#B45309]">
+                    <p className="mt-2 rounded-xl bg-[#FFF1CF] px-3 py-2 text-[12px] leading-snug text-[#704800]">
                       {areaNotice}
                     </p>
                   )}
@@ -784,7 +803,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               href={user ? '/account' : '/login'}
               aria-label={user ? 'Tài khoản cá nhân' : 'Đăng nhập'}
               data-testid="header-account-link"
-              className="inline-flex h-10 min-w-[40px] items-center justify-center gap-1.5 rounded-full px-1.5 text-[14px] font-medium text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] dark:text-[#E2E8F0] dark:hover:bg-[#1E293B] sm:h-11 sm:px-2.5"
+              className="inline-flex h-10 min-w-[40px] items-center justify-center gap-1.5 rounded-full px-1.5 text-[14px] font-medium text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] sm:h-11 sm:px-2.5"
             >
               <User className="h-[19px] w-[19px]" strokeWidth={1.75} aria-hidden="true" />
               <span className="hidden max-w-[120px] truncate lg:inline">
@@ -800,7 +819,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               href="/orders"
               aria-label="Đơn hàng của tôi"
               title="Đơn hàng của tôi"
-              className="hidden h-11 w-11 items-center justify-center rounded-full text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] dark:text-[#E2E8F0] dark:hover:bg-[#1E293B] sm:inline-flex"
+              className="hidden h-11 w-11 items-center justify-center rounded-full text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] sm:inline-flex"
             >
               <ClipboardList className="h-[19px] w-[19px]" strokeWidth={1.75} aria-hidden="true" />
             </Link>
@@ -811,7 +830,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               onClick={openCart}
               aria-label={totalCartItems > 0 ? `Mở giỏ hàng (${totalCartItems} món)` : 'Mở giỏ hàng'}
               data-testid="header-cart-button"
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] dark:text-[#E2E8F0] dark:hover:bg-[#1E293B] sm:h-11 sm:w-11"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] sm:h-11 sm:w-11"
             >
               <ShoppingCart className="h-[19px] w-[19px]" strokeWidth={1.75} aria-hidden="true" />
               {totalCartItems > 0 && (
@@ -834,7 +853,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                 <button
                   type="submit"
                   aria-label="Tìm kiếm"
-                  className="absolute left-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#475569]"
+                  className="absolute left-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#555C54]"
                 >
                   <Search className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
                 </button>
@@ -844,7 +863,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={SEARCH_PLACEHOLDERS[placeholderIdx]}
                   aria-label="Tìm kiếm sản phẩm và dịch vụ"
-                  className="h-[44px] w-full rounded-full border border-transparent bg-[#F1F5F9] pl-11 pr-4 text-[16px] leading-6 text-[#0F172A] placeholder-[#64748B] focus:border-[#059669] focus:bg-white focus:outline-none"
+                  className="h-[44px] w-full rounded-full border border-[#DEDAD1] bg-[#F1EEE8] pl-11 pr-4 text-[16px] leading-6 text-[#252824] placeholder-[#555C54] focus:border-[#047857] focus:bg-white focus:outline-none"
                 />
               </div>
             </form>
@@ -856,7 +875,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
           <nav
             ref={navRef}
             aria-label="Danh mục chính"
-            className="relative hidden bg-white lg:block"
+            className="relative hidden bg-[#FAF8F4] lg:block"
             onMouseEnter={() => {
               if (leaveTimerRef.current) {
                 clearTimeout(leaveTimerRef.current);
@@ -889,10 +908,10 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                       beginCloseMenu(false);
                     }
                   }}
-                  className={`relative flex h-full items-center whitespace-nowrap rounded-sm text-[14px] leading-5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                  className={`relative flex h-full items-center whitespace-nowrap rounded-sm text-[14px] leading-5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] ${
                     indicatorTargetKey === '__all__'
-                      ? 'font-semibold text-[#047857]'
-                      : 'font-medium text-[#0F172A] hover:text-[#047857]'
+                      ? 'font-semibold text-[#065F46]'
+                      : 'font-medium text-[#252824] hover:text-[#047857]'
                   }`}
                 >
                   <span
@@ -949,10 +968,10 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                           openCategoryMenu(cat.id);
                         }
                       }}
-                      className={`relative flex h-full items-center whitespace-nowrap rounded-sm text-[14px] leading-5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                      className={`relative flex h-full items-center whitespace-nowrap rounded-sm text-[14px] leading-5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] ${
                         isHighlighted
-                          ? 'font-semibold text-[#047857]'
-                          : 'font-medium text-[#0F172A] hover:text-[#047857]'
+                          ? 'font-semibold text-[#065F46]'
+                          : 'font-medium text-[#252824] hover:text-[#047857]'
                       }`}
                     >
                       <span
@@ -982,7 +1001,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                             openCategoryMenu(cat.id);
                           }
                         }}
-                        className={`ml-0.5 inline-flex h-7 w-5 items-center justify-center rounded text-[#475569] transition-transform duration-150 hover:text-[#047857] ${
+                        className={`ml-0.5 inline-flex h-7 w-5 items-center justify-center rounded text-[#555C54] transition-transform duration-150 hover:text-[#047857] ${
                           isOpenForThis ? 'rotate-180 text-[#047857]' : ''
                         }`}
                       >
@@ -1009,10 +1028,10 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                       beginCloseMenu(false);
                     }
                   }}
-                  className={`relative flex h-full items-center whitespace-nowrap rounded-sm text-[14px] leading-5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                  className={`relative flex h-full items-center whitespace-nowrap rounded-sm text-[14px] leading-5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] ${
                     indicatorTargetKey === '__resale__'
-                      ? 'font-semibold text-[#047857]'
-                      : 'font-medium text-[#0F172A] hover:text-[#047857]'
+                      ? 'font-semibold text-[#065F46]'
+                      : 'font-medium text-[#252824] hover:text-[#047857]'
                   }`}
                 >
                   <span
@@ -1054,7 +1073,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                     leaveTimerRef.current = null;
                   }
                 }}
-                className="covie-megamenu-panel absolute inset-x-0 top-full z-40 border-b border-[#E2E8F0] bg-white shadow-[0_18px_42px_rgba(15,23,42,0.09)]"
+                className="covie-megamenu-panel absolute inset-x-0 top-full z-40 border-b border-[#DEDAD1]/60 bg-[#FAF8F4] shadow-[0_24px_48px_-12px_rgba(37,40,36,0.14)]"
               >
                 <div
                   className="overflow-hidden transition-[height] duration-150 ease-out"
@@ -1068,7 +1087,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                       <div className="mb-4 flex items-center justify-between gap-4">
                         <span
                           data-testid="megamenu-group-heading"
-                          className="text-[15px] leading-5 font-semibold tracking-[-0.01em] text-[#0F172A]"
+                          className="text-[15px] leading-5 font-semibold tracking-[-0.01em] text-[#252824]"
                         >
                           {activeCategory.name}
                         </span>
@@ -1094,12 +1113,12 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                                 ? { animationDelay: `${Math.min(idx * 30, 120)}ms` }
                                 : undefined
                             }
-                            className={`group flex flex-col gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#10B981] ${
+                            className={`group flex flex-col gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#047857] ${
                               openedFresh ? 'covie-megamenu-card' : ''
                             }`}
                           >
                             <CategoryTileMedia slug={sub.slug} catalogType={sub.catalogType} />
-                            <span className="line-clamp-2 text-[16px] leading-[22px] font-semibold tracking-[-0.01em] text-[#0F172A] transition-colors duration-150 group-hover:text-[#047857]">
+                            <span className="line-clamp-2 text-[16px] leading-[22px] font-semibold tracking-[-0.01em] text-[#252824] transition-colors duration-150 group-hover:text-[#047857]">
                               {sub.name}
                             </span>
                           </Link>
@@ -1120,15 +1139,15 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
             data-testid="enterprise-mega-menu-backdrop"
             data-state={menuPhase}
             onClick={() => beginCloseMenu(true)}
-            className="covie-megamenu-backdrop fixed inset-x-0 bottom-0 top-[113px] z-30 bg-[#0F172A]/18 backdrop-blur-[2px]"
+            className="covie-megamenu-backdrop fixed inset-x-0 bottom-0 top-[113px] z-30 bg-[rgb(28_30_26/24%)] backdrop-blur-[3px]"
           />
         )}
       </header>
 
       {/* Out-of-coverage or Geolocation notice bar */}
       {areaNotice && (
-        <div role="status" className="border-b border-[#FDE68A] bg-[#FFFBEB]">
-          <div className="mercur-container flex items-center justify-between gap-3 py-2 text-[13px] text-[#B45309]">
+        <div role="status" className="border-b border-[#EED394] bg-[#FFF1CF]">
+          <div className="mercur-container flex items-center justify-between gap-3 py-2 text-[13px] text-[#704800]">
             <span>{areaNotice}</span>
             <button
               type="button"
@@ -1153,7 +1172,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
           <Link
             href="/categories"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex min-h-[44px] items-center rounded-xl px-3 text-[15px] font-semibold text-[#0F172A] hover:bg-[#F1F5F9]"
+            className="flex min-h-[44px] items-center rounded-xl px-3 text-[15px] font-semibold text-[#252824] hover:bg-[#F1EEE8]"
           >
             Tất cả sản phẩm &amp; dịch vụ
           </Link>
@@ -1168,7 +1187,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                   <Link
                     href={`/categories/${cat.slug}`}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex min-h-[44px] flex-1 items-center rounded-xl px-3 text-[15px] font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
+                    className="flex min-h-[44px] flex-1 items-center rounded-xl px-3 text-[15px] font-medium text-[#252824] hover:bg-[#F1EEE8]"
                   >
                     {cat.name}
                   </Link>
@@ -1179,7 +1198,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                       aria-label={`Mở danh mục con ${shortLabel}`}
                       data-testid={`mobile-accordion-${cat.slug}`}
                       onClick={() => setMobileExpandedId((prev) => (prev === cat.id ? null : cat.id))}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#475569] transition-colors duration-150 hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#555C54] transition-colors duration-150 hover:bg-[#F1EEE8] hover:text-[#252824]"
                     >
                       <ChevronDown
                         className={`h-4 w-4 transition-transform duration-150 ${
@@ -1195,14 +1214,14 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                 {hasChildren && isExpanded && (
                   <div
                     data-testid={`mobile-accordion-panel-${cat.slug}`}
-                    className="ml-3 mt-1 space-y-0.5 border-l-2 border-[#A7F3D0] pl-3 pb-2"
+                    className="ml-3 mt-1 space-y-0.5 border-l-2 border-[#86C9A5] pl-3 pb-2"
                   >
                     {cat.children!.map((sub) => (
                       <Link
                         key={sub.id}
                         href={`/categories/${sub.slug}`}
                         onClick={() => setMobileMenuOpen(false)}
-                        className="flex min-h-[44px] items-center rounded-lg px-2.5 text-[14px] font-medium text-[#475569] hover:bg-[#ECFDF5] hover:text-[#047857]"
+                        className="flex min-h-[44px] items-center rounded-lg px-2.5 text-[14px] font-medium text-[#555C54] hover:bg-[#E6F3EB] hover:text-[#065F46]"
                       >
                         {sub.name}
                       </Link>
@@ -1216,18 +1235,18 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
           <Link
             href="/categories?listingKind=RESALE"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex min-h-[44px] items-center rounded-xl px-3 text-[15px] font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
+            className="flex min-h-[44px] items-center rounded-xl px-3 text-[15px] font-medium text-[#252824] hover:bg-[#F1EEE8]"
           >
             Đồ thanh lý chọn lọc
           </Link>
 
-          <div className="my-3 h-px bg-[#E2E8F0]" />
+          <div className="my-3 h-px bg-[#DEDAD1]" />
 
           {myMerchants.length > 0 && (
             <Link
               href="/seller"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#ECFDF5] px-3 text-[14px] font-semibold text-[#047857]"
+              className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#E6F3EB] px-3 text-[14px] font-semibold text-[#065F46]"
             >
               <Store className="h-4 w-4" aria-hidden="true" />
               <span>Kênh người bán ({myMerchants.length})</span>
@@ -1237,7 +1256,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
             <Link
               href="/admin"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0F172A] px-3 text-[14px] font-semibold text-white"
+              className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#252824] px-3 text-[14px] font-semibold text-white"
             >
               <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
               <span>Bảng điều khiển Quản trị</span>
@@ -1247,28 +1266,28 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
           <Link
             href="/needs"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex min-h-[44px] items-center rounded-xl px-3 text-[14px] font-medium text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+            className="flex min-h-[44px] items-center rounded-xl px-3 text-[14px] font-medium text-[#555C54] hover:bg-[#F1EEE8] hover:text-[#252824]"
           >
             Đăng nhu cầu tìm mua
           </Link>
           <Link
             href="/orders"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex min-h-[44px] items-center rounded-xl px-3 text-[14px] font-medium text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+            className="flex min-h-[44px] items-center rounded-xl px-3 text-[14px] font-medium text-[#555C54] hover:bg-[#F1EEE8] hover:text-[#252824]"
           >
             Đơn hàng của tôi
           </Link>
           <Link
             href="/partner"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex min-h-[44px] items-center rounded-xl px-3 text-[14px] font-medium text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+            className="flex min-h-[44px] items-center rounded-xl px-3 text-[14px] font-medium text-[#555C54] hover:bg-[#F1EEE8] hover:text-[#252824]"
           >
             Bán trên CoVie
           </Link>
           <Link
             href={user ? '/account' : '/login'}
             onClick={() => setMobileMenuOpen(false)}
-            className="mt-2 flex min-h-[44px] items-center justify-center rounded-full bg-[#047857] px-4 text-[14px] font-semibold text-white hover:bg-[#065F46]"
+            className="covie-btn-primary mt-2 flex min-h-[44px] items-center justify-center rounded-full bg-[#047857] px-4 text-[14px] font-semibold text-white hover:bg-[#065F46] active:bg-[#064E3B]"
           >
             {user ? 'Tài khoản cá nhân' : 'Đăng nhập / Đăng ký'}
           </Link>

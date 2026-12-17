@@ -1,205 +1,91 @@
+/* ==========================================================================
+   Mercur Vendor Dashboard Shell (01-mercur@fd2167a packages/vendor)
+   220px -> 52px collapsible rail, #FAFAFA canvas, dashed dividers,
+   elevated white active pill, persistent 52px Topbar with Breadcrumbs.
+   ========================================================================== */
+
 .seller-nav-indicator,
-.seller-nav-icon {
+.seller-nav-icon,
+.seller-desktop-topbar,
+.mercur-dashed-divider,
+.seller-sidebar-search-wrap {
   display: none;
+}
+
+.seller-workspace-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+}
+
+.seller-gutter {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  min-width: 0;
 }
 
 @media (min-width: 1024px) {
   .seller-shell {
     display: grid;
     min-height: 100dvh;
-    grid-template-columns: 268px minmax(0, 1fr);
-    transition: grid-template-columns 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    background: var(--seller-bg, #f8fafc);
+    grid-template-columns: 220px minmax(0, 1fr);
+    transition: grid-template-columns 200ms var(--motion-ease-sidebar, cubic-bezier(0.2, 0, 0, 1));
+    background: var(--ui-bg-subtle, #fafafa);
+    color: var(--ui-fg-base, #09090b);
   }
 
   .seller-shell--collapsed {
-    grid-template-columns: 74px minmax(0, 1fr);
+    grid-template-columns: 52px minmax(0, 1fr);
   }
 
-  /* SIDEBAR SHELL (REFERENCE: ADMIN SIDEBAR) */
+  .mercur-dashed-divider {
+    display: block;
+    margin: 0 12px;
+    border-top: 1px dashed var(--ui-border-base, #e4e4e7);
+  }
+
+  .seller-desktop-navigation--collapsed .mercur-dashed-divider {
+    margin: 0 8px;
+  }
+
+  /* SIDEBAR (Mercur packages/vendor/main-layout.tsx) */
   .seller-desktop-navigation {
     align-self: stretch;
-    background: var(--covie-surface);
-    border-right: 1px solid var(--seller-border, #e2e8f0);
+    background: var(--ui-bg-subtle, #fafafa);
+    border-right: 1px solid var(--ui-border-base, #e4e4e7);
     display: flex;
     flex-direction: column;
     height: 100dvh;
     position: sticky;
     top: 0;
     z-index: 40;
-    width: 268px;
+    width: 220px;
     padding: 0;
-    box-shadow: 1px 0 8px rgba(15, 23, 42, 0.025);
-    transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: width 200ms var(--motion-ease-sidebar, cubic-bezier(0.2, 0, 0, 1));
     overflow: hidden;
     user-select: none;
   }
 
   .seller-desktop-navigation--collapsed {
-    width: 74px;
+    width: 52px;
   }
 
-  /* BRAND HEADER */
+  /* STORE HEADER */
   .seller-desktop-header {
-    padding: 16px 14px 14px;
-    border-bottom: 1px solid var(--seller-border-subtle, #f1f5f9);
+    padding: 12px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
     box-sizing: border-box;
   }
 
-  .seller-desktop-header--collapsed,
-  .seller-desktop-navigation--collapsed .seller-desktop-header {
-    padding: 14px 8px;
-    align-items: center;
-  }
-
-  .seller-brand-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 0;
-    width: 100%;
-  }
-
-  .seller-brand-row-collapsed {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-  }
-
-  .seller-desktop-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    min-width: 0;
-  }
-
-  .seller-desktop-brand-icon {
-    width: 36px;
-    height: 36px;
-    flex-shrink: 0;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #059669 0%, #047857 100%);
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .seller-desktop-brand:hover .seller-desktop-brand-icon,
-  .seller-brand-row-collapsed .seller-desktop-brand-icon:hover {
-    transform: scale(1.04);
-    box-shadow: 0 4px 10px rgba(5, 150, 105, 0.35);
-  }
-
-  .seller-desktop-brand-text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    line-height: 1.25;
-  }
-
-  .seller-desktop-brand-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--seller-text-primary, #0f172a);
-    letter-spacing: -0.01em;
-    line-height: 20px;
-    white-space: nowrap;
-  }
-
-  .seller-desktop-brand-subtitle {
-    font-size: 10.5px;
-    font-weight: 700;
-    color: var(--seller-brand, #047857);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    line-height: 14px;
-    white-space: nowrap;
-  }
-
-  /* COLLAPSE TOGGLE (ADMIN SIDEBAR MATCH) */
-  .seller-shell .seller-collapse-btn,
-  .seller-collapse-btn {
-    appearance: none;
-    -webkit-appearance: none;
-    box-sizing: border-box !important;
-    background: var(--covie-surface-muted) !important;
-    border: 1px solid var(--covie-border) !important;
-    border-radius: 8px !important;
-    color: var(--covie-muted) !important;
-    cursor: pointer !important;
-    width: 28px !important;
-    height: 28px !important;
-    min-height: 28px !important;
-    max-height: 28px !important;
-    min-width: 28px !important;
-    max-width: 28px !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    flex-shrink: 0 !important;
-    line-height: 1 !important;
-    outline: none;
-    transition: all 0.15s ease;
-  }
-
-  .seller-shell .seller-collapse-btn:hover,
-  .seller-collapse-btn:hover {
-    background: var(--covie-subtle) !important;
-    color: var(--covie-text) !important;
-    border-color: var(--covie-border-strong) !important;
-  }
-
-  .seller-shell .seller-collapse-btn--collapsed,
-  .seller-collapse-btn--collapsed {
-    width: 32px !important;
-    height: 24px !important;
-    min-height: 24px !important;
-    max-height: 24px !important;
-    min-width: 32px !important;
-    max-width: 32px !important;
-    border-radius: 6px !important;
-  }
-
-  .seller-collapse-btn svg {
-    display: block !important;
-    width: 14px !important;
-    height: 14px !important;
-    flex-shrink: 0 !important;
-    color: inherit !important;
-    fill: currentColor !important;
-    pointer-events: none;
-  }
-
-  /* STORE IDENTITY & SWITCHER CARD */
-  .seller-desktop-store-card {
-    margin: 12px 12px 6px;
-    background: var(--covie-surface-muted);
-    border: 1px solid var(--seller-border, #e2e8f0);
-    border-radius: 12px;
-    padding: 10px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    transition: all 0.2s ease;
-  }
-
-  .seller-desktop-navigation--collapsed .seller-desktop-store-card {
-    margin: 10px 8px 6px;
-    padding: 8px 0;
-    background: transparent;
-    border: none;
+  .seller-desktop-header--collapsed {
+    padding: 12px 10px;
     align-items: center;
   }
 
@@ -208,48 +94,51 @@
     align-items: center;
     gap: 10px;
     min-width: 0;
+    padding: 2px;
   }
 
   .seller-store-avatar {
-    width: 32px;
-    height: 32px;
+    width: 26px;
+    height: 26px;
     flex-shrink: 0;
-    border-radius: 8px;
-    background: rgba(4, 120, 87, 0.08);
-    color: var(--seller-brand, #047857);
+    border-radius: 6px;
+    background: var(--covie-accent, #090909);
+    color: var(--covie-text-inverse, #ffffff);
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
     display: flex;
     align-items: center;
     justify-content: center;
     position: relative;
-    border: 1px solid rgba(4, 120, 87, 0.15);
   }
 
   .seller-status-dot {
     position: absolute;
-    bottom: -1px;
-    right: -1px;
-    width: 8px;
-    height: 8px;
+    bottom: -2px;
+    right: -2px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    border: 1.5px solid #ffffff;
-    background: #10b981;
+    border: 1.5px solid var(--ui-bg-subtle, #fafafa);
+    background: var(--covie-success, #166534);
   }
 
-  .seller-status-dot--paused { background: #f59e0b; }
-  .seller-status-dot--suspended { background: #ef4444; }
-  .seller-status-dot--deleted { background: #64748b; }
+  .seller-status-dot--paused { background: var(--covie-warning); }
+  .seller-status-dot--suspended { background: var(--covie-danger); }
+  .seller-status-dot--deleted { background: var(--ui-fg-muted); }
 
   .seller-store-info {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    gap: 2px;
+    gap: 1px;
   }
 
   .seller-store-name {
     font-size: 13px;
     font-weight: 600;
-    color: var(--seller-text-primary, #0f172a);
+    color: var(--ui-fg-base, #09090b);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -259,35 +148,25 @@
   .seller-store-status-badge {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    font-size: 11.5px;
-    color: var(--covie-muted);
+    gap: 4px;
+    font-size: 11px;
+    color: var(--ui-fg-muted, #71717a);
   }
 
   .seller-pulse-dot {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
-    background: #10b981;
+    background: var(--covie-success, #166534);
     display: inline-block;
-    animation: sellerPulse 2.2s infinite ease-in-out;
   }
 
-  .seller-pulse-dot--paused { background: #f59e0b; animation: none; }
-  .seller-pulse-dot--suspended { background: #ef4444; animation: none; }
-  .seller-pulse-dot--deleted { background: #64748b; animation: none; }
-
-  @keyframes sellerPulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.45; transform: scale(1.25); }
-  }
-
-  .seller-desktop-navigation--collapsed .seller-desktop-switcher {
-    display: none;
-  }
+  .seller-pulse-dot--paused { background: var(--covie-warning); }
+  .seller-pulse-dot--suspended { background: var(--covie-danger); }
+  .seller-pulse-dot--deleted { background: var(--ui-fg-muted); }
 
   .seller-desktop-switcher {
-    margin: 2px 0 0;
+    margin: 0;
   }
 
   .seller-desktop-switcher .merchant-switcher {
@@ -295,89 +174,103 @@
   }
 
   .seller-desktop-switcher .merchant-switcher > span {
-    border: 0;
-    clip: rect(0 0 0 0);
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    padding: 0;
     position: absolute;
-    white-space: nowrap;
     width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
   }
 
-  .seller-desktop-switcher .merchant-switcher select,
   .seller-desktop-switcher select {
     appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    background-color: var(--covie-surface);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 10px center;
-    background-size: 14px 14px;
-    border: 1px solid var(--covie-border);
-    border-radius: 8px;
-    font-size: 12.5px;
+    background-color: var(--ui-bg-base, #ffffff);
+    border: 1px solid var(--ui-border-base, #e4e4e7);
+    border-radius: 6px;
+    font-size: 12px;
     font-weight: 500;
-    line-height: 18px;
-    min-height: 34px;
-    padding: 0 28px 0 10px;
-    color: var(--covie-text-secondary);
+    min-height: 30px;
+    padding: 0 24px 0 8px;
+    color: var(--ui-fg-base, #09090b);
     cursor: pointer;
     width: 100%;
-    transition: all 0.15s ease;
+    box-shadow: var(--ui-shadow-borders-base);
   }
 
-  .seller-desktop-switcher select:hover:not(:disabled) {
-    border-color: var(--covie-border-strong);
-    background-color: var(--covie-surface-muted);
+  /* SIDEBAR ⌘K SEARCH TRIGGER (packages/vendor/main-layout.tsx Searchbar) */
+  .seller-sidebar-search-wrap {
+    display: block;
+    padding: 10px 12px 4px;
   }
 
-  .seller-desktop-switcher select:disabled {
-    cursor: default;
-    background-color: var(--covie-subtle);
-    color: var(--covie-muted);
-    background-image: none;
+  .seller-desktop-navigation--collapsed .seller-sidebar-search-wrap {
+    padding: 10px 8px 4px;
   }
 
-  /* NAV LINKS BODY */
+  .seller-sidebar-search-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 30px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ui-fg-subtle, #52525b);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .seller-desktop-navigation--collapsed .seller-sidebar-search-btn {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .seller-sidebar-search-btn:hover {
+    background: var(--ui-bg-subtle-hover, #f4f4f5);
+    color: var(--ui-fg-base, #09090b);
+  }
+
+  .seller-sidebar-search-label {
+    flex: 1;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .seller-sidebar-kbd {
+    font-family: inherit;
+    font-size: 11px;
+    color: var(--ui-fg-muted, #71717a);
+  }
+
+  /* NAV LINKS BODY (Mercur NavItem.tsx) */
   .seller-desktop-nav-body {
     flex: 1 1 auto;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 8px 10px;
+    padding: 6px 12px 12px;
   }
 
   .seller-desktop-navigation--collapsed .seller-desktop-nav-body {
-    padding: 8px 6px;
-  }
-
-  .seller-desktop-nav-body::-webkit-scrollbar {
-    width: 4px;
-  }
-  .seller-desktop-nav-body::-webkit-scrollbar-thumb {
-    background: var(--covie-border);
-    border-radius: 4px;
+    padding: 6px 8px 12px;
   }
 
   .seller-nav-group-header {
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    color: var(--covie-muted);
-    text-transform: uppercase;
-    padding: 12px 10px 4px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--ui-fg-muted, #71717a);
+    padding: 12px 8px 4px;
     margin-top: 2px;
     user-select: none;
   }
 
   .seller-desktop-navigation .seller-nav-links {
-    border-top: none;
     display: flex;
     flex-direction: column;
-    gap: 3px;
-    margin-top: 0;
+    gap: 2px;
     padding: 0;
   }
 
@@ -385,17 +278,17 @@
     position: relative;
     display: flex;
     align-items: center;
-    height: 38px;
-    min-height: 38px;
-    padding: 0 10px;
-    gap: 10px;
-    border-radius: 8px;
-    color: var(--covie-text-secondary);
+    height: 32px;
+    min-height: 32px;
+    padding: 0 8px;
+    gap: 8px;
+    border-radius: 6px;
+    color: var(--ui-fg-subtle, #52525b);
     font-size: 13px;
     font-weight: 500;
     line-height: 18px;
     text-decoration: none;
-    transition: all 0.15s ease;
+    transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
     white-space: nowrap;
     width: 100%;
     box-sizing: border-box;
@@ -404,28 +297,22 @@
   .seller-desktop-navigation--collapsed .seller-nav-links a {
     justify-content: center;
     padding: 0;
-    width: 40px;
-    height: 40px;
-    min-height: 40px;
-    margin: 2px auto;
+    width: 34px;
+    height: 32px;
+    margin: 1px auto;
     gap: 0;
-    border-radius: 8px;
   }
 
   .seller-desktop-navigation .seller-nav-links a:hover {
-    background: var(--covie-surface-muted);
-    color: var(--covie-text);
-    transform: none;
+    background: var(--ui-bg-subtle-hover, #f4f4f5);
+    color: var(--ui-fg-base, #09090b);
   }
 
-  .seller-desktop-navigation--collapsed .seller-nav-links a:hover {
-    transform: none;
-    background: var(--covie-subtle);
-  }
-
+  /* MERCUR SIGNATURE ACTIVE NAV PILL: pure white elevated card shadow */
   .seller-desktop-navigation .seller-nav-links a[aria-current="page"] {
-    background: var(--covie-brand-subtle) !important;
-    color: var(--covie-accent) !important;
+    background: var(--ui-bg-base, #ffffff) !important;
+    color: var(--ui-fg-base, #09090b) !important;
+    box-shadow: var(--ui-shadow-card-rest);
     font-weight: 600;
   }
 
@@ -433,41 +320,18 @@
     display: none;
   }
 
-  .seller-desktop-navigation .seller-nav-links a[aria-current="page"] .seller-nav-indicator {
-    position: absolute;
-    left: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 3px;
-    border-radius: 0 3px 3px 0;
-    background: var(--covie-accent);
-    box-shadow: none;
-    display: block;
-    height: auto;
-    transform: none;
-  }
-
-  .seller-desktop-navigation--collapsed .seller-nav-links a[aria-current="page"] .seller-nav-indicator {
-    display: none;
-  }
-
   .seller-nav-icon {
     display: flex;
     align-items: center;
     justify-content: center;
-    flex: 0 0 18px;
-    width: 18px;
-    height: 18px;
-    color: var(--covie-muted);
-    transition: color 0.15s ease;
-  }
-
-  .seller-nav-links a:hover .seller-nav-icon {
-    color: var(--covie-text);
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--ui-fg-subtle, #52525b);
   }
 
   .seller-nav-links a[aria-current="page"] .seller-nav-icon {
-    color: var(--covie-accent);
+    color: var(--ui-fg-base, #09090b);
   }
 
   .seller-nav-label {
@@ -476,7 +340,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    line-height: 18px;
   }
 
   .seller-desktop-navigation--collapsed .seller-nav-label {
@@ -484,34 +347,21 @@
   }
 
   .seller-nav-badge {
-    margin-left: auto;
-    flex-shrink: 0;
-  }
-
-  .seller-nav-badge::after {
-    content: "MỚI";
-    font-size: 10px;
-    font-weight: 700;
-    color: var(--covie-accent);
-    background: var(--covie-brand-subtle);
-    border-radius: 6px;
-    padding: 1px 6px;
-    letter-spacing: 0.04em;
+    display: none;
   }
 
   /* FOOTER */
   .seller-desktop-footer {
-    padding: 12px 10px 24px;
-    border-top: 1px solid var(--seller-border-subtle, #f1f5f9);
+    padding: 10px 12px 14px;
     margin-top: auto;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    background: var(--covie-surface);
+    gap: 6px;
+    background: var(--ui-bg-subtle, #fafafa);
   }
 
   .seller-desktop-navigation--collapsed .seller-desktop-footer {
-    padding: 12px 8px 24px;
+    padding: 10px 8px 14px;
     align-items: center;
   }
 
@@ -519,75 +369,137 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 12px;
-    border-radius: 9px;
-    border: 1px solid var(--seller-border, #e2e8f0);
-    background: var(--covie-surface);
-    color: var(--covie-text-secondary);
-    font-size: 12.5px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 0;
+    background: transparent;
+    color: var(--ui-fg-subtle, #52525b);
+    font-size: 13px;
     font-weight: 500;
     text-decoration: none;
-    transition: all 0.15s ease;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
+    transition: background-color 150ms ease, color 150ms ease;
   }
 
   .seller-desktop-navigation--collapsed .seller-desktop-back-btn {
-    width: 40px;
-    height: 40px;
+    width: 34px;
+    height: 32px;
     padding: 0;
     justify-content: center;
-    border-radius: 8px;
   }
 
   .seller-desktop-back-btn:hover {
-    background: var(--covie-surface-muted);
-    border-color: var(--covie-border-strong);
-    color: var(--covie-text);
-    transform: translateY(-1px);
-    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.05);
+    background: var(--ui-bg-subtle-hover, #f4f4f5);
+    color: var(--ui-fg-base, #09090b);
   }
 
-  .seller-desktop-footer-meta {
+  /* PERSISTENT MERCUR TOPBAR (packages/vendor/shell.tsx Topbar) */
+  .seller-desktop-topbar {
     display: flex;
-    flex-direction: column;
-    gap: 3px;
-    padding: 0 4px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: 52px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--ui-border-base, #e4e4e7);
+    background: var(--ui-bg-subtle, #fafafa);
+    position: sticky;
+    top: 0;
+    z-index: 30;
   }
 
-  .seller-live-indicator {
+  .seller-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .seller-collapse-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ui-fg-muted, #71717a);
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .seller-collapse-btn:hover {
+    background: var(--ui-bg-subtle-hover, #f4f4f5);
+    color: var(--ui-fg-base, #09090b);
+  }
+
+  .seller-topbar-breadcrumbs {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 500;
-    color: var(--covie-muted);
+    color: var(--ui-fg-muted, #71717a);
   }
 
-  .seller-live-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #10b981;
+  .seller-breadcrumb-root {
+    color: var(--ui-fg-muted, #71717a);
+    text-decoration: none;
   }
 
-  .seller-desktop-role {
-    color: var(--covie-muted);
-    font-size: 11px;
-    line-height: 14px;
-    margin: 0;
+  .seller-breadcrumb-root:hover {
+    color: var(--ui-fg-base, #09090b);
+  }
+
+  .seller-breadcrumb-sep {
+    color: var(--ui-fg-muted, #71717a);
+  }
+
+  .seller-breadcrumb-current {
+    color: var(--ui-fg-base, #09090b);
+    font-weight: 500;
+  }
+
+  .seller-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .seller-topbar-storefront {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--ui-border-base, #e4e4e7);
+    background: var(--ui-bg-base, #ffffff);
+    color: var(--ui-fg-base, #09090b);
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+    box-shadow: var(--ui-shadow-borders-base);
+    transition: background-color 150ms ease;
+  }
+
+  .seller-topbar-storefront:hover {
+    background: var(--ui-bg-subtle-hover, #f4f4f5);
   }
 
   .seller-shell__main {
     margin: 0;
     max-width: none;
     min-width: 0;
-    padding: var(--ws-main-padding-y, 24px) var(--ws-main-padding-x, 32px) var(--ws-main-padding-bottom, 48px);
+    padding: 16px 20px 40px;
     width: 100%;
+    flex: 1;
     display: flex;
     flex-direction: column;
   }
 
   .seller-restriction-banner {
-    margin-bottom: 20px;
+    margin-bottom: 12px;
   }
 }

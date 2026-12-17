@@ -56,8 +56,8 @@
 }
 
 .seller-order-kpi-card--active {
-  border-color: var(--seller-brand, #047857);
-  box-shadow: 0 0 0 1px var(--seller-brand, #047857);
+  border-color: var(--seller-brand);
+  box-shadow: 0 0 0 1px var(--seller-brand);
 }
 
 .seller-order-kpi-card__icon {
@@ -123,9 +123,9 @@
 }
 
 .seller-order-search-input:focus {
-  border-color: var(--seller-brand, #047857);
+  border-color: var(--seller-brand);
   outline: none;
-  box-shadow: 0 0 0 1px var(--seller-brand, #047857);
+  box-shadow: 0 0 0 1px var(--seller-brand);
 }
 
 .seller-order-search-clear {
@@ -179,8 +179,8 @@
 }
 
 .seller-order-tab--active {
-  background: var(--seller-brand, #047857);
-  border-color: var(--seller-brand, #047857);
+  background: var(--seller-brand);
+  border-color: var(--seller-brand);
   color: #ffffff;
   font-weight: 600;
 }

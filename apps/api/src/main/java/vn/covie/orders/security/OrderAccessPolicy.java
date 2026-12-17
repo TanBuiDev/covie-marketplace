@@ -1,8 +1,10 @@
 package vn.covie.orders.security;
 
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import vn.covie.admin.security.AdminAccessPolicy;
 import vn.covie.auth.security.CurrentActorProvider;
 import vn.covie.merchants.security.MerchantAccessPolicy;
 import vn.covie.merchants.security.MerchantCapability;
@@ -16,16 +18,23 @@ import vn.covie.shared.web.ErrorCode;
 public class OrderAccessPolicy {
     private final CurrentActorProvider actors;
     private final MerchantAccessPolicy merchantAccess;
+    private final AdminAccessPolicy adminAccess;
 
     public OrderAccessPolicy(CurrentActorProvider actors, MerchantAccessPolicy merchantAccess) {
+        this(actors, merchantAccess, null);
+    }
+
+    @Autowired
+    public OrderAccessPolicy(CurrentActorProvider actors, MerchantAccessPolicy merchantAccess, AdminAccessPolicy adminAccess) {
         this.actors = actors;
         this.merchantAccess = merchantAccess;
+        this.adminAccess = adminAccess;
     }
 
     public OrderAccess requireVisible(OrderEntity order) {
         CurrentActor actor = actors.currentActor();
         if (actor.userId().equals(order.getBuyerUserId())) return access(actor.userId(), OrderActorType.BUYER, order);
-        if (actor.globalRoles().contains(SystemRole.ADMIN)) return access(actor.userId(), OrderActorType.ADMIN, order);
+        if (hasAnyAdminAccess(actor)) return access(actor.userId(), OrderActorType.ADMIN, order);
         try {
             merchantAccess.requireLocation(order.getMerchantProfileId(), order.getMerchantLocationId(), MerchantCapability.VIEW_ORDERS);
             return access(actor.userId(), OrderActorType.MERCHANT, order);
@@ -37,9 +46,16 @@ public class OrderAccessPolicy {
 
     public OrderAccess requireAdminVisible(OrderEntity order) {
         CurrentActor actor = actors.currentActor();
-        if (!actor.globalRoles().contains(SystemRole.ADMIN)) throw new ApiException(
+        if (!hasAnyAdminAccess(actor)) throw new ApiException(
                 ErrorCode.ADMIN_ROLE_REQUIRED, HttpStatus.FORBIDDEN, "Administrator role is required.");
         return access(actor.userId(), OrderActorType.ADMIN, order);
+    }
+
+    private boolean hasAnyAdminAccess(CurrentActor actor) {
+        if (adminAccess != null) {
+            return !adminAccess.effectiveGroups(actor).isEmpty();
+        }
+        return actor.globalRoles().contains(SystemRole.ADMIN);
     }
 
     public OrderAccess requireBuyer(OrderEntity order) {

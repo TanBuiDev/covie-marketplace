@@ -119,8 +119,8 @@
 
 .seller-contact-form input[type="url"]:focus,
 .seller-contact-input:focus {
-  border-color: var(--seller-brand, #047857);
-  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
+  border-color: var(--seller-brand);
+  box-shadow: 0 0 0 3px var(--covie-focus-ring);
 }
 
 .seller-contact-form input[readonly] {
@@ -217,7 +217,7 @@
 }
 
 .seller-contact-qr__picker:has(input:focus-visible) {
-  outline: 3px solid var(--seller-focus, #047857);
+  outline: 3px solid var(--seller-focus);
   outline-offset: 2px;
 }
 

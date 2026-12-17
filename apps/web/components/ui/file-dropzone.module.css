@@ -30,7 +30,7 @@
 .dropzone.dragOver {
   border-color: var(--covie-accent);
   background-color: var(--covie-brand-subtle);
-  box-shadow: 0 0 0 4px rgba(4, 120, 87, 0.1);
+  box-shadow: 0 0 0 4px var(--covie-focus-ring);
   transform: scale(1.005);
 }
 

@@ -3,7 +3,7 @@
   --seller-info-bg: #eff6ff;
   --seller-info-border: #bfdbfe;
   --seller-info-text: #1d4ed8;
-  --seller-success-border: #a7f3d0;
+  --seller-success-border: var(--covie-brand-border);
   --seller-danger-bg: #fef2f2;
   --seller-danger-border: #fecaca;
 }

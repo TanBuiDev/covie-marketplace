@@ -33,7 +33,7 @@ public class AdminCatalogController {
             @io.swagger.v3.oas.annotations.Parameter(required=true)
             @RequestHeader(value="Idempotency-Key",required=false) String key,
             @Valid @RequestBody AdminReasonRequest request) {
-        var actor=access.requireAdmin();
+        var actor=access.requireAnyGroup(vn.covie.admin.security.AdminGroup.MODERATION);
         opening.requireEnabled();
         var result=idempotency.execute(actor.userId(),"admin.catalog.open-case:"+itemId,key,request,
                 200,AdminCatalogCaseOpenedResponse.class,() -> opening.open(itemId,request));

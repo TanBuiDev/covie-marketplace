@@ -48,9 +48,9 @@ export async function discoverCatalogItems(filters: CatalogDiscoveryFilters = {}
   return requireData(response, data);
 }
 
-export async function listPublicCategories() {
+export async function listPublicCategories(parentId?: string) {
   const client = createApiClient();
-  const { data, response } = await client.GET("/api/v1/categories");
+  const { data, response } = await client.GET("/api/v1/categories", parentId ? { params: { query: { parentId } } } : undefined);
   return requireData(response, data);
 }
 

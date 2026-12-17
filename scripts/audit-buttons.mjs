@@ -100,13 +100,14 @@ for (const filePath of allFiles) {
         propVariant = 'ghost';
       }
 
-      const cleanLabel = (label || '(Hành động / Biểu thức động)')
-        .replace(/\|/g, '\\|')
+      const escapeMarkdownCell = (value) =>
+        String(value).replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
+
+      const cleanLabel = escapeMarkdownCell(label || '(Hành động / Biểu thức động)')
         .replace(/\n/g, ' ')
         .substring(0, 50);
 
-      const cleanSnippet = line.trim()
-        .replace(/\|/g, '\\|')
+      const cleanSnippet = escapeMarkdownCell(line.trim())
         .substring(0, 70);
 
       auditedButtons.push({
@@ -116,7 +117,7 @@ for (const filePath of allFiles) {
         line: i + 1,
         tag,
         type,
-        className: className.replace(/\|/g, '\\|'),
+        className: escapeMarkdownCell(className),
         label: cleanLabel,
         icon,
         issues: issues.length ? issues.join('; ') : 'Cần chuẩn hóa sang Button',

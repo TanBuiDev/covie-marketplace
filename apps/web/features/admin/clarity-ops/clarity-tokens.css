@@ -9,12 +9,12 @@
   --clarity-text-muted: #64748b;
   --clarity-border: #e2e8f0;
   --clarity-border-subtle: #f1f5f9;
-  --clarity-action-primary: #2459e0;
-  --clarity-action-hover: #1d46b8;
-  --clarity-action-on-primary: #ffffff;
-  --clarity-action-subtle: rgba(36, 89, 224, 0.08);
-  --clarity-state-success: #087f5b;
-  --clarity-state-success-subtle: #ecfdf5;
+  --clarity-action-primary: var(--covie-accent);
+  --clarity-action-hover: var(--covie-accent-hover);
+  --clarity-action-on-primary: var(--covie-text-inverse);
+  --clarity-action-subtle: var(--covie-brand-subtle);
+  --clarity-state-success: var(--covie-accent);
+  --clarity-state-success-subtle: var(--covie-brand-subtle);
   --clarity-state-warning: #9a6700;
   --clarity-state-warning-subtle: #fffbeb;
   --clarity-state-danger: #b42318;

@@ -39,10 +39,10 @@ export function EnterpriseProductCard({
   // Single concise badge highlighting the primary purchase-decision attribute
   const badgeLabel = isResale ? 'Thanh lý' : isService ? 'Dịch vụ' : 'Xác minh';
   const badgeClass = isService
-    ? 'bg-white/95 text-[#047857]'
+    ? 'bg-white/95 text-[#065F46] border border-[#DEDAD1]/80'
     : isResale
-    ? 'bg-white/95 text-[#B45309]'
-    : 'bg-white/95 text-[#0F172A]';
+    ? 'bg-[#FFF1CF]/95 text-[#704800] border border-[#EED394]/80'
+    : 'bg-white/95 text-[#252824] border border-[#DEDAD1]/80';
 
   const handleQuickAdd = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -85,7 +85,7 @@ export function EnterpriseProductCard({
   return (
     <article
       data-testid="enterprise-product-card"
-      className="group relative flex flex-col justify-between overflow-hidden rounded-[20px] border border-[#E3E5EA]/70 bg-white transition-colors duration-150 hover:border-[#C7CBD4]"
+      className="group relative flex flex-col justify-between overflow-hidden rounded-[20px] border border-[#DEDAD1] bg-white transition-colors duration-150 hover:border-[#797F75]/65"
     >
       {/* 1. Full-bleed 4:3 Image -> 2. Name -> 3. Fulfillment/Booking -> 4. Secondary Meta */}
       <Link
@@ -100,7 +100,7 @@ export function EnterpriseProductCard({
         }}
         className="block flex-1"
       >
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EDEFF3]">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F1EEE8]">
           <img
             src={imgSrc}
             alt=""
@@ -108,7 +108,7 @@ export function EnterpriseProductCard({
             className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
           />
           <span
-            className={`absolute left-3 top-3 inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-semibold shadow-[0_1px_3px_rgba(25,26,32,0.1)] backdrop-blur-xs ${badgeClass}`}
+            className={`absolute left-3 top-3 inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-semibold shadow-[0_1px_3px_rgba(37,40,36,0.1)] backdrop-blur-xs ${badgeClass}`}
           >
             {badgeLabel}
           </span>
@@ -116,15 +116,15 @@ export function EnterpriseProductCard({
 
         <div className="px-4 pt-3.5">
           {/* Reserve 2-line min-height so 1-line & 2-line titles share identical alignment across a row */}
-          <h3 className="line-clamp-2 min-h-[44px] text-[16px] leading-[22px] font-semibold tracking-[-0.01em] text-[#0F172A] transition-colors duration-150 group-hover:text-[#047857]">
+          <h3 className="line-clamp-2 min-h-[44px] text-[15px] leading-[22px] font-medium tracking-[-0.005em] text-[#252824] transition-colors duration-150 group-hover:text-[#047857]">
             {item.name}
           </h3>
 
-          <p className="mt-1 line-clamp-1 text-[13px] leading-5 text-[#545862]">
+          <p className="mt-1 line-clamp-1 text-[13px] leading-5 text-[#555C54]">
             {fulfillmentLine}
           </p>
 
-          <div className="mt-1.5 flex items-center justify-between gap-2 text-[13px] leading-5 text-[#545862]">
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-[13px] leading-5 text-[#555C54]">
             <span className="truncate">{secondaryMeta}</span>
             {rating !== undefined && (
               <span
@@ -133,14 +133,14 @@ export function EnterpriseProductCard({
               >
                 {rating.reviewCount > 0 ? (
                   <>
-                    <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
-                    <span className="font-semibold tabular-nums text-[#191A20]">
+                    <Star className="h-3.5 w-3.5 fill-[#D97706] text-[#D97706]" aria-hidden="true" />
+                    <span className="font-semibold tabular-nums text-[#252824]">
                       {rating.averageRating.toFixed(1)}
                     </span>
-                    <span className="text-[#545862]">({rating.reviewCount})</span>
+                    <span className="text-[#555C54]">({rating.reviewCount})</span>
                   </>
                 ) : (
-                  <span className="text-[#545862]">Chưa có đánh giá</span>
+                  <span className="text-[#555C54]">Chưa có đánh giá</span>
                 )}
               </span>
             )}
@@ -149,10 +149,10 @@ export function EnterpriseProductCard({
       </Link>
 
       {/* Aligned Price + Action Baseline */}
-      <div className="mt-3.5 flex items-end justify-between gap-2 border-t border-[#E3E5EA]/70 px-4 py-3.5">
+      <div className="mt-3.5 flex items-end justify-between gap-2 border-t border-[#DEDAD1]/80 px-4 py-3.5">
         <div className="min-w-0">
-          <span className="block text-[11px] font-medium text-[#545862]">Giá từ</span>
-          <span className="block text-[18px] leading-6 font-bold tracking-[-0.02em] tabular-nums text-[#191A20]">
+          <span className="block text-[11px] font-medium text-[#555C54]">Giá từ</span>
+          <span className="block text-[18px] leading-6 font-bold tracking-[-0.02em] tabular-nums text-[#252824]">
             {formatVnd(item.priceFrom?.amount)}
           </span>
         </div>
@@ -162,7 +162,7 @@ export function EnterpriseProductCard({
             href={`/products/${item.id}`}
             aria-label={`Chọn gói ${item.name}`}
             data-testid="card-choose-package"
-            className="inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 text-[13px] font-semibold text-[#047857] transition-colors duration-150 hover:border-[#047857] hover:bg-[#047857] hover:text-white"
+            className="inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#86C9A5] bg-[#E6F3EB] px-3.5 text-[13px] font-semibold text-[#065F46] transition-colors duration-150 hover:border-[#047857] hover:bg-[#047857] hover:text-white"
           >
             <span>Chọn gói</span>
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -174,10 +174,10 @@ export function EnterpriseProductCard({
             onClick={handleQuickAdd}
             aria-label={`Thêm ${item.name} vào giỏ`}
             data-testid="card-add-to-cart"
-            className={`inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55 ${
+            className={`inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#EBE9E3] disabled:text-[#62685F] ${
               justAdded
                 ? 'bg-[#047857] text-white'
-                : 'border border-[#E2E8F0] bg-[#F1F5F9] text-[#0F172A] hover:border-[#047857] hover:bg-[#047857] hover:text-white'
+                : 'border border-[#DEDAD1] bg-[#F1EEE8] text-[#252824] hover:border-[#047857] hover:bg-[#047857] hover:text-white'
             }`}
           >
             {justAdded ? (

@@ -1,0 +1,515 @@
+/*
+ * CoVie Warm Ivory Color System
+ * Direction: Warm Ivory Canvas (#FAF8F4 / #F4EFE6) · Charcoal Ink (#252824 / #555C54) · Emerald Accent (#047857)
+ * Single source of truth mapped to both CoVie semantic variables and standard shadcn tokens.
+ * Typography tokens remain exclusively owned by globals.css + src/lib/fonts.ts.
+ */
+
+:root {
+  /* Core Warm Ivory Surfaces */
+  --covie-bg-page: #faf8f4;
+  --covie-bg-hero: #f4efe6;
+  --covie-hero-cream: #fbf5ea;
+  --covie-hero-sand: #ead7ba;
+  --covie-hero-straw: #c6a064;
+  --covie-bg-surface: #ffffff;
+  --covie-bg-subtle: #f1eee8;
+  --covie-bg-footer: #f3efe7;
+  --covie-bg-overlay: rgb(26 30 26 / 42%);
+
+  /* Charcoal & Warm Neutral Ink */
+  --covie-ink-primary: #252824;
+  --covie-ink-secondary: #555c54;
+  --covie-ink-tertiary: #62685f;
+  --covie-ink-inverse: #ffffff;
+
+  /* Borders & Control Outlines */
+  --covie-border-subtle: #dedad1;
+  --covie-border-control: #797f75;
+
+  /* Emerald Brand Accent & Interactive States */
+  --covie-accent-primary: #047857;
+  --covie-accent-primary-hover: #065f46;
+  --covie-accent-primary-pressed: #064e3b;
+  --covie-accent-soft: #e6f3eb;
+  --covie-accent-soft-ink: #065f46;
+  --covie-focus-ring: #047857;
+
+  /* Disabled Semantics */
+  --covie-disabled-bg: #ebe9e3;
+  --covie-disabled-ink: #62685f;
+
+  /* Business Status Tokens (always paired with label or icon) */
+  --covie-status-success-bg: #e7f4ea;
+  --covie-status-success-ink: #245b38;
+  --covie-status-pending-bg: #fff1cf;
+  --covie-status-pending-ink: #704800;
+  --covie-status-danger-bg: #fcebe7;
+  --covie-status-danger-ink: #942f28;
+  --covie-status-danger-solid: #942f28;
+  --covie-status-info-bg: #eaf1f5;
+  --covie-status-info-ink: #305369;
+  --covie-status-neutral-bg: #efede8;
+  --covie-status-neutral-ink: #555c54;
+
+  /* Legacy CoVie token aliases -> single source of truth */
+  --bg-canvas: var(--covie-bg-page);
+  --bg-surface: var(--covie-bg-surface);
+  --bg-surface-hover: var(--covie-bg-subtle);
+  --bg-subtle: var(--covie-bg-subtle);
+  --bg-brand-subtle: var(--covie-accent-soft);
+
+  --ink-primary: var(--covie-ink-primary);
+  --ink-secondary: var(--covie-ink-secondary);
+  --ink-tertiary: var(--covie-ink-tertiary);
+  --ink-inverse: var(--covie-ink-inverse);
+  --ink-brand: var(--covie-accent-primary);
+
+  --border-default: var(--covie-border-subtle);
+  --border-subtle: #ebe7df;
+  --border-strong: var(--covie-border-control);
+  --border-brand: #86c9a5;
+  --border-focus: var(--covie-focus-ring);
+
+  --semantic-success: var(--covie-status-success-ink);
+  --semantic-success-bg: var(--covie-status-success-bg);
+  --semantic-warning: var(--covie-status-pending-ink);
+  --semantic-warning-bg: var(--covie-status-pending-bg);
+  --semantic-error: var(--covie-status-danger-ink);
+  --semantic-error-bg: var(--covie-status-danger-bg);
+  --semantic-info: var(--covie-status-info-ink);
+  --semantic-info-bg: var(--covie-status-info-bg);
+
+  /* Standard shadcn/ui semantic aliases */
+  --background: var(--covie-bg-page);
+  --foreground: var(--covie-ink-primary);
+  --card: var(--covie-bg-surface);
+  --card-foreground: var(--covie-ink-primary);
+  --popover: var(--covie-bg-surface);
+  --popover-foreground: var(--covie-ink-primary);
+  --primary: var(--covie-accent-primary);
+  --primary-foreground: var(--covie-ink-inverse);
+  --secondary: var(--covie-bg-subtle);
+  --secondary-foreground: var(--covie-ink-primary);
+  --muted: var(--covie-bg-subtle);
+  --muted-foreground: var(--covie-ink-secondary);
+  --accent: var(--covie-accent-soft);
+  --accent-foreground: var(--covie-accent-soft-ink);
+  --destructive: var(--covie-status-danger-solid);
+  --destructive-foreground: var(--covie-ink-inverse);
+  --border: var(--covie-border-subtle);
+  --input: var(--covie-border-control);
+  --ring: var(--covie-focus-ring);
+  --sidebar-background: var(--covie-bg-surface);
+  --sidebar-foreground: var(--covie-ink-primary);
+  --sidebar-primary: var(--covie-accent-primary);
+  --sidebar-primary-foreground: var(--covie-ink-inverse);
+  --sidebar-accent: var(--covie-accent-soft);
+  --sidebar-accent-foreground: var(--covie-accent-soft-ink);
+  --sidebar-border: var(--covie-border-subtle);
+}
+
+/* Warm Ivory Hero Surface with luminous left text pocket, warm straw-sand upper-right sun, and seamless foot blend */
+.covie-hero-ivory {
+  background-color: var(--covie-bg-hero);
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(250, 248, 244, 0.78) 0%,
+      rgba(250, 248, 244, 0) 14%,
+      rgba(250, 248, 244, 0) 82%,
+      #faf8f4 100%
+    ),
+    radial-gradient(60% 96% at 22% 48%, rgba(251, 245, 234, 0.96) 0%, rgba(251, 245, 234, 0.56) 52%, transparent 82%),
+    radial-gradient(54% 88% at 88% 16%, rgba(234, 215, 186, 0.52) 0%, rgba(234, 215, 186, 0.14) 55%, transparent 84%);
+}
+
+.covie-hero-bong-lua-layer {
+  opacity: 1;
+}
+
+/* Selective top blend: dissolves header-to-hero seam into #FAF8F4 while keeping golden rice panicles crisp */
+.covie-hero-top-blend {
+  height: 76px;
+  background-image:
+    linear-gradient(
+      to bottom,
+      #faf8f4 0%,
+      rgba(250, 248, 244, 0.78) 12%,
+      rgba(250, 248, 244, 0.24) 30%,
+      rgba(250, 248, 244, 0) 48%
+    ),
+    radial-gradient(
+      74% 100% at 24% 0%,
+      #faf8f4 0%,
+      rgba(250, 248, 244, 0.88) 38%,
+      rgba(250, 248, 244, 0.34) 70%,
+      rgba(250, 248, 244, 0) 100%
+    );
+}
+
+@media (min-width: 1024px) {
+  .covie-hero-top-blend {
+    height: 112px;
+    background-image:
+      linear-gradient(
+        to bottom,
+        #faf8f4 0%,
+        rgba(250, 248, 244, 0.76) 8%,
+        rgba(250, 248, 244, 0.22) 19%,
+        rgba(250, 248, 244, 0) 30%
+      ),
+      radial-gradient(
+        60% 100% at 18% 0%,
+        #faf8f4 0%,
+        rgba(250, 248, 244, 0.88) 36%,
+        rgba(250, 248, 244, 0.36) 68%,
+        rgba(250, 248, 244, 0) 100%
+      ),
+      radial-gradient(
+        24% 94% at 96% 0%,
+        #faf8f4 0%,
+        rgba(250, 248, 244, 0.82) 42%,
+        rgba(250, 248, 244, 0.28) 72%,
+        rgba(250, 248, 244, 0) 100%
+      );
+  }
+}
+
+html.dark .covie-hero-bong-lua-layer {
+  opacity: 0.14;
+  mix-blend-mode: luminosity;
+}
+
+html.dark .covie-hero-top-blend {
+  background-image: linear-gradient(
+    to bottom,
+    #0d1210 0%,
+    rgba(13, 18, 16, 0.72) 28%,
+    rgba(13, 18, 16, 0) 100%
+  );
+}
+
+/*
+ * Subtle Editorial Floating Hero Motion (GPU-only transform & opacity; zero blur/layout animation)
+ * Auto-pauses when offscreen or hidden tab via data-paused="true", disabled under prefers-reduced-motion.
+ */
+@keyframes covie-float-basket-kf {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-0.4deg);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0) rotate(0.55deg);
+  }
+}
+
+@keyframes covie-float-teapot-kf {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0.6deg);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) rotate(-0.85deg);
+  }
+}
+
+@keyframes covie-float-camera-kf {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-0.7deg);
+  }
+  50% {
+    transform: translate3d(0, -6.5px, 0) rotate(0.75deg);
+  }
+}
+
+@keyframes covie-float-apple-kf {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0.9deg);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) rotate(-1.1deg);
+  }
+}
+
+@keyframes covie-float-shadow-kf {
+  0%,
+  100% {
+    transform: scale3d(1, 1, 1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale3d(0.9, 0.86, 1);
+    opacity: 0.56;
+  }
+}
+
+.covie-float-item {
+  will-change: transform;
+}
+
+.covie-float-shadow {
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(74, 56, 36, 0.36) 0%,
+    rgba(74, 56, 36, 0.15) 48%,
+    rgba(74, 56, 36, 0) 76%
+  );
+  will-change: transform, opacity;
+}
+
+html.dark .covie-float-shadow {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(3, 7, 5, 0.58) 0%,
+    rgba(3, 7, 5, 0.22) 48%,
+    rgba(3, 7, 5, 0) 76%
+  );
+}
+
+.covie-float-basket {
+  animation: covie-float-basket-kf 8.6s ease-in-out -1.2s infinite;
+}
+.covie-float-shadow-basket {
+  animation: covie-float-shadow-kf 8.6s ease-in-out -1.2s infinite;
+}
+
+.covie-float-teapot {
+  animation: covie-float-teapot-kf 9.4s ease-in-out -3.8s infinite;
+}
+.covie-float-shadow-teapot {
+  animation: covie-float-shadow-kf 9.4s ease-in-out -3.8s infinite;
+}
+
+.covie-float-camera {
+  animation: covie-float-camera-kf 8.9s ease-in-out -5.6s infinite;
+}
+.covie-float-shadow-camera {
+  animation: covie-float-shadow-kf 8.9s ease-in-out -5.6s infinite;
+}
+
+.covie-float-apple {
+  animation: covie-float-apple-kf 7.8s ease-in-out -2.4s infinite;
+}
+.covie-float-shadow-apple {
+  animation: covie-float-shadow-kf 7.8s ease-in-out -2.4s infinite;
+}
+
+.covie-float-stage[data-paused='true'] .covie-float-item,
+.covie-float-stage[data-paused='true'] .covie-float-shadow {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .covie-float-item,
+  .covie-float-shadow {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* Browser autofill protection on Warm Ivory inputs */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--covie-ink-primary);
+  -webkit-box-shadow: 0 0 0 1000px var(--covie-bg-surface) inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+/* Focus ring with crisp halo separation on solid accent/dark buttons */
+.covie-btn-primary:focus-visible,
+a.bg-\[\#047857\]:focus-visible,
+button.bg-\[\#047857\]:focus-visible {
+  outline: 2px solid var(--covie-focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+/* Sonner portal toast alignment with Warm Ivory tokens */
+[data-sonner-toaster] [data-sonner-toast] {
+  --normal-bg: var(--covie-bg-surface);
+  --normal-text: var(--covie-ink-primary);
+  --normal-border: var(--covie-border-subtle);
+  --success-bg: var(--covie-status-success-bg);
+  --success-text: var(--covie-status-success-ink);
+  --success-border: #b9dec3;
+  --error-bg: var(--covie-status-danger-bg);
+  --error-text: var(--covie-status-danger-ink);
+  --error-border: #efc6bd;
+  --warning-bg: var(--covie-status-pending-bg);
+  --warning-text: var(--covie-status-pending-ink);
+  --warning-border: #f0d797;
+  --info-bg: var(--covie-status-info-bg);
+  --info-text: var(--covie-status-info-ink);
+  --info-border: #c4d7e3;
+}
+
+/*
+ * Dedicated Dark Mode token override (preserves high-contrast dark theme independently of Warm Ivory light)
+ */
+html.dark {
+  color-scheme: dark;
+  --covie-bg-page: #0d1210;
+  --covie-bg-hero: #131b17;
+  --covie-bg-surface: #151c19;
+  --covie-bg-subtle: #1d2622;
+  --covie-bg-footer: #101613;
+  --covie-bg-overlay: rgb(6 10 8 / 62%);
+
+  --covie-ink-primary: #f5f3ee;
+  --covie-ink-secondary: #c7cdc5;
+  --covie-ink-tertiary: #9ea69c;
+  --covie-border-subtle: #28332e;
+  --covie-border-control: #526158;
+
+  --covie-accent-primary: #10b981;
+  --covie-accent-primary-hover: #059669;
+  --covie-accent-primary-pressed: #047857;
+  --covie-accent-soft: #122c21;
+  --covie-accent-soft-ink: #6ee7b7;
+  --covie-focus-ring: #34d399;
+
+  --covie-disabled-bg: #1c2320;
+  --covie-disabled-ink: #7c857c;
+
+  --covie-status-success-bg: #122a1d;
+  --covie-status-success-ink: #7be0a0;
+  --covie-status-pending-bg: #2e230d;
+  --covie-status-pending-ink: #f7c96b;
+  --covie-status-danger-bg: #331917;
+  --covie-status-danger-ink: #f59c94;
+  --covie-status-info-bg: #142530;
+  --covie-status-info-ink: #8ec5e3;
+  --covie-status-neutral-bg: #1f2622;
+  --covie-status-neutral-ink: #c7cdc5;
+
+  --bg-canvas: var(--covie-bg-page);
+  --bg-surface: var(--covie-bg-surface);
+  --bg-subtle: var(--covie-bg-subtle);
+  --ink-primary: var(--covie-ink-primary);
+  --ink-secondary: var(--covie-ink-secondary);
+  --border-default: var(--covie-border-subtle);
+  --border-focus: var(--covie-focus-ring);
+}
+
+html.dark .covie-hero-ivory {
+  background-color: #131b17;
+  background-image:
+    radial-gradient(64% 110% at 15% 40%, rgba(16, 185, 129, 0.14) 0%, transparent 65%),
+    linear-gradient(125deg, #111916 0%, #16211c 60%, #1a241f 100%);
+}
+
+html.dark body {
+  background-color: var(--covie-bg-page);
+  color: var(--covie-ink-primary);
+}
+
+html.dark header,
+html.dark header nav,
+html.dark main.bg-\[\#FAF8F4\],
+html.dark section.bg-white,
+html.dark aside > div.bg-white,
+html.dark .bg-white {
+  background-color: #151c19;
+  color: #f5f3ee;
+}
+
+html.dark .covie-megamenu-panel {
+  background-color: #0d1210;
+  color: #f5f3ee;
+  border-color: rgba(40, 51, 46, 0.72);
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.48);
+}
+
+html.dark .covie-megamenu-backdrop {
+  background-color: rgb(6 10 8 / 46%);
+}
+
+html.dark main.bg-\[\#FAF8F4\],
+html.dark .bg-\[\#FAF8F4\] {
+  background-color: #0d1210;
+}
+
+html.dark footer,
+html.dark .bg-\[\#F3EFE7\],
+html.dark .bg-\[\#F4EFE6\] {
+  background-color: #101613;
+}
+
+html.dark .bg-\[\#F1EEE8\],
+html.dark .bg-\[\#F8FAFC\],
+html.dark .bg-\[\#F8F9FB\],
+html.dark .bg-\[\#F1F5F9\],
+html.dark .bg-\[\#EDEFF3\],
+html.dark .bg-\[\#EFEDE8\],
+html.dark .bg-\[\#EBE9E3\] {
+  background-color: #1d2622;
+}
+
+html.dark .bg-\[\#E6F3EB\],
+html.dark .bg-\[\#ECFDF5\] {
+  background-color: #122c21;
+}
+
+html.dark .text-\[\#065F46\],
+html.dark .text-\[\#047857\] {
+  color: #6ee7b7;
+}
+
+html.dark header input[type='search'],
+html.dark input,
+html.dark textarea,
+html.dark select {
+  background-color: #1d2622;
+  color: #f5f3ee;
+  border-color: #36453e;
+}
+
+html.dark input:-webkit-autofill,
+html.dark input:-webkit-autofill:hover,
+html.dark input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f5f3ee;
+  -webkit-box-shadow: 0 0 0 1000px #1d2622 inset;
+}
+
+html.dark .border-\[\#DEDAD1\],
+html.dark .border-\[\#E2E8F0\],
+html.dark .border-\[\#E3E5EA\],
+html.dark .border-\[\#E5E7EB\],
+html.dark .border-\[\#F1F5F9\],
+html.dark .border-\[\#F1F3F6\],
+html.dark .border-\[\#CBD5E1\] {
+  border-color: #28332e;
+}
+
+html.dark .border-\[\#797F75\] {
+  border-color: #526158;
+}
+
+html.dark .text-\[\#252824\],
+html.dark .text-\[\#0F172A\],
+html.dark .text-\[\#111827\],
+html.dark .text-\[\#191A20\] {
+  color: #f5f3ee;
+}
+
+html.dark .text-\[\#555C54\],
+html.dark .text-\[\#62685F\],
+html.dark .text-\[\#475569\],
+html.dark .text-\[\#374151\],
+html.dark .text-\[\#4B5563\],
+html.dark .text-\[\#545862\],
+html.dark .text-\[\#64748B\],
+html.dark .text-\[\#6B7280\] {
+  color: #c7cdc5;
+}
+
+html.dark .covie-nav-indicator {
+  background-color: #34d399;
+}

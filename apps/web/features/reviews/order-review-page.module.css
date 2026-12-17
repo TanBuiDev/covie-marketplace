@@ -101,9 +101,9 @@
   text-align: center;
   gap: 8px;
   padding: 32px 20px;
-  border: 1px solid var(--semantic-status-success-border, #a7f3d0);
+  border: 1px solid var(--semantic-status-success-border);
   border-radius: 16px;
-  background: var(--semantic-status-success-bg, #ecfdf5);
+  background: var(--semantic-status-success-bg);
 }
 
 .submittedIcon {
@@ -163,7 +163,7 @@
 .backLink {
   align-self: flex-start;
   margin-top: 4px;
-  color: var(--semantic-action-primary, #047857);
+  color: var(--semantic-action-primary);
 }
 
 @media (min-width: 1024px) {

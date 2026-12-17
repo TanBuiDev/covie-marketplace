@@ -164,19 +164,19 @@ export function ProductDetailClient({
   return (
     <main id="main-content" className="mercur-container py-6">
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-[13px] text-[#6B7280]">
-        <Link href="/" className="hover:text-[#111827]">
+      <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-[13px] text-[#555C54]">
+        <Link href="/" className="hover:text-[#252824]">
           Trang chủ
         </Link>
         <span>›</span>
         <Link
           href={isService ? '/categories?type=SERVICE' : isResale ? '/categories?listingKind=RESALE' : '/categories'}
-          className="hover:text-[#111827]"
+          className="hover:text-[#252824]"
         >
           {isService ? 'Dịch vụ' : isResale ? 'Đồ thanh lý' : 'Sản phẩm'}
         </Link>
         <span>›</span>
-        <span className="font-medium text-[#111827]">{item.name}</span>
+        <span className="font-medium text-[#252824]">{item.name}</span>
       </nav>
 
       {/* Responsive Layout:
@@ -195,7 +195,7 @@ export function ProductDetailClient({
                   onClick={() => setActiveImage(src)}
                   aria-label={`Xem ảnh ${i + 1}`}
                   className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition-opacity duration-150 ${
-                    activeImage === src ? 'border-[#059669]' : 'border-transparent opacity-75 hover:opacity-100'
+                    activeImage === src ? 'border-[#047857]' : 'border-transparent opacity-75 hover:opacity-100'
                   }`}
                 >
                   <img src={src} alt="" aria-hidden="true" className="h-full w-full object-cover" />
@@ -207,15 +207,15 @@ export function ProductDetailClient({
 
         {/* 2. Sticky Buybox Card (2nd on mobile right under image, sticky right col on desktop) */}
         <aside className="order-2 lg:sticky lg:top-[132px] lg:col-span-5 lg:row-span-2">
-          <div className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
+          <div className="rounded-[22px] border border-[#DEDAD1] bg-white p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <span
                 className={`inline-flex rounded-md px-2.5 py-0.5 text-[11px] font-semibold ${
                   isService
-                    ? 'bg-[#ECFDF5] text-[#047857]'
+                    ? 'bg-[#E6F3EB] text-[#047857]'
                     : isResale
-                    ? 'bg-[#FFFBEB] text-[#B45309]'
-                    : 'bg-[#F1F5F9] text-[#334155]'
+                    ? 'bg-[#FFF1CF] text-[#704800]'
+                    : 'bg-[#F1EEE8] text-[#334155]'
                 }`}
               >
                 {listingModeLabel}
@@ -224,8 +224,8 @@ export function ProductDetailClient({
                 <span
                   className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
                     selectedVariant.offer.available
-                      ? 'bg-[#ECFDF5] text-[#047857]'
-                      : 'bg-[#FEF2F2] text-[#B91C1C]'
+                      ? 'bg-[#E6F3EB] text-[#047857]'
+                      : 'bg-[#FCEBE7] text-[#942F28]'
                   }`}
                 >
                   {selectedVariant.offer.available
@@ -239,10 +239,10 @@ export function ProductDetailClient({
               )}
             </div>
 
-            <h1 className="text-[24px] font-bold leading-tight tracking-[-0.025em] text-[#111827] sm:text-[26px]">
+            <h1 className="text-[24px] font-bold leading-tight tracking-[-0.025em] text-[#252824] sm:text-[26px]">
               {item.name}
             </h1>
-            <p className="mt-1.5 text-[13px] text-[#6B7280]">
+            <p className="mt-1.5 text-[13px] text-[#555C54]">
               {item.merchant.name} · {item.resolvedLocation?.name || 'TP. Hồ Chí Minh'}
               {dist ? ` · ${dist}` : ''}
             </p>
@@ -252,24 +252,24 @@ export function ProductDetailClient({
               {reviews.reviewCount > 0 ? (
                 <>
                   <Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
-                  <span className="font-bold tabular-nums text-[#111827]">
+                  <span className="font-bold tabular-nums text-[#252824]">
                     {reviews.averageRating.toFixed(1)}/5
                   </span>
                   <a
                     href="#reviews"
-                    className="text-[#4B5563] underline decoration-[#D1D5DB] underline-offset-2 hover:text-[#111827]"
+                    className="text-[#555C54] underline decoration-[#D1D5DB] underline-offset-2 hover:text-[#252824]"
                   >
                     ({reviews.reviewCount} đánh giá)
                   </a>
                 </>
               ) : (
-                <span className="text-[#6B7280]">Chưa có đánh giá</span>
+                <span className="text-[#555C54]">Chưa có đánh giá</span>
               )}
             </div>
 
             {/* Bold Dynamic Price */}
             <div
-              className="mt-4 text-[28px] font-extrabold tracking-[-0.03em] tabular-nums text-[#111827]"
+              className="mt-4 text-[26px] font-bold tracking-[-0.02em] tabular-nums text-[#252824]"
               data-testid="pdp-active-price"
             >
               {formatVnd(activePrice)}
@@ -280,7 +280,7 @@ export function ProductDetailClient({
               <div className="mt-5">
                 <div
                   id={variantGroupLabelId}
-                  className="mb-2.5 text-[13px] font-semibold text-[#111827]"
+                  className="mb-2.5 text-[13px] font-semibold text-[#252824]"
                 >
                   {variantGroupHeading}
                 </div>
@@ -305,14 +305,14 @@ export function ProductDetailClient({
                         data-testid={`variant-option-${idx}`}
                         className={`flex min-h-[52px] w-full items-center justify-between rounded-xl px-4 py-3.5 text-left transition-colors duration-150 ${
                           isSelected
-                            ? 'border-2 border-[#059669] bg-[#ECFDF5]/60 font-semibold text-[#0F172A]'
-                            : 'border border-[#E2E8F0] bg-white text-[#0F172A] hover:border-[#94A3B8]'
+                            ? 'border-2 border-[#047857] bg-[#E6F3EB]/60 font-semibold text-[#252824]'
+                            : 'border border-[#DEDAD1] bg-white text-[#252824] hover:border-[#797F75]'
                         } ${!isAvail ? 'cursor-not-allowed border-dashed opacity-45' : ''}`}
                       >
                         <span className="flex items-center gap-2 text-[14px]">
                           <span>{variant.name}</span>
                           {showPopularBadge && (
-                            <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#047857]">
+                            <span className="rounded-full bg-[#E6F3EB] px-2 py-0.5 text-[11px] font-semibold text-[#047857]">
                               Phổ biến
                             </span>
                           )}
@@ -329,9 +329,9 @@ export function ProductDetailClient({
 
             {/* Service Preferred Date & Time Window Selector */}
             {isService && (
-              <div className="mt-4 space-y-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-                <div className="flex items-center gap-2 text-[13px] font-semibold text-[#0F172A]">
-                  <CalendarClock className="h-4 w-4 text-[#059669]" aria-hidden="true" />
+              <div className="mt-4 space-y-3 rounded-xl border border-[#DEDAD1] bg-[#FAF8F4] p-4">
+                <div className="flex items-center gap-2 text-[13px] font-semibold text-[#252824]">
+                  <CalendarClock className="h-4 w-4 text-[#047857]" aria-hidden="true" />
                   <span>Khung giờ dự kiến tại {activeArea.shortLabel}</span>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
@@ -343,7 +343,7 @@ export function ProductDetailClient({
                       className={`h-9 rounded-lg text-[12px] font-semibold transition-colors ${
                         preferredDate === d
                           ? 'bg-[#047857] text-white'
-                          : 'border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#059669]'
+                          : 'border border-[#DEDAD1] bg-white text-[#555C54] hover:border-[#047857]'
                       }`}
                     >
                       {d}
@@ -358,15 +358,15 @@ export function ProductDetailClient({
                       onClick={() => setPreferredSlot(slot)}
                       className={`h-9 rounded-lg text-[12px] font-medium tabular-nums transition-colors ${
                         preferredSlot === slot
-                          ? 'border-2 border-[#059669] bg-[#ECFDF5] font-semibold text-[#047857]'
-                          : 'border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#94A3B8]'
+                          ? 'border-2 border-[#047857] bg-[#E6F3EB] font-semibold text-[#047857]'
+                          : 'border border-[#DEDAD1] bg-white text-[#555C54] hover:border-[#797F75]'
                       }`}
                     >
                       {slot}
                     </button>
                   ))}
                 </div>
-                <p className="text-[12px] leading-snug text-[#475569]">
+                <p className="text-[12px] leading-snug text-[#555C54]">
                   Chọn ngày và khung giờ mong muốn rồi bấm <strong>Gửi yêu cầu hẹn lịch</strong>. Yêu cầu của bạn sẽ ở trạng thái <strong>Đang chờ cửa hàng xác nhận</strong> cho tới khi cửa hàng phản hồi trên đơn.
                 </p>
               </div>
@@ -374,16 +374,16 @@ export function ProductDetailClient({
 
             {/* Resale Condition & Pickup Point Summary */}
             {isResale && (
-              <div className="mt-4 space-y-2 rounded-xl border border-[#FDE68A] bg-[#FFFBEB]/70 p-3.5 text-[13px] text-[#0F172A]">
-                <div className="flex items-center gap-2 font-semibold text-[#B45309]">
+              <div className="mt-4 space-y-2 rounded-xl border border-[#EED394] bg-[#FFF1CF]/70 p-3.5 text-[13px] text-[#252824]">
+                <div className="flex items-center gap-2 font-semibold text-[#704800]">
                   <Tag className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Thông tin đồ thanh lý</span>
                 </div>
                 {item.description && (
-                  <p className="text-[13px] leading-snug text-[#475569]">Tình trạng: {item.description}</p>
+                  <p className="text-[13px] leading-snug text-[#555C54]">Tình trạng: {item.description}</p>
                 )}
-                <div className="flex items-center gap-1.5 text-[12px] text-[#475569]">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#059669]" aria-hidden="true" />
+                <div className="flex items-center gap-1.5 text-[12px] text-[#555C54]">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#047857]" aria-hidden="true" />
                   <span>
                     Điểm nhận: {item.resolvedLocation?.name}
                     {item.resolvedLocation?.addressText ? ` · ${item.resolvedLocation.addressText}` : ''}
@@ -410,9 +410,9 @@ export function ProductDetailClient({
                 disabled={isMutatingCart || !selectedVariant?.offer?.available}
                 onClick={handleAddPrimary}
                 data-testid="pdp-add-to-cart"
-                className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`covie-btn-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#EBE9E3] disabled:text-[#62685F] ${
                   justAddedPrimary
-                    ? 'bg-[#059669]'
+                    ? 'bg-[#065F46]'
                     : 'bg-[#047857] hover:bg-[#065F46] active:bg-[#064E3B]'
                 }`}
               >
@@ -442,34 +442,34 @@ export function ProductDetailClient({
             {/* Reserved status/error feedback slot to prevent layout shift */}
             <div className="mt-2 min-h-[20px]" aria-live="polite">
               {cartError && (
-                <p role="alert" className="text-[13px] font-medium text-red-700">
+                <p role="alert" className="text-[13px] font-medium text-[#942F28]">
                   {cartError}
                 </p>
               )}
             </div>
 
             {/* Trust & Fulfillment Box */}
-            <div className="mt-5 divide-y divide-[#F1F3F6] rounded-2xl border border-[#E5E7EB]">
+            <div className="mt-5 divide-y divide-[#F1F3F6] rounded-2xl border border-[#DEDAD1]">
               <Link
                 href={`/sellers/${item.merchant.id}`}
-                className="flex items-center justify-between px-4 py-3.5 transition-colors duration-150 hover:bg-[#F8F9FB]"
+                className="flex items-center justify-between px-4 py-3.5 transition-colors duration-150 hover:bg-[#FAF8F4]"
               >
                 <div className="flex items-center gap-3">
-                  <Store className="h-5 w-5 text-[#374151]" strokeWidth={1.75} aria-hidden="true" />
+                  <Store className="h-5 w-5 text-[#555C54]" strokeWidth={1.75} aria-hidden="true" />
                   <div>
-                    <div className="text-[13px] font-semibold text-[#111827]">
+                    <div className="text-[13px] font-semibold text-[#252824]">
                       Cung cấp bởi <span className="font-bold">{item.merchant.name}</span>
                     </div>
-                    <div className="text-[12px] text-[#6B7280]">Xem tất cả mục của cửa hàng</div>
+                    <div className="text-[12px] text-[#555C54]">Xem tất cả mục của cửa hàng</div>
                   </div>
                 </div>
-                <ChevronRight className="h-4 w-4 text-[#6B7280]" aria-hidden="true" />
+                <ChevronRight className="h-4 w-4 text-[#555C54]" aria-hidden="true" />
               </Link>
 
               <div className="flex items-center justify-between px-4 py-3.5">
                 <div className="flex items-center gap-3">
-                  <Clock className="h-5 w-5 text-[#374151]" strokeWidth={1.75} aria-hidden="true" />
-                  <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#111827]">
+                  <Clock className="h-5 w-5 text-[#555C54]" strokeWidth={1.75} aria-hidden="true" />
+                  <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#252824]">
                     <span>
                       {prepMinutes
                         ? isService
@@ -477,7 +477,7 @@ export function ProductDetailClient({
                           : `Chuẩn bị trong ${prepMinutes} phút`
                         : 'Phục vụ nhanh trong ngày'}
                     </span>
-                    <span className="rounded-md bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-bold text-[#059669]">
+                    <span className="rounded-md bg-[#E6F3EB] px-2 py-0.5 text-[11px] font-bold text-[#047857]">
                       GẦN BẠN
                     </span>
                   </div>
@@ -486,22 +486,22 @@ export function ProductDetailClient({
 
               <Link
                 href="/policies/returns"
-                className="flex items-center justify-between px-4 py-3.5 transition-colors duration-150 hover:bg-[#F8F9FB]"
+                className="flex items-center justify-between px-4 py-3.5 transition-colors duration-150 hover:bg-[#FAF8F4]"
               >
                 <div className="flex items-center gap-3">
-                  <RotateCcw className="h-5 w-5 text-[#374151]" strokeWidth={1.75} aria-hidden="true" />
-                  <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#111827]">
+                  <RotateCcw className="h-5 w-5 text-[#555C54]" strokeWidth={1.75} aria-hidden="true" />
+                  <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#252824]">
                     <span>Chính sách đổi trả &amp; bảo vệ</span>
-                    <span className="rounded-md bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-bold text-[#059669]">
+                    <span className="rounded-md bg-[#E6F3EB] px-2 py-0.5 text-[11px] font-bold text-[#047857]">
                       MINH BẠCH
                     </span>
                   </div>
                 </div>
-                <ChevronRight className="h-4 w-4 text-[#6B7280]" aria-hidden="true" />
+                <ChevronRight className="h-4 w-4 text-[#555C54]" aria-hidden="true" />
               </Link>
 
               {compRate !== null && item.merchant.reputation && item.merchant.reputation.eligibleOrders > 0 && (
-                <div className="flex items-center gap-3 px-4 py-3.5 text-[13px] text-[#111827]">
+                <div className="flex items-center gap-3 px-4 py-3.5 text-[13px] text-[#252824]">
                   <ShieldCheck className="h-5 w-5 text-[#047857]" strokeWidth={1.75} aria-hidden="true" />
                   <span>
                     Tỷ lệ hoàn tất <strong>{compRate}%</strong> ({item.merchant.reputation.completedOrders}/
@@ -513,14 +513,14 @@ export function ProductDetailClient({
 
             {/* Quick Merchant Contacts */}
             {item.merchant.contacts && item.merchant.contacts.length > 0 && (
-              <div className="mt-4 rounded-2xl border border-[#E5E7EB] p-4">
+              <div className="mt-4 rounded-2xl border border-[#DEDAD1] p-4">
                 <div className="mb-2.5 flex items-center justify-between">
-                  <span className="text-[13px] font-bold text-[#111827]">
+                  <span className="text-[13px] font-bold text-[#252824]">
                     Liên hệ nhanh cửa hàng ({item.merchant.contacts.length})
                   </span>
                   <Link
                     href={`/sellers/${item.merchant.id}`}
-                    className="text-[12px] font-semibold text-[#111827] underline underline-offset-2"
+                    className="text-[12px] font-semibold text-[#252824] underline underline-offset-2"
                   >
                     Hồ sơ shop
                   </Link>
@@ -540,7 +540,7 @@ export function ProductDetailClient({
                         href={c.value}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F4F8] px-3.5 py-1.5 text-[12px] font-semibold text-[#111827] transition-colors duration-150 hover:bg-[#ECFDF5] hover:text-[#047857]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#F1EEE8] px-3.5 py-1.5 text-[12px] font-semibold text-[#252824] transition-colors duration-150 hover:bg-[#E6F3EB] hover:text-[#047857]"
                       >
                         <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{label}</span>
@@ -549,7 +549,7 @@ export function ProductDetailClient({
                       <a
                         key={c.id}
                         href={`tel:${c.value.replace(/\s+/g, '')}`}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F4F8] px-3.5 py-1.5 text-[12px] font-semibold text-[#111827] transition-colors duration-150 hover:bg-[#ECFDF5] hover:text-[#047857]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#F1EEE8] px-3.5 py-1.5 text-[12px] font-semibold text-[#252824] transition-colors duration-150 hover:bg-[#E6F3EB] hover:text-[#047857]"
                       >
                         <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{label}</span>
@@ -565,19 +565,19 @@ export function ProductDetailClient({
         {/* 3. Description & Expandable Spec Accordions (3rd on mobile, under gallery on desktop) */}
         <div className="order-3 lg:col-span-7">
           <section>
-            <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">Mô tả</h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-[#374151]">
+            <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#252824]">Mô tả</h2>
+            <p className="mt-3 text-[15px] leading-relaxed text-[#555C54]">
               {item.description ||
                 `${item.name} được cung cấp trực tiếp bởi ${item.merchant.name} tại khu vực ${
                   item.resolvedLocation?.name || 'TP. Hồ Chí Minh'
                 }.`}
             </p>
-            <p className="mt-2.5 text-[14px] leading-relaxed text-[#6B7280]">
+            <p className="mt-2.5 text-[14px] leading-relaxed text-[#555C54]">
               Mọi đơn hàng và gói dịch vụ trên CoVie đều hiển thị rõ đơn giá, cửa hàng thực hiện và quyền bảo vệ người mua trước khi bạn xác nhận.
             </p>
           </section>
 
-          <section className="mt-8 divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">
+          <section className="mt-8 divide-y divide-[#E5E7EB] border-y border-[#DEDAD1]">
             <div>
               <button
                 type="button"
@@ -585,18 +585,18 @@ export function ProductDetailClient({
                 onClick={() => setOpenAccordion(openAccordion === 'specs' ? '' : 'specs')}
                 className="flex w-full items-center justify-between py-5 text-left"
               >
-                <span className="text-[16px] font-bold text-[#111827]">
+                <span className="text-[16px] font-bold text-[#252824]">
                   Thông số &amp; chi tiết
                 </span>
                 {openAccordion === 'specs' ? (
-                  <X className="h-5 w-5 text-[#111827]" aria-hidden="true" />
+                  <X className="h-5 w-5 text-[#252824]" aria-hidden="true" />
                 ) : (
-                  <Plus className="h-5 w-5 text-[#111827]" aria-hidden="true" />
+                  <Plus className="h-5 w-5 text-[#252824]" aria-hidden="true" />
                 )}
               </button>
               {openAccordion === 'specs' && (
                 <div className="pb-6">
-                  <dl className="divide-y divide-[#F3F4F6] text-[14px]">
+                  <dl className="divide-y divide-[#DEDAD1] text-[14px]">
                     {[
                       ['Phân loại', isService ? 'Dịch vụ tận nơi' : 'Sản phẩm tiêu dùng'],
                       ['Hình thức cung cấp', listingModeLabel],
@@ -610,8 +610,8 @@ export function ProductDetailClient({
                       [isService ? 'Gói đang chọn' : 'Phiên bản đang chọn', selectedVariant?.name || 'Tiêu chuẩn'],
                     ].map(([label, val]) => (
                       <div key={label} className="grid grid-cols-12 gap-4 py-3">
-                        <dt className="col-span-5 font-semibold text-[#111827]">{label}</dt>
-                        <dd className="col-span-7 text-[#4B5563]">{val}</dd>
+                        <dt className="col-span-5 font-semibold text-[#252824]">{label}</dt>
+                        <dd className="col-span-7 text-[#555C54]">{val}</dd>
                       </div>
                     ))}
                   </dl>
@@ -626,24 +626,24 @@ export function ProductDetailClient({
                 onClick={() => setOpenAccordion(openAccordion === 'contact' ? '' : 'contact')}
                 className="flex w-full items-center justify-between py-5 text-left"
               >
-                <span className="text-[16px] font-bold text-[#111827]">
+                <span className="text-[16px] font-bold text-[#252824]">
                   Kênh liên hệ trực tiếp cửa hàng
                 </span>
                 {openAccordion === 'contact' ? (
-                  <X className="h-5 w-5 text-[#111827]" aria-hidden="true" />
+                  <X className="h-5 w-5 text-[#252824]" aria-hidden="true" />
                 ) : (
-                  <Plus className="h-5 w-5 text-[#111827]" aria-hidden="true" />
+                  <Plus className="h-5 w-5 text-[#252824]" aria-hidden="true" />
                 )}
               </button>
               {openAccordion === 'contact' && (
-                <div className="space-y-2.5 pb-6 text-[14px] text-[#374151]">
+                <div className="space-y-2.5 pb-6 text-[14px] text-[#555C54]">
                   {item.merchant.contacts && item.merchant.contacts.length > 0 ? (
                     item.merchant.contacts.map((c) => (
                       <div
                         key={c.id}
-                        className="flex items-center justify-between rounded-xl bg-[#F8F9FB] px-4 py-3"
+                        className="flex items-center justify-between rounded-xl bg-[#FAF8F4] px-4 py-3"
                       >
-                        <span className="font-semibold text-[#111827]">
+                        <span className="font-semibold text-[#252824]">
                           {c.type === 'ZALO_LINK'
                             ? 'Zalo'
                             : c.type === 'MESSENGER_LINK'
@@ -660,12 +660,12 @@ export function ProductDetailClient({
                             Mở liên kết →
                           </a>
                         ) : (
-                          <span className="font-medium text-[#374151]">{c.value}</span>
+                          <span className="font-medium text-[#555C54]">{c.value}</span>
                         )}
                       </div>
                     ))
                   ) : (
-                    <p className="text-[#6B7280]">Thông tin liên hệ được hiển thị trực tiếp sau khi xác nhận đơn.</p>
+                    <p className="text-[#555C54]">Thông tin liên hệ được hiển thị trực tiếp sau khi xác nhận đơn.</p>
                   )}
                 </div>
               )}
@@ -678,17 +678,17 @@ export function ProductDetailClient({
                 onClick={() => setOpenAccordion(openAccordion === 'policy' ? '' : 'policy')}
                 className="flex w-full items-center justify-between py-5 text-left"
               >
-                <span className="text-[16px] font-bold text-[#111827]">
+                <span className="text-[16px] font-bold text-[#252824]">
                   Đổi trả &amp; bảo vệ người mua
                 </span>
                 {openAccordion === 'policy' ? (
-                  <X className="h-5 w-5 text-[#111827]" aria-hidden="true" />
+                  <X className="h-5 w-5 text-[#252824]" aria-hidden="true" />
                 ) : (
-                  <Plus className="h-5 w-5 text-[#111827]" aria-hidden="true" />
+                  <Plus className="h-5 w-5 text-[#252824]" aria-hidden="true" />
                 )}
               </button>
               {openAccordion === 'policy' && (
-                <div className="space-y-2 pb-6 text-[14px] leading-relaxed text-[#4B5563]">
+                <div className="space-y-2 pb-6 text-[14px] leading-relaxed text-[#555C54]">
                   <p>
                     Người mua được kiểm tra hàng khi giao nhận và gửi yêu cầu hỗ trợ nếu sản phẩm hoặc dịch vụ không đúng mô tả.
                   </p>
@@ -707,9 +707,9 @@ export function ProductDetailClient({
 
       {/* Independent Same-Shop Suggestions (no misleading pre-checked co-purchase bundle) */}
       {sameShopItems.length > 0 && (
-        <section className="mt-14 border-t border-[#E2E8F0] pt-10" data-testid="pdp-same-shop-section">
+        <section className="mt-14 border-t border-[#DEDAD1] pt-10" data-testid="pdp-same-shop-section">
           <div className="mb-5 flex items-center justify-between gap-4">
-            <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#0F172A]">
+            <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#252824]">
               Sản phẩm khác của cửa hàng
             </h2>
             <Link
@@ -732,21 +732,21 @@ export function ProductDetailClient({
       )}
 
       {/* Customer Reviews Section */}
-      <section id="reviews" className="mt-16 border-t border-[#E5E7EB] pt-12">
-        <h2 className="text-[24px] font-bold tracking-[-0.025em] text-[#111827]">
+      <section id="reviews" className="mt-16 border-t border-[#DEDAD1] pt-12">
+        <h2 className="text-[24px] font-bold tracking-[-0.025em] text-[#252824]">
           Đánh giá khách hàng
         </h2>
 
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <div className="text-[13px] font-semibold text-[#6B7280]">Điểm trung bình</div>
+            <div className="text-[13px] font-semibold text-[#555C54]">Điểm trung bình</div>
             {reviews.reviewCount > 0 ? (
               <>
                 <div className="mt-2 flex items-baseline gap-2">
-                  <span className="text-[40px] font-extrabold tracking-tight tabular-nums text-[#111827]">
+                  <span className="text-[36px] font-bold tracking-[-0.02em] tabular-nums text-[#252824]">
                     {reviews.averageRating.toFixed(1)}
                   </span>
-                  <span className="text-[15px] text-[#6B7280]">/ 5</span>
+                  <span className="text-[15px] text-[#555C54]">/ 5</span>
                 </div>
                 <div className="mt-1 flex items-center gap-1" aria-hidden="true">
                   {[1, 2, 3, 4, 5].map((n) => (
@@ -760,23 +760,23 @@ export function ProductDetailClient({
                     />
                   ))}
                 </div>
-                <p className="mt-2 text-[13px] text-[#6B7280]">
+                <p className="mt-2 text-[13px] text-[#555C54]">
                   Dựa trên {reviews.reviewCount} đánh giá thực tế trên CoVie.
                 </p>
               </>
             ) : (
-              <p className="mt-2 text-[15px] font-semibold text-[#4B5563]">Chưa có đánh giá</p>
+              <p className="mt-2 text-[15px] font-semibold text-[#555C54]">Chưa có đánh giá</p>
             )}
           </div>
 
           <div className="space-y-4 lg:col-span-8">
             {compRate !== null && item.merchant.reputation && item.merchant.reputation.eligibleOrders > 0 && (
-              <div className="rounded-2xl border border-[#E5E7EB] bg-[#F8F9FB] p-5">
-                <div className="flex items-center gap-2 text-[14px] font-bold text-[#111827]">
+              <div className="rounded-2xl border border-[#DEDAD1] bg-[#FAF8F4] p-5">
+                <div className="flex items-center gap-2 text-[14px] font-bold text-[#252824]">
                   <Sparkles className="h-4 w-4 text-[#047857]" aria-hidden="true" />
                   <span>Tổng quan uy tín cửa hàng</span>
                 </div>
-                <p className="mt-2 text-[14px] leading-relaxed text-[#4B5563]">
+                <p className="mt-2 text-[14px] leading-relaxed text-[#555C54]">
                   {item.merchant.name} đạt tỷ lệ hoàn tất <strong>{compRate}%</strong> trên{' '}
                   {item.merchant.reputation.eligibleOrders} đơn hàng ghi nhận tại CoVie.
                 </p>
@@ -785,7 +785,7 @@ export function ProductDetailClient({
 
             {reviews.items.length > 0 ? (
               reviews.items.map((rev) => (
-                <div key={rev.id} className="rounded-2xl border border-[#ECEEF2] bg-white p-5">
+                <div key={rev.id} className="rounded-2xl border border-[#DEDAD1] bg-white p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <div className="flex items-center gap-0.5" aria-label={`${rev.rating} trên 5 sao`}>
@@ -801,25 +801,25 @@ export function ProductDetailClient({
                           />
                         ))}
                       </div>
-                      <span className="text-[13px] font-bold text-[#111827]">
+                      <span className="text-[13px] font-bold text-[#252824]">
                         {rev.reviewer?.displayName || 'Người mua CoVie'}
                       </span>
                       {rev.verifiedPurchase && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#059669]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F3EB] px-2 py-0.5 text-[11px] font-semibold text-[#047857]">
                           <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                           Đã mua hàng
                         </span>
                       )}
                     </div>
-                    <span className="text-[12px] text-[#6B7280]">
+                    <span className="text-[12px] text-[#555C54]">
                       {new Date(rev.createdAt).toLocaleDateString('vi-VN')}
                     </span>
                   </div>
-                  <p className="mt-2.5 text-[14px] leading-relaxed text-[#374151]">{rev.comment}</p>
+                  <p className="mt-2.5 text-[14px] leading-relaxed text-[#555C54]">{rev.comment}</p>
                 </div>
               ))
             ) : (
-              <div className="rounded-2xl bg-[#F8F9FB] p-6 text-[14px] text-[#6B7280]">
+              <div className="rounded-2xl bg-[#FAF8F4] p-6 text-[14px] text-[#555C54]">
                 Chưa có đánh giá nào cho mục này. Đánh giá chỉ được gửi từ các đơn hàng đã hoàn tất.
               </div>
             )}
@@ -829,8 +829,8 @@ export function ProductDetailClient({
 
       {/* Deduplicated Discovery Suggestions (never repeats items already shown in Same-Shop section) */}
       {otherDiscoverItems.length > 0 && (
-        <section className="mt-16 border-t border-[#E5E7EB] pt-12" data-testid="pdp-other-discover-section">
-          <h2 className="mb-6 text-[24px] font-bold tracking-[-0.025em] text-[#111827]">
+        <section className="mt-16 border-t border-[#DEDAD1] pt-12" data-testid="pdp-other-discover-section">
+          <h2 className="mb-6 text-[24px] font-bold tracking-[-0.025em] text-[#252824]">
             Có thể bạn cũng thích
           </h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">

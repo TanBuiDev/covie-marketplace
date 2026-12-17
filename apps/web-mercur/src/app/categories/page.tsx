@@ -72,7 +72,7 @@ export default async function CategoriesPage({
       : 'Tất cả sản phẩm & dịch vụ';
 
   return (
-    <Suspense fallback={<div className="mercur-container py-12 text-[#6B7280]">Đang tải danh mục...</div>}>
+    <Suspense fallback={<div className="mercur-container py-12 text-[#555C54]">Đang tải danh mục...</div>}>
       <CatalogListingClient
         heading={heading}
         items={catalogRes.items}

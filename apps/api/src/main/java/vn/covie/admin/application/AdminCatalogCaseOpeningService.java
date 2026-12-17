@@ -47,14 +47,14 @@ public class AdminCatalogCaseOpeningService {
     }
 
     public void requireEnabled() {
-        access.requireAdmin();
+        access.requireAnyGroup(vn.covie.admin.security.AdminGroup.MODERATION);
         if (!enabled) throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,HttpStatus.NOT_FOUND,"Resource not found.");
     }
 
     @Transactional
     public AdminCatalogCaseOpenedResponse open(UUID itemId, AdminReasonRequest request) {
         requireEnabled();
-        var actor=access.requireAdmin();
+        var actor=access.requireAnyGroup(vn.covie.admin.security.AdminGroup.MODERATION);
         var item=items.lockById(itemId).orElseThrow(() ->
                 new ApiException(ErrorCode.RESOURCE_NOT_FOUND,HttpStatus.NOT_FOUND,"Resource not found."));
         var existing=jdbc.query("""

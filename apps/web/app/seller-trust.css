@@ -109,8 +109,8 @@
 
 .seller-notice__visual {
   align-items: center;
-  background: var(--seller-brand-subtle, rgba(4, 120, 87, 0.08));
-  color: var(--seller-brand, #047857);
+  background: var(--seller-brand-subtle);
+  color: var(--seller-brand);
   border-radius: 999px;
   display: flex;
   height: 40px;

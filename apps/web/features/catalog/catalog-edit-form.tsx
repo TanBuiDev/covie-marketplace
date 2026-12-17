@@ -171,10 +171,24 @@ export function CatalogEditForm({ merchantId, item, etag, categories, socialAuth
   const [message, setMessage] = useState<string>();
   const [showBillingGuard, setShowBillingGuard] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
-  const previewUrls = useMemo(() => files.map((file) => URL.createObjectURL(file)), [files]);
+  const previewUrls = useMemo(
+    () =>
+      files.map((file) => {
+        const raw = URL.createObjectURL(file);
+        try {
+          const parsed = new URL(raw);
+          return parsed.protocol === "blob:" ? parsed.href : "";
+        } catch {
+          return "";
+        }
+      }),
+    [files],
+  );
   useEffect(() => {
     return () => {
-      previewUrls.forEach((url) => URL.revokeObjectURL(url));
+      previewUrls.forEach((url) => {
+        if (url) URL.revokeObjectURL(url);
+      });
     };
   }, [previewUrls]);
 
@@ -855,7 +869,7 @@ export function CatalogEditForm({ merchantId, item, etag, categories, socialAuth
                         <div className="seller-catalog-staged-grid">
                           {files.map((file, idx) => (
                             <div key={`${file.name}-${idx}`} className="seller-catalog-staged-item">
-                              {previewUrls[idx] ? (
+                              {previewUrls[idx]?.startsWith("blob:") ? (
                                 <img src={previewUrls[idx]} alt={file.name} />
                               ) : null}
                               <button
@@ -1118,7 +1132,7 @@ export function CatalogEditForm({ merchantId, item, etag, categories, socialAuth
                             Để xem và cập nhật số lượng tồn kho khả dụng, hãy truy cập{" "}
                             <a
                               href={`/seller/${encodeURIComponent(merchantId)}/inventory`}
-                              style={{ textDecoration: "underline", color: "var(--color-primary-600, #059669)" }}
+                              style={{ textDecoration: "underline", color: "var(--covie-accent)" }}
                             >
                               Quản lý tồn kho
                             </a>.

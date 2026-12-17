@@ -22,14 +22,14 @@
   width: 64px;
   height: 64px;
   border-radius: 20px;
-  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+  background: linear-gradient(135deg, #f0fdf4 0%, var(--covie-brand-subtle) 100%);
   color: var(--covie-accent);
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 16px;
-  box-shadow: 0 4px 14px rgba(4, 120, 87, 0.12);
-  border: 1px solid rgba(4, 120, 87, 0.15);
+  box-shadow: 0 4px 14px var(--covie-focus-ring);
+  border: 1px solid var(--covie-focus-ring);
 }
 
 .title {

@@ -42,7 +42,7 @@
 }
 
 .avatarUser {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: linear-gradient(135deg, var(--covie-accent) 0%, var(--covie-accent) 100%);
   color: #ffffff;
 }
 

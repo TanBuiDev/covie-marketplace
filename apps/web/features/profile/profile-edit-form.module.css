@@ -11,7 +11,7 @@
   background: var(--covie-surface);
   border: 1.5px dashed var(--covie-border);
   border-radius: var(--covie-radius);
-  color: var(--covie-accent, #047857);
+  color: var(--covie-accent);
   cursor: pointer;
   display: inline-flex;
   font-size: 13px;
@@ -25,7 +25,7 @@
 }
 .avatarPickerButton:hover {
   background: var(--covie-subtle);
-  border-color: var(--covie-accent, #047857);
+  border-color: var(--covie-accent);
 }
 .fileInput {
   height: 1px !important;
@@ -36,7 +36,7 @@
   width: 1px !important;
 }
 .avatarLabel:has(.fileInput:focus-visible) .avatarPickerButton {
-  outline: 2px solid var(--covie-accent, #047857);
+  outline: 2px solid var(--covie-accent);
   outline-offset: 2px;
 }
 .form input:disabled { background: var(--covie-subtle); }

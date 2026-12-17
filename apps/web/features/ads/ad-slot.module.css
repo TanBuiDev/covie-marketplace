@@ -40,7 +40,7 @@
 }
 
 .dismissBtn:focus-visible {
-  outline: 2px solid var(--covie-primary, #047857);
+  outline: 2px solid var(--covie-primary);
   outline-offset: 2px;
 }
 
@@ -65,8 +65,8 @@
 }
 
 .restoreBtn:hover {
-  border-color: var(--covie-primary, #047857);
-  color: var(--covie-primary, #047857);
+  border-color: var(--covie-primary);
+  color: var(--covie-primary);
   background: var(--covie-subtle, #f8fafc);
 }
 

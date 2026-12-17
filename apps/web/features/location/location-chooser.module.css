@@ -112,7 +112,7 @@
   border-color: var(--covie-accent);
   background: var(--covie-brand-subtle);
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.08);
+  box-shadow: 0 4px 14px var(--covie-focus-ring);
 }
 
 .optionCard:disabled {
@@ -133,7 +133,7 @@
 .gpsIcon {
   background: var(--covie-brand-subtle);
   color: var(--covie-accent);
-  border: 1px solid rgba(4, 120, 87, 0.18);
+  border: 1px solid var(--covie-focus-ring);
 }
 
 .buildingIcon {
@@ -320,7 +320,7 @@
 .searchInput:focus {
   background: var(--covie-surface);
   border-color: var(--covie-accent);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+  box-shadow: 0 0 0 3px var(--covie-focus-ring);
 }
 
 .clearSearchBtn {
@@ -536,7 +536,7 @@
 .field input:focus {
   outline: none;
   border-color: var(--covie-accent);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+  box-shadow: 0 0 0 3px var(--covie-focus-ring);
 }
 
 .coordinateGrid {

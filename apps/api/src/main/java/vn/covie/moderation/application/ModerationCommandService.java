@@ -59,7 +59,7 @@ public class ModerationCommandService {
     }
 
     private ModerationCommandResult execute(UUID caseId, ModerationActionType action, ModerationActionRequest request) {
-        CurrentActor actor = access.requireAdmin();
+        CurrentActor actor = access.requireAnyGroup(vn.covie.admin.security.AdminGroup.MODERATION);
         requireReason(action, request);
         ModerationCaseEntity moderationCase = cases.findByIdForUpdate(caseId).orElseThrow(ModerationCommandService::notFound);
         validate(moderationCase, action);

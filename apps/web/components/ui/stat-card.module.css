@@ -1,14 +1,14 @@
+/* Mercur Dashboard Container-style Stat Card (Medusa UI elevation) */
 .card {
-  background-color: var(--covie-surface, #ffffff);
-  border-radius: var(--covie-radius-lg, 16px);
-  border: 1px solid var(--covie-border, #e2e8f0);
-  padding: 1.25rem 1.5rem;
-  box-shadow: var(--covie-shadow-xs);
+  background-color: var(--ui-bg-base, #ffffff);
+  border-radius: 8px;
+  border: 1px solid var(--ui-border-base, #e4e4e7);
+  padding: 16px 20px;
+  box-shadow: var(--ui-shadow-card-rest);
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 10px;
   transition:
-    transform var(--motion-duration-base, 200ms) var(--motion-ease-standard, ease),
     box-shadow var(--motion-duration-base, 200ms) var(--motion-ease-standard, ease),
     border-color var(--motion-duration-base, 200ms) var(--motion-ease-standard, ease);
   position: relative;
@@ -19,9 +19,8 @@
 }
 
 .clickable:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--covie-shadow-md);
-  border-color: var(--covie-border-strong, #cbd5e1);
+  box-shadow: var(--ui-shadow-card-hover);
+  border-color: var(--ui-border-strong, #d4d4d8);
 }
 
 .clickable:focus-visible {
@@ -38,9 +37,9 @@
 
 .title {
   margin: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--covie-muted, #526175);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-fg-subtle, #52525b);
   line-height: 1.4;
 }
 
@@ -48,11 +47,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background-color: var(--covie-brand-subtle, #ecfdf5);
-  color: var(--covie-accent, #047857);
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  background-color: var(--ui-bg-subtle, #fafafa);
+  border: 1px solid var(--ui-border-base, #e4e4e7);
+  color: var(--ui-fg-base, #09090b);
   flex-shrink: 0;
 }
 
@@ -66,10 +66,11 @@
 
 .value {
   margin: 0;
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-family: var(--font-display, inherit);
+  font-size: 1.625rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--covie-text, #0f172a);
+  color: var(--ui-fg-base, #09090b);
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
@@ -79,46 +80,43 @@
   align-items: center;
   gap: 0.25rem;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  padding: 0.125rem 0.5rem;
-  border-radius: 9999px;
+  padding: 0.125rem 0.45rem;
+  border-radius: 6px;
   line-height: 1.25;
 }
 
 .deltaPositive {
-  background-color: var(--covie-success-bg, #ecfdf5);
-  color: var(--covie-success, #047857);
+  background-color: var(--covie-success-bg);
+  color: var(--covie-success);
 }
 
 .deltaNegative {
-  background-color: var(--covie-danger-bg, #fef2f2);
-  color: var(--covie-danger, #b42318);
+  background-color: var(--covie-danger-bg);
+  color: var(--covie-danger);
 }
 
 .deltaNeutral {
-  background-color: var(--covie-subtle, #f1f5f9);
-  color: var(--covie-muted, #526175);
+  background-color: var(--ui-bg-subtle);
+  color: var(--ui-fg-muted);
 }
 
 .bottomRow {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-top: -0.25rem;
+  margin-top: -2px;
 }
 
 .subtext {
-  font-size: 0.75rem;
-  color: var(--covie-muted, #64748b);
+  font-size: 12px;
+  color: var(--ui-fg-muted, #71717a);
   line-height: 1.4;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .card {
     transition: none;
-  }
-  .clickable:hover {
-    transform: none;
   }
 }

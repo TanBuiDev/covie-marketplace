@@ -3,69 +3,189 @@
 @tailwind utilities;
 
 /*
- * CoVie Official Brand Foundation Tokens (docs/CoVie-brand-foundation-spec-v1.1.md)
- * Locked visual identity: Friendly Local Marketplace · Emerald Green + Warm Slate Neutrals
+ * CoVie Typography System V1 + Mercur Motion Primitives
+ * Color tokens live in src/app/covie-colors.css (Warm Ivory Color System).
  */
 :root {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  /* CoVie Typography System V1 — semantic scale tokens (single source of truth) */
+  --covie-type-hero: clamp(1.875rem, 1.45rem + 1.3vw, 2.75rem);
+  --covie-type-campaign: clamp(1.625rem, 1.3rem + 0.9vw, 2.25rem);
+  --covie-type-page: clamp(1.75rem, 1.4rem + 1.1vw, 2.5rem);
+  --covie-type-section: clamp(1.375rem, 1.2rem + 0.55vw, 1.75rem);
+  --covie-type-card: 1.125rem;
+  --covie-type-body: 1rem;
+  --covie-type-ui: 0.875rem;
+  --covie-type-caption: 0.8125rem;
+  --covie-type-price: clamp(1.125rem, 1rem + 0.35vw, 1.375rem);
+  --covie-type-metric: clamp(1.5rem, 1.25rem + 0.75vw, 2rem);
 
-  /* Surfaces (75-85% clean white & neutral canvas) */
-  --bg-canvas: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-surface-hover: #f8fafc;
-  --bg-subtle: #f1f5f9;
-  --bg-brand-subtle: #ecfdf5;
+  --covie-weight-regular: 400;
+  --covie-weight-medium: 500;
+  --covie-weight-semibold: 600;
+  --covie-weight-bold: 700;
 
-  /* Text / Ink */
-  --ink-primary: #0f172a;
-  --ink-secondary: #475569;
-  --ink-tertiary: #64748b;
-  --ink-inverse: #ffffff;
-  --ink-brand: #047857;
+  --covie-leading-display: 1.18;
+  --covie-leading-heading: 1.3;
+  --covie-leading-body: 1.6;
+  --covie-leading-ui: 1.45;
 
-  /* Borders */
-  --border-default: #e2e8f0;
-  --border-subtle: #f1f5f9;
-  --border-strong: #cbd5e1;
-  --border-brand: #6ee7b7;
-  --border-focus: #10b981;
+  --font-sans: var(--covie-font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif);
+  --star-gold: #d97706;
+}
 
-  /* CoVie Brand Emerald (Emerald 600 brand identity; Emerald 700 AA primary action = 5.48:1) */
-  --brand-emerald-50: #ecfdf5;
-  --brand-emerald-100: #d1fae5;
-  --brand-emerald-200: #a7f3d0;
-  --brand-emerald-500: #10b981;
-  --brand-emerald-600: #059669;
-  --brand-emerald-700: #047857;
-  --brand-emerald-800: #065f46;
-  --brand-emerald-900: #064e3b;
-  --brand-emerald-950: #022c22;
+/* Resolve next/font variables on the root carrying covieFontVariables */
+[data-covie-typography] {
+  --covie-font-sans: var(--font-covie-sans-loaded, 'Plus Jakarta Sans'), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --covie-font-display: var(--font-covie-display-loaded, 'Fraunces'), Georgia, serif;
+  font-family: var(--covie-font-sans);
+  font-weight: var(--covie-weight-regular);
+  font-synthesis: none;
+  line-height: var(--covie-leading-body);
+}
 
-  /* Semantics */
-  --semantic-success: #047857;
-  --semantic-success-bg: #ecfdf5;
-  --semantic-warning: #b45309;
-  --semantic-warning-bg: #fffbeb;
-  --semantic-error: #b91c1c;
-  --semantic-error-bg: #fef2f2;
-  --semantic-info: #1d4ed8;
-  --semantic-info-bg: #eff6ff;
-  --star-gold: #f59e0b;
+@layer components {
+  .covie-type-hero {
+    font-family: var(--covie-font-display);
+    font-size: var(--covie-type-hero);
+    font-weight: var(--covie-weight-semibold);
+    line-height: var(--covie-leading-display);
+    letter-spacing: -0.015em;
+    text-transform: none;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .covie-type-campaign {
+    font-family: var(--covie-font-display);
+    font-size: var(--covie-type-campaign);
+    font-weight: var(--covie-weight-medium);
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    text-wrap: balance;
+  }
+
+  .covie-type-page,
+  .covie-type-section,
+  .covie-type-card {
+    font-family: var(--covie-font-sans);
+    font-weight: var(--covie-weight-semibold);
+    line-height: var(--covie-leading-heading);
+    letter-spacing: -0.01em;
+    text-transform: none;
+    overflow-wrap: anywhere;
+  }
+
+  .covie-type-page {
+    font-size: var(--covie-type-page);
+  }
+
+  .covie-type-section {
+    font-size: var(--covie-type-section);
+  }
+
+  .covie-type-card {
+    font-size: var(--covie-type-card);
+  }
+
+  .covie-type-product {
+    font-family: var(--covie-font-sans);
+    font-size: 0.9375rem;
+    font-weight: var(--covie-weight-medium);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .covie-type-price,
+  .covie-type-metric {
+    font-family: var(--covie-font-sans);
+    font-weight: var(--covie-weight-bold);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+  }
+
+  .covie-type-price {
+    font-size: var(--covie-type-price);
+  }
+
+  .covie-type-metric {
+    font-size: var(--covie-type-metric);
+  }
+
+  .covie-type-body {
+    font-size: var(--covie-type-body);
+    line-height: var(--covie-leading-body);
+    font-weight: var(--covie-weight-regular);
+  }
+
+  .covie-type-nav,
+  .covie-type-button,
+  .covie-type-table,
+  .covie-type-label {
+    font-family: var(--covie-font-sans);
+    font-size: var(--covie-type-ui);
+    line-height: var(--covie-leading-ui);
+    text-transform: none;
+  }
+
+  .covie-type-nav {
+    font-weight: var(--covie-weight-medium);
+  }
+
+  .covie-type-button,
+  .covie-type-label {
+    font-weight: var(--covie-weight-semibold);
+  }
+
+  .covie-type-table {
+    font-weight: var(--covie-weight-regular);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .covie-type-caption {
+    font-size: var(--covie-type-caption);
+    line-height: 1.5;
+    font-weight: var(--covie-weight-regular);
+  }
+
+  .covie-type-input {
+    font-family: var(--covie-font-sans);
+    font-size: var(--covie-type-ui);
+    line-height: 1.5;
+  }
+
+  @media (max-width: 767px) {
+    .covie-type-input {
+      font-size: 1rem;
+    }
+
+    .covie-type-hero {
+      line-height: 1.23;
+    }
+  }
+}
+
+/* Dense workspaces use explicit scoped tokens, not globally smaller body text */
+[data-covie-workspace='seller'],
+[data-covie-workspace='admin'] {
+  --covie-type-page: clamp(1.5rem, 1.25rem + 0.6vw, 2rem);
+  --covie-type-section: 1.25rem;
+  --covie-type-body: 0.875rem;
 }
 
 @layer base {
   html {
-    font-family: var(--font-sans);
-    color: var(--ink-primary);
-    background-color: var(--bg-surface);
+    font-family: var(--covie-font-sans, var(--font-sans));
+    color: var(--covie-ink-primary, #252824);
+    background-color: var(--covie-bg-page, #faf8f4);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
     margin: 0;
-    background-color: var(--bg-surface);
-    color: var(--ink-primary);
+    background-color: var(--covie-bg-page, #faf8f4);
+    color: var(--covie-ink-primary, #252824);
     overflow-x: hidden;
   }
 
@@ -76,7 +196,7 @@
   textarea:focus-visible,
   [role='radio']:focus-visible,
   [role='option']:focus-visible {
-    outline: 2px solid var(--border-focus);
+    outline: 2px solid var(--covie-focus-ring, #047857);
     outline-offset: 2px;
   }
 }
@@ -153,7 +273,7 @@
  * - Close exit: opacity 1 -> 0 over 150ms ease-out while non-interactive before unmount.
  */
 .covie-megamenu-panel {
-  background-color: #ffffff;
+  background-color: var(--covie-bg-page, #faf8f4);
   will-change: clip-path, opacity;
   transition:
     clip-path 380ms cubic-bezier(0.32, 0.72, 0, 1),
@@ -253,7 +373,7 @@
   width: 1px;
   transform-origin: left center;
   pointer-events: none;
-  background-color: #059669;
+  background-color: var(--covie-accent-primary, #047857);
   will-change: transform, opacity;
   transition:
     opacity 150ms ease-out,
@@ -293,82 +413,6 @@ html[data-theme='dark'] .covie-brand-dark {
   html:not([data-theme='light']) .covie-brand-dark {
     display: block;
   }
-}
-
-/*
- * Cohesive Dark Mode surface & contrast overrides (Midnight #0B1120 / Deep Slate #111827 / #1E293B)
- * Leaves Light Mode 100% untouched while ensuring Signature Flow dark SVGs and Mercur UI remain crisp.
- */
-html.dark {
-  color-scheme: dark;
-  --covie-surface-bg: #0b1120;
-  --covie-surface-card: #111827;
-  --covie-surface-subtle: #1e293b;
-  --covie-border-default: #1f2937;
-  --covie-border-subtle: #334155;
-  --covie-text-primary: #f8fafc;
-  --covie-text-secondary: #cbd5e1;
-  --covie-text-muted: #94a3b8;
-}
-
-html.dark body {
-  background-color: #0b1120;
-  color: #f8fafc;
-}
-
-html.dark header,
-html.dark header nav,
-html.dark .covie-megamenu-panel,
-html.dark main.bg-white,
-html.dark section.bg-white,
-html.dark aside > div.bg-white,
-html.dark .bg-white {
-  background-color: #111827;
-  color: #f8fafc;
-}
-
-html.dark footer,
-html.dark .bg-\[\#F8FAFC\],
-html.dark .bg-\[\#F8F9FB\],
-html.dark .bg-\[\#F1F5F9\],
-html.dark .bg-\[\#EDEFF3\] {
-  background-color: #0f172a;
-}
-
-html.dark header input[type='search'],
-html.dark input,
-html.dark textarea,
-html.dark select {
-  background-color: #1e293b;
-  color: #f8fafc;
-  border-color: #334155;
-}
-
-html.dark .border-\[\#E2E8F0\],
-html.dark .border-\[\#E5E7EB\],
-html.dark .border-\[\#F1F5F9\],
-html.dark .border-\[\#F1F3F6\],
-html.dark .border-\[\#CBD5E1\] {
-  border-color: #1f2937;
-}
-
-html.dark .text-\[\#0F172A\],
-html.dark .text-\[\#111827\],
-html.dark .text-\[\#191A20\] {
-  color: #f8fafc;
-}
-
-html.dark .text-\[\#475569\],
-html.dark .text-\[\#374151\],
-html.dark .text-\[\#4B5563\],
-html.dark .text-\[\#545862\],
-html.dark .text-\[\#64748B\],
-html.dark .text-\[\#6B7280\] {
-  color: #cbd5e1;
-}
-
-html.dark .covie-nav-indicator {
-  background-color: #4ade80;
 }
 
 /* Respect prefers-reduced-motion across all transitions, scales, and scrolls */

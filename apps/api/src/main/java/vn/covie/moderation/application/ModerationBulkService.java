@@ -27,7 +27,7 @@ public class ModerationBulkService {
     }
 
     public BulkModerationResult execute(String idempotencyKey, BulkModerationRequest request) {
-        var actor = access.requireAdmin();
+        var actor = access.requireAnyGroup(vn.covie.admin.security.AdminGroup.MODERATION);
         if (idempotencyKey == null || idempotencyKey.isBlank()) {
             throw new ApiException(ErrorCode.IDEMPOTENCY_KEY_REQUIRED, HttpStatus.BAD_REQUEST, "Idempotency-Key is required.");
         }

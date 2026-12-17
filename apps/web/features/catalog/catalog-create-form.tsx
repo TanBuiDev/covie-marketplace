@@ -211,10 +211,24 @@ export function CatalogCreateForm({
   const [withOptions, setWithOptions] = useState(false);
   const [optionValuesInput, setOptionValuesInput] = useState("");
   const [files, setFiles] = useState<File[]>([]);
-  const previewUrls = useMemo(() => files.map((file) => URL.createObjectURL(file)), [files]);
+  const previewUrls = useMemo(
+    () =>
+      files.map((file) => {
+        const raw = URL.createObjectURL(file);
+        try {
+          const parsed = new URL(raw);
+          return parsed.protocol === "blob:" ? parsed.href : "";
+        } catch {
+          return "";
+        }
+      }),
+    [files],
+  );
   useEffect(() => {
     return () => {
-      previewUrls.forEach((url) => URL.revokeObjectURL(url));
+      previewUrls.forEach((url) => {
+        if (url) URL.revokeObjectURL(url);
+      });
     };
   }, [previewUrls]);
   const [pending, setPending] = useState(false);
@@ -572,7 +586,7 @@ export function CatalogCreateForm({
                 <div className="seller-catalog-staged-grid">
                   {files.map((file, idx) => (
                     <div key={`${file.name}-${idx}`} className="seller-catalog-staged-item">
-                      {previewUrls[idx] ? (
+                      {previewUrls[idx]?.startsWith("blob:") ? (
                         <img src={previewUrls[idx]} alt={file.name} />
                       ) : null}
                       {idx === 0 ? <span className="seller-catalog-staged-item__badge">Chính</span> : null}
@@ -797,7 +811,9 @@ export function CatalogCreateForm({
                         gridColumn: i === 0 && previewUrls.length > 2 ? "1" : i === 1 && previewUrls.length > 3 ? "2 / span 2" : undefined,
                       }}
                     >
-                      <img src={url} alt={`Xem trước ảnh ${i + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      {url.startsWith("blob:") ? (
+                        <img src={url} alt={`Xem trước ảnh ${i + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      ) : null}
                       {i === 3 && previewUrls.length > 4 ? (
                         <div
                           style={{
@@ -819,7 +835,7 @@ export function CatalogCreateForm({
                     </div>
                   ))}
                 </div>
-              ) : previewUrls[0] ? (
+              ) : previewUrls[0]?.startsWith("blob:") ? (
                 <img
                   src={previewUrls[0]}
                   alt="Xem trước ảnh sản phẩm"

@@ -180,7 +180,7 @@ public class AdminCatalogReadService {
                 instant(rs,"created_at"),instant(rs,"updated_at"),instant(rs,"deleted_at"),null,rs.getBoolean("has_caption"),rs.getBoolean("has_video")),rs.getObject("cover_id",UUID.class));
     }
 
-    private void requireEnabled() { access.requireAdmin(); if (!enabled) throw notFound(); }
+    private void requireEnabled() { access.requireAnyAdminGroup(); if (!enabled) throw notFound(); }
     private static Instant instant(ResultSet rs, String column) throws SQLException { Timestamp timestamp=rs.getTimestamp(column); return timestamp == null ? null : timestamp.toInstant(); }
     private static void filter(StringBuilder where, MapSqlParameterSource params, String column, String key, Enum<?> value) {
         if (value != null) { where.append(" and ").append(column).append("=:").append(key); params.addValue(key,value.name()); }

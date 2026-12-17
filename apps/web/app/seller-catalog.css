@@ -375,7 +375,7 @@
   color: var(--covie-text-inverse) !important;
   border-color: var(--covie-accent) !important;
   font-weight: 700;
-  box-shadow: 0 3px 10px rgba(4, 120, 87, 0.28);
+  box-shadow: 0 3px 10px var(--covie-focus-ring);
   transform: translateY(-1px);
 }
 
@@ -633,8 +633,8 @@
 }
 
 .seller-catalog-search__input:focus {
-  border-color: var(--seller-brand, #047857);
-  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
+  border-color: var(--seller-brand);
+  box-shadow: 0 0 0 3px var(--covie-focus-ring);
 }
 
 .seller-catalog-empty-wrapper {
@@ -739,7 +739,7 @@
   background: var(--covie-subtle);
   border-color: var(--covie-accent);
   color: var(--covie-accent);
-  box-shadow: 0 2px 6px rgba(4, 120, 87, 0.1);
+  box-shadow: 0 2px 6px var(--covie-focus-ring);
   transform: translateX(1px);
 }
 
@@ -795,7 +795,7 @@
   font-weight: 700;
   padding: 4px 8px;
   border-radius: 6px;
-  border: 1px solid rgba(4, 120, 87, 0.2);
+  border: 1px solid var(--covie-focus-ring);
 }
 
 .seller-product-preview-card__content {
@@ -1202,7 +1202,7 @@
   left: 4px;
   font-size: 10px;
   font-weight: 700;
-  background: rgba(4, 120, 87, 0.9);
+  background: var(--covie-focus-ring);
   color: #ffffff;
   padding: 2px 6px;
   border-radius: 4px;
@@ -1302,8 +1302,8 @@
 
 .seller-studio-submit-btn:hover:not(:disabled) {
   background: var(--covie-accent-hover);
-  border-color: #065f46;
-  box-shadow: 0 4px 12px rgba(4, 120, 87, 0.25);
+  border-color: var(--covie-accent-hover);
+  box-shadow: 0 4px 12px var(--covie-focus-ring);
   transform: translateY(-1px);
 }
 
@@ -1376,8 +1376,8 @@
 }
 
 .seller-barcode-lookup__input:focus {
-  border-color: var(--seller-brand, #047857);
-  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
+  border-color: var(--seller-brand);
+  box-shadow: 0 0 0 3px var(--covie-focus-ring);
 }
 
 .seller-barcode-lookup__action-btn {
@@ -1554,11 +1554,11 @@
 }
 
 .seller-camera-modal__reticle {
-  background: linear-gradient(90deg, transparent, #10b981, transparent);
+  background: linear-gradient(90deg, transparent, var(--covie-accent), transparent);
   height: 2px;
   inset: 50% 0 auto 0;
   position: absolute;
-  box-shadow: 0 0 8px #10b981;
+  box-shadow: 0 0 8px var(--covie-accent);
 }
 
 .seller-camera-modal__hint {

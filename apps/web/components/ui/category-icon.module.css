@@ -1,67 +1,43 @@
+/* Mercur Monochrome Category Icon Container */
 .badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 52px;
   height: 52px;
-  border-radius: 16px;
-  border: 1px solid var(--badge-border, #E2E8F0);
-  background-color: var(--badge-bg, #F8FAFC);
-  color: var(--badge-color, #475569);
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
+  border-radius: 8px;
+  border: 1px solid var(--mercur-border-primary, #eeeeee);
+  background-color: var(--mercur-bg-secondary, #f7f7f7);
+  color: var(--mercur-content-primary, #090909);
+  transition: transform 0.2s var(--motion-ease-standard, ease), background-color 0.2s ease, border-color 0.2s ease;
   flex-shrink: 0;
 }
 
 .badge:hover {
-  transform: translateY(-2px) scale(1.03);
-  box-shadow: 0 6px 14px -3px rgba(0, 0, 0, 0.08);
+  transform: scale(1.04);
+  border-color: var(--mercur-content-primary, #090909);
 }
 
 .badgeSmall {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: 6px;
 }
 
 .badgeLarge {
-  width: 64px;
-  height: 64px;
-  border-radius: 20px;
+  width: 68px;
+  height: 68px;
+  border-radius: 9999px;
 }
 
-/* Category Themes (Pastel tone-sur-tone) */
-.foodTheme {
-  --badge-bg: #FFF7ED;
-  --badge-border: #FFEDD5;
-  --badge-color: #EA580C;
-}
-
-.groceryTheme {
-  --badge-bg: #F0FDF4;
-  --badge-border: #DCFCE7;
-  --badge-color: #16A34A;
-}
-
-.homeTheme {
-  --badge-bg: #EFF6FF;
-  --badge-border: #DBEAFE;
-  --badge-color: #2563EB;
-}
-
-.serviceTheme {
-  --badge-bg: #FAF5FF;
-  --badge-border: #F3E8FF;
-  --badge-color: #9333EA;
-}
-
-.resaleTheme {
-  --badge-bg: #FFFBEB;
-  --badge-border: #FEF3C7;
-  --badge-color: #D97706;
-}
-
+/* Unified Mercur monochrome aesthetic across all category families */
+.foodTheme,
+.groceryTheme,
+.homeTheme,
+.serviceTheme,
+.resaleTheme,
 .defaultTheme {
-  --badge-bg: #EEF2FF;
-  --badge-border: #E0E7FF;
-  --badge-color: #4F46E5;
+  --badge-bg: var(--mercur-bg-secondary, #f7f7f7);
+  --badge-border: var(--mercur-border-primary, #eeeeee);
+  --badge-color: var(--mercur-content-primary, #090909);
 }

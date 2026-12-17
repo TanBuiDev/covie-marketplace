@@ -127,7 +127,7 @@
 }
 
 .searchInput:focus-within {
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+  box-shadow: 0 0 0 3px var(--covie-focus-ring);
 }
 
 .searchIcon {
@@ -341,7 +341,7 @@
   border-color: var(--covie-accent) !important;
   color: var(--covie-accent) !important;
   font-weight: 700 !important;
-  box-shadow: 0 1px 3px rgba(5, 150, 105, 0.12);
+  box-shadow: 0 1px 3px var(--covie-focus-ring);
 }
 
 /* Chips Bar (Never Truncated, Smooth Scrolling) */
@@ -1055,7 +1055,7 @@
 .check input {
   width: 18px;
   height: 18px;
-  accent-color: #059669;
+  accent-color: var(--covie-accent);
   cursor: pointer;
 }
 
@@ -1068,13 +1068,16 @@
 
 .apply {
   width: 100%;
-  height: 46px;
+  height: 44px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--covie-accent);
   color: var(--covie-text-inverse);
-  font-size: 15px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   cursor: pointer;
   transition: background 0.15s ease;
 }
@@ -1118,11 +1121,11 @@
   }
 }
 
-/* Desktop Styles (min-width: 1024px) */
+/* Desktop Styles (min-width: 1024px) — Mercur ProductListing + ProductSidebar */
 @media (min-width: 1024px) {
   .screen {
-    min-height: calc(100dvh - 70px);
-    background: var(--covie-surface-muted);
+    min-height: calc(100dvh - 112px);
+    background: var(--mercur-bg-primary, #ffffff);
   }
 
   .appBar {
@@ -1135,8 +1138,8 @@
 
   .content {
     margin: 0 auto;
-    max-width: 1240px;
-    padding: 24px 24px 64px;
+    max-width: 1440px;
+    padding: 24px 32px 64px;
     width: 100%;
   }
 
@@ -1149,7 +1152,7 @@
     grid-template-columns: repeat(8, 1fr);
   }
 
-  /* 2-Column Desktop Architecture */
+  /* 2-Column Mercur Desktop Architecture */
   .searchLayout {
     display: flex;
     gap: 28px;
@@ -1158,18 +1161,18 @@
 
   .desktopSidebar {
     display: block;
-    width: 260px;
+    width: 264px;
     flex-shrink: 0;
     position: sticky;
-    top: 84px;
+    top: calc(var(--buyer-desktop-header-height, 118px) + 16px);
   }
 
   .sidebarCard {
-    background: var(--covie-surface);
-    border: 1px solid var(--covie-border);
-    border-radius: 18px;
-    padding: 18px;
-    box-shadow: 0 1px 3px rgb(15 23 42 / 4%);
+    background: var(--mercur-bg-primary, #ffffff);
+    border: 1px solid var(--mercur-border-primary, #eeeeee);
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: none;
     display: flex;
     flex-direction: column;
     gap: 18px;
@@ -1180,7 +1183,7 @@
     justify-content: space-between;
     align-items: center;
     padding-bottom: 12px;
-    border-bottom: 1px solid var(--covie-border);
+    border-bottom: 1px solid var(--mercur-border-primary, #eeeeee);
   }
 
   .sidebarTitleGroup {
@@ -1190,47 +1193,62 @@
   }
 
   .sidebarHeaderIcon {
-    color: var(--covie-accent);
+    color: var(--mercur-content-primary, #090909);
   }
 
   .sidebarHeader h2 {
-    font-size: 16px;
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     margin: 0;
-    color: var(--covie-text);
+    color: var(--mercur-content-primary, #090909);
   }
 
   .sidebarResetBtn {
     border: 0;
     background: transparent;
-    color: var(--covie-accent);
-    font-size: 12.5px;
-    font-weight: 700;
+    color: var(--mercur-content-primary, #090909);
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+    text-decoration: underline;
     cursor: pointer;
     padding: 0;
   }
 
   .sidebarResetBtn:hover {
-    text-decoration: underline;
+    opacity: 0.72;
   }
 
   .sidebarSection {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--mercur-border-primary, #eeeeee);
+  }
+
+  .sidebarSection:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
   }
 
   .sidebarSectionTitle {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--covie-text);
-    letter-spacing: -0.01em;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--mercur-content-primary, #090909);
   }
 
   .sidebarCategoryList {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     max-height: 220px;
     overflow-y: auto;
     padding-right: 4px;
@@ -1242,27 +1260,27 @@
     justify-content: space-between;
     width: 100%;
     padding: 7px 10px;
-    border-radius: 10px;
+    border-radius: 6px;
     border: 1px solid transparent;
     background: transparent;
-    color: var(--covie-text-secondary);
+    color: var(--mercur-content-secondary, #525252);
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 400;
     cursor: pointer;
     text-align: left;
     transition: all 0.15s ease;
   }
 
   .sidebarCategoryItem:hover {
-    background: var(--covie-surface-muted);
-    color: var(--covie-text);
+    background: var(--mercur-bg-secondary, #f7f7f7);
+    color: var(--mercur-content-primary, #090909);
   }
 
   .sidebarCategoryActive {
-    background: var(--covie-brand-subtle) !important;
-    border-color: var(--covie-brand-border) !important;
-    color: var(--covie-accent) !important;
-    font-weight: 700 !important;
+    background: var(--mercur-bg-action, #090909) !important;
+    border-color: var(--mercur-bg-action, #090909) !important;
+    color: var(--mercur-content-on-action, #ffffff) !important;
+    font-weight: 600 !important;
   }
 
   .sidebarCatNameGroup {
@@ -1279,27 +1297,28 @@
 
   .sidebarPill {
     padding: 7px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--covie-border);
-    background: var(--covie-surface);
-    color: var(--covie-text-secondary);
+    border-radius: 6px;
+    border: 1px solid var(--mercur-border-primary, #eeeeee);
+    background: var(--mercur-bg-primary, #ffffff);
+    color: var(--mercur-content-secondary, #525252);
     font-size: 12.5px;
-    font-weight: 600;
+    font-weight: 500;
     text-align: left;
     cursor: pointer;
     transition: all 0.15s ease;
   }
 
   .sidebarPill:hover {
-    background: var(--covie-surface-muted);
+    background: var(--mercur-bg-secondary, #f7f7f7);
     border-color: var(--covie-border-strong);
+    color: var(--mercur-content-primary, #090909);
   }
 
   .sidebarPillActive {
-    background: var(--covie-brand-subtle) !important;
-    border-color: var(--covie-accent) !important;
-    color: var(--covie-accent) !important;
-    font-weight: 700 !important;
+    background: var(--mercur-bg-action, #090909) !important;
+    border-color: var(--mercur-bg-action, #090909) !important;
+    color: var(--mercur-content-on-action, #ffffff) !important;
+    font-weight: 600 !important;
   }
 
   .sidebarPriceInputs {
@@ -1311,26 +1330,31 @@
   .sidebarPriceInputs input {
     width: 100%;
     height: 36px;
-    border: 1px solid var(--covie-border);
-    border-radius: 8px;
+    border: 1px solid var(--covie-border-strong);
+    border-radius: 6px;
+    background: var(--mercur-bg-component-secondary, #f7f7f7);
+    color: var(--mercur-content-primary, #090909);
     padding: 0 8px;
     font-size: 12.5px;
   }
 
   .sidebarApplyPriceBtn {
-    height: 34px;
-    border-radius: 8px;
+    height: 36px;
+    border-radius: 6px;
     border: 0;
-    background: var(--covie-accent);
-    color: var(--covie-text-inverse);
-    font-size: 12.5px;
-    font-weight: 700;
+    background: var(--mercur-bg-action, #090909);
+    color: var(--mercur-content-on-action, #ffffff);
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     cursor: pointer;
     transition: background 0.15s ease;
   }
 
   .sidebarApplyPriceBtn:hover {
-    background: var(--covie-accent);
+    background: var(--mercur-bg-action-hover, #1b1b1b);
   }
 
   .sidebarCheckboxLabel {
@@ -1338,7 +1362,7 @@
     align-items: center;
     gap: 8px;
     font-size: 13px;
-    color: var(--covie-text-secondary);
+    color: var(--mercur-content-secondary, #525252);
     cursor: pointer;
     user-select: none;
   }
@@ -1346,7 +1370,7 @@
   .sidebarCheckboxLabel input {
     width: 16px;
     height: 16px;
-    accent-color: #059669;
+    accent-color: var(--covie-accent);
     cursor: pointer;
   }
 
@@ -1400,7 +1424,7 @@
 
 @media (min-width: 1280px) {
   .content {
-    max-width: 1280px;
+    max-width: 1440px;
   }
 
   .listGrid {

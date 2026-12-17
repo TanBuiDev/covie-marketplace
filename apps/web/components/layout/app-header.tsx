@@ -7,7 +7,7 @@ import {
   CaretDown,
   MagnifyingGlass,
   MapPin,
-  ShoppingCart,
+  ShoppingBag,
 } from "@phosphor-icons/react";
 import { useCartCount } from "@/features/cart/use-cart-count";
 import { LocationChooser } from "@/features/location/location-chooser";
@@ -24,7 +24,7 @@ export function AppHeader() {
     <>
       <header className="app-header">
         <Link className="app-brand" href="/" aria-label="CoVie - Trang chủ">
-          CoVie
+          COVIE
         </Link>
 
         <Button
@@ -34,8 +34,8 @@ export function AppHeader() {
           size="sm"
           onClick={() => setLocationOpen(true)}
           aria-label="Chọn khu vực cư dân"
-          iconLeft={<MapPin size={15} weight="duotone" className="app-header__location-icon" aria-hidden="true" />}
-          iconRight={<CaretDown size={12} weight="bold" aria-hidden="true" />}
+          iconLeft={<MapPin size={14} weight="regular" className="app-header__location-icon" aria-hidden="true" />}
+          iconRight={<CaretDown size={11} weight="bold" aria-hidden="true" />}
         >
           <span className="app-header__location-text">{location?.label ?? "Chọn toà nhà"}</span>
         </Button>
@@ -48,7 +48,7 @@ export function AppHeader() {
             href="/search"
             aria-label="Tìm kiếm"
           >
-            <MagnifyingGlass size={20} weight="bold" aria-hidden="true" />
+            <MagnifyingGlass size={19} weight="regular" aria-hidden="true" />
           </Button>
           <ThemeToggle className="app-header__icon-btn" />
           <Button
@@ -58,7 +58,7 @@ export function AppHeader() {
             href="/me/notifications"
             aria-label="Thông báo"
           >
-            <Bell size={20} weight="duotone" aria-hidden="true" />
+            <Bell size={19} weight="regular" aria-hidden="true" />
           </Button>
           <Button
             className="app-header__icon-btn app-header__cart"
@@ -67,7 +67,7 @@ export function AppHeader() {
             href="/cart"
             aria-label="Mở giỏ hàng"
           >
-            <ShoppingCart size={20} weight="duotone" aria-hidden="true" />
+            <ShoppingBag size={19} weight="regular" aria-hidden="true" />
             {cartCount > 0 && (
               <span className="app-header__cart-badge" aria-label={`${cartCount} món trong giỏ hàng`}>
                 {cartCount > 99 ? "99+" : cartCount}

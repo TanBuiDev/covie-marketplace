@@ -1,0 +1,364 @@
+/* ==========================================================================
+   Mercur Storefront Two-Tier Header & Mega Menu (01-mercur@fd2167a)
+   Ported from apps/storefront/src/components/organisms/Header + cells/Navbar
+   ========================================================================== */
+
+.header {
+  display: none;
+  background: var(--mercur-bg-primary, #ffffff);
+  color: var(--mercur-content-primary, #090909);
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .header {
+    display: block;
+  }
+}
+
+/* Tier 1: Symmetric 3-column architectural top bar (Header.tsx) */
+.topBar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  padding: 10px 32px;
+  max-width: 100%;
+  background: var(--mercur-bg-primary, #ffffff);
+}
+
+/* Left: Parent department navigation (ParentCategoryLinks.tsx) */
+.leftNav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+
+.parentLink {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mercur-content-primary, #090909);
+  text-decoration: none;
+  padding: 6px 0;
+  border-bottom: 1.5px solid transparent;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.parentLink:hover {
+  opacity: 0.72;
+}
+
+.parentLinkActive {
+  border-bottom-color: var(--mercur-content-primary, #090909);
+  font-weight: 600;
+}
+
+/* Center: Centered geometric Mercur-style wordmark (FLEEK -> COVIE) */
+.centerLogo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brandWordmark {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mercur-content-primary, #090909);
+  text-decoration: none;
+  line-height: 1;
+  transition: opacity 0.15s ease;
+}
+
+.brandWordmark:hover {
+  opacity: 0.78;
+}
+
+/* Right: Location selector, Seller CTA, Theme, Notifications, Cart, Account */
+.rightActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.locationWrap {
+  position: relative;
+}
+
+.locationTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  max-width: 196px;
+  padding: 0 10px;
+  background: transparent;
+  border: 1px solid var(--mercur-border-primary, #eeeeee);
+  border-radius: 8px;
+  color: var(--mercur-content-primary, #090909);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.locationTrigger:hover {
+  background: var(--mercur-bg-component-hover, #f7f7f7);
+  border-color: var(--covie-border-strong, #d4d4d4);
+}
+
+.locationLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.locationCaret {
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.locationCaretOpen {
+  transform: rotate(180deg);
+}
+
+.locationPopover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  background: var(--mercur-bg-primary, #ffffff);
+  border: 1px solid var(--mercur-border-primary, #eeeeee);
+  border-radius: 8px;
+  box-shadow: var(--covie-shadow-lg);
+  padding: 16px;
+  z-index: 80;
+}
+
+.sellLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--mercur-border-primary, #eeeeee);
+  border-radius: 8px;
+  background: var(--mercur-bg-component, #ffffff);
+  color: var(--mercur-content-primary, #090909);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sellLink:hover {
+  background: var(--mercur-bg-action, #090909);
+  border-color: var(--mercur-bg-action, #090909);
+  color: var(--mercur-content-on-action, #f7f7f7);
+}
+
+.iconAction {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--mercur-content-primary, #090909);
+  background: transparent;
+  border: none;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.iconAction:hover {
+  background: var(--mercur-bg-action-secondary, rgba(9, 9, 9, 0.05));
+}
+
+.cartBadge {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--mercur-bg-action, #090909);
+  color: var(--mercur-content-on-action, #ffffff);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+
+/* Tier 2: Full-width bordered Category Navbar + Search (Navbar.tsx) */
+.navbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 32px;
+  border-top: 1px solid var(--mercur-border-primary, #eeeeee);
+  border-bottom: 1px solid var(--mercur-border-primary, #eeeeee);
+  background: var(--mercur-bg-primary, #ffffff);
+}
+
+.categoryNav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.categoryNav::-webkit-scrollbar {
+  display: none;
+}
+
+.categoryItem {
+  flex-shrink: 0;
+}
+
+.categoryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--mercur-content-primary, #090909);
+  text-decoration: none;
+  border-bottom: 1.5px solid transparent;
+  transition: border-color 0.15s ease, opacity 0.15s ease;
+  white-space: nowrap;
+}
+
+.categoryLink:hover,
+.categoryLinkActive {
+  border-bottom-color: var(--mercur-content-primary, #090909);
+}
+
+.searchWrap {
+  width: 100%;
+  max-width: 296px;
+  flex-shrink: 0;
+}
+
+/* Mega-Menu Dropdown (CategoryDropdownMenu.tsx) */
+.megaDropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--mercur-bg-primary, #ffffff);
+  border-bottom: 1px solid var(--mercur-border-primary, #eeeeee);
+  box-shadow: var(--covie-shadow-md);
+  padding: 20px 32px 24px;
+  z-index: 70;
+  animation: megaFadeIn 160ms var(--motion-ease-standard);
+}
+
+.megaInner {
+  border: 1px solid var(--mercur-border-primary, #eeeeee);
+  border-radius: 8px;
+  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 24px;
+}
+
+.megaHeadingCol {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  border-right: 1px solid var(--mercur-border-primary, #eeeeee);
+  padding-right: 20px;
+}
+
+.megaTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--mercur-content-primary, #090909);
+}
+
+.megaViewAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--mercur-content-primary, #090909);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.megaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px 20px;
+  align-content: start;
+}
+
+.megaChildLink {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--mercur-content-secondary, #525252);
+  text-decoration: none;
+  padding: 4px 0;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.megaChildLink:hover {
+  color: var(--mercur-content-primary, #090909);
+  transform: translateX(2px);
+}
+
+@keyframes megaFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .megaDropdown {
+    animation: none;
+  }
+}

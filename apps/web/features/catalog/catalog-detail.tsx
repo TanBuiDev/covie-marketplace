@@ -252,7 +252,7 @@ export function CatalogDetail({ item }: { item: CatalogDetailData }) {
           />
         ) : (
           <Image
-            src="/figma/product-media-placeholder.svg"
+            src="/images/mercur/product-placeholder.svg"
             alt=""
             fill
             sizes="(min-width: 1024px) 520px, 390px"

@@ -38,15 +38,15 @@ export function getOrderStatusBadgeClass(status?: string | null): string {
   const tone = ORDER_STATUS_VI[key]?.tone || 'slate';
   switch (tone) {
     case 'emerald':
-      return 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]';
+      return 'bg-[#E7F4EA] text-[#245B38] border border-[#C3E2CB]';
     case 'amber':
-      return 'bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]';
+      return 'bg-[#FFF1CF] text-[#704800] border border-[#EED394]';
     case 'red':
-      return 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]';
+      return 'bg-[#FCEBE7] text-[#942F28] border border-[#ECC6BD]';
     case 'blue':
-      return 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]';
+      return 'bg-[#EAF1F5] text-[#305369] border border-[#C6D8E3]';
     default:
-      return 'bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]';
+      return 'bg-[#EFEDE8] text-[#555C54] border border-[#DEDAD1]';
   }
 }
 

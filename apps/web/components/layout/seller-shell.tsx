@@ -2,20 +2,22 @@
 
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
+  ArrowSquareOut,
   Bell,
-  CaretLeft,
   CaretRight,
-  Command,
   CreditCard,
   Gear,
   Handshake,
+  MagnifyingGlass,
   MapPinLine,
   Megaphone,
   Package,
   PlusCircle,
   Receipt,
+  SidebarSimple,
   SquaresFour,
   Star,
   Storefront,
@@ -60,12 +62,28 @@ function statusLabel(status?: string) {
   }
 }
 
+function resolveSellerBreadcrumb(pathname: string, base: string): string {
+  const rest = pathname.startsWith(base) ? pathname.slice(base.length) : "";
+  if (!rest || rest === "/") return "Tổng quan";
+  if (rest.startsWith("/orders")) return "Đơn hàng";
+  if (rest.startsWith("/catalog/new")) return "Đăng sản phẩm mới";
+  if (rest.startsWith("/catalog")) return "Danh mục";
+  if (rest.startsWith("/inventory")) return "Tồn kho";
+  if (rest.startsWith("/locations")) return "Điểm bán";
+  if (rest.startsWith("/needs")) return "Nhu cầu cư dân";
+  if (rest.startsWith("/ads")) return "Quảng cáo";
+  if (rest.startsWith("/billing")) return "Thuê bao & Hóa đơn";
+  if (rest.startsWith("/reputation")) return "Uy tín & Đánh giá";
+  if (rest.startsWith("/notices")) return "Thông báo";
+  if (rest.startsWith("/settings")) return "Cài đặt";
+  return "Tổng quan";
+}
+
 export function SellerShell({
   merchantId,
   merchantStatus,
   merchantName,
   logoUrl,
-  coverUrl,
   switcher,
   children,
 }: {
@@ -77,10 +95,14 @@ export function SellerShell({
   switcher?: ReactNode;
   children: ReactNode;
 }) {
+  const pathname = usePathname() ?? "";
   const base = sellerBasePath(merchantId);
   const restricted = merchantStatus && merchantStatus !== "ACTIVE";
   const collapsed = useSyncExternalStore(subscribeSidebar, readSidebar, () => false);
   const [commandOpen, setCommandOpen] = useState(false);
+
+  const currentSectionLabel = resolveSellerBreadcrumb(pathname, base);
+  const storeInitial = (merchantName?.trim().charAt(0) || "C").toUpperCase();
 
   const commandItems = useMemo<CommandPaletteItem[]>(
     () => [
@@ -112,7 +134,10 @@ export function SellerShell({
   }
 
   return (
-    <div className={`seller-shell ${collapsed ? "seller-shell--collapsed" : "seller-shell--expanded"}`}>
+    <div
+      className={`seller-shell ${collapsed ? "seller-shell--collapsed" : "seller-shell--expanded"}`}
+      data-state={collapsed ? "collapsed" : "expanded"}
+    >
       <CommandPalette
         scopeLabel={merchantName ? `Seller · ${merchantName}` : "Seller Center"}
         items={commandItems}
@@ -120,6 +145,7 @@ export function SellerShell({
         onOpenChange={setCommandOpen}
       />
 
+      {/* MOBILE HEADER & 5-TAB STRIP */}
       <header className="seller-mobile-header" role="banner">
         <div className="seller-mobile-header-bar">
           <Button
@@ -128,7 +154,7 @@ export function SellerShell({
             size="sm"
             className="seller-mobile-back-btn"
             aria-label="Quay lại Chợ CoVie"
-            iconLeft={<ArrowLeft size={16} weight="bold" aria-hidden="true" />}
+            iconLeft={<ArrowLeft size={15} weight="bold" aria-hidden="true" />}
           >
             Chợ CoVie
           </Button>
@@ -152,66 +178,13 @@ export function SellerShell({
         <SellerNavLinks merchantId={merchantId} scrollActiveIntoView />
       </div>
 
+      {/* MERCUR VENDOR SIDEBAR (220px -> 52px rail, packages/vendor/main-layout.tsx) */}
       <aside
         className={`seller-desktop-navigation ${collapsed ? "seller-desktop-navigation--collapsed" : "seller-desktop-navigation--expanded"}`}
         aria-label="Menu quản lý người bán"
       >
+        {/* Top Store Switcher Header */}
         <div className={`seller-desktop-header ${collapsed ? "seller-desktop-header--collapsed" : ""}`}>
-          {collapsed ? (
-            <div className="seller-brand-row-collapsed">
-              <Link className="seller-desktop-brand-icon" href={base} title="TRUNG TÂM BÁN HÀNG">
-                <Storefront size={22} weight="duotone" aria-hidden="true" />
-              </Link>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="seller-collapse-btn seller-collapse-btn--collapsed"
-                onClick={toggleCollapsed}
-                aria-label="Mở rộng thanh điều hướng"
-                title="Mở rộng thanh điều hướng"
-              >
-                <CaretRight size={14} weight="bold" aria-hidden="true" />
-              </Button>
-            </div>
-          ) : (
-            <div className="seller-brand-row">
-              <Link className="seller-desktop-brand" href={base} title="TRUNG TÂM BÁN HÀNG">
-                <div className="seller-desktop-brand-icon" aria-hidden="true">
-                  <Storefront size={22} weight="duotone" />
-                </div>
-                <div className="seller-desktop-brand-text">
-                  <span className="seller-desktop-brand-title">CoVie Seller</span>
-                  <span className="seller-desktop-brand-subtitle">TRUNG TÂM BÁN HÀNG</span>
-                </div>
-              </Link>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="seller-collapse-btn"
-                onClick={toggleCollapsed}
-                aria-label="Thu gọn thanh điều hướng"
-                title="Thu gọn thanh điều hướng"
-              >
-                <CaretLeft size={14} weight="bold" aria-hidden="true" />
-              </Button>
-            </div>
-          )}
-        </div>
-
-        <div
-          className="seller-desktop-store-card"
-          style={
-            coverUrl && !collapsed
-              ? {
-                  backgroundImage: `linear-gradient(rgba(255, 255, 255, 0.90), rgba(255, 255, 255, 0.96)), url(${coverUrl})`,
-                  backgroundSize: "cover",
-                  backgroundPosition: "center",
-                }
-              : undefined
-          }
-        >
           <div className="seller-store-identity" title={merchantName ?? "Cửa hàng của tôi"}>
             <div className="seller-store-avatar" aria-hidden="true">
               {logoUrl ? (
@@ -219,10 +192,10 @@ export function SellerShell({
                 <img
                   src={logoUrl}
                   alt={merchantName ?? "Logo"}
-                  style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "7px" }}
+                  style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "5px" }}
                 />
               ) : (
-                <Storefront size={16} weight="fill" />
+                <span>{storeInitial}</span>
               )}
               <span className={`seller-status-dot seller-status-dot--${merchantStatus?.toLowerCase() ?? "active"}`} />
             </div>
@@ -236,61 +209,96 @@ export function SellerShell({
               </div>
             )}
           </div>
-          {switcher ? <div className="seller-desktop-switcher">{switcher}</div> : null}
-          {!collapsed ? (
-            <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "8px" }}>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                fullWidth
-                onClick={() => setCommandOpen(true)}
-                iconLeft={<Command size={14} weight="bold" aria-hidden="true" />}
-              >
-                Tìm nhanh (Ctrl+K)
-              </Button>
-              <ThemeToggle size="sm" />
-            </div>
-          ) : null}
+          {!collapsed && switcher ? <div className="seller-desktop-switcher">{switcher}</div> : null}
+        </div>
+
+        <div className="mercur-dashed-divider" aria-hidden="true" />
+
+        {/* Mercur Sidebar Search Trigger (⌘K) */}
+        <div className="seller-sidebar-search-wrap">
+          <button
+            type="button"
+            className="seller-sidebar-search-btn"
+            onClick={() => setCommandOpen(true)}
+            title="Tìm nhanh (Ctrl+K)"
+            aria-label="Tìm nhanh"
+          >
+            <MagnifyingGlass size={15} weight="regular" aria-hidden="true" />
+            {!collapsed && (
+              <>
+                <span className="seller-sidebar-search-label">Tìm nhanh</span>
+                <kbd className="seller-sidebar-kbd">⌘K</kbd>
+              </>
+            )}
+          </button>
         </div>
 
         <div className="seller-desktop-nav-body">
           <SellerNavLinks merchantId={merchantId} includeAds collapsed={collapsed} />
         </div>
 
+        <div className="mercur-dashed-divider" aria-hidden="true" />
+
         <div className="seller-desktop-footer">
-          {collapsed ? <ThemeToggle size="sm" /> : null}
-          <Button
+          <Link
             href="/"
-            variant="ghost"
-            size="sm"
             className="seller-desktop-back-btn"
             title="Về Chợ CoVie"
-            iconLeft={<ArrowLeft size={16} weight="bold" aria-hidden="true" />}
           >
+            <Storefront size={16} weight="regular" aria-hidden="true" />
             {!collapsed && <span>Về Chợ CoVie</span>}
-          </Button>
-          {!collapsed && (
-            <div className="seller-desktop-footer-meta">
-              <span className="seller-live-indicator">
-                <span className="seller-live-dot" />
-                <span>Nội khu cư dân 24/7</span>
-              </span>
-              <p className="seller-desktop-role">Người bán / Nhà cung cấp</p>
-            </div>
-          )}
+          </Link>
         </div>
       </aside>
 
-      <main className="seller-shell__main" id="main-content" tabIndex={-1}>
-        {restricted ? (
-          <section className="warning-banner seller-restriction-banner" role="status" aria-label="Trạng thái cửa hàng">
-            <strong>Cửa hàng hiện {statusLabel(merchantStatus)}.</strong>
-            <p>Một số dữ liệu hoặc thao tác có thể bị giới hạn. CoVie chỉ hiển thị những thao tác hiện còn khả dụng.</p>
-          </section>
-        ) : null}
-        {children}
-      </main>
+      {/* MERCUR VENDOR CONTENT COLUMN (Topbar + Gutter, packages/vendor/shell.tsx) */}
+      <div className="seller-workspace-column">
+        <div className="seller-desktop-topbar">
+          <div className="seller-topbar-left">
+            <button
+              type="button"
+              className="seller-collapse-btn"
+              onClick={toggleCollapsed}
+              aria-label={collapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
+              aria-expanded={!collapsed}
+              title={collapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
+            >
+              <SidebarSimple size={16} weight="regular" aria-hidden="true" />
+            </button>
+            <nav className="seller-topbar-breadcrumbs" aria-label="Đường dẫn trang">
+              <Link href={base} className="seller-breadcrumb-root">
+                CoVie Seller
+              </Link>
+              <CaretRight size={12} weight="bold" className="seller-breadcrumb-sep" aria-hidden="true" />
+              <span className="seller-breadcrumb-current">{currentSectionLabel}</span>
+            </nav>
+          </div>
+          <div className="seller-topbar-right">
+            <Link
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+              className="seller-topbar-storefront"
+            >
+              <span>Xem Chợ</span>
+              <ArrowSquareOut size={13} weight="regular" aria-hidden="true" />
+            </Link>
+            <ThemeToggle size="sm" />
+          </div>
+        </div>
+
+        <main className="seller-shell__main" id="main-content" tabIndex={-1}>
+          <div className="seller-gutter">
+            {restricted ? (
+              <section className="warning-banner seller-restriction-banner" role="status" aria-label="Trạng thái cửa hàng">
+                <strong>Cửa hàng hiện {statusLabel(merchantStatus)}.</strong>
+                <p>Một số dữ liệu hoặc thao tác có thể bị giới hạn. CoVie chỉ hiển thị những thao tác hiện còn khả dụng.</p>
+              </section>
+            ) : null}
+            {children}
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

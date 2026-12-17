@@ -64,7 +64,7 @@
 .iconBoxSuccess {
   background-color: var(--covie-brand-subtle);
   color: var(--covie-accent);
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.15);
+  box-shadow: 0 4px 12px var(--covie-focus-ring);
 }
 
 .closeButton {
@@ -168,7 +168,7 @@
 .confirmButtonSuccess {
   background: var(--covie-accent);
   color: var(--covie-text-inverse);
-  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
+  box-shadow: 0 2px 8px var(--covie-focus-ring);
 }
 
 .confirmButtonSuccess:hover {

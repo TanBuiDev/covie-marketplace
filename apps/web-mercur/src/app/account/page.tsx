@@ -134,7 +134,7 @@ export default function AccountPage() {
 
   if (isAuthLoading) {
     return (
-      <main id="main-content" className="mercur-container py-12 text-center text-[14px] text-[#475569]">
+      <main id="main-content" className="mercur-container py-12 text-center text-[14px] text-[#555C54]">
         Đang tải thông tin tài khoản...
       </main>
     );
@@ -143,7 +143,7 @@ export default function AccountPage() {
   if (!user) {
     return (
       <main id="main-content" className="mercur-container py-16 text-center">
-        <h1 className="text-[26px] font-bold text-[#0F172A]">Bạn chưa đăng nhập</h1>
+        <h1 className="text-[26px] font-bold text-[#252824]">Bạn chưa đăng nhập</h1>
         <Link
           href="/login?next=/account"
           className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-[#047857] px-6 text-[14px] font-semibold text-white hover:bg-[#065F46]"
@@ -158,13 +158,13 @@ export default function AccountPage() {
   return (
     <main id="main-content" className="mercur-container py-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[28px] font-bold tracking-[-0.025em] text-[#0F172A]">
+        <h1 className="text-[28px] font-bold tracking-[-0.025em] text-[#252824]">
           Tài khoản của tôi
         </h1>
         <button
           type="button"
           onClick={logout}
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E2E8F0] px-4 text-[13px] font-semibold text-[#0F172A] hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
+          className="inline-flex h-10 items-center gap-2 rounded-full border border-[#DEDAD1] px-4 text-[13px] font-semibold text-[#252824] hover:bg-[#FCEBE7] hover:text-[#942F28]"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
           <span>Đăng xuất</span>
@@ -186,7 +186,7 @@ export default function AccountPage() {
           {isAdmin && (
             <Link
               href="/admin"
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0F172A] px-5 text-[14px] font-semibold text-white hover:bg-[#1E293B]"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#252824] px-5 text-[14px] font-semibold text-white hover:bg-[#3A3F38]"
             >
               <Shield className="h-4 w-4" aria-hidden="true" />
               <span>Mở Bảng điều khiển Quản trị</span>
@@ -197,54 +197,54 @@ export default function AccountPage() {
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Profile Card */}
-        <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 lg:col-span-5">
+        <section className="rounded-[22px] border border-[#DEDAD1] bg-white p-6 lg:col-span-5">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#ECFDF5] text-[#047857]">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#E6F3EB] text-[#047857]">
               <User className="h-6 w-6" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-[18px] font-bold text-[#0F172A]">
+              <h2 className="text-[18px] font-bold text-[#252824]">
                 {user.displayName || 'Thành viên CoVie'}
               </h2>
-              <p className="text-[13px] text-[#475569]">{user.email}</p>
+              <p className="text-[13px] text-[#555C54]">{user.email}</p>
             </div>
           </div>
 
           <div className="mt-6 grid grid-cols-2 gap-3 text-[13px]">
             <Link
               href="/orders"
-              className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 font-semibold text-[#0F172A] hover:border-[#6EE7B7] hover:bg-[#ECFDF5]"
+              className="rounded-xl border border-[#DEDAD1] bg-[#FAF8F4] p-4 font-semibold text-[#252824] hover:border-[#86C9A5] hover:bg-[#E6F3EB]"
             >
               Đơn hàng của tôi →
             </Link>
             <Link
               href="/needs"
-              className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 font-semibold text-[#0F172A] hover:border-[#6EE7B7] hover:bg-[#ECFDF5]"
+              className="rounded-xl border border-[#DEDAD1] bg-[#FAF8F4] p-4 font-semibold text-[#252824] hover:border-[#86C9A5] hover:bg-[#E6F3EB]"
             >
               Nhu cầu &amp; Báo giá →
             </Link>
           </div>
 
           {/* Security Sessions */}
-          <div className="mt-6 border-t border-[#F1F5F9] pt-5">
+          <div className="mt-6 border-t border-[#DEDAD1] pt-5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[14px] font-bold text-[#0F172A]">
+              <h3 className="text-[14px] font-bold text-[#252824]">
                 Phiên đăng nhập ({sessions.length})
               </h3>
               {sessions.length > 1 && (
                 <button
                   type="button"
                   onClick={() => void handleRevokeOtherSessions()}
-                  className="text-[12px] font-semibold text-[#B91C1C] hover:underline"
+                  className="text-[12px] font-semibold text-[#942F28] hover:underline"
                 >
                   Đăng xuất thiết bị khác
                 </button>
               )}
             </div>
-            <ul className="mt-2.5 space-y-2 text-[12px] text-[#475569]">
+            <ul className="mt-2.5 space-y-2 text-[12px] text-[#555C54]">
               {sessions.slice(0, 3).map((s) => (
-                <li key={s.id} className="rounded-lg bg-[#F8FAFC] px-3 py-2">
-                  <span className="font-medium text-[#0F172A]">
+                <li key={s.id} className="rounded-lg bg-[#FAF8F4] px-3 py-2">
+                  <span className="font-medium text-[#252824]">
                     {s.current ? 'Thiết bị hiện tại' : 'Phiên hoạt động'}
                   </span>
                   {s.createdAt && ` · ${new Date(s.createdAt).toLocaleDateString('vi-VN')}`}
@@ -257,11 +257,11 @@ export default function AccountPage() {
         {/* Address Book CRUD (Stackzero address-01 inspired + CoVie /me/addresses contract) */}
         <section
           id="addresses"
-          className="scroll-mt-32 rounded-[22px] border border-[#E2E8F0] bg-white p-6 lg:col-span-7"
+          className="scroll-mt-32 rounded-[22px] border border-[#DEDAD1] bg-white p-6 lg:col-span-7"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 text-[17px] font-bold text-[#0F172A]">
-              <MapPin className="h-5 w-5 text-[#059669]" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 text-[17px] font-bold text-[#252824]">
+              <MapPin className="h-5 w-5 text-[#047857]" aria-hidden="true" />
               <span>Sổ địa chỉ giao nhận ({addresses.length})</span>
             </h2>
             <button
@@ -279,7 +279,7 @@ export default function AccountPage() {
             <form
               onSubmit={handleCreateAddress}
               data-testid="add-address-form"
-              className="mt-4 space-y-3 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5]/40 p-4"
+              className="mt-4 space-y-3 rounded-2xl border border-[#86C9A5] bg-[#E6F3EB]/40 p-4"
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <input
@@ -288,7 +288,7 @@ export default function AccountPage() {
                   onChange={(e) => setAddrLabel(e.target.value)}
                   placeholder="Nhãn (VD: Nhà riêng, Văn phòng)"
                   aria-label="Nhãn địa chỉ"
-                  className="h-10 rounded-xl border border-[#CBD5E1] bg-white px-3 text-[14px]"
+                  className="h-10 rounded-xl border border-[#797F75] bg-white px-3 text-[14px]"
                 />
                 <input
                   type="text"
@@ -296,7 +296,7 @@ export default function AccountPage() {
                   onChange={(e) => setRecipientName(e.target.value)}
                   placeholder="Tên người nhận"
                   aria-label="Tên người nhận"
-                  className="h-10 rounded-xl border border-[#CBD5E1] bg-white px-3 text-[14px]"
+                  className="h-10 rounded-xl border border-[#797F75] bg-white px-3 text-[14px]"
                 />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -306,13 +306,13 @@ export default function AccountPage() {
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="Số điện thoại liên hệ"
                   aria-label="Số điện thoại"
-                  className="h-10 rounded-xl border border-[#CBD5E1] bg-white px-3 text-[14px]"
+                  className="h-10 rounded-xl border border-[#797F75] bg-white px-3 text-[14px]"
                 />
                 <select
                   value={areaPresetId}
                   onChange={(e) => setAreaPresetId(e.target.value)}
                   aria-label="Khu vực tọa độ"
-                  className="h-10 rounded-xl border border-[#CBD5E1] bg-white px-3 text-[14px]"
+                  className="h-10 rounded-xl border border-[#797F75] bg-white px-3 text-[14px]"
                 >
                   {COVIE_AREA_PRESETS.filter((p) => p.inCoverage).map((p) => (
                     <option key={p.id} value={p.id}>
@@ -328,7 +328,7 @@ export default function AccountPage() {
                 onChange={(e) => setAddressText(e.target.value)}
                 placeholder="Số nhà, tòa nhà, đường, phường/xã..."
                 aria-label="Địa chỉ chi tiết"
-                className="h-10 w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-[14px]"
+                className="h-10 w-full rounded-xl border border-[#797F75] bg-white px-3 text-[14px]"
               />
               <button
                 type="submit"
@@ -341,7 +341,7 @@ export default function AccountPage() {
           )}
 
           {addresses.length === 0 ? (
-            <p className="mt-4 rounded-xl bg-[#F8FAFC] p-5 text-[14px] text-[#475569]">
+            <p className="mt-4 rounded-xl bg-[#FAF8F4] p-5 text-[14px] text-[#555C54]">
               Chưa có địa chỉ nào được lưu. Thêm địa chỉ để tính phí giao hàng và đặt dịch vụ nhanh hơn.
             </p>
           ) : (
@@ -349,22 +349,22 @@ export default function AccountPage() {
               {addresses.map((a) => (
                 <li
                   key={a.id}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4"
+                  className="flex items-start justify-between gap-3 rounded-xl border border-[#DEDAD1] bg-[#FAF8F4] p-4"
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[14px] font-bold text-[#0F172A]">
+                      <span className="text-[14px] font-bold text-[#252824]">
                         {a.label || 'Địa chỉ đã lưu'}
                       </span>
                       {a.defaultAddress && (
-                        <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#047857]">
+                        <span className="rounded-full bg-[#E6F3EB] px-2 py-0.5 text-[11px] font-semibold text-[#047857]">
                           Mặc định
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-[13px] text-[#475569]">{a.addressText}</p>
+                    <p className="mt-1 text-[13px] text-[#555C54]">{a.addressText}</p>
                     {(a.recipientName || a.phone) && (
-                      <p className="mt-0.5 text-[12px] text-[#64748B]">
+                      <p className="mt-0.5 text-[12px] text-[#555C54]">
                         {[a.recipientName, a.phone].filter(Boolean).join(' · ')}
                       </p>
                     )}
@@ -373,7 +373,7 @@ export default function AccountPage() {
                     type="button"
                     onClick={() => void handleDeleteAddress(a.id)}
                     aria-label={`Xóa địa chỉ ${a.label || ''}`}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#64748B] hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#555C54] hover:bg-[#FCEBE7] hover:text-[#942F28]"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>

@@ -154,13 +154,13 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
   return (
     <div className="space-y-6">
       {loading ? (
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-10 text-center text-[14px] text-[#475569]">
+        <div className="rounded-2xl border border-[#DEDAD1] bg-white p-10 text-center text-[14px] text-[#555C54]">
           Đang tải danh sách nhu cầu quanh chi nhánh...
         </div>
       ) : needs.length === 0 ? (
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-10 text-center">
-          <Megaphone className="mx-auto h-10 w-10 text-[#94A3B8]" aria-hidden="true" />
-          <p className="mt-3 text-[15px] font-semibold text-[#0F172A]">
+        <div className="rounded-2xl border border-[#DEDAD1] bg-white p-10 text-center">
+          <Megaphone className="mx-auto h-10 w-10 text-[#555C54]" aria-hidden="true" />
+          <p className="mt-3 text-[15px] font-semibold text-[#252824]">
             Hiện chưa có nhu cầu mới khớp với khu vực cửa hàng
           </p>
         </div>
@@ -175,23 +175,23 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
               <div
                 key={needId}
                 data-testid={`seller-need-row-${needId}`}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5"
+                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#DEDAD1] bg-white p-5"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-[16px] font-bold text-[#0F172A]">{needTitle}</h2>
+                    <h2 className="text-[16px] font-bold text-[#252824]">{needTitle}</h2>
                     {responded && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F3EB] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
                         <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                         <span>Đã báo giá</span>
                       </span>
                     )}
                   </div>
                   {needDesc && (
-                    <p className="mt-1 text-[13px] text-[#475569]">{needDesc}</p>
+                    <p className="mt-1 text-[13px] text-[#555C54]">{needDesc}</p>
                   )}
                   {n.resolvedLocation?.name && (
-                    <p className="mt-1 text-[12px] text-[#64748B]">
+                    <p className="mt-1 text-[12px] text-[#555C54]">
                       Chi nhánh phù hợp: {n.resolvedLocation.name}
                     </p>
                   )}
@@ -217,21 +217,21 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
         <form
           onSubmit={handleSubmitQuote}
           data-testid="seller-quote-form"
-          className="rounded-2xl border-2 border-[#059669] bg-white p-6 shadow-md"
+          className="rounded-2xl border-2 border-[#047857] bg-white p-6 shadow-md"
         >
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h3 className="text-[17px] font-bold text-[#0F172A]">
+              <h3 className="text-[17px] font-bold text-[#252824]">
                 Gửi báo giá cho: {quotingNeed.need?.title || quotingNeed.title || 'Yêu cầu tìm mua'}
               </h3>
-              <p className="mt-1 text-[13px] text-[#475569]">
+              <p className="mt-1 text-[13px] text-[#555C54]">
                 Chọn các mặt hàng khả dụng tại chi nhánh để đề xuất trực tiếp cho người mua.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setQuotingNeed(null)}
-              className="text-[13px] font-semibold text-[#475569] hover:text-[#0F172A]"
+              className="text-[13px] font-semibold text-[#555C54] hover:text-[#252824]"
             >
               Đóng
             </button>
@@ -239,9 +239,9 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
 
           <div className="mt-4 space-y-4">
             {loadingEligible ? (
-              <p className="text-[13px] text-[#475569]">Đang tìm mặt hàng phù hợp trong kho...</p>
+              <p className="text-[13px] text-[#555C54]">Đang tìm mặt hàng phù hợp trong kho...</p>
             ) : eligibleItems.length === 0 ? (
-              <p className="rounded-xl bg-[#FFFBEB] p-3.5 text-[13px] text-[#B45309]">
+              <p className="rounded-xl bg-[#FFF1CF] p-3.5 text-[13px] text-[#704800]">
                 Chi nhánh hiện chưa có mặt hàng nào khớp danh mục của nhu cầu này.
               </p>
             ) : (
@@ -256,8 +256,8 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
                       key={it.locationVariantId}
                       className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3.5 text-[14px] ${
                         checked
-                          ? 'border-[#059669] bg-[#ECFDF5]/60'
-                          : 'border-[#E2E8F0] hover:bg-[#F8FAFC]'
+                          ? 'border-[#047857] bg-[#E6F3EB]/60'
+                          : 'border-[#DEDAD1] hover:bg-[#FAF8F4]'
                       }`}
                     >
                       <span className="flex items-center gap-3">
@@ -273,7 +273,7 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
                           }
                           className="h-4 w-4 accent-[#047857]"
                         />
-                        <span className="font-semibold text-[#0F172A]">
+                        <span className="font-semibold text-[#252824]">
                           {it.catalogItemName || it.itemName || 'Mặt hàng'}{' '}
                           {it.variantName ? `(${it.variantName})` : ''}
                         </span>
@@ -290,7 +290,7 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
             <div>
               <label
                 htmlFor="seller-quote-note"
-                className="mb-1 block text-[13px] font-semibold text-[#0F172A]"
+                className="mb-1 block text-[13px] font-semibold text-[#252824]"
               >
                 Lời nhắn báo giá gửi người mua
               </label>
@@ -299,7 +299,7 @@ function SellerNeedsContent({ merchant }: { merchant: CovieMerchantSummary }) {
                 rows={3}
                 value={quoteNote}
                 onChange={(e) => setQuoteNote(e.target.value)}
-                className="w-full rounded-xl border border-[#CBD5E1] p-3 text-[14px] focus:border-[#059669] focus:outline-none"
+                className="w-full rounded-xl border border-[#797F75] p-3 text-[14px] focus:border-[#047857] focus:outline-none"
               />
             </div>
 

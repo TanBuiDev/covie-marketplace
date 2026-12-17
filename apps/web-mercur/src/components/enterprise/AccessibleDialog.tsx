@@ -157,7 +157,7 @@ export function AccessibleDialog({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className={`fixed inset-0 bg-black/35 backdrop-blur-xs transition-opacity ${
+        className={`fixed inset-0 bg-[rgb(26_30_26/42%)] backdrop-blur-xs transition-opacity ${
           visible ? 'opacity-100 duration-[220ms]' : 'opacity-0 duration-[170ms]'
         }`}
       />
@@ -168,10 +168,10 @@ export function AccessibleDialog({
           visible ? 'translate-x-0 duration-[220ms]' : 'translate-x-full duration-[170ms]'
         }`}
       >
-        <div className="flex items-center justify-between border-b border-[#E3E5EA] px-6 py-3.5">
+        <div className="flex items-center justify-between border-b border-[#DEDAD1] px-6 py-3.5">
           <div className="flex items-center gap-2.5">
             {icon}
-            <h2 id={titleId} className="text-[17px] font-bold text-[#191A20]">
+            <h2 id={titleId} className="text-[17px] font-semibold text-[#252824]">
               {title}
             </h2>
           </div>
@@ -181,7 +181,7 @@ export function AccessibleDialog({
             onClick={onClose}
             aria-label={`Đóng ${title}`}
             data-testid={testId ? `${testId}-close` : 'dialog-close'}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#545862] transition-colors duration-150 hover:bg-[#EDEFF3] hover:text-[#191A20]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#555C54] transition-colors duration-150 hover:bg-[#F1EEE8] hover:text-[#252824]"
           >
             <X className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -190,7 +190,7 @@ export function AccessibleDialog({
         <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
 
         {footer && (
-          <div className="border-t border-[#E3E5EA] bg-[#F8F9FB] px-6 py-4">{footer}</div>
+          <div className="border-t border-[#DEDAD1] bg-[#FAF8F4] px-6 py-4">{footer}</div>
         )}
       </div>
     </div>,

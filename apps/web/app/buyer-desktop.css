@@ -6,15 +6,17 @@
 .button-secondary,
 .button-link {
   align-items: center;
-  border-radius: 12px;
+  border-radius: 8px;
   display: inline-flex;
+  font-family: var(--font-display);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   justify-content: center;
   line-height: 20px;
   min-height: 40px;
   padding: 9px 16px;
   text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 .button-primary {
@@ -99,12 +101,12 @@
 .auth-form input,
 .need-list__filter select,
 .need-responses__address select {
-  background: var(--covie-surface);
-  border: 1px solid var(--covie-border);
-  border-radius: 12px;
+  background: var(--mercur-bg-component-secondary, #f7f7f7);
+  border: 1px solid var(--covie-border-strong, #d4d4d4);
+  border-radius: 8px;
   color: var(--covie-text);
-  min-height: 44px;
-  padding: 10px 12px;
+  min-height: 42px;
+  padding: 9px 12px;
   width: 100%;
 }
 
@@ -191,16 +193,13 @@
   }
 
   .buyer-desktop-header {
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border-bottom: 1px solid rgba(226, 232, 240, 0.85);
-    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    background: var(--mercur-bg-primary, #ffffff);
+    border-bottom: 0;
+    box-shadow: none;
     display: block;
     height: auto;
     position: sticky;
     top: 0;
-    transition: all 0.2s ease;
     z-index: 60;
   }
 
@@ -294,7 +293,7 @@
   .buyer-desktop-location:hover {
     background: var(--covie-brand-subtle);
     border-color: var(--covie-accent);
-    box-shadow: 0 2px 8px rgba(4, 120, 87, 0.1);
+    box-shadow: 0 2px 8px var(--covie-focus-ring);
   }
 
   .buyer-desktop-location__icon {
@@ -377,7 +376,7 @@
   .buyer-desktop-search:focus-within {
     background: var(--covie-surface);
     border-color: var(--covie-accent);
-    box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
+    box-shadow: 0 0 0 3px var(--covie-focus-ring);
   }
 
   .buyer-desktop-search__icon {
@@ -478,7 +477,7 @@
   .buyer-desktop-seller-btn {
     align-items: center;
     background: var(--covie-brand-subtle);
-    border: 1px solid rgba(4, 120, 87, 0.2);
+    border: 1px solid var(--covie-focus-ring);
     border-radius: 10px;
     color: var(--covie-accent);
     display: inline-flex;
@@ -495,7 +494,7 @@
   .buyer-desktop-seller-btn:hover {
     background: var(--covie-accent);
     border-color: var(--covie-accent);
-    box-shadow: 0 3px 10px rgba(4, 120, 87, 0.2);
+    box-shadow: 0 3px 10px var(--covie-focus-ring);
     color: var(--covie-text-inverse);
     transform: translateY(-1px);
   }
@@ -649,7 +648,7 @@
 
   .buyer-orders-search:focus-within {
     border-color: var(--covie-accent);
-    box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
+    box-shadow: 0 0 0 3px var(--covie-focus-ring);
   }
 
   .buyer-orders-search-icon {
@@ -728,7 +727,7 @@
 
   .buyer-orders-tab--active:hover {
     background: var(--covie-accent-hover);
-    border-color: #065f46;
+    border-color: var(--covie-accent-hover);
     color: var(--covie-text-inverse);
   }
 
@@ -1709,7 +1708,7 @@
     background: var(--covie-brand-subtle);
     border-color: var(--covie-brand-border);
     color: var(--covie-accent);
-    box-shadow: 0 1px 2px rgba(4, 120, 87, 0.08);
+    box-shadow: 0 1px 2px var(--covie-focus-ring);
   }
 
   .need-chip svg {
@@ -1728,7 +1727,7 @@
     text-decoration: none;
     background: var(--covie-accent);
     color: var(--covie-text-inverse);
-    box-shadow: 0 1px 2px rgba(4, 120, 87, 0.15);
+    box-shadow: 0 1px 2px var(--covie-focus-ring);
   }
 
   .need-cards {
@@ -1877,8 +1876,8 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #10b981;
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    background: var(--covie-accent);
+    box-shadow: 0 0 0 3px var(--covie-focus-ring);
     display: inline-block;
   }
 
@@ -2094,7 +2093,7 @@
   .need-form textarea:focus {
     border-color: var(--covie-accent);
     outline: none;
-    box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
+    box-shadow: 0 0 0 3px var(--covie-focus-ring);
   }
 
   .need-form__grid {
@@ -3168,7 +3167,7 @@
 
 .auth-form input:focus-visible {
   border-color: var(--covie-accent);
-  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.15);
+  box-shadow: 0 0 0 3px var(--covie-focus-ring);
   outline: none;
 }
 
@@ -3355,7 +3354,7 @@
 }
 
 .auth-remember-checkbox input[type="checkbox"] {
-  accent-color: #047857;
+  accent-color: var(--covie-accent);
   cursor: pointer;
   height: 16px;
   margin: 0;
@@ -3448,7 +3447,7 @@
 }
 
 .auth-stepper__step--completed .auth-stepper__num {
-  background: #10b981;
+  background: var(--covie-accent);
   color: #ffffff;
 }
 

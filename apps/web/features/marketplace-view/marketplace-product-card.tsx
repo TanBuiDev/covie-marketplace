@@ -111,36 +111,36 @@ export function MarketplaceProductCard({
         </header>
       )}
       {usePreview && preview ? <SocialPostContent caption={preview.socialCaption} media={preview.media ?? []} name={name} href={url} kind={kind} layout="collage" /> :
-      <Link className={styles.media} href={url} aria-label={"Xem " + name}>
-        {item.primaryMedia?.url ? (
-          <>
-            <div
-              className={styles.mediaBackdrop}
-              style={{ backgroundImage: `url(${item.primaryMedia.url})` }}
-              aria-hidden="true"
-            />
+      <div className={styles.mediaWrap}>
+        <Link className={styles.media} href={url} aria-label={"Xem " + name}>
+          {item.primaryMedia?.url ? (
             <Image
               src={item.primaryMedia.url}
               alt={name}
               fill
-              sizes={mode === "social" ? "(min-width: 1024px) 480px, 100vw" : "(min-width: 1024px) 240px, 50vw"}
+              sizes={mode === "social" ? "(min-width: 1024px) 480px, 100vw" : "(min-width: 1200px) 25vw, (min-width: 640px) 50vw, 50vw"}
               unoptimized
             />
-          </>
-        ) : (
-          <span className={styles.mediaFallback}>
-            {service ? <Wrench size={32} aria-hidden="true" /> : resale ? <Tag size={32} aria-hidden="true" /> : <Package size={32} aria-hidden="true" />}
-            <span>Chưa có ảnh</span>
-          </span>
+          ) : (
+            <span className={styles.mediaFallback}>
+              {service ? <Wrench size={32} aria-hidden="true" /> : resale ? <Tag size={32} aria-hidden="true" /> : <Package size={32} aria-hidden="true" />}
+              <span>Chưa có ảnh</span>
+            </span>
+          )}
+          <span className={styles.kind}>{kind}</span>
+          {distance && (
+            <span className={styles.buildingBadge} title={item.resolvedLocation?.name ?? undefined}>
+              <MapPin size={11} weight="fill" aria-hidden="true" />
+              <span>{distance}</span>
+            </span>
+          )}
+        </Link>
+        {mode === "catalog" && (
+          <Link href={url} className={styles.hoverCtaOverlay} tabIndex={-1} aria-hidden="true">
+            {service ? "Xem dịch vụ" : resale ? "Xem món đồ" : "Xem & Đặt"}
+          </Link>
         )}
-        <span className={styles.kind}>{kind}</span>
-        {distance && (
-          <span className={styles.buildingBadge} title={item.resolvedLocation?.name ?? undefined}>
-            <MapPin size={11} weight="fill" aria-hidden="true" />
-            <span>{distance}</span>
-          </span>
-        )}
-      </Link>}
+      </div>}
       <div className={styles.body}>
         <h3 className={styles.title}><Link href={url}>{name}</Link></h3>
         <Price amount={item.priceFrom?.amount} negotiableText="Giá liên hệ" size="md" className={styles.price} />
@@ -196,7 +196,7 @@ export function MarketplaceProductCard({
             </>
           )}
           {shareMessage && <p className={styles.shareMessage} role="status">{shareMessage}</p>}
-          <Link href={url} className={styles.cta}>
+          <Link href={url} className={`${styles.cta} ${mode === "catalog" ? styles.ctaMobileOnly : ""}`}>
             {service ? "Xem dịch vụ" : resale ? "Xem món đồ" : "Xem & Đặt"}
           </Link>
         </div>

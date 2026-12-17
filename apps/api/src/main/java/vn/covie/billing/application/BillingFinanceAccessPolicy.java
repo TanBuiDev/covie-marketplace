@@ -47,13 +47,13 @@ public class BillingFinanceAccessPolicy {
     public CurrentActor requireApprover(){return requireRank(3);}
 
     public boolean canOperate(){
-        var actor=admins.requireAdmin();
+        var actor=admins.requireAnyGroup(vn.covie.admin.security.AdminGroup.FINANCE);
         return !settings.bool("billing.finance_roles_enabled",SystemSettingContext.globalOnly())
             || financeRank(actor.userId())>=2;
     }
 
     private CurrentActor requireRank(int required){
-        var actor=admins.requireAdmin();
+        var actor=admins.requireAnyGroup(vn.covie.admin.security.AdminGroup.FINANCE);
         if(!settings.bool("billing.finance_roles_enabled",SystemSettingContext.globalOnly()))
             return actor;
         if(financeRank(actor.userId())<required)throw new ApiException(ErrorCode.ACCESS_DENIED,HttpStatus.FORBIDDEN,

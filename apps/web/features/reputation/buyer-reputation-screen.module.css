@@ -173,7 +173,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #10b981 0%, #047857 100%);
+  background: linear-gradient(90deg, var(--covie-accent) 0%, var(--covie-accent) 100%);
   transition: width 0.3s ease;
 }
 
@@ -368,7 +368,7 @@
 
 .appBar button:focus-visible,
 .error button:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--semantic-action-primary, #047857) 35%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--semantic-action-primary) 35%, transparent);
   outline-offset: 2px;
 }
 

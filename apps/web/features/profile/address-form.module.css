@@ -114,7 +114,7 @@
 .field select:focus {
   border-color: var(--covie-accent);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
+  box-shadow: 0 0 0 3px var(--covie-focus-ring);
 }
 
 .field small {
@@ -196,9 +196,9 @@
 
 .locationCard legend { color: var(--covie-text, #0f172a); font-size: 15px; font-weight: 600; padding: 0 6px; }
 .advanced { border-top: 1px solid var(--covie-border, #e2e8f0); padding-top: 12px; }
-.advanced summary { color: var(--covie-accent, #047857); cursor: pointer; font-size: 13px; font-weight: 600; min-height: 36px; }
+.advanced summary { color: var(--covie-accent); cursor: pointer; font-size: 13px; font-weight: 600; min-height: 36px; }
 .advanced[open] > .field, .advanced[open] > .coordinateGrid { margin-top: 12px; }
-.advanced summary:focus-visible, .locationAction:focus-visible { outline: 3px solid color-mix(in srgb, var(--covie-accent, #047857) 35%, transparent); outline-offset: 2px; }
+.advanced summary:focus-visible, .locationAction:focus-visible { outline: 3px solid color-mix(in srgb, var(--covie-accent) 35%, transparent); outline-offset: 2px; }
 
 .locationCardHeader {
   align-items: flex-start;
@@ -289,7 +289,7 @@
 }
 
 .switch input {
-  accent-color: #047857;
+  accent-color: var(--covie-accent);
   cursor: pointer;
   height: 18px;
   width: 18px;
@@ -322,7 +322,7 @@
 
 .submit {
   align-items: center;
-  background: var(--covie-accent, #047857);
+  background: var(--covie-accent);
   border: 0;
   border-radius: 12px;
   color: #ffffff;
@@ -374,7 +374,7 @@
 .submit:focus-visible,
 .cancelButton:focus-visible,
 .appBar button:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--covie-accent, #047857) 35%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--covie-accent) 35%, transparent);
   outline-offset: 2px;
 }
 

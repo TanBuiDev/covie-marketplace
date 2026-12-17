@@ -2,10 +2,10 @@
 .mapFrame { position: relative; overflow: hidden; border-radius: 12px; }
 .map:global(.leaflet-grab) { cursor: crosshair; }
 .map.previewing:global(.leaflet-grab) { cursor: none; }
-.previewPin { position: absolute; transform: translate(-50%, -100%); pointer-events: none; color: var(--covie-accent, #047857); opacity: .7; z-index: 1; filter: drop-shadow(0 1px 2px white); }
-.locate { position: absolute; top: 12px; right: 12px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; color: var(--covie-accent, #047857); background: white; border: 1px solid var(--covie-border, #e2e8f0); border-radius: 10px; cursor: pointer; box-shadow: 0 1px 5px #0002; }
+.previewPin { position: absolute; transform: translate(-50%, -100%); pointer-events: none; color: var(--covie-accent); opacity: .7; z-index: 1; filter: drop-shadow(0 1px 2px white); }
+.locate { position: absolute; top: 12px; right: 12px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; color: var(--covie-accent); background: white; border: 1px solid var(--covie-border, #e2e8f0); border-radius: 10px; cursor: pointer; box-shadow: 0 1px 5px #0002; }
 .locate:disabled { opacity: .6; cursor: wait; }
-.locate:focus-visible { outline: 3px solid var(--covie-accent, #047857); outline-offset: 2px; }
+.locate:focus-visible { outline: 3px solid var(--covie-accent); outline-offset: 2px; }
 .spinner { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }

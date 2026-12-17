@@ -113,7 +113,7 @@ export default function BuyerNeedDetailPage() {
 
   if (loading) {
     return (
-      <main id="main-content" className="mercur-container py-12 text-center text-[14px] text-[#475569]">
+      <main id="main-content" className="mercur-container py-12 text-center text-[14px] text-[#555C54]">
         Đang tải chi tiết nhu cầu và báo giá...
       </main>
     );
@@ -122,9 +122,9 @@ export default function BuyerNeedDetailPage() {
   if (error || !need) {
     return (
       <main id="main-content" className="mercur-container py-12 text-center">
-        <XCircle className="mx-auto h-10 w-10 text-[#B91C1C]" aria-hidden="true" />
-        <h1 className="mt-3 text-[20px] font-bold text-[#0F172A]">Không thể hiển thị nhu cầu</h1>
-        <p className="mt-1 text-[14px] text-[#475569]">{error}</p>
+        <XCircle className="mx-auto h-10 w-10 text-[#942F28]" aria-hidden="true" />
+        <h1 className="mt-3 text-[20px] font-bold text-[#252824]">Không thể hiển thị nhu cầu</h1>
+        <p className="mt-1 text-[14px] text-[#555C54]">{error}</p>
         <Link
           href="/needs"
           className="mt-5 inline-flex h-10 items-center rounded-full bg-[#047857] px-5 text-[13px] font-semibold text-white"
@@ -139,26 +139,26 @@ export default function BuyerNeedDetailPage() {
     <main id="main-content" className="mercur-container py-8">
       <Link
         href="/needs"
-        className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#475569] hover:text-[#047857]"
+        className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#555C54] hover:text-[#047857]"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         <span>Quay lại Nhu cầu của tôi</span>
       </Link>
 
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4 rounded-[22px] border border-[#E2E8F0] bg-white p-6">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4 rounded-[22px] border border-[#DEDAD1] bg-white p-6">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[24px] font-bold text-[#0F172A]">{need.title}</h1>
-            <span className="rounded-full bg-[#ECFDF5] px-3 py-0.5 text-[12px] font-bold text-[#047857]">
+            <h1 className="text-[24px] font-bold text-[#252824]">{need.title}</h1>
+            <span className="rounded-full bg-[#E6F3EB] px-3 py-0.5 text-[12px] font-bold text-[#047857]">
               {need.status}
             </span>
           </div>
           {need.description && (
-            <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-[#475569]">
+            <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-[#555C54]">
               {need.description}
             </p>
           )}
-          <p className="mt-2 text-[12px] text-[#64748B]">
+          <p className="mt-2 text-[12px] text-[#555C54]">
             Loại: {need.type === 'SERVICE' ? 'Dịch vụ' : 'Sản phẩm'}
             {need.requestedQuantity ? ` · Số lượng cần: ${need.requestedQuantity}` : ''}
             {need.createdAt ? ` · Tạo lúc ${new Date(need.createdAt).toLocaleString('vi-VN')}` : ''}
@@ -170,7 +170,7 @@ export default function BuyerNeedDetailPage() {
             type="button"
             disabled={cancelling}
             onClick={() => void handleCancelNeed()}
-            className="inline-flex h-10 items-center rounded-full border border-[#FECACA] bg-[#FEF2F2] px-4 text-[13px] font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] disabled:opacity-50"
+            className="inline-flex h-10 items-center rounded-full border border-[#ECC6BD] bg-[#FCEBE7] px-4 text-[13px] font-semibold text-[#942F28] hover:bg-[#F5D6CE] disabled:opacity-50"
           >
             {cancelling ? 'Đang đóng...' : 'Đóng nhu cầu này'}
           </button>
@@ -179,15 +179,15 @@ export default function BuyerNeedDetailPage() {
 
       {/* Seller Quotes Section */}
       <section className="mt-8">
-        <h2 className="flex items-center gap-2 text-[20px] font-bold text-[#0F172A]">
-          <MessageSquare className="h-5 w-5 text-[#059669]" aria-hidden="true" />
+        <h2 className="flex items-center gap-2 text-[20px] font-bold text-[#252824]">
+          <MessageSquare className="h-5 w-5 text-[#047857]" aria-hidden="true" />
           <span>Báo giá từ cửa hàng gần bạn ({responses.length})</span>
         </h2>
 
         {responses.length === 0 ? (
           <div
             data-testid="need-no-responses"
-            className="mt-4 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-10 text-center text-[14px] text-[#475569]"
+            className="mt-4 rounded-2xl border border-[#DEDAD1] bg-[#FAF8F4] p-10 text-center text-[14px] text-[#555C54]"
           >
             Chưa có cửa hàng nào gửi báo giá cho nhu cầu này. Hệ thống sẽ hiển thị ngay khi người bán phản hồi.
           </div>
@@ -197,26 +197,26 @@ export default function BuyerNeedDetailPage() {
               <div
                 key={resp.id}
                 data-testid={`need-response-card-${resp.id}`}
-                className="rounded-2xl border border-[#E2E8F0] bg-white p-6"
+                className="rounded-2xl border border-[#DEDAD1] bg-white p-6"
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] pb-3">
-                  <div className="flex items-center gap-2 font-bold text-[#0F172A]">
-                    <Store className="h-4 w-4 text-[#059669]" aria-hidden="true" />
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DEDAD1] pb-3">
+                  <div className="flex items-center gap-2 font-bold text-[#252824]">
+                    <Store className="h-4 w-4 text-[#047857]" aria-hidden="true" />
                     <span>{resp.merchantName || resp.merchant?.name || 'Cửa hàng CoVie'}</span>
                     {(resp.merchantLocationName || resp.locationName) && (
-                      <span className="text-[12px] font-normal text-[#64748B]">
+                      <span className="text-[12px] font-normal text-[#555C54]">
                         · {resp.merchantLocationName || resp.locationName}
                       </span>
                     )}
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F3EB] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{resp.status || 'SUBMITTED'}</span>
                   </span>
                 </div>
 
                 {resp.note && (
-                  <p className="mt-3 rounded-xl bg-[#F8FAFC] px-4 py-3 text-[14px] text-[#0F172A]">
+                  <p className="mt-3 rounded-xl bg-[#FAF8F4] px-4 py-3 text-[14px] text-[#252824]">
                     “{resp.note}”
                   </p>
                 )}
@@ -233,14 +233,14 @@ export default function BuyerNeedDetailPage() {
                       return (
                         <div
                           key={it.id}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] p-3.5"
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DEDAD1] p-3.5"
                         >
                           <div>
-                            <p className="text-[14px] font-semibold text-[#0F172A]">
+                            <p className="text-[14px] font-semibold text-[#252824]">
                               {it.catalogItemName || it.itemName || 'Mặt hàng đề xuất'}
                             </p>
                             {it.variantName && (
-                              <p className="text-[12px] text-[#475569]">{it.variantName}</p>
+                              <p className="text-[12px] text-[#555C54]">{it.variantName}</p>
                             )}
                           </div>
                           <div className="flex items-center gap-3">

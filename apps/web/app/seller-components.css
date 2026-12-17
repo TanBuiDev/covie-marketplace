@@ -314,8 +314,8 @@
 .seller-entry .button-primary,
 .seller-shell .seller-button:not(.seller-button--secondary):not(.seller-button--danger):not(.seller-button--ghost),
 .seller-entry .seller-button:not(.seller-button--secondary):not(.seller-button--danger):not(.seller-button--ghost) {
-  background: var(--seller-brand, #047857);
-  border: 1px solid var(--seller-brand, #047857);
+  background: var(--seller-brand);
+  border: 1px solid var(--seller-brand);
   color: var(--seller-text-inverse, #ffffff);
 }
 
@@ -326,8 +326,8 @@
 .seller-shell button[type="submit"]:hover:not(:disabled),
 .seller-entry button[type="submit"]:hover:not(:disabled) {
   background: var(--covie-accent-hover);
-  border-color: #065f46;
-  box-shadow: 0 2px 8px rgba(4, 120, 87, 0.25);
+  border-color: var(--covie-accent-hover);
+  box-shadow: 0 2px 8px var(--covie-focus-ring);
   transform: translateY(-1px);
 }
 
@@ -723,7 +723,7 @@
 
 .seller-merchant-search:focus-within {
   border-color: var(--covie-accent);
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
+  box-shadow: 0 0 0 3px var(--covie-focus-ring);
 }
 
 .seller-merchant-search__icon {

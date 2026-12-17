@@ -1,60 +1,186 @@
 /* ==========================================================================
-   CoVie Design System 2.0 — Unified Semantic Tokens & Motion Primitives
-   Provenance:
-     - Token architecture & circular View Transition: 05-kiranism@80255d8
-     - Editorial palette & radius cadence: 03-nimara@deddf88
-     - Chart series & density presets: 04-orbynadmin@6c2796f
-     - Sidebar easing & workspace rhythm: 01-mercur@fd2167a
+   CoVie Mercur-First Design System
+   Authoritative Source Port:
+     - Storefront Palette, Typography & Primitives: 01-mercur@fd2167a (apps/storefront)
+     - Vendor & Admin Dashboard Elevation & Shell: 01-mercur@fd2167a (packages/vendor, packages/admin, packages/dashboard-shared)
+     - Circular Theme Reveal View Transition: 05-kiranism@80255d8
+     - Chart Palette & Density Presets: 04-orbynadmin@6c2796f
    ========================================================================== */
 
+@font-face {
+  font-family: "Funnel Display";
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url("/fonts/funnel-display-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Funnel Display";
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url("/fonts/funnel-display-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
-  /* Core Surfaces (Pure White light foundation per ui-rules.md) */
+  /* ========================================================================
+     1. Exact Mercur Storefront Palette (apps/storefront/src/app/colors.css)
+     ======================================================================== */
+  --neutral-0: 255, 255, 255;
+  --neutral-25: 247, 247, 247;
+  --neutral-50: 238, 238, 238;
+  --neutral-100: 226, 226, 226;
+  --neutral-200: 198, 198, 198;
+  --neutral-300: 163, 163, 163;
+  --neutral-400: 115, 115, 115;
+  --neutral-500: 82, 82, 82;
+  --neutral-600: 64, 64, 64;
+  --neutral-700: 38, 38, 38;
+  --neutral-800: 27, 27, 27;
+  --neutral-900: 22, 22, 22;
+  --neutral-1000: 9, 9, 9;
+
+  --brand-25: 247, 247, 247;
+  --brand-50: 238, 238, 238;
+  --brand-100: 226, 226, 226;
+  --brand-200: 198, 198, 198;
+  --brand-300: 163, 163, 163;
+  --brand-400: 115, 115, 115;
+  --brand-500: 82, 82, 82;
+  --brand-600: 64, 64, 64;
+  --brand-700: 27, 27, 27;
+  --brand-800: 22, 22, 22;
+  --brand-900: 9, 9, 9;
+
+  --red-25: 254, 243, 242;
+  --red-50: 254, 228, 226;
+  --red-100: 255, 205, 201;
+  --red-200: 253, 170, 164;
+  --red-500: 217, 45, 32;
+  --red-600: 187, 37, 26;
+  --red-700: 155, 34, 25;
+  --red-800: 128, 35, 28;
+
+  --green-50: 220, 252, 231;
+  --green-100: 187, 247, 208;
+  --green-200: 135, 239, 172;
+  --green-600: 23, 128, 61;
+  --green-700: 22, 101, 52;
+  --green-800: 20, 83, 45;
+
+  --yellow-50: 255, 247, 212;
+  --yellow-100: 255, 235, 168;
+  --yellow-600: 197, 106, 9;
+  --yellow-700: 157, 83, 15;
+  --yellow-800: 126, 69, 16;
+
+  --blue-50: 235, 244, 255;
+  --blue-100: 204, 228, 255;
+  --blue-600: 44, 138, 245;
+  --blue-700: 12, 102, 204;
+
+  /* Mercur Storefront Semantic Surface & Ink */
+  --mercur-bg-primary: rgb(var(--neutral-0));
+  --mercur-bg-secondary: rgb(var(--neutral-25));
+  --mercur-bg-tertiary: rgb(var(--neutral-1000));
+  --mercur-bg-component: rgb(var(--neutral-0));
+  --mercur-bg-component-hover: rgb(var(--neutral-25));
+  --mercur-bg-component-secondary: rgb(var(--neutral-25));
+  --mercur-bg-component-secondary-hover: rgb(var(--neutral-50));
+  --mercur-bg-action: rgb(var(--brand-900));
+  --mercur-bg-action-hover: rgb(var(--brand-800));
+  --mercur-bg-action-pressed: rgb(var(--brand-700));
+  --mercur-bg-action-secondary: rgba(var(--neutral-1000), 0.05);
+  --mercur-bg-action-secondary-hover: rgba(var(--neutral-1000), 0.1);
+  --mercur-content-primary: rgb(var(--neutral-1000));
+  --mercur-content-secondary: rgb(var(--neutral-500));
+  --mercur-content-tertiary: rgb(var(--neutral-0));
+  --mercur-content-on-action: rgb(var(--brand-25));
+  --mercur-border-primary: rgb(var(--neutral-50));
+  --mercur-border-secondary: rgb(var(--neutral-800));
+  --mercur-border-action: rgb(var(--brand-900));
+
+  /* ========================================================================
+     2. Exact Mercur Vendor & Admin Dashboard Tokens (Medusa UI / Zinc)
+     ======================================================================== */
+  --ui-bg-subtle: #fafafa;
+  --ui-bg-subtle-hover: #f4f4f5;
+  --ui-bg-base: #ffffff;
+  --ui-bg-base-hover: #f4f4f5;
+  --ui-bg-component: #fafafa;
+  --ui-bg-field: #ffffff;
+  --ui-fg-base: #09090b;
+  --ui-fg-subtle: #52525b;
+  --ui-fg-muted: #71717a;
+  --ui-fg-on-color: #ffffff;
+  --ui-border-base: #e4e4e7;
+  --ui-border-strong: #d4d4d8;
+  --ui-shadow-card-rest:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 1px 2px -1px rgba(0, 0, 0, 0.08),
+    0 2px 4px 0 rgba(0, 0, 0, 0.04);
+  --ui-shadow-card-hover:
+    0 0 0 1px rgba(0, 0, 0, 0.12),
+    0 2px 6px -1px rgba(0, 0, 0, 0.08),
+    0 4px 8px 0 rgba(0, 0, 0, 0.04);
+  --ui-shadow-borders-base: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+
+  /* ========================================================================
+     3. CoVie Semantic Tokens Unified Directly to Mercur Monochrome System
+     ======================================================================== */
+  --font-display: "Funnel Display", var(--font-inter), Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: var(--font-inter), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Core Surfaces */
   --covie-bg: #ffffff;
   --covie-surface: #ffffff;
   --covie-surface-elevated: #ffffff;
-  --covie-surface-muted: #f8fafc;
-  --covie-subtle: #f1f5f9;
-  --covie-overlay: rgba(15, 23, 42, 0.48);
+  --covie-surface-muted: #f7f7f7;
+  --covie-subtle: #f4f4f5;
+  --covie-overlay: rgba(9, 9, 9, 0.45);
 
-  /* Typography & Foreground (WCAG AA >= 4.5:1 on white) */
-  --covie-text: #0f172a;
-  --covie-text-secondary: #334155;
-  --covie-muted: #526175;
+  /* Typography & Foreground */
+  --covie-text: #090909;
+  --covie-text-secondary: #525252;
+  --covie-muted: #737373;
   --covie-text-inverse: #ffffff;
 
   /* Borders & Focus */
-  --covie-border: #e2e8f0;
-  --covie-border-strong: #cbd5e1;
-  --covie-focus-ring: rgba(4, 120, 87, 0.28);
+  --covie-border: #eeeeee;
+  --covie-border-strong: #d4d4d4;
+  --covie-focus-ring: rgba(9, 9, 9, 0.18);
 
-  /* CoVie Brand (Emerald) */
-  --covie-accent: #047857;
-  --covie-accent-hover: #065f46;
-  --covie-accent-active: #064e3b;
-  --covie-brand-subtle: #ecfdf5;
-  --covie-brand-border: #a7f3d0;
+  /* Primary Action — Mercur Jet Black (#090909) */
+  --covie-accent: #090909;
+  --covie-accent-hover: #1b1b1b;
+  --covie-accent-active: #262626;
+  --covie-brand-subtle: #f7f7f7;
+  --covie-brand-border: #d4d4d4;
 
-  /* Semantic Status Tokens */
-  --covie-success: #047857;
-  --covie-success-bg: #ecfdf5;
-  --covie-success-border: #a7f3d0;
-  --covie-warning: #b45309;
-  --covie-warning-bg: #fffbeb;
-  --covie-warning-border: #fde68a;
-  --covie-danger: #b42318;
-  --covie-danger-bg: #fef2f2;
-  --covie-danger-border: #fecaca;
-  --covie-info: #0369a1;
-  --covie-info-bg: #f0f9ff;
-  --covie-info-border: #bae6fd;
+  /* Semantic Status (Strictly for status feedback & badges) */
+  --covie-success: #166534;
+  --covie-success-bg: #dcfce7;
+  --covie-success-border: #87efac;
+  --covie-warning: #9d530f;
+  --covie-warning-bg: #fff7d4;
+  --covie-warning-border: #ffeba8;
+  --covie-danger: #bb251a;
+  --covie-danger-bg: #fee4e2;
+  --covie-danger-border: #fdaaa4;
+  --covie-info: #0c66cc;
+  --covie-info-bg: #ebf4ff;
+  --covie-info-border: #cce4ff;
 
-  /* Data Visualization Chart Palette (OrbynAdmin harmony anchored to CoVie Emerald) */
-  --covie-chart-1: #047857;
-  --covie-chart-2: #0284c7;
-  --covie-chart-3: #d97706;
-  --covie-chart-4: #7c3aed;
-  --covie-chart-5: #e11d48;
-  --covie-chart-grid: #e2e8f0;
+  /* Data Visualization Chart Palette (Mercur Ink + Precision Accents) */
+  --covie-chart-1: #09090b;
+  --covie-chart-2: #2c8af5;
+  --covie-chart-3: #17803d;
+  --covie-chart-4: #c56a09;
+  --covie-chart-5: #bb251a;
+  --covie-chart-grid: #e4e4e7;
 
   /* Spacing Scale */
   --space-1: 4px;
@@ -65,53 +191,54 @@
   --space-8: 32px;
   --space-12: 48px;
 
-  /* Radius Scale */
+  /* Mercur Architectural Radius Scale (4px / 8px / 16px / pill) */
+  --covie-radius-xs: 4px;
   --covie-radius-sm: 8px;
-  --covie-radius: 12px;
-  --covie-radius-lg: 16px;
-  --covie-radius-xl: 24px;
-  --covie-radius-full: 9999px;
+  --covie-radius: 8px;
+  --covie-radius-lg: 8px;
+  --covie-radius-xl: 16px;
+  --covie-radius-full: 1000px;
 
   /* Elevation */
-  --covie-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --covie-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
-  --covie-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
-  --covie-shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.14);
+  --covie-shadow-xs: 0 1px 2px rgba(9, 9, 9, 0.04);
+  --covie-shadow-sm: 0 2px 6px rgba(9, 9, 9, 0.06);
+  --covie-shadow-md: 0 8px 24px rgba(9, 9, 9, 0.08);
+  --covie-shadow-lg: 0 18px 40px rgba(9, 9, 9, 0.14);
 
   /* Layout & Containers */
-  --covie-content: 1360px;
-  --covie-content-editorial: 1280px;
-  --consumer-nav-height: 80px;
+  --covie-content: 1440px;
+  --covie-content-editorial: 1440px;
+  --consumer-nav-height: 68px;
 
-  /* Motion & Easing (Mercur + Kiranism + Nimara) */
+  /* Motion & Easing (Mercur packages/vendor/src/index.css) */
   --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --motion-ease-sidebar: cubic-bezier(0.2, 0, 0, 1);
   --motion-duration-fast: 150ms;
   --motion-duration-base: 200ms;
-  --motion-duration-slow: 320ms;
+  --motion-duration-slow: 300ms;
 
-  /* Workspace Layout Tokens (Unified Seller & Admin Shell) */
-  --ws-sidebar-expanded: 256px;
-  --ws-sidebar-collapsed: 68px;
+  /* Workspace Layout Tokens (Mercur Vendor & Admin Shell: 220px -> 52px rail) */
+  --ws-sidebar-expanded: 220px;
+  --ws-sidebar-collapsed: 52px;
   --ws-sidebar-transition: 200ms var(--motion-ease-sidebar);
-  --ws-main-padding-y: 24px;
-  --ws-main-padding-x: clamp(20px, 2.5vw, 40px);
-  --ws-main-padding-bottom: 48px;
-  --ws-gap-page-sections: 20px;
-  --ws-gap-card-elements: 14px;
-  --ws-card-radius: 12px;
-  --ws-card-padding: 18px 22px;
-  --ws-max-width-dashboard: 1840px;
-  --ws-max-width-form: 1120px;
+  --ws-main-padding-y: 16px;
+  --ws-main-padding-x: clamp(16px, 2vw, 28px);
+  --ws-main-padding-bottom: 40px;
+  --ws-gap-page-sections: 16px;
+  --ws-gap-card-elements: 12px;
+  --ws-card-radius: 8px;
+  --ws-card-padding: 16px 20px;
+  --ws-max-width-dashboard: 1600px;
+  --ws-max-width-form: 1080px;
 
-  /* Clarity-ops & legacy --semantic-* compatibility aliases (mapped to single CoVie DS 2.0 token set) */
-  --clarity-bg-canvas: var(--covie-bg);
-  --clarity-bg-surface: var(--covie-surface);
-  --clarity-bg-subtle: var(--covie-surface-muted);
-  --clarity-border: var(--covie-border);
-  --clarity-text-primary: var(--covie-text);
-  --clarity-text-secondary: var(--covie-text-secondary);
-  --clarity-text-muted: var(--covie-muted);
+  /* Compatibility Aliases */
+  --clarity-bg-canvas: var(--ui-bg-subtle);
+  --clarity-bg-surface: var(--ui-bg-base);
+  --clarity-bg-subtle: var(--ui-bg-subtle);
+  --clarity-border: var(--ui-border-base);
+  --clarity-text-primary: var(--ui-fg-base);
+  --clarity-text-secondary: var(--ui-fg-subtle);
+  --clarity-text-muted: var(--ui-fg-muted);
   --clarity-accent: var(--covie-accent);
   --clarity-accent-soft: var(--covie-brand-subtle);
   --clarity-danger: var(--covie-danger);
@@ -126,71 +253,191 @@
   --semantic-action-primary: var(--covie-accent);
 }
 
-/* Dark Theme Semantic Overrides (WCAG AA compliant; html[data-theme] beats :root cascade) */
+/* ==========================================================================
+   Dark Mode — Mercur Editorial Dark & Medusa UI Zinc Dark
+   ========================================================================== */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --covie-bg: #0b1120;
-  --covie-surface: #111827;
-  --covie-surface-elevated: #1e293b;
-  --covie-surface-muted: #162033;
-  --covie-subtle: #1e293b;
-  --covie-overlay: rgba(2, 6, 23, 0.72);
 
-  --covie-text: #f8fafc;
-  --covie-text-secondary: #cbd5e1;
-  --covie-muted: #94a3b8;
-  --covie-text-inverse: #0b1120;
+  --mercur-bg-primary: #090909;
+  --mercur-bg-secondary: #141414;
+  --mercur-bg-tertiary: #161616;
+  --mercur-bg-component: #121212;
+  --mercur-bg-component-hover: #1b1b1b;
+  --mercur-bg-component-secondary: #161616;
+  --mercur-bg-component-secondary-hover: #222222;
+  --mercur-bg-action: #ffffff;
+  --mercur-bg-action-hover: #e5e5e5;
+  --mercur-bg-action-pressed: #d4d4d4;
+  --mercur-bg-action-secondary: rgba(255, 255, 255, 0.08);
+  --mercur-bg-action-secondary-hover: rgba(255, 255, 255, 0.14);
+  --mercur-content-primary: #fafafa;
+  --mercur-content-secondary: #a3a3a3;
+  --mercur-content-tertiary: #090909;
+  --mercur-content-on-action: #090909;
+  --mercur-border-primary: #262626;
+  --mercur-border-secondary: #404040;
+  --mercur-border-action: #ffffff;
 
-  --covie-border: #1e293b;
-  --covie-border-strong: #334155;
-  --covie-focus-ring: rgba(52, 211, 153, 0.35);
+  --ui-bg-subtle: #141416;
+  --ui-bg-subtle-hover: #212125;
+  --ui-bg-base: #1b1b1f;
+  --ui-bg-base-hover: #27272b;
+  --ui-bg-component: #18181b;
+  --ui-bg-field: #1b1b1f;
+  --ui-fg-base: #fafafa;
+  --ui-fg-subtle: #a1a1aa;
+  --ui-fg-muted: #71717a;
+  --ui-fg-on-color: #09090b;
+  --ui-border-base: #2a2a2f;
+  --ui-border-strong: #3f3f46;
+  --ui-shadow-card-rest:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 1px 2px -1px rgba(0, 0, 0, 0.45),
+    0 2px 4px 0 rgba(0, 0, 0, 0.35);
+  --ui-shadow-card-hover:
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  --ui-shadow-borders-base: 0 0 0 1px rgba(255, 255, 255, 0.1);
 
-  --covie-accent: #10b981;
-  --covie-accent-hover: #34d399;
-  --covie-accent-active: #059669;
-  --covie-brand-subtle: rgba(16, 185, 129, 0.14);
-  --covie-brand-border: rgba(16, 185, 129, 0.36);
+  --covie-bg: #090909;
+  --covie-surface: #141416;
+  --covie-surface-elevated: #1c1c20;
+  --covie-surface-muted: #161618;
+  --covie-subtle: #202024;
+  --covie-overlay: rgba(0, 0, 0, 0.72);
 
-  --covie-success: #34d399;
-  --covie-success-bg: rgba(16, 185, 129, 0.14);
-  --covie-success-border: rgba(16, 185, 129, 0.32);
-  --covie-warning: #fbbf24;
-  --covie-warning-bg: rgba(245, 158, 11, 0.14);
-  --covie-warning-border: rgba(245, 158, 11, 0.32);
-  --covie-danger: #f87171;
-  --covie-danger-bg: rgba(239, 68, 68, 0.14);
-  --covie-danger-border: rgba(239, 68, 68, 0.32);
-  --covie-info: #38bdf8;
-  --covie-info-bg: rgba(14, 165, 233, 0.14);
-  --covie-info-border: rgba(14, 165, 233, 0.32);
+  --covie-text: #fafafa;
+  --covie-text-secondary: #d4d4d8;
+  --covie-muted: #a1a1aa;
+  --covie-text-inverse: #090909;
 
-  --covie-chart-1: #10b981;
-  --covie-chart-2: #38bdf8;
-  --covie-chart-3: #fbbf24;
-  --covie-chart-4: #a78bfa;
-  --covie-chart-5: #fb7185;
-  --covie-chart-grid: #1e293b;
+  --covie-border: #27272a;
+  --covie-border-strong: #3f3f46;
+  --covie-focus-ring: rgba(255, 255, 255, 0.25);
 
-  --covie-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --covie-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
-  --covie-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
-  --covie-shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.6);
+  --covie-accent: #fafafa;
+  --covie-accent-hover: #e4e4e7;
+  --covie-accent-active: #d4d4d8;
+  --covie-brand-subtle: rgba(255, 255, 255, 0.08);
+  --covie-brand-border: rgba(255, 255, 255, 0.18);
+
+  --covie-success: #49de80;
+  --covie-success-bg: rgba(34, 197, 93, 0.14);
+  --covie-success-border: rgba(34, 197, 93, 0.32);
+  --covie-warning: #ffbf38;
+  --covie-warning-bg: rgba(247, 144, 9, 0.14);
+  --covie-warning-border: rgba(247, 144, 9, 0.32);
+  --covie-danger: #fa796f;
+  --covie-danger-bg: rgba(217, 45, 32, 0.16);
+  --covie-danger-border: rgba(217, 45, 32, 0.34);
+  --covie-info: #70b3ff;
+  --covie-info-bg: rgba(44, 138, 245, 0.16);
+  --covie-info-border: rgba(44, 138, 245, 0.34);
+
+  --covie-chart-1: #fafafa;
+  --covie-chart-2: #70b3ff;
+  --covie-chart-3: #49de80;
+  --covie-chart-4: #ffbf38;
+  --covie-chart-5: #fa796f;
+  --covie-chart-grid: #27272a;
+
+  --covie-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --covie-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --covie-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --covie-shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.65);
 }
 
-/* Safe Density Preset (OrbynAdmin constrained density customization) */
+/* Safe Density Preset */
 html[data-density="compact"] {
-  --ws-main-padding-y: 16px;
-  --ws-gap-page-sections: 14px;
-  --ws-gap-card-elements: 10px;
+  --ws-main-padding-y: 12px;
+  --ws-gap-page-sections: 12px;
+  --ws-gap-card-elements: 8px;
   --ws-card-padding: 12px 16px;
 }
 
-/* Tabular numerals helper for prices, counts, KPIs */
+/* ==========================================================================
+   Mercur Editorial Typography Scale (Funnel Display)
+   ========================================================================== */
+.mercur-display-md {
+  font-family: var(--font-display);
+  font-size: clamp(36px, 4.4vw, 60px);
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.mercur-display-sm {
+  font-family: var(--font-display);
+  font-size: clamp(30px, 3.6vw, 52px);
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.mercur-heading-xl {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 2.8vw, 40px);
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.mercur-heading-lg {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.2vw, 32px);
+  line-height: 1.22;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.mercur-heading-md {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 1.6vw, 24px);
+  line-height: 1.3;
+  font-weight: 500;
+}
+
+.mercur-heading-sm {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+}
+
+.mercur-heading-xs {
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.mercur-label-lg {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.mercur-label-md {
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.mercur-label-sm {
+  font-family: var(--font-display);
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Skip link for keyboard navigation */
+/* Skip link */
 .covie-skip-link {
   position: fixed;
   top: -100px;
@@ -200,7 +447,7 @@ html[data-density="compact"] {
   color: var(--covie-text-inverse);
   padding: 10px 16px;
   border-radius: var(--covie-radius-sm);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 14px;
   text-decoration: none;
   box-shadow: var(--covie-shadow-md);
@@ -211,7 +458,7 @@ html[data-density="compact"] {
   top: 16px;
 }
 
-/* Circular Theme Reveal View Transitions (ported from 05-kiranism@80255d8) */
+/* Circular Theme Reveal View Transitions (05-kiranism@80255d8) */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -231,7 +478,6 @@ html[data-density="compact"] {
   }
 }
 
-/* Respect prefers-reduced-motion globally */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
   ::view-transition-new(root) {

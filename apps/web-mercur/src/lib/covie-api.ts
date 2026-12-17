@@ -208,6 +208,49 @@ export interface ItemRatingSummary {
   reviewCount: number;
 }
 
+export interface CovieCmsBlock {
+  slotKey: string;
+  title: string;
+  subtitle?: string | null;
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+  enabled: boolean;
+  configJson?: Record<string, unknown> | null;
+  version?: number;
+  etag?: string;
+  updatedAt?: string;
+}
+
+export interface CovieSeoConfig {
+  configKey: string;
+  siteTitle: string;
+  metaDescription: string;
+  ogTitle: string;
+  ogDescription: string;
+  canonicalBaseUrl: string;
+  version?: number;
+  etag?: string;
+  updatedAt?: string;
+}
+
+export interface CoviePublicStorefrontCms {
+  blocks: CovieCmsBlock[];
+  seo: CovieSeoConfig;
+}
+
+export async function fetchPublicStorefrontCms(): Promise<CoviePublicStorefrontCms | null> {
+  try {
+    const res = await fetch(`${getApiBase(true)}/storefront/cms`, {
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as CoviePublicStorefrontCms;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Keeps one clean canonical root taxonomy for primary navigation & Home rails,
  * excluding legacy `ui-*` test-seed duplicate roots when canonical roots exist.
@@ -319,11 +362,7 @@ const CATEGORY_VISUAL_BY_SLUG: Record<string, CategoryVisual> = {
   'nong-san-thuc-pham-sach': { type: 'photo', src: '/studio/item-produce.png' },
   'rau-cu-qua-huu-co': { type: 'photo', src: '/studio/item-produce.png' },
   'gao-ngu-coc-sach': { type: 'photo', src: '/studio/cat-rice-grains.jpg' },
-  'trai-cay-dac-san': {
-    type: 'icon',
-    iconKey: 'fruit',
-    subtitle: 'Trái cây đặc sản',
-  },
+  'trai-cay-dac-san': { type: 'photo', src: '/studio/cat-fruits.webp' },
 
   // Đồ uống & Giải khát (3 distinct drink visuals)
   'do-uong-giai-khat': { type: 'photo', src: '/studio/cat-coffee-milktea.jpg' },
@@ -336,24 +375,16 @@ const CATEGORY_VISUAL_BY_SLUG: Record<string, CategoryVisual> = {
   'cham-soc-nha-cua-giat-xa': { type: 'photo', src: '/studio/cat-home-care.jpg' },
   'do-dung-nha-bep-tien-ich': { type: 'photo', src: '/studio/need-resale.jpg' },
 
-  // Thời trang & Phụ kiện (distinct photo + clean semantic fallback icon for footwear/accessories)
+  // Thời trang & Phụ kiện (distinct studio photos for apparel & footwear/accessories)
   'thoi-trang-phu-kien': { type: 'photo', src: '/studio/cat-apparel.jpg' },
   'quan-ao-nam-nu': { type: 'photo', src: '/studio/cat-apparel.jpg' },
-  'giay-dep-phu-kien': {
-    type: 'icon',
-    iconKey: 'shoes',
-    subtitle: 'Giày dép & phụ kiện',
-  },
+  'giay-dep-phu-kien': { type: 'photo', src: '/studio/cat-shoes-accessories.webp' },
 
-  // Dịch vụ Đời sống & Sửa chữa (distinct cleaning/repair photos + clean semantic pet icon)
+  // Dịch vụ Đời sống & Sửa chữa (distinct cleaning, repair, and pet grooming photos)
   'dich-vu-doi-song-sua-chua': { type: 'photo', src: '/studio/item-service.png' },
   'giup-viec-ve-sinh-nha-cua': { type: 'photo', src: '/studio/item-cleaning.jpg' },
   'sua-chua-dien-nuoc-khoa': { type: 'photo', src: '/studio/item-service.png' },
-  'cham-soc-thu-cung': {
-    type: 'icon',
-    iconKey: 'pet',
-    subtitle: 'Chăm sóc thú cưng',
-  },
+  'cham-soc-thu-cung': { type: 'photo', src: '/studio/cat-pet-care.webp' },
 };
 
 export function resolveCategoryVisual(slug?: string, catalogType?: string): CategoryVisual {

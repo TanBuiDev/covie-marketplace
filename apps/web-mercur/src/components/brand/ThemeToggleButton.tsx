@@ -83,7 +83,7 @@ export function ThemeToggleButton({ className = '' }: { className?: string }) {
       data-testid="theme-toggle-btn"
       aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
       title={isDark ? 'Giao diện sáng' : 'Giao diện tối'}
-      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] dark:text-[#E2E8F0] dark:hover:bg-[#1E293B] ${className}`}
+      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] dark:text-[#F5F3EE] dark:hover:bg-[#1D2622] ${className}`}
     >
       {isDark ? (
         <Sun className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />

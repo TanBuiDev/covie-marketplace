@@ -23,7 +23,7 @@ class AdminAnalyticsServiceTest {
         AppClock clock = mock(AppClock.class);
         doThrow(new ApiException(ErrorCode.ADMIN_ROLE_REQUIRED, HttpStatus.FORBIDDEN, "Admin required"))
                 .when(access)
-                .requireAdmin();
+                .requireAnyAdminGroup();
 
         AdminAnalyticsService service = new AdminAnalyticsService(jdbc, access, clock);
 
@@ -31,7 +31,7 @@ class AdminAnalyticsServiceTest {
                 .isInstanceOf(ApiException.class)
                 .extracting("status")
                 .isEqualTo(HttpStatus.FORBIDDEN);
-        verify(access).requireAdmin();
+        verify(access).requireAnyAdminGroup();
     }
 
     @Test

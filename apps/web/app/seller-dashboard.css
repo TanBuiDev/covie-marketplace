@@ -215,7 +215,7 @@
 
 .seller-dashboard .seller-section__heading > a {
   align-items: center;
-  color: var(--seller-brand, #047857);
+  color: var(--seller-brand);
   display: inline-flex;
   font-size: 13px;
   font-weight: 600;
@@ -445,9 +445,9 @@
 
 .seller-shop-banner__avatar {
   align-items: center;
-  background: linear-gradient(135deg, #047857 0%, #059669 100%);
+  background: linear-gradient(135deg, var(--covie-accent) 0%, var(--covie-accent) 100%);
   border-radius: 14px;
-  box-shadow: 0 4px 12px rgba(4, 120, 87, 0.2);
+  box-shadow: 0 4px 12px var(--covie-focus-ring);
   color: #ffffff;
   display: flex;
   flex-shrink: 0;

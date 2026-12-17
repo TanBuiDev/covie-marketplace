@@ -123,7 +123,7 @@
 .variantCards .radioItem.checked {
   border-color: var(--covie-accent);
   background-color: var(--covie-brand-subtle);
-  box-shadow: 0 1px 3px rgba(4, 120, 87, 0.08);
+  box-shadow: 0 1px 3px var(--covie-focus-ring);
 }
 
 .iconWrapper {

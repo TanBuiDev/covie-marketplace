@@ -60,7 +60,7 @@ export function CategoryCarousel({ title, categories }: CategoryCarouselProps) {
   return (
     <section className="mercur-container py-10 lg:py-14">
       <div className="mb-6 flex items-center justify-between gap-4">
-        <h2 className="text-[24px] leading-[32px] font-bold tracking-[-0.025em] text-[#191A20] sm:text-[28px] sm:leading-[34px]">
+        <h2 className="covie-type-section text-[#252824]">
           {title}
         </h2>
         {showControls && (
@@ -71,7 +71,7 @@ export function CategoryCarousel({ title, categories }: CategoryCarouselProps) {
               onClick={() => scrollByAmount(-420)}
               aria-label="Cuộn danh mục sang trái"
               data-testid="cat-rail-prev"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E3E5EA] bg-white text-[#191A20] transition-colors duration-150 hover:border-[#191A20] hover:bg-[#EDEFF3] disabled:cursor-not-allowed disabled:border-dashed disabled:border-[#E3E5EA] disabled:text-[#545862]/45 disabled:hover:bg-white"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-[#797F75]/60 bg-white text-[#252824] transition-colors duration-150 hover:border-[#252824] hover:bg-[#F1EEE8] disabled:cursor-not-allowed disabled:border-dashed disabled:border-[#DEDAD1] disabled:bg-[#EBE9E3] disabled:text-[#62685F] disabled:hover:bg-[#EBE9E3]"
             >
               <ChevronLeft className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -81,7 +81,7 @@ export function CategoryCarousel({ title, categories }: CategoryCarouselProps) {
               onClick={() => scrollByAmount(420)}
               aria-label="Cuộn danh mục sang phải"
               data-testid="cat-rail-next"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E3E5EA] bg-white text-[#191A20] transition-colors duration-150 hover:border-[#191A20] hover:bg-[#EDEFF3] disabled:cursor-not-allowed disabled:border-dashed disabled:border-[#E3E5EA] disabled:text-[#545862]/45 disabled:hover:bg-white"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-[#797F75]/60 bg-white text-[#252824] transition-colors duration-150 hover:border-[#252824] hover:bg-[#F1EEE8] disabled:cursor-not-allowed disabled:border-dashed disabled:border-[#DEDAD1] disabled:bg-[#EBE9E3] disabled:text-[#62685F] disabled:hover:bg-[#EBE9E3]"
             >
               <ChevronRight className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -109,7 +109,7 @@ export function CategoryCarousel({ title, categories }: CategoryCarouselProps) {
               className="group flex w-[186px] shrink-0 snap-start flex-col sm:w-[216px]"
             >
               {visual.type === 'photo' ? (
-                <div className="mb-2.5 aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#EDEFF3]">
+                <div className="mb-2.5 aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DEDAD1]/80 bg-[#F1EEE8]">
                   <img
                     src={visual.src}
                     alt=""
@@ -118,13 +118,13 @@ export function CategoryCarousel({ title, categories }: CategoryCarouselProps) {
                   />
                 </div>
               ) : (
-                <div className="mb-2.5 flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-2xl bg-[#EDEFF3] transition-colors duration-150 group-hover:bg-[#E4E7EE]">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#059669] shadow-xs">
+                <div className="mb-2.5 flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-[#DEDAD1]/80 bg-[#F1EEE8] transition-colors duration-150 group-hover:bg-[#E6F3EB]">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#047857] shadow-xs">
                     <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                   </div>
                 </div>
               )}
-              <span className="line-clamp-2 text-[15px] leading-[21px] font-semibold text-[#0F172A] transition-colors duration-150 group-hover:text-[#047857]">
+              <span className="line-clamp-2 text-[15px] leading-[21px] font-semibold text-[#252824] transition-colors duration-150 group-hover:text-[#047857]">
                 {cat.name}
               </span>
             </Link>

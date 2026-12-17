@@ -110,7 +110,7 @@
 
 .card:focus-visible,
 .state a:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--semantic-action-primary, #047857) 35%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--semantic-action-primary) 35%, transparent);
   outline-offset: 2px;
 }
 

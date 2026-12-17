@@ -45,7 +45,7 @@ public class AdminAuditController {
             @RequestParam(required = false) String requestId,
             @RequestParam(required = false) Instant createdFrom,
             @RequestParam(required = false) Instant createdTo) {
-        access.requireAdmin();
+        access.requireAnyAdminGroup();
         if (page < 0 || size < 1 || size > 100 || !(sort.equals("CREATED_DESC") || sort.equals("CREATED_ASC"))) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, HttpStatus.UNPROCESSABLE_ENTITY, "Audit page, size or sort is invalid.");
         }

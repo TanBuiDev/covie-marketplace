@@ -58,17 +58,17 @@ function SellerCatalogContent({ merchant }: { merchant: CovieMerchantSummary }) 
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-10 text-center text-[14px] text-[#475569]">
+      <div className="rounded-2xl border border-[#DEDAD1] bg-white p-10 text-center text-[14px] text-[#555C54]">
         Đang tải danh mục cửa hàng...
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+    <div className="overflow-hidden rounded-2xl border border-[#DEDAD1] bg-white">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-[14px]">
-          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-semibold uppercase tracking-wider text-[#475569]">
+          <thead className="border-b border-[#DEDAD1] bg-[#F1EEE8] text-[13px] font-semibold text-[#555C54]">
             <tr>
               <th className="px-5 py-3.5">Tên mặt hàng</th>
               <th className="px-5 py-3.5">Phân loại</th>
@@ -76,15 +76,15 @@ function SellerCatalogContent({ merchant }: { merchant: CovieMerchantSummary }) 
               <th className="px-5 py-3.5 text-right">Thao tác</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F1F5F9]">
+          <tbody className="divide-y divide-[#DEDAD1]">
             {items.map((it) => (
-              <tr key={it.id} className="hover:bg-[#F8FAFC]">
-                <td className="px-5 py-4 font-semibold text-[#0F172A]">{it.name}</td>
-                <td className="px-5 py-4 text-[#475569]">
+              <tr key={it.id} className="hover:bg-[#FAF8F4]">
+                <td className="px-5 py-4 font-semibold text-[#252824]">{it.name}</td>
+                <td className="px-5 py-4 text-[#555C54]">
                   {it.type} {it.listingKind ? `· ${it.listingKind}` : ''}
                 </td>
                 <td className="px-5 py-4">
-                  <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
+                  <span className="rounded-full bg-[#E6F3EB] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
                     {it.listingStatus || 'ACTIVE'}
                   </span>
                 </td>
@@ -93,7 +93,7 @@ function SellerCatalogContent({ merchant }: { merchant: CovieMerchantSummary }) 
                     type="button"
                     disabled={busyId === it.id}
                     onClick={() => void toggleStatus(it)}
-                    className="rounded-full border border-[#E2E8F0] px-3.5 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:border-[#059669] hover:text-[#047857] disabled:opacity-50"
+                    className="rounded-full border border-[#DEDAD1] px-3.5 py-1.5 text-[12px] font-semibold text-[#252824] hover:border-[#047857] hover:text-[#047857] disabled:opacity-50"
                   >
                     {it.listingStatus === 'ACTIVE' ? 'Tạm dừng' : 'Mở bán lại'}
                   </button>

@@ -27,7 +27,7 @@
 .heroStatusActive {
   background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 70%, #f0fdf4 100%);
   border-color: var(--covie-brand-border);
-  box-shadow: 0 6px 24px -4px rgba(4, 120, 87, 0.08);
+  box-shadow: 0 6px 24px -4px var(--covie-focus-ring);
 }
 
 .heroStatusWarning {
@@ -161,7 +161,7 @@
   color: var(--covie-accent);
   background: var(--covie-brand-subtle);
   transform: translateY(-1px);
-  box-shadow: 0 3px 8px rgba(4, 120, 87, 0.12);
+  box-shadow: 0 3px 8px var(--covie-focus-ring);
 }
 
 .refreshButton:disabled {
@@ -271,7 +271,7 @@
 .planCardModernSelected {
   border-color: var(--covie-accent);
   background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
-  box-shadow: 0 4px 20px rgba(4, 120, 87, 0.12);
+  box-shadow: 0 4px 20px var(--covie-focus-ring);
 }
 
 .planCardTop {
@@ -535,19 +535,19 @@
   height: 50px;
   border-radius: 12px;
   border: none;
-  background: linear-gradient(135deg, #047857 0%, #065f46 100%);
+  background: linear-gradient(135deg, var(--covie-accent) 0%, var(--covie-accent-hover) 100%);
   color: #ffffff;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 14px rgba(4, 120, 87, 0.25);
+  box-shadow: 0 4px 14px var(--covie-focus-ring);
 }
 
 .checkoutCtaButton:hover:not(:disabled) {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  background: linear-gradient(135deg, var(--covie-accent) 0%, var(--covie-accent) 100%);
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(4, 120, 87, 0.35);
+  box-shadow: 0 6px 18px var(--covie-focus-ring);
 }
 
 .checkoutCtaButton:disabled {
@@ -583,7 +583,7 @@
 .paymentBoxPaid {
   border-color: var(--covie-brand-border);
   background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 80px, #ffffff 100%);
-  box-shadow: 0 10px 30px -4px rgba(4, 120, 87, 0.08);
+  box-shadow: 0 10px 30px -4px var(--covie-focus-ring);
 }
 
 .paymentBoxPending {
@@ -718,7 +718,7 @@
 
 .cycleCard {
   background: var(--covie-surface);
-  border: 1px solid #d1fae5;
+  border: 1px solid var(--covie-border);
   border-radius: 10px;
   padding: 10px 14px;
   display: flex;

@@ -189,13 +189,13 @@
 
 .activeThumbnail {
   border-color: var(--covie-accent);
-  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.2);
+  box-shadow: 0 0 0 2px var(--covie-focus-ring);
 }
 
 .serviceMedia {
   align-items: center;
-  background: linear-gradient(145deg, #f0fdf4 0%, #ecfdf5 100%);
-  border-bottom: 1px solid #d1fae5;
+  background: var(--mercur-bg-secondary, #f7f7f7);
+  border-bottom: 1px solid var(--mercur-border-primary, #eeeeee);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -207,10 +207,10 @@
 
 .serviceIconHero {
   align-items: center;
-  background: var(--covie-surface);
-  border-radius: 20px;
-  box-shadow: 0 8px 16px -4px rgba(5, 150, 105, 0.15);
-  color: var(--covie-accent);
+  background: var(--mercur-bg-primary, #ffffff);
+  border: 1px solid var(--mercur-border-primary, #eeeeee);
+  border-radius: 8px;
+  color: var(--mercur-content-primary, #090909);
   display: flex;
   height: 64px;
   justify-content: center;
@@ -218,12 +218,14 @@
 }
 
 .serviceMedia span {
-  background: var(--covie-brand-subtle);
-  border-radius: 999px;
-  color: var(--covie-accent);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  background: var(--mercur-bg-primary, #ffffff);
+  border: 1px solid var(--mercur-border-primary, #eeeeee);
+  border-radius: 4px;
+  color: var(--mercur-content-primary, #090909);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
   padding: 4px 12px;
   text-transform: uppercase;
 }
@@ -415,7 +417,7 @@
   background: var(--covie-accent);
   border: 1px solid var(--covie-accent);
   border-radius: 12px;
-  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.2);
+  box-shadow: 0 2px 6px var(--covie-focus-ring);
   color: var(--covie-text-inverse) !important;
   cursor: pointer;
   display: inline-flex;
@@ -433,7 +435,7 @@
 .viewShopBtn:hover:not(:disabled) {
   background: var(--covie-accent);
   border-color: var(--covie-accent);
-  box-shadow: 0 4px 10px rgba(5, 150, 105, 0.3);
+  box-shadow: 0 4px 10px var(--covie-focus-ring);
   transform: translateY(-1px);
 }
 
@@ -662,14 +664,14 @@
 }
 
 .buyNowBtn {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  background: linear-gradient(135deg, var(--covie-accent) 0%, var(--covie-accent) 100%);
   border: 0;
-  box-shadow: 0 4px 14px -2px rgba(5, 150, 105, 0.35);
+  box-shadow: 0 4px 14px -2px var(--covie-focus-ring);
   color: #ffffff;
 }
 
 .buyNowBtn:hover:not(:disabled) {
-  box-shadow: 0 6px 18px -2px rgba(5, 150, 105, 0.45);
+  box-shadow: 0 6px 18px -2px var(--covie-focus-ring);
   filter: brightness(1.05);
 }
 
@@ -735,7 +737,7 @@
 }
 
 .serviceOption input {
-  accent-color: #059669;
+  accent-color: var(--covie-accent);
   cursor: pointer;
   height: 18px;
   margin: 0;
@@ -770,7 +772,7 @@
   background: var(--covie-accent);
   border: 2px solid var(--covie-accent);
   border-radius: 999px;
-  box-shadow: inset 0 0 0 4px #ecfdf5;
+  box-shadow: inset 0 0 0 4px var(--covie-brand-subtle);
   flex-shrink: 0;
   height: 20px;
   margin-top: 2px;
@@ -855,38 +857,41 @@
 
   .desktopContainer {
     margin: 0 auto;
-    max-width: 1080px;
-    padding: 24px 32px 56px;
+    max-width: 1440px;
+    padding: 28px 32px 64px;
   }
 
   .desktopTitle {
-    color: var(--covie-text);
+    color: var(--mercur-content-primary, #090909);
     display: block;
-    font-size: 26px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 34px;
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 40px;
+    text-transform: uppercase;
     margin: 0 0 24px;
   }
 
   .desktopColumns {
     align-items: flex-start;
     display: grid;
-    gap: 32px;
-    grid-template-columns: 460px minmax(0, 1fr);
+    gap: 40px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .mediaColumn {
     min-width: 0;
     position: sticky;
-    top: 96px;
+    top: calc(var(--buyer-desktop-header-height, 118px) + 16px);
   }
 
   .media {
-    background: var(--covie-surface-muted);
-    border: 1px solid var(--covie-border);
-    border-radius: 20px;
-    height: 440px;
+    background: var(--mercur-bg-secondary, #f7f7f7);
+    border: 1px solid var(--mercur-border-primary, #eeeeee);
+    border-radius: 8px;
+    height: auto;
+    aspect-ratio: 1 / 1;
     overflow: hidden;
   }
 
@@ -895,15 +900,15 @@
   }
 
   .serviceMedia {
-    border: 1px solid var(--covie-brand-border);
-    border-radius: 20px;
+    border: 1px solid var(--mercur-border-primary, #eeeeee);
+    border-radius: 8px;
     height: 440px;
     padding: 32px;
   }
 
   .body {
-    background: var(--covie-surface);
-    gap: 20px;
+    background: var(--mercur-bg-primary, #ffffff);
+    gap: 16px;
     min-width: 0;
     padding: 0;
   }
@@ -916,14 +921,16 @@
 
   .quickActionBtn {
     align-items: center;
-    background: var(--covie-surface-muted);
-    border: 1px solid var(--covie-border);
-    border-radius: 10px;
-    color: var(--covie-text-secondary);
+    background: var(--mercur-bg-primary, #ffffff);
+    border: 1px solid var(--mercur-border-primary, #eeeeee);
+    border-radius: 6px;
+    color: var(--mercur-content-secondary, #525252);
     cursor: pointer;
     display: flex;
-    font-size: 13px;
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
     gap: 6px;
     height: 36px;
     padding: 0 12px;
@@ -931,8 +938,8 @@
   }
 
   .quickActionBtn:hover {
-    background: var(--covie-subtle);
-    color: var(--covie-text);
+    background: var(--mercur-bg-secondary, #f7f7f7);
+    color: var(--mercur-content-primary, #090909);
   }
 
   .quickActionActive {
@@ -942,13 +949,15 @@
   }
 
   .listing h2 {
-    font-size: 26px;
-    line-height: 34px;
+    font-family: var(--font-display);
+    font-size: 28px;
+    line-height: 36px;
   }
 
   .mainPrice {
-    font-size: 30px;
-    line-height: 38px;
+    font-family: var(--font-display);
+    font-size: 26px;
+    line-height: 34px;
   }
 
   .merchant,
@@ -958,9 +967,9 @@
   .serviceOptions,
   .serviceFulfillment,
   .serviceNote {
-    border: 1px solid var(--covie-border);
-    border-radius: 16px;
-    padding: 18px 20px;
+    border: 1px solid var(--mercur-border-primary, #eeeeee);
+    border-radius: 8px;
+    padding: 20px;
   }
 
   .merchant {
@@ -1012,17 +1021,18 @@
 
 @media (min-width: 1280px) {
   .desktopContainer {
-    max-width: 1240px;
+    max-width: 1440px;
     padding: 32px 32px 64px;
   }
 
   .desktopColumns {
-    gap: 40px;
-    grid-template-columns: 500px minmax(0, 680px);
+    gap: 48px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .media {
-    height: 480px;
+    height: auto;
+    aspect-ratio: 1 / 1;
   }
 
   .serviceMedia {

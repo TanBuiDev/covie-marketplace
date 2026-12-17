@@ -68,7 +68,7 @@
   background: var(--covie-surface-muted);
   border: 1px solid var(--covie-border);
   border-radius: 10px;
-  color: var(--semantic-text-action, #047857);
+  color: var(--semantic-text-action);
   cursor: pointer;
   display: inline-flex;
   font-size: 13px;
@@ -230,7 +230,7 @@
 .itemUnread {
   background: #fcfdfd;
   border-color: var(--covie-brand-border);
-  box-shadow: 0 1px 3px rgba(4, 120, 87, 0.04);
+  box-shadow: 0 1px 3px var(--covie-focus-ring);
 }
 
 .itemUnread:hover {
@@ -289,7 +289,7 @@
 }
 
 .indicator {
-  background: var(--semantic-action-primary, #047857);
+  background: var(--semantic-action-primary);
   border-radius: 999px;
   height: 8px;
   width: 8px;
@@ -312,7 +312,7 @@
 }
 
 .itemUnread .state {
-  color: var(--semantic-action-primary, #047857);
+  color: var(--semantic-action-primary);
 }
 
 .openWithArrow {
@@ -352,7 +352,7 @@
 .filterTab:focus-visible,
 .more:focus-visible,
 .appBar a:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--semantic-action-primary, #047857) 35%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--semantic-action-primary) 35%, transparent);
   outline-offset: 2px;
 }
 

@@ -1,13 +1,13 @@
 .chartCard {
-  background: var(--covie-surface);
-  border: 1px solid var(--covie-border);
-  border-radius: var(--covie-radius-lg);
-  padding: 20px;
+  background: var(--ui-bg-base);
+  border: 1px solid var(--ui-border-base);
+  border-radius: 8px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
   min-width: 0;
-  box-shadow: var(--covie-shadow-xs);
+  box-shadow: var(--ui-shadow-card-rest);
 }
 
 .chartHeader {

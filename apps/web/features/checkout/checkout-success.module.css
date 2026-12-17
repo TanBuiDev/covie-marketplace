@@ -59,7 +59,7 @@
   width: 88px;
   height: 88px;
   border-radius: 50%;
-  background: radial-gradient(circle, #ecfdf5 0%, #d1fae5 100%);
+  background: radial-gradient(circle, var(--covie-brand-subtle) 0%, var(--covie-border) 100%);
   border: 2px solid var(--covie-brand-border);
   margin-bottom: 4px;
 }
@@ -152,14 +152,14 @@
 }
 
 .timelineStepCompleted .timelineDot {
-  background: #10b981;
+  background: var(--covie-accent);
   color: #ffffff;
 }
 
 .timelineStepActive .timelineDot {
   background: var(--covie-accent);
   color: var(--covie-text-inverse);
-  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.2);
+  box-shadow: 0 0 0 3px var(--covie-focus-ring);
 }
 
 .timelineLabel {

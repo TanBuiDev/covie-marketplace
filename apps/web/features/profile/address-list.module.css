@@ -247,7 +247,7 @@
 
 .primaryAction {
   align-items: center;
-  background: var(--covie-accent, #047857);
+  background: var(--covie-accent);
   border-radius: 0.75rem;
   color: #ffffff;
   display: inline-flex;

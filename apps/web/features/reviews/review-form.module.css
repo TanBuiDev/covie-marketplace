@@ -95,7 +95,7 @@
 
 .comment textarea:focus {
   border-color: var(--covie-accent);
-  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
+  box-shadow: 0 0 0 3px var(--covie-focus-ring);
   outline: none;
 }
 
@@ -115,10 +115,10 @@
   justify-content: center;
   gap: 12px;
   padding: 32px 24px;
-  border: 1px solid var(--semantic-status-success-border, #a7f3d0);
+  border: 1px solid var(--semantic-status-success-border);
   border-radius: 16px;
-  background: var(--semantic-status-success-bg, #ecfdf5);
-  color: var(--semantic-status-success-text, #047857);
+  background: var(--semantic-status-success-bg);
+  color: var(--semantic-status-success-text);
   text-align: center;
 }
 
@@ -234,7 +234,7 @@
 
 .star:focus-visible,
 .comment textarea:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--semantic-action-primary, #047857) 35%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--semantic-action-primary) 35%, transparent);
   outline-offset: 2px;
 }
 

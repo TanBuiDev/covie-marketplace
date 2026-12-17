@@ -100,11 +100,11 @@
 .stepperStepActive .stepperNum {
   background: var(--covie-accent);
   color: var(--covie-text-inverse);
-  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.15);
+  box-shadow: 0 0 0 3px var(--covie-focus-ring);
 }
 
 .stepperStepCompleted .stepperNum {
-  background: #10b981;
+  background: var(--covie-accent);
   color: #ffffff;
 }
 
@@ -119,7 +119,7 @@
 }
 
 .stepperLineCompleted {
-  background: #10b981;
+  background: var(--covie-accent);
 }
 
 .stepperText {
@@ -346,7 +346,7 @@
 
 .option input,
 .optionSelected input {
-  accent-color: #047857;
+  accent-color: var(--covie-accent);
   height: 20px;
   margin: 2px 0 0;
   width: 20px;
@@ -448,12 +448,12 @@
   border: 1.5px solid var(--covie-accent);
   border-radius: 12px;
   padding: 12px 14px;
-  box-shadow: 0 1px 4px rgba(4, 120, 87, 0.06);
+  box-shadow: 0 1px 4px var(--covie-focus-ring);
   transition: all 0.15s ease;
 }
 
 .paymentOption input {
-  accent-color: #047857;
+  accent-color: var(--covie-accent);
   height: 18px;
   width: 18px;
   flex-shrink: 0;

@@ -8,21 +8,21 @@ export const metadata = {
 export default function VerificationPolicyPage() {
   return (
     <main id="main-content" className="mercur-container py-10">
-      <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-[13px] text-[#6B7280]">
-        <Link href="/" className="hover:text-[#111827]">
+      <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-[13px] text-[#555C54]">
+        <Link href="/" className="hover:text-[#252824]">
           Trang chủ
         </Link>
         <span>›</span>
-        <span className="font-medium text-[#111827]">Tiêu chuẩn xác minh cửa hàng</span>
+        <span className="font-medium text-[#252824]">Tiêu chuẩn xác minh cửa hàng</span>
       </nav>
 
       <article className="max-w-[820px]">
-        <h1 className="text-[32px] font-bold tracking-[-0.025em] text-[#111827] sm:text-[36px]">
+        <h1 className="text-[32px] font-bold tracking-[-0.025em] text-[#252824] sm:text-[36px]">
           Tiêu chuẩn xác minh cửa hàng trên CoVie
         </h1>
-        <p className="mt-2 text-[13px] text-[#6B7280]">Cập nhật lần cuối: 16/12/2026</p>
+        <p className="mt-2 text-[13px] text-[#555C54]">Cập nhật lần cuối: 16/12/2026</p>
 
-        <p className="mt-6 text-[15px] leading-relaxed text-[#374151]">
+        <p className="mt-6 text-[15px] leading-relaxed text-[#555C54]">
           Mỗi cửa hàng và nhà cung cấp dịch vụ hiển thị nhãn đối tác xác minh đều trải qua bước kiểm tra thông tin địa điểm thực tế, phương thức liên hệ công khai và được theo dõi chỉ số hoàn tất đơn hàng theo thời gian thực.
         </p>
 
@@ -49,10 +49,10 @@ export default function VerificationPolicyPage() {
               body: 'Nhãn "Đã mua hàng" chỉ cấp cho tài khoản thực sự hoàn tất giao dịch với cửa hàng đó.',
             },
           ].map(({ icon: Icon, title, body }) => (
-            <div key={title} className="rounded-2xl border border-[#E5E7EB] bg-[#F8F9FB] p-5">
+            <div key={title} className="rounded-2xl border border-[#DEDAD1] bg-[#FAF8F4] p-5">
               <Icon className="h-6 w-6 text-[#047857]" strokeWidth={1.75} />
-              <h2 className="mt-3 text-[16px] font-bold text-[#111827]">{title}</h2>
-              <p className="mt-1.5 text-[14px] leading-relaxed text-[#4B5563]">{body}</p>
+              <h2 className="mt-3 text-[16px] font-bold text-[#252824]">{title}</h2>
+              <p className="mt-1.5 text-[14px] leading-relaxed text-[#555C54]">{body}</p>
             </div>
           ))}
         </div>
@@ -60,7 +60,7 @@ export default function VerificationPolicyPage() {
         <div className="mt-8">
           <Link
             href="/categories"
-            className="inline-flex h-11 items-center rounded-full bg-[#111827] px-6 text-[14px] font-semibold text-white hover:bg-[#1F2937]"
+            className="covie-btn-primary inline-flex h-11 items-center rounded-full bg-[#047857] px-6 text-[14px] font-semibold text-white hover:bg-[#065F46] active:bg-[#064E3B]"
           >
             Khám phá cửa hàng đã xác minh →
           </Link>

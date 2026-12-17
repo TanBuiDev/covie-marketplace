@@ -26,7 +26,7 @@ public class AdminSocialCommentController {
             String authorName,String body,String status,Instant createdAt) {}
     @GetMapping("/api/v1/admin/catalog-social/comments/{commentId}")
     public ResponseEntity<ModerationCommentDetail> detail(@PathVariable UUID commentId) {
-        access.requireAdmin();
+        access.requireAnyGroup(vn.covie.admin.security.AdminGroup.MODERATION);
         ModerationCommentDetail data = jdbc.query("""
             select c.id,c.catalog_item_id,i.name as listing_title,u.display_name as author_name,
                    c.body,c.status,c.created_at

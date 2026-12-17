@@ -179,7 +179,7 @@
 
 .cardCurrent {
   border-color: var(--covie-accent);
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.08);
+  box-shadow: 0 2px 8px var(--covie-focus-ring);
 }
 
 .cardMain {
@@ -313,7 +313,7 @@
 
 .revoke:focus-visible,
 .revokeOthers:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--semantic-action-primary, #047857) 35%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--semantic-action-primary) 35%, transparent);
   outline-offset: 2px;
 }
 
@@ -373,7 +373,7 @@
 }
 
 .tipCheckIcon {
-  color: #10b981;
+  color: var(--covie-accent);
   flex-shrink: 0;
   margin-top: 2px;
 }

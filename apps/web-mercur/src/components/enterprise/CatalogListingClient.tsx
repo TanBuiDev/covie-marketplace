@@ -314,36 +314,36 @@ export function CatalogListingClient({
   return (
     <main id="main-content" className="mercur-container py-6">
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-2 text-[13px] text-[#6B7280]">
-        <Link href="/" className="hover:text-[#111827]">
+      <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-2 text-[13px] text-[#555C54]">
+        <Link href="/" className="hover:text-[#252824]">
           Trang chủ
         </Link>
         <span>›</span>
-        <Link href="/categories" className="hover:text-[#111827]">
+        <Link href="/categories" className="hover:text-[#252824]">
           Danh mục
         </Link>
         {breadcrumbLabel && (
           <>
             <span>›</span>
-            <span className="font-medium text-[#111827]">{breadcrumbLabel}</span>
+            <span className="font-medium text-[#252824]">{breadcrumbLabel}</span>
           </>
         )}
       </nav>
 
-      <h1 className="text-[32px] font-bold tracking-[-0.025em] text-[#111827] sm:text-[36px]">
+      <h1 className="covie-type-page text-[#252824]">
         {heading}
       </h1>
 
       {initialFilters.q && (
-        <p className="mt-1.5 text-[14px] text-[#6B7280]">
-          Kết quả tìm kiếm cho từ khóa <strong className="text-[#111827]">“{initialFilters.q}”</strong>
+        <p className="mt-1.5 text-[14px] text-[#555C54]">
+          Kết quả tìm kiếm cho từ khóa <strong className="text-[#252824]">“{initialFilters.q}”</strong>
         </p>
       )}
 
       {priceRangeError && (
         <div
           role="alert"
-          className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] font-medium text-amber-900"
+          className="mt-4 rounded-xl border border-[#EED394] bg-[#FFF1CF] px-4 py-3 text-[13px] font-medium text-amber-900"
         >
           {priceRangeError}
         </div>
@@ -353,7 +353,7 @@ export function CatalogListingClient({
       {showPopularRail && (
         <section className="mt-7" data-testid="plp-popular-rail">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">
+            <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#252824]">
               Phổ biến trong {heading}
             </h2>
             {(canScrollLeft || canScrollRight) && (
@@ -364,7 +364,7 @@ export function CatalogListingClient({
                   onClick={() => scrollPopular(-360)}
                   aria-label="Cuộn trái mục phổ biến"
                   data-testid="popular-rail-prev"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#374151] transition-colors duration-150 hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-35"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DEDAD1] bg-white text-[#555C54] transition-colors duration-150 hover:bg-[#F1EEE8] disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -374,7 +374,7 @@ export function CatalogListingClient({
                   onClick={() => scrollPopular(360)}
                   aria-label="Cuộn phải mục phổ biến"
                   data-testid="popular-rail-next"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#374151] transition-colors duration-150 hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-35"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DEDAD1] bg-white text-[#555C54] transition-colors duration-150 hover:bg-[#F1EEE8] disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -392,7 +392,7 @@ export function CatalogListingClient({
                 href={`/products/${item.id}`}
                 className="group flex w-[200px] shrink-0 snap-start flex-col"
               >
-                <div className="mb-2.5 aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#EDEFF3]">
+                <div className="mb-2.5 aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#F1EEE8]">
                   <img
                     src={resolveItemImage(item)}
                     alt=""
@@ -400,7 +400,7 @@ export function CatalogListingClient({
                     className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
                   />
                 </div>
-                <span className="line-clamp-2 text-[14px] leading-5 font-semibold text-[#191A20] transition-colors duration-150 group-hover:text-[#047857]">
+                <span className="line-clamp-2 text-[14px] leading-5 font-semibold text-[#252824] transition-colors duration-150 group-hover:text-[#047857]">
                   {item.name}
                 </span>
               </Link>
@@ -420,7 +420,7 @@ export function CatalogListingClient({
             className={`inline-flex h-11 items-center gap-2 rounded-full border px-4 text-[14px] font-semibold transition-colors duration-150 ${
               activeChips.length > 0
                 ? 'border-[#047857] bg-[#047857] text-white'
-                : 'border-[#E2E8F0] bg-white text-[#0F172A] hover:border-[#047857] hover:bg-[#ECFDF5]'
+                : 'border-[#DEDAD1] bg-white text-[#252824] hover:border-[#047857] hover:bg-[#E6F3EB]'
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -435,17 +435,17 @@ export function CatalogListingClient({
               data-testid="plp-sort-btn"
               aria-haspopup="listbox"
               aria-expanded={sortOpen}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 text-[13px] font-semibold text-[#111827] transition-colors duration-150 hover:bg-[#F8F9FB]"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#DEDAD1] bg-white px-4 text-[13px] font-semibold text-[#252824] transition-colors duration-150 hover:bg-[#FAF8F4]"
             >
               <span>Sắp xếp: {currentSortLabel}</span>
-              <ChevronDown className="h-4 w-4 text-[#6B7280]" aria-hidden="true" />
+              <ChevronDown className="h-4 w-4 text-[#555C54]" aria-hidden="true" />
             </button>
             {sortOpen && (
               <div
                 ref={sortMenuRef}
                 role="listbox"
                 aria-label="Sắp xếp kết quả"
-                className="covie-popover-enter absolute left-0 top-12 z-30 w-52 rounded-2xl border border-[#E5E7EB] bg-white p-1.5 shadow-xl"
+                className="covie-popover-enter absolute left-0 top-12 z-30 w-52 rounded-2xl border border-[#DEDAD1] bg-white p-1.5 shadow-xl"
               >
                 {SORT_OPTIONS.map((opt) => (
                   <button
@@ -460,8 +460,8 @@ export function CatalogListingClient({
                     }}
                     className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] font-medium transition-colors duration-150 ${
                       currentSort === opt.key
-                        ? 'bg-[#ECFDF5] font-semibold text-[#047857]'
-                        : 'text-[#111827] hover:bg-[#F3F4F6]'
+                        ? 'bg-[#E6F3EB] font-semibold text-[#047857]'
+                        : 'text-[#252824] hover:bg-[#F1EEE8]'
                     }`}
                   >
                     <span>{opt.label}</span>
@@ -476,8 +476,8 @@ export function CatalogListingClient({
             onClick={() => pushParams({ type: initialFilters.type === 'PRODUCT' ? null : 'PRODUCT' })}
             className={`hidden h-10 items-center rounded-full border px-4 text-[13px] font-medium transition-colors duration-150 sm:inline-flex ${
               initialFilters.type === 'PRODUCT'
-                ? 'border-[#047857] bg-[#ECFDF5] text-[#047857]'
-                : 'border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F8F9FB]'
+                ? 'border-[#047857] bg-[#E6F3EB] text-[#047857]'
+                : 'border-[#DEDAD1] bg-white text-[#555C54] hover:bg-[#FAF8F4]'
             }`}
           >
             Sản phẩm
@@ -487,8 +487,8 @@ export function CatalogListingClient({
             onClick={() => pushParams({ type: initialFilters.type === 'SERVICE' ? null : 'SERVICE' })}
             className={`hidden h-10 items-center rounded-full border px-4 text-[13px] font-medium transition-colors duration-150 sm:inline-flex ${
               initialFilters.type === 'SERVICE'
-                ? 'border-[#047857] bg-[#ECFDF5] text-[#047857]'
-                : 'border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F8F9FB]'
+                ? 'border-[#047857] bg-[#E6F3EB] text-[#047857]'
+                : 'border-[#DEDAD1] bg-white text-[#555C54] hover:bg-[#FAF8F4]'
             }`}
           >
             Dịch vụ
@@ -500,8 +500,8 @@ export function CatalogListingClient({
             }
             className={`hidden h-10 items-center rounded-full border px-4 text-[13px] font-medium transition-colors duration-150 sm:inline-flex ${
               initialFilters.listingKind === 'RESALE'
-                ? 'border-[#047857] bg-[#ECFDF5] text-[#047857]'
-                : 'border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F8F9FB]'
+                ? 'border-[#047857] bg-[#E6F3EB] text-[#047857]'
+                : 'border-[#DEDAD1] bg-white text-[#555C54] hover:bg-[#FAF8F4]'
             }`}
           >
             Đồ thanh lý
@@ -509,7 +509,7 @@ export function CatalogListingClient({
         </div>
 
         {/* Mixed-catalog accurate result count ("kết quả") */}
-        <span className="text-[13px] font-medium text-[#6B7280]" data-testid="plp-result-count">
+        <span className="text-[13px] font-medium text-[#555C54]" data-testid="plp-result-count">
           Hiển thị {items.length} kết quả
         </span>
       </div>
@@ -523,7 +523,7 @@ export function CatalogListingClient({
               type="button"
               onClick={chip.remove}
               aria-label={`Bỏ bộ lọc ${chip.label}`}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 text-[12px] font-semibold text-[#047857] transition-colors duration-150 hover:bg-[#D1FAE5]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#E6F3EB] px-3 text-[12px] font-semibold text-[#047857] transition-colors duration-150 hover:bg-[#D2EAD9]"
             >
               <span>{chip.label}</span>
               <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -532,7 +532,7 @@ export function CatalogListingClient({
           <button
             type="button"
             onClick={resetAllFilters}
-            className="text-[12px] font-semibold text-[#6B7280] underline underline-offset-2 hover:text-[#111827]"
+            className="text-[12px] font-semibold text-[#555C54] underline underline-offset-2 hover:text-[#252824]"
           >
             Xóa tất cả
           </button>
@@ -551,13 +551,13 @@ export function CatalogListingClient({
           ))}
         </div>
       ) : (
-        <div className="mt-8 rounded-[22px] bg-[#EDEFF3]/65 px-6 py-16 text-center" data-testid="plp-empty-state">
-          <h3 className="text-[20px] font-bold text-[#191A20]">
+        <div className="mt-8 rounded-[22px] bg-[#F1EEE8]/65 px-6 py-16 text-center" data-testid="plp-empty-state">
+          <h3 className="text-[20px] font-bold text-[#252824]">
             {activeChips.length > 0
               ? `Không có kết quả khớp bộ lọc trong ${heading}`
               : `Hiện chưa có mặt hàng mở bán trong ${heading}`}
           </h3>
-          <p className="mx-auto mt-2 max-w-md text-[14px] leading-6 text-[#545862]">
+          <p className="mx-auto mt-2 max-w-md text-[14px] leading-6 text-[#555C54]">
             {activeChips.length > 0
               ? 'Thử xóa bớt điều kiện giá hoặc loại sản phẩm để xem thêm lựa chọn gần bạn.'
               : 'Danh mục này chưa có gian hàng mở bán trong khu vực hiện tại. Bạn có thể xem toàn bộ mặt hàng khả dụng.'}
@@ -594,7 +594,7 @@ export function CatalogListingClient({
         open={filterDrawerOpen}
         onClose={() => setFilterDrawerOpen(false)}
         title="Bộ lọc tìm kiếm"
-        icon={<SlidersHorizontal className="h-5 w-5 text-[#111827]" aria-hidden="true" />}
+        icon={<SlidersHorizontal className="h-5 w-5 text-[#252824]" aria-hidden="true" />}
         maxWidthClass="max-w-[390px]"
         testId="enterprise-filter-drawer"
         footer={
@@ -602,14 +602,14 @@ export function CatalogListingClient({
             <button
               type="button"
               onClick={resetAllFilters}
-              className="flex h-11 flex-1 items-center justify-center rounded-full border border-[#D1D5DB] bg-white text-[13px] font-semibold text-[#111827] transition-colors duration-150 hover:bg-[#F3F4F6]"
+              className="flex h-11 flex-1 items-center justify-center rounded-full border border-[#797F75] bg-white text-[13px] font-semibold text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8]"
             >
               Đặt lại
             </button>
             <button
               type="submit"
               form="covie-filter-form"
-              className="flex h-11 flex-1 items-center justify-center rounded-full bg-[#111827] text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-[#1F2937]"
+              className="covie-btn-primary flex h-11 flex-1 items-center justify-center rounded-full bg-[#047857] text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-[#065F46] active:bg-[#064E3B]"
             >
               Áp dụng
             </button>
@@ -620,14 +620,14 @@ export function CatalogListingClient({
           {drawerValidationError && (
             <div
               role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] font-medium text-red-700"
+              className="rounded-xl border border-[#ECC6BD] bg-[#FCEBE7] px-3.5 py-2.5 text-[13px] font-medium text-[#942F28]"
             >
               {drawerValidationError}
             </div>
           )}
 
           <div>
-            <h3 className="mb-2.5 text-[12px] font-bold uppercase tracking-wider text-[#374151]">
+            <h3 className="mb-2.5 text-[13px] font-semibold text-[#555C54]">
               Loại hình
             </h3>
             <div className="flex flex-wrap gap-2">
@@ -642,8 +642,8 @@ export function CatalogListingClient({
                   onClick={() => setTypeFilter(opt.value)}
                   className={`rounded-full border px-4 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
                     typeFilter === opt.value
-                      ? 'border-[#111827] bg-[#111827] text-white'
-                      : 'border-[#E5E7EB] text-[#374151] hover:bg-[#F3F4F6]'
+                      ? 'border-[#047857] bg-[#E6F3EB] font-semibold text-[#065F46]'
+                      : 'border-[#DEDAD1] text-[#555C54] hover:bg-[#F1EEE8]'
                   }`}
                 >
                   {opt.label}
@@ -653,7 +653,7 @@ export function CatalogListingClient({
           </div>
 
           <div>
-            <h3 className="mb-2.5 text-[12px] font-bold uppercase tracking-wider text-[#374151]">
+            <h3 className="mb-2.5 text-[13px] font-semibold text-[#555C54]">
               Tình trạng niêm yết
             </h3>
             <div className="flex flex-wrap gap-2">
@@ -668,8 +668,8 @@ export function CatalogListingClient({
                   onClick={() => setListingKindFilter(opt.value)}
                   className={`rounded-full border px-4 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
                     listingKindFilter === opt.value
-                      ? 'border-[#111827] bg-[#111827] text-white'
-                      : 'border-[#E5E7EB] text-[#374151] hover:bg-[#F3F4F6]'
+                      ? 'border-[#047857] bg-[#E6F3EB] font-semibold text-[#065F46]'
+                      : 'border-[#DEDAD1] text-[#555C54] hover:bg-[#F1EEE8]'
                   }`}
                 >
                   {opt.label}
@@ -679,12 +679,12 @@ export function CatalogListingClient({
           </div>
 
           <div>
-            <h3 className="mb-2.5 text-[12px] font-bold uppercase tracking-wider text-[#374151]">
+            <h3 className="mb-2.5 text-[13px] font-semibold text-[#555C54]">
               Khoảng giá (VND)
             </h3>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="filter-min-price" className="mb-1 block text-[12px] text-[#6B7280]">
+                <label htmlFor="filter-min-price" className="mb-1 block text-[12px] text-[#555C54]">
                   Từ (₫)
                 </label>
                 <input
@@ -695,11 +695,11 @@ export function CatalogListingClient({
                   value={minPrice}
                   onChange={(e) => setMinPrice(e.target.value)}
                   placeholder="0"
-                  className="h-10 w-full rounded-xl border border-[#D1D5DB] px-3 text-[13px]"
+                  className="h-10 w-full rounded-xl border border-[#797F75] px-3 text-[13px]"
                 />
               </div>
               <div>
-                <label htmlFor="filter-max-price" className="mb-1 block text-[12px] text-[#6B7280]">
+                <label htmlFor="filter-max-price" className="mb-1 block text-[12px] text-[#555C54]">
                   Đến (₫)
                 </label>
                 <input
@@ -710,15 +710,15 @@ export function CatalogListingClient({
                   value={maxPrice}
                   onChange={(e) => setMaxPrice(e.target.value)}
                   placeholder="500000"
-                  className="h-10 w-full rounded-xl border border-[#D1D5DB] px-3 text-[13px]"
+                  className="h-10 w-full rounded-xl border border-[#797F75] px-3 text-[13px]"
                 />
               </div>
             </div>
           </div>
 
           <div className="space-y-3">
-            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#E5E7EB] px-4 py-3">
-              <span className="text-[13px] font-medium text-[#111827]">Hỗ trợ tự đến lấy (Pickup)</span>
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#DEDAD1] px-4 py-3">
+              <span className="text-[13px] font-medium text-[#252824]">Hỗ trợ tự đến lấy (Pickup)</span>
               <input
                 type="checkbox"
                 checked={pickupOnly}
@@ -726,8 +726,8 @@ export function CatalogListingClient({
                 className="h-4 w-4 accent-[#047857]"
               />
             </label>
-            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#E5E7EB] px-4 py-3">
-              <span className="text-[13px] font-medium text-[#111827]">Đang mở cửa lúc này</span>
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#DEDAD1] px-4 py-3">
+              <span className="text-[13px] font-medium text-[#252824]">Đang mở cửa lúc này</span>
               <input
                 type="checkbox"
                 checked={openNowOnly}
@@ -738,7 +738,7 @@ export function CatalogListingClient({
           </div>
 
           <div>
-            <h3 className="mb-2.5 text-[12px] font-bold uppercase tracking-wider text-[#374151]">
+            <h3 className="mb-2.5 text-[13px] font-semibold text-[#555C54]">
               Chuyển nhanh danh mục
             </h3>
             <div className="flex flex-wrap gap-1.5">
@@ -750,7 +750,7 @@ export function CatalogListingClient({
                   className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors duration-150 ${
                     activeCategorySlug === c.slug
                       ? 'bg-[#047857] text-white'
-                      : 'bg-[#F3F4F6] text-[#374151] hover:bg-[#E5E7EB]'
+                      : 'bg-[#F1EEE8] text-[#555C54] hover:bg-[#E5E7EB]'
                   }`}
                 >
                   {c.name}

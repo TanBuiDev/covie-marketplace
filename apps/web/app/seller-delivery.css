@@ -184,7 +184,7 @@
 }
 
 .seller-coverage-area-item input[type="checkbox"] {
-  accent-color: var(--seller-brand, #047857);
+  accent-color: var(--seller-brand);
 }
 
 /* RADAR VISUALIZER CARD */
@@ -219,7 +219,7 @@
 .seller-radar-ring {
   position: absolute;
   border-radius: 50%;
-  border: 1px dashed rgba(4, 120, 87, 0.25);
+  border: 1px dashed var(--covie-focus-ring);
   pointer-events: none;
 }
 
@@ -231,27 +231,27 @@
 .seller-radar-ring--2 {
   width: 120px;
   height: 120px;
-  border-color: rgba(4, 120, 87, 0.35);
+  border-color: var(--covie-focus-ring);
 }
 
 .seller-radar-ring--3 {
   width: 180px;
   height: 180px;
-  border: 1.5px solid rgba(4, 120, 87, 0.5);
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.08) 0%, rgba(16, 185, 129, 0.01) 70%, transparent 100%);
+  border: 1.5px solid var(--covie-focus-ring);
+  background: radial-gradient(circle, var(--covie-focus-ring) 0%, var(--covie-focus-ring) 70%, transparent 100%);
 }
 
 .seller-radar-center {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--seller-brand, #047857);
+  background: var(--seller-brand);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 2;
-  box-shadow: 0 0 0 4px rgba(4, 120, 87, 0.2);
+  box-shadow: 0 0 0 4px var(--covie-focus-ring);
 }
 
 .seller-radar-distance-badge {
@@ -263,7 +263,7 @@
   font-weight: 700;
   color: var(--covie-accent);
   background: var(--covie-brand-subtle);
-  border: 1px solid #d1fae5;
+  border: 1px solid var(--covie-border);
   padding: 4px 12px;
   border-radius: 999px;
 }
@@ -380,7 +380,7 @@
 
 .seller-threshold-alert--success {
   background: var(--covie-brand-subtle);
-  border: 1px solid #d1fae5;
+  border: 1px solid var(--covie-border);
   color: var(--covie-accent);
   font-weight: 600;
 }
@@ -427,7 +427,7 @@
 .seller-shipping-mode-card.is-selected {
   background: var(--covie-brand-subtle);
   border-color: var(--covie-accent);
-  box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.15);
+  box-shadow: 0 0 0 2px var(--covie-focus-ring);
 }
 
 .seller-shipping-mode-card__icon {
@@ -595,7 +595,7 @@
 
 .seller-simulator-range {
   width: 100%;
-  accent-color: var(--seller-brand, #047857);
+  accent-color: var(--seller-brand);
   cursor: pointer;
 }
 

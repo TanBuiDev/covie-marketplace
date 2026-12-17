@@ -34,7 +34,7 @@ class ModerationCommandServiceTest {
         ModerationTargetHandlerRegistry handlers = new ModerationTargetHandlerRegistry(java.util.List.of(handler));
         when(cases.findByIdForUpdate(caseId)).thenReturn(java.util.Optional.of(moderationCase));
         AdminAccessPolicy access = Mockito.mock(AdminAccessPolicy.class);
-        when(access.requireAdmin()).thenReturn(new CurrentActor(adminId, java.util.Set.of(), UUID.randomUUID()));
+        when(access.requireAnyGroup(vn.covie.admin.security.AdminGroup.MODERATION)).thenReturn(new CurrentActor(adminId, java.util.Set.of(), UUID.randomUUID()));
         when(handler.apply(any(), any(), any())).thenReturn(null);
         ModerationCommandService service = new ModerationCommandService(access, cases, Mockito.mock(ModerationActionRepository.class),
                 handlers, Mockito.mock(vn.covie.audit.AuditLogWriter.class), Mockito.mock(vn.covie.shared.outbox.OutboxEventWriter.class),
@@ -52,7 +52,7 @@ class ModerationCommandServiceTest {
         ModerationCaseEntity moderationCase = ModerationCaseEntity.preApprovalCatalog(caseId, targetId, now);
         ModerationCaseRepository cases = Mockito.mock(ModerationCaseRepository.class); when(cases.findByIdForUpdate(caseId)).thenReturn(java.util.Optional.of(moderationCase));
         ModerationTargetHandler handler = Mockito.mock(ModerationTargetHandler.class); when(handler.supports()).thenReturn(vn.covie.moderation.model.ModerationTargetType.CATALOG_ITEM);
-        AdminAccessPolicy access = Mockito.mock(AdminAccessPolicy.class); when(access.requireAdmin()).thenReturn(new CurrentActor(UUID.randomUUID(), java.util.Set.of(), UUID.randomUUID()));
+        AdminAccessPolicy access = Mockito.mock(AdminAccessPolicy.class); when(access.requireAnyGroup(vn.covie.admin.security.AdminGroup.MODERATION)).thenReturn(new CurrentActor(UUID.randomUUID(), java.util.Set.of(), UUID.randomUUID()));
         ModerationCommandService service = new ModerationCommandService(access,cases,Mockito.mock(ModerationActionRepository.class),new ModerationTargetHandlerRegistry(java.util.List.of(handler)),Mockito.mock(vn.covie.audit.AuditLogWriter.class),Mockito.mock(vn.covie.shared.outbox.OutboxEventWriter.class),new UuidV7Generator(),()->now,Mockito.mock(vn.covie.shared.web.RequestIdAccessor.class));
         service.executeWithoutIdempotency(caseId,ModerationActionType.APPROVE,new ModerationActionRequest(null,null));
         assertThatThrownBy(()->service.executeWithoutIdempotency(caseId,ModerationActionType.REJECT,new ModerationActionRequest("policy",null))).isInstanceOf(vn.covie.shared.web.ApiException.class).extracting(error->((vn.covie.shared.web.ApiException)error).code()).isEqualTo(vn.covie.shared.web.ErrorCode.MODERATION_CASE_STATE_CONFLICT);

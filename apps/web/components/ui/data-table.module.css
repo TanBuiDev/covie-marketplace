@@ -1,3 +1,4 @@
+/* Mercur Dashboard DataTable Container (01-mercur@fd2167a packages/dashboard-shared) */
 .wrapper {
   display: flex;
   flex-direction: column;
@@ -25,7 +26,7 @@
 
 .searchBox {
   width: 100%;
-  max-width: 340px;
+  max-width: 320px;
 }
 
 .toolbarRight {
@@ -45,14 +46,14 @@
   top: calc(100% + 6px);
   z-index: 40;
   min-width: 210px;
-  padding: 8px;
-  border-radius: var(--covie-radius);
-  border: 1px solid var(--covie-border);
-  background: var(--covie-surface-elevated);
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-border-base, #e4e4e7);
+  background: var(--ui-bg-base, #ffffff);
   box-shadow: var(--covie-shadow-md);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .columnOption {
@@ -62,21 +63,21 @@
   padding: 6px 8px;
   border-radius: 6px;
   font-size: 13px;
-  color: var(--covie-text);
+  color: var(--ui-fg-base);
   cursor: pointer;
 }
 
 .columnOption:hover {
-  background: var(--covie-subtle);
+  background: var(--ui-bg-subtle-hover);
 }
 
 .tableContainer {
   width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--covie-border);
-  border-radius: var(--covie-radius);
-  background: var(--covie-surface);
-  box-shadow: var(--covie-shadow-xs);
+  border: 1px solid var(--ui-border-base, #e4e4e7);
+  border-radius: 8px;
+  background: var(--ui-bg-base, #ffffff);
+  box-shadow: var(--ui-shadow-card-rest);
 }
 
 .tableContainer:focus-visible {
@@ -87,27 +88,26 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 13px;
   text-align: left;
 }
 
 .thead {
-  background: var(--covie-surface-muted);
-  border-bottom: 1px solid var(--covie-border);
+  background: var(--ui-bg-subtle, #fafafa);
+  border-bottom: 1px solid var(--ui-border-base, #e4e4e7);
 }
 
 .th {
-  padding: 12px 16px;
+  padding: 10px 16px;
   font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--covie-muted);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--ui-fg-subtle, #52525b);
   white-space: nowrap;
 }
 
 .tr {
-  border-bottom: 1px solid var(--covie-border);
+  border-bottom: 1px solid var(--ui-border-base, #e4e4e7);
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
@@ -120,19 +120,19 @@
 }
 
 .tr:hover {
-  background: var(--covie-surface-muted);
+  background: var(--ui-bg-subtle-hover, #f4f4f5);
 }
 
 .td {
-  padding: 13px 16px;
-  color: var(--covie-text);
+  padding: 11px 16px;
+  color: var(--ui-fg-base, #09090b);
   vertical-align: middle;
 }
 
 .stateCell {
   padding: 40px 20px;
   text-align: center;
-  color: var(--covie-muted);
+  color: var(--ui-fg-muted);
 }
 
 .stateStack {
@@ -140,20 +140,20 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .stateTitle {
   margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--covie-text);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-fg-base);
 }
 
 .stateDesc {
   margin: 0;
   font-size: 13px;
-  color: var(--covie-muted);
+  color: var(--ui-fg-muted);
   max-width: 440px;
 }
 
@@ -164,8 +164,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 4px 2px;
-  font-size: 13px;
-  color: var(--covie-muted);
+  font-size: 12px;
+  color: var(--ui-fg-muted);
 }
 
 .paginationActions {

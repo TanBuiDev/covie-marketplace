@@ -5,6 +5,9 @@ const COVIE_API_INTERNAL = process.env.COVIE_API_INTERNAL_URL || 'http://127.0.0
 const nextConfig: NextConfig = {
   trailingSlash: false,
   reactStrictMode: true,
+  experimental: {
+    authInterrupts: true,
+  },
   typescript: {
     ignoreBuildErrors: false,
   },

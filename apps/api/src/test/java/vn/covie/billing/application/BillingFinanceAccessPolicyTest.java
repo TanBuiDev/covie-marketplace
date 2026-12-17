@@ -23,7 +23,7 @@ class BillingFinanceAccessPolicyTest {
         JdbcTemplate jdbc=mock(JdbcTemplate.class);
         AdminAccessPolicy admin=mock(AdminAccessPolicy.class);
         SystemSettingResolver settings=mock(SystemSettingResolver.class);
-        when(admin.requireAdmin()).thenReturn(actor);
+        when(admin.requireAnyGroup(vn.covie.admin.security.AdminGroup.FINANCE)).thenReturn(actor);
         when(settings.bool(eq("billing.finance_roles_enabled"),any(SystemSettingContext.class)))
             .thenReturn(false);
         var service=new BillingFinanceAccessPolicy(jdbc,admin,settings,

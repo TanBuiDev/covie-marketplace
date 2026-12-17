@@ -40,14 +40,14 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: rgba(4, 120, 87, 0.08);
+  background: var(--covie-focus-ring);
   color: var(--covie-accent);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 2px 6px rgba(4, 120, 87, 0.08);
-  border: 1px solid rgba(4, 120, 87, 0.12);
+  box-shadow: 0 2px 6px var(--covie-focus-ring);
+  border: 1px solid var(--covie-focus-ring);
 }
 
 .title {
@@ -88,7 +88,7 @@
   height: 42px;
   padding: 0 18px;
   border-radius: 11px;
-  background: linear-gradient(135deg, #047857 0%, #065f46 100%) !important;
+  background: linear-gradient(135deg, var(--covie-accent) 0%, var(--covie-accent-hover) 100%) !important;
   color: #ffffff !important;
   font-size: 13.5px;
   font-weight: 600;
@@ -96,15 +96,15 @@
   border: 1px solid var(--covie-accent) !important;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 3px 10px rgba(4, 120, 87, 0.22);
+  box-shadow: 0 3px 10px var(--covie-focus-ring);
 }
 
 .btnPrimary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+  background: linear-gradient(135deg, var(--covie-accent) 0%, var(--covie-accent) 100%) !important;
   border-color: var(--covie-accent) !important;
   color: #ffffff !important;
   transform: translateY(-1px);
-  box-shadow: 0 5px 14px rgba(4, 120, 87, 0.32);
+  box-shadow: 0 5px 14px var(--covie-focus-ring);
 }
 
 .btnSecondary {

@@ -305,7 +305,7 @@ export function AdminBreakdownBarChart({
                   return [`${Number(value ?? 0).toLocaleString("vi-VN")} đơn (${pct}%)`, "Số lượng"];
                 }}
               />
-              <Bar dataKey="count" fill="var(--covie-chart-1)" radius={[0, 6, 6, 0]} isAnimationActive={false} />
+              <Bar dataKey="count" fill="var(--covie-chart-1)" barSize={26} radius={[0, 6, 6, 0]} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         </div>

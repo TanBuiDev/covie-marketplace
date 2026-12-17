@@ -1,12 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { AdSlot } from "@/features/ads/ad-slot";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { components } from "@covie/api-client";
 import {
-  CaretLeft,
-  CaretRight,
+  ArrowRight,
   Lightning,
   MapPin,
   Package,
@@ -38,7 +38,6 @@ type Category = components["schemas"]["CategorySummary"];
 type CatalogItem = components["schemas"]["CatalogItemSummaryResponse"];
 type SectionState = { status: "loading" | "ready" | "error"; items: CatalogItem[] };
 
-
 const DISCOVERY_SHORTCUTS = [
   { label: "Tất cả", icon: SquaresFour, href: "/search" },
   { label: "Gần nhất", icon: Lightning, href: "/search?sort=DISTANCE" },
@@ -47,12 +46,27 @@ const DISCOVERY_SHORTCUTS = [
   { label: "Dịch vụ tại nhà", icon: Wrench, href: "/search?type=SERVICE&sort=DISTANCE" },
 ];
 
+const MERCUR_STYLE_LINKS = [
+  { id: "products", label: "Sản phẩm nội khu", href: "/search?type=PRODUCT&sort=DISTANCE" },
+  { id: "services", label: "Dịch vụ tại nhà", href: "/search?type=SERVICE&sort=DISTANCE" },
+  { id: "resale", label: "Đồ thanh lý", href: "/search?type=PRODUCT&listingKind=RESALE&sort=DISTANCE" },
+  { id: "needs", label: "Chợ nhu cầu cư dân", href: "/needs" },
+  { id: "seller", label: "Mở gian hàng cư dân", href: "/seller" },
+] as const;
+
 function formatDistance(distance?: number) {
   if (distance == null) return null;
-  return distance < 1_000 ? `${Math.round(distance)} m` : `${(distance / 1_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} km`;
+  return distance < 1_000
+    ? `${Math.round(distance)} m`
+    : `${(distance / 1_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} km`;
 }
 
-function ProductSection({ definition, state, retry, mode }: {
+function ProductSection({
+  definition,
+  state,
+  retry,
+  mode,
+}: {
   definition: HomeSectionDefinition;
   state: SectionState;
   retry: () => void;
@@ -62,12 +76,15 @@ function ProductSection({ definition, state, retry, mode }: {
   if (definition.filters.type) searchParams.set("type", definition.filters.type);
   if (definition.filters.listingKind === "RESALE") searchParams.set("listingKind", "RESALE");
   searchParams.set("sort", "DISTANCE");
-  // Item links must retain the previously supported location context.
   const { location } = useBrowseLocation();
   const itemLocationParams = locationToSearchParams(toDiscoveryLocation(location));
   const itemSuffix = itemLocationParams.size ? `?${itemLocationParams}` : "";
+
   return (
-    <section className={styles.marketSection} aria-labelledby={`${definition.key}-title`}>
+    <section
+      className={styles.sectionContainer}
+      aria-labelledby={`${definition.key}-title`}
+    >
       <div className={styles.sectionHeading}>
         <div className={styles.headingTitleGroup}>
           <h2 id={`${definition.key}-title`}>{definition.title}</h2>
@@ -79,22 +96,56 @@ function ProductSection({ definition, state, retry, mode }: {
           {state.status === "ready" && state.items.length > 0 && (
             <Link href={`/search?${searchParams}`}>Xem tất cả</Link>
           )}
-
         </div>
       </div>
-      {state.status === "loading" && <div className={styles.skeletonGrid} aria-label={`Đang tải ${definition.title.toLocaleLowerCase("vi-VN")}`}><i /><i /></div>}
+
+      {state.status === "loading" && (
+        <div
+          className={styles.skeletonGrid}
+          aria-label={`Đang tải ${definition.title.toLocaleLowerCase("vi-VN")}`}
+        >
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
       {state.status === "error" && (
         <div className={styles.inlineState} role="alert">
           <p>{definition.errorMessage}</p>
-          <Button type="button" variant="secondary" size="sm" onClick={retry} aria-label={`Thử lại ${definition.title.toLocaleLowerCase("vi-VN")}`}>Thử lại</Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={retry}
+            aria-label={`Thử lại ${definition.title.toLocaleLowerCase("vi-VN")}`}
+          >
+            Thử lại
+          </Button>
         </div>
       )}
-      {state.status === "ready" && state.items.length === 0 && <p className={styles.emptyState}>{definition.emptyMessage}</p>}
+      {state.status === "ready" && state.items.length === 0 && (
+        <p className={styles.emptyState}>{definition.emptyMessage}</p>
+      )}
       {state.status === "ready" && state.items.length > 0 && (
-        <SocialFeedProvider itemIds={state.items.flatMap((item) => item.id ? [item.id] : [])} enabled={mode === "social"}>
-        <div className={`${viewStyles.grid} ${mode === "social" ? viewStyles.gridSocial : viewStyles.gridCatalog}`}>
-          {state.items.map((item) => <MarketplaceProductCard key={item.id} item={item} mode={mode} href={`/items/${item.id}${itemSuffix}`} />)}
-        </div>
+        <SocialFeedProvider
+          itemIds={state.items.flatMap((item) => (item.id ? [item.id] : []))}
+          enabled={mode === "social"}
+        >
+          <div
+            className={`${viewStyles.grid} ${
+              mode === "social" ? viewStyles.gridSocial : viewStyles.gridCatalog
+            }`}
+          >
+            {state.items.map((item) => (
+              <MarketplaceProductCard
+                key={item.id}
+                item={item}
+                mode={mode}
+                href={`/items/${item.id}${itemSuffix}`}
+              />
+            ))}
+          </div>
         </SocialFeedProvider>
       )}
     </section>
@@ -115,19 +166,13 @@ function getMerchantInitials(name?: string) {
 }
 
 function FeaturedMerchantsSection({ merchants }: { merchants: FeaturedMerchant[] }) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-
   if (merchants.length === 0) return null;
 
-  const scrollLeft = () => {
-    scrollRef.current?.scrollBy({ left: -260, behavior: "smooth" });
-  };
-  const scrollRight = () => {
-    scrollRef.current?.scrollBy({ left: 260, behavior: "smooth" });
-  };
-
   return (
-    <section className={styles.featuredMerchantsSection} aria-labelledby="featured-merchants-title">
+    <section
+      className={styles.sectionContainer}
+      aria-labelledby="featured-merchants-title"
+    >
       <div className={styles.sectionHeading}>
         <div className={styles.headingTitleGroup}>
           <h2 id="featured-merchants-title">Gian hàng &amp; Thợ uy tín gần bạn</h2>
@@ -137,19 +182,10 @@ function FeaturedMerchantsSection({ merchants }: { merchants: FeaturedMerchant[]
         </div>
         <div className={styles.headingActionGroup}>
           <Link href="/search?sort=DISTANCE">Khám phá chợ</Link>
-          {merchants.length > 2 && (
-            <div className={styles.scrollControls}>
-              <Button type="button" variant="ghost" size="sm" onClick={scrollLeft} className={styles.scrollBtn} aria-label="Cuộn trái">
-                <CaretLeft size={16} weight="bold" aria-hidden="true" />
-              </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={scrollRight} className={styles.scrollBtn} aria-label="Cuộn phải">
-                <CaretRight size={16} weight="bold" aria-hidden="true" />
-              </Button>
-            </div>
-          )}
         </div>
       </div>
-      <div ref={scrollRef} className={styles.merchantCarousel}>
+
+      <div className={styles.merchantCarousel}>
         {merchants.map((merchant) => {
           const distanceStr = formatDistance(merchant.distanceMeters);
           return (
@@ -160,23 +196,25 @@ function FeaturedMerchantsSection({ merchants }: { merchants: FeaturedMerchant[]
                 </div>
                 <div className={styles.merchantInfo}>
                   <h3 className={styles.merchantName}>{merchant.name}</h3>
-                  <div className={styles.merchantMeta}>
-                    <span className={styles.merchantVerified}>
-                      <ShieldCheck size={13} weight="duotone" aria-hidden="true" /> Gian hàng nội khu
-                    </span>
-                  </div>
+                  <span className={styles.merchantVerified}>
+                    <ShieldCheck size={13} weight="regular" aria-hidden="true" /> Gian hàng nội khu
+                  </span>
                 </div>
               </div>
               <div className={styles.merchantSubtext}>
                 <span className={styles.merchantSubtextItem}>
-                  <MapPin size={13} weight="duotone" aria-hidden="true" /> {distanceStr ? `${distanceStr} · ` : ""}{merchant.locationName ?? "Nội khu"}
+                  <MapPin size={13} weight="regular" aria-hidden="true" />{" "}
+                  {distanceStr ? `${distanceStr} · ` : ""}
+                  {merchant.locationName ?? "Nội khu"}
                 </span>
                 <span className={styles.merchantSubtextItem}>
-                  <ShoppingBag size={13} weight="duotone" aria-hidden="true" /> {merchant.itemCount} món &amp; dịch vụ
+                  <ShoppingBag size={13} weight="regular" aria-hidden="true" />{" "}
+                  {merchant.itemCount} món &amp; dịch vụ
                 </span>
               </div>
               <Link href={`/merchants/${merchant.id}`} className={styles.merchantCta}>
-                Ghé gian hàng &rsaquo;
+                <span>Ghé gian hàng</span>
+                <ArrowRight size={14} weight="bold" aria-hidden="true" />
               </Link>
             </div>
           );
@@ -188,63 +226,94 @@ function FeaturedMerchantsSection({ merchants }: { merchants: FeaturedMerchant[]
 
 export function HomeScreen() {
   const { hydrated, location } = useBrowseLocation();
-  const { mode: viewMode, changeMode: setViewMode } = useMarketplaceView("social");
+  const { mode: viewMode, changeMode: setViewMode } = useMarketplaceView("catalog");
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesStatus, setCategoriesStatus] = useState<"loading" | "ready" | "error">("loading");
   const [showLocationChooser, setShowLocationChooser] = useState(false);
-  const initialSections = useMemo<Record<HomeSectionKey, SectionState>>(() => ({
-    nearby: { status: "loading", items: [] },
-    services: { status: "loading", items: [] },
-    resale: { status: "loading", items: [] },
-  }), []);
+  const initialSections = useMemo<Record<HomeSectionKey, SectionState>>(
+    () => ({
+      nearby: { status: "loading", items: [] },
+      services: { status: "loading", items: [] },
+      resale: { status: "loading", items: [] },
+    }),
+    []
+  );
   const [sections, setSections] = useState(initialSections);
 
   const loadCategories = useCallback(async () => {
     try {
       const result = await listPublicCategories();
-      setCategories([...result].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)).slice(0, 8));
+      setCategories(
+        [...result].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)).slice(0, 6)
+      );
       setCategoriesStatus("ready");
     } catch {
       setCategoriesStatus("error");
     }
   }, []);
 
-  const loadSection = useCallback(async (definition: HomeSectionDefinition) => {
-    if (!location) return;
-    try {
-      const result = await discoverCatalogItems(homeDiscoveryFilters(definition, location));
-      setSections((current) => ({ ...current, [definition.key]: { status: "ready", items: result.page?.items ?? [] } }));
-    } catch {
-      setSections((current) => ({ ...current, [definition.key]: { status: "error", items: [] } }));
-    }
-  }, [location]);
+  const loadSection = useCallback(
+    async (definition: HomeSectionDefinition) => {
+      if (!location) return;
+      try {
+        const result = await discoverCatalogItems(homeDiscoveryFilters(definition, location));
+        setSections((current) => ({
+          ...current,
+          [definition.key]: { status: "ready", items: result.page?.items ?? [] },
+        }));
+      } catch {
+        setSections((current) => ({
+          ...current,
+          [definition.key]: { status: "error", items: [] },
+        }));
+      }
+    },
+    [location]
+  );
 
   useEffect(() => {
     let active = true;
-    void listPublicCategories().then((result) => {
-      if (!active) return;
-      setCategories([...result].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)).slice(0, 8));
-      setCategoriesStatus("ready");
-    }).catch(() => {
-      if (active) setCategoriesStatus("error");
-    });
-    return () => { active = false; };
+    void listPublicCategories()
+      .then((result) => {
+        if (!active) return;
+        setCategories(
+          [...result].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)).slice(0, 6)
+        );
+        setCategoriesStatus("ready");
+      })
+      .catch(() => {
+        if (active) setCategoriesStatus("error");
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
     if (!hydrated || !location) return;
     let active = true;
     for (const definition of HOME_SECTIONS) {
-      void discoverCatalogItems(homeDiscoveryFilters(definition, location)).then((result) => {
-        if (!active) return;
-        setSections((current) => ({ ...current, [definition.key]: { status: "ready", items: result.page?.items ?? [] } }));
-      }).catch(() => {
-        if (active) setSections((current) => ({ ...current, [definition.key]: { status: "error", items: [] } }));
-      });
+      void discoverCatalogItems(homeDiscoveryFilters(definition, location))
+        .then((result) => {
+          if (!active) return;
+          setSections((current) => ({
+            ...current,
+            [definition.key]: { status: "ready", items: result.page?.items ?? [] },
+          }));
+        })
+        .catch(() => {
+          if (active) {
+            setSections((current) => ({
+              ...current,
+              [definition.key]: { status: "error", items: [] },
+            }));
+          }
+        });
     }
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [hydrated, location]);
-
 
   const featuredMerchants = useMemo(() => {
     const map = new Map<string, FeaturedMerchant>();
@@ -273,38 +342,23 @@ export function HomeScreen() {
   return (
     <div className={styles.home}>
       <AdSlot placement="HOME_HERO" className={styles.heroAdSlot} />
+
+      {/* 1. Mercur Hero Split */}
       <HomeHeroBento
         locationLabel={location?.label}
         onSelectLocation={() => setShowLocationChooser(true)}
       />
+
+      {/* Mobile-only quick search trigger */}
       <div className={styles.searchContainer}>
         <Link className={styles.search} href="/search" aria-label="Tìm món đồ, dịch vụ...">
-          <CoVieIcon name="search" /><span>Tìm món đồ, dịch vụ...</span><CoVieIcon className={styles.filterIcon} name="filter" />
+          <CoVieIcon name="search" />
+          <span>Tìm món đồ, dịch vụ...</span>
+          <CoVieIcon className={styles.filterIcon} name="filter" />
         </Link>
       </div>
 
-      <section className={styles.categories} aria-labelledby="categories-title">
-        <div className={styles.sectionHeading}><h1 id="categories-title">Khám phá danh mục</h1></div>
-        {categoriesStatus === "loading" && <div className={styles.categorySkeletons} aria-label="Đang tải danh mục"><i /><i /><i /><i /></div>}
-        {categoriesStatus === "error" && (
-          <div className={styles.inlineState} role="alert">
-            <p>Không thể tải danh mục.</p>
-            <Button type="button" variant="secondary" size="sm" onClick={() => { setCategoriesStatus("loading"); void loadCategories(); }}>Thử lại</Button>
-          </div>
-        )}
-        {categoriesStatus === "ready" && categories.length === 0 && <p className={styles.emptyState}>Chưa có danh mục để khám phá.</p>}
-        {categoriesStatus === "ready" && categories.length > 0 && (
-          <div className={styles.categoryGrid}>
-            {categories.map((category) => (
-              <Link href={`/search?categoryId=${category.id}`} key={category.id ?? category.slug ?? category.name}>
-                <CategoryBadge category={category} size="large" />
-                <span>{category.name ?? "Danh mục"}</span>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-
+      {/* Quick Discovery Shortcuts & View Mode Switcher */}
       {hydrated && location && (
         <div className={styles.discoveryControls}>
           <div className={styles.discoveryShortcuts} aria-label="Bộ lọc nhanh">
@@ -312,25 +366,36 @@ export function HomeScreen() {
               const Icon = shortcut.icon;
               return (
                 <Link key={shortcut.label} href={shortcut.href} className={styles.shortcutPill}>
-                  <Icon size={16} weight="duotone" aria-hidden="true" />
+                  <Icon size={15} weight="regular" aria-hidden="true" />
                   <span>{shortcut.label}</span>
                 </Link>
               );
             })}
           </div>
           <div className={styles.marketplaceModeToolbar}>
-            <span>Hiển thị sản phẩm</span>
+            <span>Chế độ xem</span>
             <MarketplaceViewToggle mode={viewMode} onModeChange={setViewMode} />
           </div>
         </div>
       )}
+
       {!hydrated && <div className={styles.pageLoading} aria-label="Đang tải trang chủ" />}
+
       {hydrated && !location && (
         <section className={styles.locationState} aria-labelledby="location-state-title">
-          <span className={styles.locationArtwork}><CoVieIcon name="location" /></span>
+          <CoVieIcon name="location" />
           <h2 id="location-state-title">Chọn vị trí để xem chợ gần bạn</h2>
-          <p>CoVie dùng vị trí để ưu tiên sản phẩm, dịch vụ và đồ thanh lý ở khu vực của bạn.</p>
-          <Button type="button" variant="primary" size="md" onClick={() => setShowLocationChooser((open) => !open)}>Chọn vị trí</Button>
+          <p>
+            CoVie dùng vị trí để ưu tiên sản phẩm, dịch vụ và đồ thanh lý ở khu vực của bạn.
+          </p>
+          <Button
+            type="button"
+            variant="primary"
+            size="md"
+            onClick={() => setShowLocationChooser((open) => !open)}
+          >
+            Chọn vị trí
+          </Button>
           {showLocationChooser && (
             <div className={styles.locationChooser}>
               <LocationChooser
@@ -342,48 +407,178 @@ export function HomeScreen() {
         </section>
       )}
 
+      {/* 2. Mercur Trending Listings ("Gần bạn") */}
       {hydrated && location && nearbyDef && (
-        <ProductSection definition={nearbyDef} state={sections[nearbyDef.key]} mode={viewMode} retry={() => {
-          setSections((current) => ({ ...current, [nearbyDef.key]: { status: "loading", items: [] } }));
-          void loadSection(nearbyDef);
-        }} />
+        <ProductSection
+          definition={nearbyDef}
+          state={sections[nearbyDef.key]}
+          mode={viewMode}
+          retry={() => {
+            setSections((current) => ({
+              ...current,
+              [nearbyDef.key]: { status: "loading", items: [] },
+            }));
+            void loadSection(nearbyDef);
+          }}
+        />
       )}
 
+      {/* 3. Mercur HomeCategories ("Khám phá danh mục" with square -> circle hover morph) */}
+      <section className={styles.sectionContainer} aria-labelledby="categories-title">
+        <div className={styles.sectionHeading}>
+          <h1 id="categories-title">Khám phá danh mục</h1>
+          <div className={styles.headingActionGroup}>
+            <Link href="/search">Xem tất cả danh mục</Link>
+          </div>
+        </div>
+        {categoriesStatus === "loading" && (
+          <div className={styles.categorySkeletons} aria-label="Đang tải danh mục">
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
+        )}
+        {categoriesStatus === "error" && (
+          <div className={styles.inlineState} role="alert">
+            <p>Không thể tải danh mục.</p>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setCategoriesStatus("loading");
+                void loadCategories();
+              }}
+            >
+              Thử lại
+            </Button>
+          </div>
+        )}
+        {categoriesStatus === "ready" && categories.length === 0 && (
+          <p className={styles.emptyState}>Chưa có danh mục để khám phá.</p>
+        )}
+        {categoriesStatus === "ready" && categories.length > 0 && (
+          <div className={styles.categoryGrid}>
+            {categories.map((category) => (
+              <Link
+                href={`/search?categoryId=${category.id}`}
+                key={category.id ?? category.slug ?? category.name}
+                className={styles.categoryCard}
+              >
+                <CategoryBadge category={category} size="large" />
+                <span className={styles.categoryName}>{category.name ?? "Danh mục"}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
 
-      {hydrated && location && (
-        <><AdSlot placement="IN_FEED" /><FeaturedMerchantsSection merchants={featuredMerchants} /></>
-      )}
-
-      {hydrated && location && servicesDef && (
-        <ProductSection definition={servicesDef} state={sections[servicesDef.key]} mode={viewMode} retry={() => {
-          setSections((current) => ({ ...current, [servicesDef.key]: { status: "loading", items: [] } }));
-          void loadSection(servicesDef);
-        }} />
-      )}
-
-      {hydrated && location && resaleDef && (
-        <ProductSection definition={resaleDef} state={sections[resaleDef.key]} mode={viewMode} retry={() => {
-          setSections((current) => ({ ...current, [resaleDef.key]: { status: "loading", items: [] } }));
-          void loadSection(resaleDef);
-        }} />
-      )}
-
-      {hydrated && location && (
-        <section className={styles.sellerBanner} aria-labelledby="seller-banner-title">
-          <div className={styles.sellerBannerContent}>
-            <div className={styles.sellerBannerIcon} aria-hidden="true">
-              <Storefront size={28} weight="duotone" />
+      {/* 4. Mercur High-Contrast Dark BannerSection (Need Marketplace Spotlight) */}
+      <section className={styles.bannerSection} aria-labelledby="mercur-need-banner-title">
+        <div className={styles.bannerGrid}>
+          <div className={styles.bannerTextPanel}>
+            <div>
+              <span className={styles.bannerTag}>#NHU CẦU CƯ DÂN</span>
+              <h2 id="mercur-need-banner-title" className={styles.bannerHeading}>
+                Đăng nhu cầu — Hàng xóm phản hồi ngay
+              </h2>
+              <p className={styles.bannerCopy}>
+                Cần tìm đồ gia dụng, đặt cơm văn phòng, sửa điện lạnh hay tìm thợ uy tín
+                ngay trong khu đô thị? Đăng tin nhu cầu để các gian hàng nội khu gửi báo
+                giá trực tiếp cho bạn.
+              </p>
             </div>
-            <div className={styles.sellerBannerText}>
-              <h2 id="seller-banner-title">Mở cửa hàng cùng CoVie: Bán hàng, thanh lý & dịch vụ</h2>
-              <p>Tạo gian hàng kinh doanh, thanh lý đồ không dùng hoặc cung cấp dịch vụ tiện ích cho cư dân cùng toà nhà chỉ trong 1 phút.</p>
+            <div className={styles.bannerActions}>
+              <Link href="/needs/new" className={styles.bannerPrimaryCta}>
+                <span>Đăng nhu cầu</span>
+                <ArrowRight size={15} weight="bold" aria-hidden="true" />
+              </Link>
+              <Link href="/needs" className={styles.bannerSecondaryCta}>
+                Xem bảng tin nhu cầu
+              </Link>
             </div>
           </div>
-          <Link href="/seller" className={styles.sellerBannerCta}>
-            Cửa hàng
-          </Link>
-        </section>
+          <div className={styles.bannerImageCol}>
+            <Image
+              src="/images/mercur/banner.jpg"
+              alt="Cộng đồng cư dân CoVie trao đổi hàng hóa và dịch vụ"
+              fill
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              className={styles.bannerImage}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Services & Resale Listings */}
+      {hydrated && location && (
+        <>
+          <AdSlot placement="IN_FEED" />
+          {servicesDef && (
+            <ProductSection
+              definition={servicesDef}
+              state={sections[servicesDef.key]}
+              mode={viewMode}
+              retry={() => {
+                setSections((current) => ({
+                  ...current,
+                  [servicesDef.key]: { status: "loading", items: [] },
+                }));
+                void loadSection(servicesDef);
+              }}
+            />
+          )}
+          {resaleDef && (
+            <ProductSection
+              definition={resaleDef}
+              state={sections[resaleDef.key]}
+              mode={viewMode}
+              retry={() => {
+                setSections((current) => ({
+                  ...current,
+                  [resaleDef.key]: { status: "loading", items: [] },
+                }));
+                void loadSection(resaleDef);
+              }}
+            />
+          )}
+        </>
       )}
+
+      {/* 6. Mercur ShopByStyleSection ("KHÁM PHÁ THEO LOẠI HÌNH") */}
+      <section className={styles.sectionContainer} aria-labelledby="mercur-style-title">
+        <div className={styles.sectionHeading}>
+          <h2 id="mercur-style-title">Khám phá theo loại hình</h2>
+        </div>
+        <div className={styles.styleGrid}>
+          <div className={styles.styleListPanel}>
+            {MERCUR_STYLE_LINKS.map((item) => (
+              <Link key={item.id} href={item.href} className={styles.styleLink}>
+                <span>{item.label}</span>
+                <ArrowRight
+                  size={24}
+                  weight="regular"
+                  className={styles.styleLinkArrow}
+                  aria-hidden="true"
+                />
+              </Link>
+            ))}
+          </div>
+          <div className={styles.styleImageCol}>
+            <Image
+              src="/images/mercur/style.jpg"
+              alt="Không gian sống hiện đại và sản phẩm thiết yếu cư dân CoVie"
+              fill
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              className={styles.styleImage}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Featured Neighborhood Merchants */}
+      {hydrated && location && <FeaturedMerchantsSection merchants={featuredMerchants} />}
     </div>
   );
 }

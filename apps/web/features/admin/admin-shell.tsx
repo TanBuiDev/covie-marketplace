@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   House,
   ClockCounterClockwise,
@@ -20,9 +20,10 @@ import {
   Folders,
   Gear,
   ArrowSquareOut,
-  CaretLeft,
   CaretRight,
   List,
+  MagnifyingGlass,
+  SidebarSimple,
   SignOut,
   ShieldCheck,
   Storefront as MarketIcon,
@@ -30,7 +31,6 @@ import {
 import { logout } from "@/features/auth/auth-api";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
-import { SearchInput } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { CommandPalette, type CommandPaletteItem } from "@/components/layout/command-palette";
 import styles from "./admin-shell.module.css";
@@ -49,9 +49,6 @@ export type NavSection = {
   items: NavItem[];
 };
 
-/**
- * Authoritative Admin navigation registry (zero hardcoded/fake badge counts).
- */
 export const adminSections: NavSection[] = [
   {
     id: "overview",
@@ -98,6 +95,16 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function resolveAdminBreadcrumb(pathname: string): string {
+  for (const section of adminSections) {
+    for (const item of section.items) {
+      if (isActive(pathname, item.href)) return item.label;
+    }
+  }
+  if (pathname.startsWith("/admin/moderation")) return "Hồ sơ kiểm duyệt";
+  return "Tổng quan sàn";
+}
+
 export type AdminShellProps = {
   children: ReactNode;
   user?: {
@@ -112,7 +119,6 @@ export function AdminShell({ children, user }: AdminShellProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const logoutInProgress = useRef(false);
 
@@ -127,6 +133,8 @@ export function AdminShell({ children, user }: AdminShellProps) {
       .join("")
       .toUpperCase() || "AD";
 
+  const currentPageLabel = resolveAdminBreadcrumb(pathname);
+
   const handleLogout = async () => {
     if (logoutInProgress.current) return;
     logoutInProgress.current = true;
@@ -139,18 +147,6 @@ export function AdminShell({ children, user }: AdminShellProps) {
     }
   };
 
-  const query = searchQuery.toLowerCase().trim();
-  const filteredSections = adminSections
-    .map((section) => ({
-      ...section,
-      items: section.items.filter(
-        (item) =>
-          item.label.toLowerCase().includes(query) ||
-          section.title.toLowerCase().includes(query)
-      ),
-    }))
-    .filter((section) => section.items.length > 0);
-
   const commandItems = useMemo<CommandPaletteItem[]>(() => {
     const items: CommandPaletteItem[] = [];
     for (const section of adminSections) {
@@ -161,7 +157,7 @@ export function AdminShell({ children, user }: AdminShellProps) {
           label: item.label,
           group: section.title,
           href: item.href,
-          icon: <Icon size={16} weight="duotone" aria-hidden="true" />,
+          icon: <Icon size={16} weight="regular" aria-hidden="true" />,
         });
       }
     }
@@ -170,49 +166,51 @@ export function AdminShell({ children, user }: AdminShellProps) {
       label: "Hồ sơ kiểm duyệt",
       group: "Quản lý thực thể & An ninh",
       href: "/admin/moderation",
-      icon: <ShieldWarning size={16} weight="duotone" aria-hidden="true" />,
+      icon: <ShieldWarning size={16} weight="regular" aria-hidden="true" />,
     });
     items.push({
       id: "public-home",
       label: "Mở giao diện Chợ CoVie",
       group: "Chuyển khu vực",
       href: "/",
-      icon: <MarketIcon size={16} weight="duotone" aria-hidden="true" />,
+      icon: <MarketIcon size={16} weight="regular" aria-hidden="true" />,
     });
     return items;
   }, []);
 
   const renderNavSections = (compact: boolean, onItemClick?: () => void) => (
     <nav className={`admin-nav ${styles.navScroll}`} aria-label="Menu chính quản trị">
-      {filteredSections.map((section) => (
-        <div key={section.id} className={styles.navSection}>
-          {!compact && <div className={styles.sectionHeader}>{section.title}</div>}
-          {section.items.map((item) => {
-            const active = isActive(pathname, item.href);
-            const IconComponent = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onItemClick}
-                className={`admin-nav__link ${styles.navLink} ${active ? styles.navLinkActive : ""} ${
-                  compact ? styles.collapsedItem : ""
-                }`}
-                aria-current={active ? "page" : undefined}
-                title={compact ? item.label : undefined}
-              >
-                <span className={styles.linkIndicator} aria-hidden="true" />
-                <IconComponent
-                  size={18}
-                  weight={active ? "fill" : "regular"}
-                  className={styles.navIcon}
-                  aria-hidden="true"
-                />
-                {!compact && <span className={styles.linkLabel}>{item.label}</span>}
-              </Link>
-            );
-          })}
-        </div>
+      {adminSections.map((section, idx) => (
+        <Fragment key={section.id}>
+          {idx > 0 && <div className={styles.dashedDivider} aria-hidden="true" />}
+          <div className={styles.navSection}>
+            {!compact && <div className={styles.sectionHeader}>{section.title}</div>}
+            {section.items.map((item) => {
+              const active = isActive(pathname, item.href);
+              const IconComponent = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onItemClick}
+                  className={`admin-nav__link ${styles.navLink} ${active ? styles.navLinkActive : ""} ${
+                    compact ? styles.collapsedItem : ""
+                  }`}
+                  aria-current={active ? "page" : undefined}
+                  title={compact ? item.label : undefined}
+                >
+                  <IconComponent
+                    size={16}
+                    weight={active ? "fill" : "regular"}
+                    className={styles.navIcon}
+                    aria-hidden="true"
+                  />
+                  {!compact && <span className={styles.linkLabel}>{item.label}</span>}
+                </Link>
+              );
+            })}
+          </div>
+        </Fragment>
       ))}
     </nav>
   );
@@ -222,6 +220,7 @@ export function AdminShell({ children, user }: AdminShellProps) {
       className={`workspace-shell workspace-shell--admin ${styles.shell} ${
         isCollapsed ? styles.shellCollapsed : styles.shellExpanded
       }`}
+      data-state={isCollapsed ? "collapsed" : "expanded"}
     >
       <CommandPalette
         scopeLabel="CoVie Admin"
@@ -245,7 +244,7 @@ export function AdminShell({ children, user }: AdminShellProps) {
           </Button>
           <Link className={styles.brandLink} href="/admin">
             <div className={styles.logoIcon}>
-              <ShieldCheck size={20} weight="fill" aria-hidden="true" />
+              <ShieldCheck size={16} weight="fill" aria-hidden="true" />
             </div>
             <span className={styles.brandTitle}>CoVie Admin</span>
           </Link>
@@ -264,7 +263,7 @@ export function AdminShell({ children, user }: AdminShellProps) {
         </div>
       </header>
 
-      {/* MOBILE SLIDE-OVER DRAWER (focus-trapped, Escape close) */}
+      {/* MOBILE DRAWER */}
       <Drawer
         isOpen={mobileNavOpen}
         onClose={() => setMobileNavOpen(false)}
@@ -292,7 +291,7 @@ export function AdminShell({ children, user }: AdminShellProps) {
         </div>
       </Drawer>
 
-      {/* DESKTOP SIDEBAR */}
+      {/* MERCUR ADMIN SIDEBAR (220px -> 52px rail) */}
       <aside
         className={`admin-sidebar ${styles.sidebar} ${
           isCollapsed ? styles.sidebarCollapsed : styles.sidebarExpanded
@@ -300,96 +299,46 @@ export function AdminShell({ children, user }: AdminShellProps) {
         aria-label="Điều hướng quản trị"
       >
         <div className={`${styles.brandHeader} ${isCollapsed ? styles.brandHeaderCollapsed : ""}`}>
-          {isCollapsed ? (
-            <div className={styles.brandRowCollapsed}>
-              <Link className={styles.logoIcon} href="/admin" title="Bảng điều khiển CoVie Admin">
-                <ShieldCheck size={22} weight="fill" aria-hidden="true" />
-              </Link>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className={styles.collapseToggleCollapsed}
-                onClick={() => setIsCollapsed(false)}
-                title="Mở rộng thanh điều hướng"
-                aria-label="Mở rộng menu"
-              >
-                <CaretRight size={14} weight="bold" aria-hidden="true" />
-              </Button>
+          <Link className={styles.brandLink} href="/admin" title="Bảng điều khiển CoVie Admin">
+            <div className={styles.logoIcon}>
+              <ShieldCheck size={15} weight="fill" aria-hidden="true" />
             </div>
-          ) : (
-            <div className={styles.brandRow}>
-              <Link className={styles.brandLink} href="/admin" title="Bảng điều khiển CoVie Admin">
-                <div className={styles.logoIcon}>
-                  <ShieldCheck size={22} weight="fill" aria-hidden="true" />
-                </div>
-                <div className={styles.brandMeta}>
-                  <span className={styles.brandTitle}>CoVie Admin</span>
-                  <span className={styles.brandSubtitle}>
-                    <span className={styles.liveDot} aria-hidden="true" />
-                    Hệ thống vận hành
-                  </span>
-                </div>
-              </Link>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className={styles.collapseToggle}
-                onClick={() => setIsCollapsed(true)}
-                title="Thu gọn thanh điều hướng"
-                aria-label="Thu gọn menu"
-              >
-                <CaretLeft size={14} weight="bold" aria-hidden="true" />
-              </Button>
-            </div>
-          )}
-
-          {!isCollapsed && (
-            <>
-              <div className={styles.quickActions}>
-                <Link
-                  href="/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className={styles.storefrontLink}
-                  title="Mở giao diện Chợ CoVie công khai"
-                >
-                  <MarketIcon size={14} weight="bold" aria-hidden="true" />
-                  <span>Xem Chợ CoVie</span>
-                  <ArrowSquareOut size={12} weight="bold" aria-hidden="true" />
-                </Link>
-                <div style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setCommandOpen(true)}
-                    aria-label="Mở bảng lệnh nhanh (Ctrl+K)"
-                    title="Tìm nhanh (Ctrl+K)"
-                  >
-                    <Command size={16} weight="bold" aria-hidden="true" />
-                  </Button>
-                  <ThemeToggle size="sm" />
-                </div>
+            {!isCollapsed && (
+              <div className={styles.brandMeta}>
+                <span className={styles.brandTitle}>CoVie Marketplace</span>
+                <span className={styles.brandSubtitle}>
+                  <span className={styles.liveDot} aria-hidden="true" />
+                  Admin Center
+                </span>
               </div>
+            )}
+          </Link>
+        </div>
 
-              <div style={{ padding: "0 2px" }}>
-                <SearchInput
-                  placeholder="Lọc menu quản trị..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  aria-label="Lọc menu quản trị"
-                  size="sm"
-                  clearable
-                  onClear={() => setSearchQuery("")}
-                />
-              </div>
-            </>
-          )}
+        <div className={styles.dashedDivider} aria-hidden="true" />
+
+        {/* Mercur Sidebar Search Trigger (⌘K) */}
+        <div className={styles.searchbarWrap}>
+          <button
+            type="button"
+            className={styles.searchbarBtn}
+            onClick={() => setCommandOpen(true)}
+            aria-label="Mở bảng lệnh nhanh (Ctrl+K)"
+            title="Tìm nhanh (Ctrl+K)"
+          >
+            <MagnifyingGlass size={15} weight="regular" aria-hidden="true" />
+            {!isCollapsed && (
+              <>
+                <span className={styles.searchbarLabel}>Tìm nhanh</span>
+                <kbd className={styles.searchbarKbd}>⌘K</kbd>
+              </>
+            )}
+          </button>
         </div>
 
         {renderNavSections(isCollapsed)}
+
+        <div className={styles.dashedDivider} aria-hidden="true" />
 
         <div className={isCollapsed ? styles.collapsedFooter : styles.footer}>
           {!isCollapsed ? (
@@ -412,7 +361,6 @@ export function AdminShell({ children, user }: AdminShellProps) {
                   ) : null}
                 </div>
               </div>
-
               <div className={styles.footerActions}>
                 <Button href="/" variant="secondary" size="sm" fullWidth iconLeft={<MarketIcon size={14} />}>
                   Về Chợ
@@ -426,19 +374,15 @@ export function AdminShell({ children, user }: AdminShellProps) {
                   onClick={handleLogout}
                   iconLeft={<SignOut size={14} />}
                 >
-                  Đăng xuất
+                  Thoát
                 </Button>
               </div>
             </>
           ) : (
             <>
-              <ThemeToggle size="sm" />
               <div className={styles.collapsedUserAvatar} title={email ? `${displayName} (${email})` : displayName}>
                 {initials}
               </div>
-              <Button href="/" variant="ghost" size="sm" aria-label="Về Chợ CoVie" title="Về Chợ CoVie">
-                <MarketIcon size={16} aria-hidden="true" />
-              </Button>
               <Button
                 type="button"
                 variant="danger"
@@ -448,16 +392,55 @@ export function AdminShell({ children, user }: AdminShellProps) {
                 title="Đăng xuất"
                 aria-label="Đăng xuất"
               >
-                <SignOut size={16} aria-hidden="true" />
+                <SignOut size={15} aria-hidden="true" />
               </Button>
             </>
           )}
         </div>
       </aside>
 
-      <main id="main-content" tabIndex={-1} className="workspace-main admin-main">
-        {children}
-      </main>
+      {/* MERCUR ADMIN WORKSPACE COLUMN (Topbar + Gutter) */}
+      <div className={styles.workspaceColumn}>
+        <div className={styles.topbar}>
+          <div className={styles.topbarLeft}>
+            <button
+              type="button"
+              className={styles.topbarToggle}
+              onClick={() => setIsCollapsed((v) => !v)}
+              aria-label={isCollapsed ? "Mở rộng menu" : "Thu gọn menu"}
+              aria-expanded={!isCollapsed}
+              title={isCollapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
+            >
+              <SidebarSimple size={16} weight="regular" aria-hidden="true" />
+            </button>
+            <nav className={styles.breadcrumbs} aria-label="Đường dẫn quản trị">
+              <Link href="/admin" className={styles.breadcrumbRoot}>
+                CoVie Admin
+              </Link>
+              <CaretRight size={12} weight="bold" aria-hidden="true" />
+              <span className={styles.breadcrumbCurrent}>{currentPageLabel}</span>
+            </nav>
+          </div>
+          <div className={styles.topbarRight}>
+            <Link
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+              className={styles.storefrontLink}
+              title="Mở giao diện Chợ CoVie công khai"
+            >
+              <MarketIcon size={13} weight="regular" aria-hidden="true" />
+              <span>Xem Chợ CoVie</span>
+              <ArrowSquareOut size={12} weight="regular" aria-hidden="true" />
+            </Link>
+            <ThemeToggle size="sm" />
+          </div>
+        </div>
+
+        <main id="main-content" tabIndex={-1} className="workspace-main admin-main">
+          <div className={styles.gutter}>{children}</div>
+        </main>
+      </div>
     </div>
   );
 }

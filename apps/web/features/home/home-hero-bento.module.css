@@ -1,176 +1,199 @@
-.bento {
+/* ==========================================================================
+   Mercur Hero Split Architecture (01-mercur@fd2167a sections/Hero/Hero.tsx)
+   ========================================================================== */
+
+.heroSection {
+  width: 100%;
+  padding: 16px 16px 0;
+  color: var(--mercur-content-primary, #090909);
+}
+
+@media (min-width: 1024px) {
+  .heroSection {
+    padding: 20px 32px 0;
+  }
+}
+
+.heroGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 1fr;
+  gap: 0;
   width: 100%;
 }
 
-.primaryCard {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 20px;
-  padding: clamp(24px, 3.2vw, 40px);
-  border-radius: var(--covie-radius-xl, 24px);
-  background: linear-gradient(
-    135deg,
-    var(--covie-brand-subtle, #ecfdf5) 0%,
-    var(--covie-surface, #ffffff) 68%
-  );
-  border: 1px solid var(--covie-brand-border, #a7f3d0);
-  box-shadow: var(--covie-shadow-sm);
-  overflow: hidden;
+@media (min-width: 1024px) {
+  .heroGrid {
+    grid-template-columns: 1fr 1fr;
+    min-height: 540px;
+  }
 }
 
-.eyebrow {
+.imageCol {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid var(--mercur-border-primary, #eeeeee);
+  background: var(--mercur-bg-secondary, #f7f7f7);
+  order: 2;
+}
+
+@media (min-width: 1024px) {
+  .imageCol {
+    order: 1;
+    aspect-ratio: auto;
+    min-height: 540px;
+  }
+}
+
+.heroImage {
+  object-fit: cover;
+  object-position: center;
+}
+
+.contentCol {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  order: 1;
+}
+
+@media (min-width: 1024px) {
+  .contentCol {
+    order: 2;
+  }
+}
+
+.textBox {
+  flex: 1 1 auto;
+  border: 1px solid var(--mercur-border-primary, #eeeeee);
+  border-radius: 8px;
+  padding: 28px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 18px;
+  background: var(--mercur-bg-primary, #ffffff);
+}
+
+@media (min-width: 1024px) {
+  .textBox {
+    padding: 40px 36px 36px;
+  }
+}
+
+.locationChip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   align-self: flex-start;
   padding: 5px 12px;
-  border-radius: var(--covie-radius-full);
-  background: var(--covie-surface);
-  border: 1px solid var(--covie-brand-border);
-  color: var(--covie-accent);
+  border: 1px solid var(--mercur-border-primary, #eeeeee);
+  border-radius: 4px;
+  background: var(--mercur-bg-secondary, #f7f7f7);
+  color: var(--mercur-content-primary, #090909);
+  font-family: var(--font-display);
   font-size: 12px;
-  font-weight: 700;
-}
-
-.headline {
-  margin: 0;
-  font-size: clamp(24px, 3vw, 40px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  color: var(--covie-text);
-  max-width: 18ch;
-}
-
-.subcopy {
-  margin: 0;
-  font-size: clamp(14px, 1.2vw, 16px);
-  line-height: 1.55;
-  color: var(--covie-text-secondary);
-  max-width: 52ch;
-}
-
-.ctaRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.sideStack {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-
-.sideTile {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 22px 24px;
-  border-radius: var(--covie-radius-xl, 24px);
-  border: 1px solid var(--covie-border);
-  background: var(--covie-surface);
-  text-decoration: none;
-  color: var(--covie-text);
-  box-shadow: var(--covie-shadow-xs);
-  transition:
-    transform var(--motion-duration-base) var(--motion-ease-standard),
-    border-color var(--motion-duration-base) var(--motion-ease-standard),
-    box-shadow var(--motion-duration-base) var(--motion-ease-standard);
-}
-
-.sideTile:hover {
-  transform: translateY(-2px);
-  border-color: var(--covie-accent);
-  box-shadow: var(--covie-shadow-md);
-}
-
-.sideTileService {
-  background: linear-gradient(135deg, var(--covie-info-bg) 0%, var(--covie-surface) 75%);
-  border-color: var(--covie-info-border);
-}
-
-.sideTileResale {
-  background: linear-gradient(135deg, var(--covie-warning-bg) 0%, var(--covie-surface) 75%);
-  border-color: var(--covie-warning-border);
-}
-
-.sideTileContent {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.sideTileLabel {
-  font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--covie-muted);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
-.sideTileTitle {
+.locationChip:hover {
+  background: var(--mercur-bg-action, #090909);
+  border-color: var(--mercur-bg-action, #090909);
+  color: var(--mercur-content-on-action, #ffffff);
+}
+
+.heading {
   margin: 0;
-  font-size: 19px;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 3.9vw, 56px);
+  line-height: 1.06;
+  font-weight: 600;
   letter-spacing: -0.02em;
-  color: var(--covie-text);
-  line-height: 1.25;
+  text-transform: uppercase;
+  color: var(--mercur-content-primary, #090909);
+  max-width: 620px;
 }
 
-.sideTileLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--covie-accent);
-  margin-top: 4px;
+.paragraph {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 300;
+  color: var(--mercur-content-secondary, #525252);
+  max-width: 520px;
 }
 
-.sideTileIcon {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
+/* Mercur signature dual square split CTA tiles (h-[72px] lg:h-[144px]) */
+.splitActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 76px;
+}
+
+@media (min-width: 1024px) {
+  .splitActions {
+    height: 140px;
+  }
+}
+
+.actionTile {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 18px 20px;
+  border: 1px solid var(--mercur-border-primary, #eeeeee);
+  border-radius: 8px;
+  background: var(--mercur-bg-primary, #ffffff);
+  color: var(--mercur-content-primary, #090909);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 260ms var(--motion-ease-standard), color 260ms var(--motion-ease-standard), border-color 260ms ease;
+}
+
+@media (min-width: 1024px) {
+  .actionTile {
+    padding: 24px;
+    font-size: 16px;
+  }
+}
+
+.actionHash {
+  display: none;
+}
+
+.actionTile:hover {
+  background: var(--mercur-bg-action, #090909);
+  border-color: var(--mercur-bg-action, #090909);
+  color: var(--mercur-content-on-action, #ffffff);
+}
+
+.actionTile:hover .actionHash {
+  display: inline;
+}
+
+.actionArrow {
   flex-shrink: 0;
-  background: var(--covie-surface);
-  border: 1px solid var(--covie-border);
-  color: var(--covie-accent);
-  box-shadow: var(--covie-shadow-xs);
+  transition: transform 220ms var(--motion-ease-standard);
 }
 
-@media (min-width: 720px) {
-  .sideStack {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1100px) {
-  .bento {
-    grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
-  }
-
-  .sideStack {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.actionTile:hover .actionArrow {
+  transform: translateX(4px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sideTile {
+  .actionTile,
+  .actionArrow {
     transition: none;
-  }
-  .sideTile:hover {
-    transform: none;
   }
 }

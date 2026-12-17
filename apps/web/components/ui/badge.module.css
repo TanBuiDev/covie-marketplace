@@ -1,17 +1,17 @@
+/* Mercur Crisp Status Badges */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
   font-weight: 500;
   line-height: 1.25;
-  border-radius: 9999px;
+  border-radius: 6px;
   white-space: nowrap;
   vertical-align: middle;
   transition: all 0.15s ease;
   user-select: none;
 }
 
-/* Sizes */
 .sizeXs {
   font-size: 0.6875rem;
   padding: 0.125rem 0.4375rem;
@@ -19,15 +19,14 @@
 
 .sizeSm {
   font-size: 0.75rem;
-  padding: 0.2rem 0.55rem;
+  padding: 0.1875rem 0.5rem;
 }
 
 .sizeMd {
   font-size: 0.8125rem;
-  padding: 0.25rem 0.75rem;
+  padding: 0.25rem 0.625rem;
 }
 
-/* Status Dot */
 .dot {
   width: 6px;
   height: 6px;
@@ -39,10 +38,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1em;
+  font-size: 1.05em;
 }
 
-/* Remove button */
 .removeBtn {
   background: transparent;
   border: none;
@@ -52,7 +50,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9999px;
+  border-radius: 4px;
   opacity: 0.65;
   transition: opacity 0.15s ease;
   color: inherit;
@@ -73,53 +71,53 @@
   color: var(--covie-text-secondary);
   border: 1px solid var(--covie-border);
 }
-.subtleNeutral .dot { background-color: #64748b; }
+.subtleNeutral .dot { background-color: #737373; }
 
 .subtlePrimary {
   background-color: var(--covie-brand-subtle);
-  color: var(--covie-accent);
-  border: 1px solid var(--covie-brand-border);
+  color: var(--covie-text);
+  border: 1px solid var(--covie-border-strong);
 }
-.subtlePrimary .dot { background-color: #047857; }
+.subtlePrimary .dot { background-color: var(--covie-accent); }
 
 .subtleSuccess {
-  background-color: var(--covie-brand-subtle);
-  color: var(--covie-accent);
-  border: 1px solid var(--covie-brand-border);
+  background-color: var(--covie-success-bg);
+  color: var(--covie-success);
+  border: 1px solid var(--covie-success-border);
 }
-.subtleSuccess .dot { background-color: #059669; }
+.subtleSuccess .dot { background-color: var(--covie-success); }
 
 .subtleWarning {
   background-color: var(--covie-warning-bg);
   color: var(--covie-warning);
   border: 1px solid var(--covie-warning-border);
 }
-.subtleWarning .dot { background-color: #d97706; }
+.subtleWarning .dot { background-color: var(--covie-warning); }
 
 .subtleDanger {
   background-color: var(--covie-danger-bg);
   color: var(--covie-danger);
   border: 1px solid var(--covie-danger-border);
 }
-.subtleDanger .dot { background-color: #dc2626; }
+.subtleDanger .dot { background-color: var(--covie-danger); }
 
 .subtleInfo {
   background-color: var(--covie-info-bg);
   color: var(--covie-info);
   border: 1px solid var(--covie-info-border);
 }
-.subtleInfo .dot { background-color: #2563eb; }
+.subtleInfo .dot { background-color: var(--covie-info); }
 
 .subtlePurple {
-  background-color: #faf5ff;
-  color: #6b21a8;
-  border: 1px solid #e9d5ff;
+  background-color: #f5f3ff;
+  color: #5b21b6;
+  border: 1px solid #ddd6fe;
 }
-.subtlePurple .dot { background-color: #7e22ce; }
+.subtlePurple .dot { background-color: #6d28d9; }
 
 /* Tone Solid */
 .solidNeutral {
-  background-color: #475569;
+  background-color: #404040;
   color: #ffffff;
   border: 1px solid transparent;
 }
@@ -130,17 +128,17 @@
   color: var(--covie-text-inverse);
   border: 1px solid transparent;
 }
-.solidPrimary .dot { background-color: #ffffff; }
+.solidPrimary .dot { background-color: var(--covie-text-inverse); }
 
 .solidSuccess {
-  background-color: var(--covie-accent);
-  color: var(--covie-text-inverse);
+  background-color: var(--covie-success);
+  color: #ffffff;
   border: 1px solid transparent;
 }
 .solidSuccess .dot { background-color: #ffffff; }
 
 .solidWarning {
-  background-color: #d97706;
+  background-color: var(--covie-warning);
   color: #ffffff;
   border: 1px solid transparent;
 }
@@ -154,14 +152,14 @@
 .solidDanger .dot { background-color: #ffffff; }
 
 .solidInfo {
-  background-color: #2563eb;
+  background-color: var(--covie-info);
   color: #ffffff;
   border: 1px solid transparent;
 }
 .solidInfo .dot { background-color: #ffffff; }
 
 .solidPurple {
-  background-color: #7e22ce;
+  background-color: #6d28d9;
   color: #ffffff;
   border: 1px solid transparent;
 }
@@ -173,46 +171,46 @@
   color: var(--covie-text-secondary);
   border: 1px solid var(--covie-border-strong);
 }
-.outlineNeutral .dot { background-color: #64748b; }
+.outlineNeutral .dot { background-color: #737373; }
 
 .outlinePrimary {
   background-color: transparent;
   color: var(--covie-accent);
   border: 1px solid var(--covie-accent);
 }
-.outlinePrimary .dot { background-color: #047857; }
+.outlinePrimary .dot { background-color: var(--covie-accent); }
 
 .outlineSuccess {
   background-color: transparent;
-  color: var(--covie-accent);
-  border: 1px solid var(--covie-accent);
+  color: var(--covie-success);
+  border: 1px solid var(--covie-success);
 }
-.outlineSuccess .dot { background-color: #059669; }
+.outlineSuccess .dot { background-color: var(--covie-success); }
 
 .outlineWarning {
   background-color: transparent;
   color: var(--covie-warning);
-  border: 1px solid #d97706;
+  border: 1px solid var(--covie-warning);
 }
-.outlineWarning .dot { background-color: #d97706; }
+.outlineWarning .dot { background-color: var(--covie-warning); }
 
 .outlineDanger {
   background-color: transparent;
   color: var(--covie-danger);
   border: 1px solid var(--covie-danger);
 }
-.outlineDanger .dot { background-color: #dc2626; }
+.outlineDanger .dot { background-color: var(--covie-danger); }
 
 .outlineInfo {
   background-color: transparent;
   color: var(--covie-info);
-  border: 1px solid #2563eb;
+  border: 1px solid var(--covie-info);
 }
-.outlineInfo .dot { background-color: #2563eb; }
+.outlineInfo .dot { background-color: var(--covie-info); }
 
 .outlinePurple {
   background-color: transparent;
-  color: #6b21a8;
-  border: 1px solid #7e22ce;
+  color: #6d28d9;
+  border: 1px solid #6d28d9;
 }
-.outlinePurple .dot { background-color: #7e22ce; }
+.outlinePurple .dot { background-color: #6d28d9; }

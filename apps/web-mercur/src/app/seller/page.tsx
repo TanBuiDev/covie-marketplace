@@ -44,25 +44,25 @@ function SellerOverviewContent({ merchant }: { merchant: CovieMerchantSummary })
       label: 'Đơn hàng gần đây',
       value: counts.orders,
       href: '/seller/orders',
-      icon: <ClipboardList className="h-5 w-5 text-[#059669]" />,
+      icon: <ClipboardList className="h-5 w-5 text-[#047857]" />,
     },
     {
       label: 'Nhu cầu quanh bạn',
       value: counts.needs,
       href: '/seller/needs',
-      icon: <Megaphone className="h-5 w-5 text-[#059669]" />,
+      icon: <Megaphone className="h-5 w-5 text-[#047857]" />,
     },
     {
       label: 'Mặt hàng đang quản lý',
       value: counts.catalog,
       href: '/seller/catalog',
-      icon: <Package className="h-5 w-5 text-[#059669]" />,
+      icon: <Package className="h-5 w-5 text-[#047857]" />,
     },
     {
       label: 'Chi nhánh hoạt động',
       value: counts.locations,
       href: '/seller/locations',
-      icon: <MapPin className="h-5 w-5 text-[#059669]" />,
+      icon: <MapPin className="h-5 w-5 text-[#047857]" />,
     },
   ];
 
@@ -73,13 +73,13 @@ function SellerOverviewContent({ merchant }: { merchant: CovieMerchantSummary })
           <Link
             key={c.label}
             href={c.href}
-            className="group rounded-2xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-[#6EE7B7]"
+            className="group rounded-2xl border border-[#DEDAD1] bg-white p-5 transition-colors hover:border-[#86C9A5]"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[13px] font-medium text-[#475569]">{c.label}</span>
+              <span className="text-[13px] font-medium text-[#555C54]">{c.label}</span>
               {c.icon}
             </div>
-            <div className="mt-3 text-[28px] font-bold tabular-nums text-[#0F172A]">
+            <div className="mt-3 text-[28px] font-bold tabular-nums text-[#252824]">
               {counts.loading ? '—' : c.value}
             </div>
             <div className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-[#047857] group-hover:underline">
@@ -90,8 +90,8 @@ function SellerOverviewContent({ merchant }: { merchant: CovieMerchantSummary })
         ))}
       </div>
 
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6">
-        <h2 className="text-[16px] font-bold text-[#0F172A]">Thao tác nhanh</h2>
+      <div className="rounded-2xl border border-[#DEDAD1] bg-white p-6">
+        <h2 className="text-[16px] font-bold text-[#252824]">Thao tác nhanh</h2>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link
             href="/seller/needs"
@@ -102,13 +102,13 @@ function SellerOverviewContent({ merchant }: { merchant: CovieMerchantSummary })
           </Link>
           <Link
             href="/seller/orders"
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-5 text-[13px] font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#DEDAD1] bg-white px-5 text-[13px] font-semibold text-[#252824] hover:bg-[#FAF8F4]"
           >
             <span>Xử lý đơn hàng mới</span>
           </Link>
           <Link
             href="/seller/inventory"
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-5 text-[13px] font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#DEDAD1] bg-white px-5 text-[13px] font-semibold text-[#252824] hover:bg-[#FAF8F4]"
           >
             <span>Cập nhật tồn kho chi nhánh</span>
           </Link>

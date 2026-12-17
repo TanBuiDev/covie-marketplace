@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { clientApi, formatVnd } from '@/lib/covie-api';
+import { OrderComplaintSection } from '@/components/orders/OrderComplaintSection';
 import {
   formatOrderStatusVi,
   getOrderStatusBadgeClass,
@@ -155,7 +156,7 @@ export default function OrderDetailPage() {
 
   if (loading) {
     return (
-      <main id="main-content" className="mercur-container py-12 text-center text-[14px] text-[#475569]">
+      <main id="main-content" className="mercur-container py-12 text-center text-[14px] text-[#555C54]">
         Đang tải chi tiết đơn hàng...
       </main>
     );
@@ -164,9 +165,9 @@ export default function OrderDetailPage() {
   if (error || !order) {
     return (
       <main id="main-content" className="mercur-container py-12 text-center">
-        <XCircle className="mx-auto h-10 w-10 text-[#B91C1C]" aria-hidden="true" />
-        <h1 className="mt-3 text-[20px] font-bold text-[#0F172A]">Không thể hiển thị đơn hàng</h1>
-        <p className="mt-1 text-[14px] text-[#475569]">{error}</p>
+        <XCircle className="mx-auto h-10 w-10 text-[#942F28]" aria-hidden="true" />
+        <h1 className="mt-3 text-[20px] font-bold text-[#252824]">Không thể hiển thị đơn hàng</h1>
+        <p className="mt-1 text-[14px] text-[#555C54]">{error}</p>
         <Link
           href="/orders"
           className="mt-5 inline-flex h-10 items-center gap-1.5 rounded-full bg-[#047857] px-5 text-[13px] font-semibold text-white"
@@ -186,7 +187,7 @@ export default function OrderDetailPage() {
     <main id="main-content" className="mercur-container py-8">
       <Link
         href="/orders"
-        className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#475569] hover:text-[#047857]"
+        className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#555C54] hover:text-[#047857]"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         <span>Quay lại danh sách đơn</span>
@@ -195,7 +196,7 @@ export default function OrderDetailPage() {
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-[26px] font-bold tracking-[-0.025em] text-[#0F172A]">
+            <h1 className="text-[26px] font-bold tracking-[-0.025em] text-[#252824]">
               Đơn #{order.orderCode || order.id.slice(0, 8)}
             </h1>
             <span
@@ -208,7 +209,7 @@ export default function OrderDetailPage() {
                 : formatOrderStatusVi(order.status)}
             </span>
           </div>
-          <p className="mt-1 text-[13px] text-[#475569]">
+          <p className="mt-1 text-[13px] text-[#555C54]">
             {order.createdAt ? `Đặt lúc ${new Date(order.createdAt).toLocaleString('vi-VN')}` : ''}
             {order.paymentMethod ? ` · Thanh toán: ${order.paymentMethod}` : ''}
           </p>
@@ -229,7 +230,7 @@ export default function OrderDetailPage() {
                   className={`inline-flex h-10 items-center rounded-full px-5 text-[13px] font-semibold transition-colors disabled:opacity-50 ${
                     cfg.tone === 'primary'
                       ? 'bg-[#047857] text-white hover:bg-[#065F46]'
-                      : 'border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] hover:bg-[#FEE2E2]'
+                      : 'border border-[#ECC6BD] bg-[#FCEBE7] text-[#942F28] hover:bg-[#F5D6CE]'
                   }`}
                 >
                   {actionBusy === act ? 'Đang xử lý...' : cfg.label}
@@ -243,10 +244,10 @@ export default function OrderDetailPage() {
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
           {/* Items */}
-          <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6">
-            <div className="mb-4 flex items-center justify-between border-b border-[#F1F5F9] pb-3">
-              <div className="flex items-center gap-2 font-bold text-[#0F172A]">
-                <Store className="h-4 w-4 text-[#059669]" aria-hidden="true" />
+          <section className="rounded-[22px] border border-[#DEDAD1] bg-white p-6">
+            <div className="mb-4 flex items-center justify-between border-b border-[#DEDAD1] pb-3">
+              <div className="flex items-center gap-2 font-bold text-[#252824]">
+                <Store className="h-4 w-4 text-[#047857]" aria-hidden="true" />
                 <span>{order.merchant?.name || 'Cửa hàng CoVie'}</span>
               </div>
               {order.merchant?.id && (
@@ -259,18 +260,18 @@ export default function OrderDetailPage() {
               )}
             </div>
 
-            <ul className="divide-y divide-[#F1F5F9]">
+            <ul className="divide-y divide-[#DEDAD1]">
               {(order.items || []).map((it, idx) => (
                 <li key={it.id || idx} className="flex items-center justify-between gap-4 py-3.5">
                   <div>
-                    <p className="text-[15px] font-semibold text-[#0F172A]">
+                    <p className="text-[15px] font-semibold text-[#252824]">
                       {it.itemName || 'Sản phẩm'}
                     </p>
-                    <p className="text-[13px] text-[#475569]">
+                    <p className="text-[13px] text-[#555C54]">
                       {it.variantName ? `${it.variantName} · ` : ''}Số lượng: {it.quantity}
                     </p>
                   </div>
-                  <span className="text-[15px] font-bold tabular-nums text-[#0F172A]">
+                  <span className="text-[15px] font-bold tabular-nums text-[#252824]">
                     {formatVnd(it.lineTotal ?? (it.unitPrice || 0) * it.quantity)}
                   </span>
                 </li>
@@ -280,18 +281,18 @@ export default function OrderDetailPage() {
 
           {/* Timeline */}
           {order.timeline && order.timeline.length > 0 && (
-            <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6">
-              <h2 className="mb-4 flex items-center gap-2 text-[16px] font-bold text-[#0F172A]">
-                <Clock className="h-4 w-4 text-[#059669]" aria-hidden="true" />
+            <section className="rounded-[22px] border border-[#DEDAD1] bg-white p-6">
+              <h2 className="mb-4 flex items-center gap-2 text-[16px] font-bold text-[#252824]">
+                <Clock className="h-4 w-4 text-[#047857]" aria-hidden="true" />
                 <span>Lịch sử trạng thái</span>
               </h2>
-              <ol className="space-y-3 border-l-2 border-[#A7F3D0] pl-4">
+              <ol className="space-y-3 border-l-2 border-[#86C9A5] pl-4">
                 {order.timeline.map((ev, i) => (
                   <li key={ev.id || i} className="text-[13px]">
-                    <p className="font-semibold text-[#0F172A]">{ev.eventType}</p>
-                    {ev.note && <p className="text-[#475569]">{ev.note}</p>}
+                    <p className="font-semibold text-[#252824]">{ev.eventType}</p>
+                    {ev.note && <p className="text-[#555C54]">{ev.note}</p>}
                     {ev.createdAt && (
-                      <p className="text-[12px] text-[#64748B]">
+                      <p className="text-[12px] text-[#555C54]">
                         {new Date(ev.createdAt).toLocaleString('vi-VN')}
                       </p>
                     )}
@@ -301,10 +302,13 @@ export default function OrderDetailPage() {
             </section>
           )}
 
+          {/* Order Complaint / CSKH Section (POL-03) */}
+          <OrderComplaintSection orderId={order.id} />
+
           {/* Review form when COMPLETED */}
           {order.status === 'COMPLETED' && !reviewSubmitted && (
-            <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6">
-              <h2 className="text-[16px] font-bold text-[#0F172A]">Đánh giá đơn hàng</h2>
+            <section className="rounded-[22px] border border-[#DEDAD1] bg-white p-6">
+              <h2 className="text-[16px] font-bold text-[#252824]">Đánh giá đơn hàng</h2>
               <form onSubmit={handleSubmitReview} className="mt-3 space-y-3">
                 <div className="flex items-center gap-1.5">
                   {[1, 2, 3, 4, 5].map((n) => (
@@ -330,7 +334,7 @@ export default function OrderDetailPage() {
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   placeholder="Chia sẻ trải nghiệm thực tế về chất lượng hàng hóa/dịch vụ..."
-                  className="w-full rounded-xl border border-[#CBD5E1] p-3 text-[14px] text-[#0F172A] focus:border-[#059669] focus:outline-none"
+                  className="w-full rounded-xl border border-[#797F75] p-3 text-[14px] text-[#252824] focus:border-[#047857] focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -347,41 +351,46 @@ export default function OrderDetailPage() {
 
         {/* Summary Sidebar */}
         <aside className="space-y-5 lg:col-span-4">
-          <div className="rounded-[22px] border border-[#E2E8F0] bg-[#F8FAFC] p-6 text-[14px]">
-            <h2 className="text-[16px] font-bold text-[#0F172A]">Tổng kết thanh toán</h2>
+          <div className="rounded-[22px] border border-[#DEDAD1] bg-[#FAF8F4] p-6 text-[14px]">
+            <h2 className="text-[16px] font-bold text-[#252824]">Tổng kết thanh toán</h2>
             <div className="mt-4 space-y-2.5">
-              <div className="flex justify-between text-[#475569]">
+              <div className="flex justify-between text-[#555C54]">
                 <span>Tạm tính</span>
-                <span className="font-semibold tabular-nums text-[#0F172A]">
+                <span className="font-semibold tabular-nums text-[#252824]">
                   {formatVnd(order.pricing?.subtotal)}
                 </span>
               </div>
-              <div className="flex justify-between text-[#475569]">
+              <div className="flex justify-between text-[#555C54]">
                 <span>Phí giao nhận</span>
-                <span className="font-semibold tabular-nums text-[#0F172A]">
+                <span className="font-semibold tabular-nums text-[#252824]">
                   {order.pricing?.shippingFee != null
                     ? formatVnd(order.pricing.shippingFee)
-                    : 'Thỏa thuận'}
+                    : 'Phí giao hàng đang thỏa thuận'}
                 </span>
               </div>
-              <div className="flex justify-between border-t border-[#E2E8F0] pt-3 text-[17px] font-bold text-[#0F172A]">
-                <span>Tổng cộng</span>
+              <div className="flex justify-between border-t border-[#DEDAD1] pt-3 text-[17px] font-bold text-[#252824]">
+                <span>{order.pricing?.total != null ? 'Tổng cộng' : 'Tiền hàng tạm tính'}</span>
                 <span className="tabular-nums text-[#047857]">{formatVnd(totalAmount)}</span>
               </div>
+              {order.pricing?.total == null && (
+                <p className="text-[12px] text-[#704800]">
+                  Phí giao hàng đang thỏa thuận trực tiếp với cửa hàng (chưa cộng vào tổng cuối).
+                </p>
+              )}
             </div>
           </div>
 
           {order.fulfillment && (
-            <div className="rounded-[22px] border border-[#E2E8F0] bg-white p-6 text-[13px]">
-              <h2 className="flex items-center gap-1.5 text-[15px] font-bold text-[#0F172A]">
-                <MapPin className="h-4 w-4 text-[#059669]" aria-hidden="true" />
+            <div className="rounded-[22px] border border-[#DEDAD1] bg-white p-6 text-[13px]">
+              <h2 className="flex items-center gap-1.5 text-[15px] font-bold text-[#252824]">
+                <MapPin className="h-4 w-4 text-[#047857]" aria-hidden="true" />
                 <span>Thông tin giao nhận</span>
               </h2>
-              <p className="mt-2 font-medium text-[#0F172A]">
+              <p className="mt-2 font-medium text-[#252824]">
                 Hình thức: {order.fulfillment.method || 'Tiêu chuẩn'}
               </p>
               {order.fulfillment.addressText && (
-                <p className="mt-1 text-[#475569]">{order.fulfillment.addressText}</p>
+                <p className="mt-1 text-[#555C54]">{order.fulfillment.addressText}</p>
               )}
             </div>
           )}

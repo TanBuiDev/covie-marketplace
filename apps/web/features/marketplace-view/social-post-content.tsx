@@ -195,13 +195,14 @@ function Gallery({
     );
   };
 
+  const safeAriaName = name.replace(/[<>&"']/g, "");
   const isCollageActive = layout === "collage" && multiple && index === 0;
 
   return (
     <section
       className={styles.postGallery}
       role="region"
-      aria-label={`${mixed ? "Ảnh và video" : "Ảnh"} ${name}`}
+      aria-label={`${mixed ? "Ảnh và video" : "Ảnh"} ${safeAriaName}`}
       tabIndex={multiple ? 0 : undefined}
       onKeyDown={(event) => {
         if (!multiple || event.target !== event.currentTarget || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
@@ -235,7 +236,7 @@ function Gallery({
           <Link
             className={styles.media}
             href={href}
-            aria-label={`Xem ${name}`}
+            aria-label={`Xem ${safeAriaName}`}
             onClick={(event) => {
               if (video || (event.target as HTMLElement).closest("video,button")) return;
               event.preventDefault();

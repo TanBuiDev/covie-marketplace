@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="xMidYMid meet" width="400" height="400" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="400" height="400" fill="#F7F7F7"/>
+  <rect x="164" y="164" width="72" height="72" rx="6" stroke="#D4D4D4" stroke-width="1.5"/>
+  <circle cx="188" cy="188" r="6" stroke="#A3A3A3" stroke-width="1.5"/>
+  <path d="M170 226L192 204L206 218L218 206L230 226" stroke="#A3A3A3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

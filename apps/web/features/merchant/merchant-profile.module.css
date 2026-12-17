@@ -114,11 +114,11 @@
   gap: 16px;
 }
 
-/* Hero cover banner */
+/* Hero cover banner — Mercur SellerPageHeader architectural box */
 .hero {
-  background: linear-gradient(135deg, var(--covie-surface) 0%, var(--covie-brand-subtle) 100%);
-  border: 1px solid var(--covie-brand-border);
-  border-radius: 16px;
+  background: var(--mercur-bg-secondary, #f7f7f7);
+  border: 1px solid var(--mercur-border-primary, #eeeeee);
+  border-radius: 8px;
   min-height: 140px;
   overflow: hidden;
   position: relative;
@@ -129,10 +129,7 @@
 }
 
 .heroPattern {
-  background: radial-gradient(circle at 80% 20%, rgba(5, 150, 105, 0.12) 0%, transparent 60%);
-  height: 100%;
-  position: absolute;
-  width: 100%;
+  display: none;
 }
 
 .heroContent {
@@ -193,9 +190,9 @@
 /* Identity card */
 .identity {
   align-items: center;
-  background: var(--covie-surface);
-  border: 1px solid var(--covie-border);
-  border-radius: 16px;
+  background: var(--mercur-bg-primary, #ffffff);
+  border: 1px solid var(--mercur-border-primary, #eeeeee);
+  border-radius: 8px;
   box-sizing: border-box;
   display: flex;
   gap: 14px;
@@ -204,12 +201,13 @@
 
 .avatar {
   align-items: center;
-  background: var(--covie-brand-subtle);
-  border: 1.5px solid var(--covie-brand-border);
-  border-radius: 16px;
-  color: var(--covie-accent);
+  background: var(--mercur-bg-action, #090909);
+  border: 1px solid var(--mercur-border-primary, #eeeeee);
+  border-radius: 8px;
+  color: var(--mercur-content-on-action, #ffffff);
   display: flex;
   flex-shrink: 0;
+  font-family: var(--font-display);
   font-size: 18px;
   font-weight: 700;
   height: 54px;
@@ -312,7 +310,7 @@
 }
 
 .reputation progress {
-  accent-color: #059669;
+  accent-color: var(--covie-accent);
   border-radius: 999px;
   height: 6px;
   width: 100%;
@@ -638,7 +636,7 @@
 .more:hover,
 .catalogState a:hover {
   background: var(--covie-accent);
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+  box-shadow: 0 4px 12px var(--covie-focus-ring);
   color: var(--covie-text-inverse);
   transform: translateY(-1px);
 }
@@ -714,28 +712,30 @@
     gap: 32px;
     grid-template-columns: 380px minmax(0, 1fr);
     margin: 0 auto;
-    max-width: 1120px;
+    max-width: 1440px;
     padding: 24px 32px 64px;
     width: 100%;
   }
 
   .desktopTitle {
-    color: var(--covie-text);
+    color: var(--mercur-content-primary, #090909);
     display: block;
-    font-size: 26px;
-    font-weight: 800;
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 600;
+    text-transform: uppercase;
     grid-column: 1 / -1;
-    letter-spacing: -0.02em;
-    line-height: 34px;
+    letter-spacing: -0.015em;
+    line-height: 40px;
     margin: 0;
   }
 
   .desktopSummary {
     align-self: start;
-    gap: 20px;
+    gap: 16px;
     min-width: 0;
     position: sticky;
-    top: 96px;
+    top: calc(var(--buyer-desktop-header-height, 118px) + 16px);
   }
 
   .desktopPublicContent {
@@ -761,8 +761,8 @@
 @media (min-width: 1280px) {
   .body {
     gap: 40px;
-    grid-template-columns: 420px minmax(0, 1fr);
-    max-width: 1240px;
+    grid-template-columns: 400px minmax(0, 1fr);
+    max-width: 1440px;
     padding: 32px 32px 64px;
   }
 

@@ -36,17 +36,17 @@ function SellerInventoryContent({ merchant }: { merchant: CovieMerchantSummary }
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-10 text-center text-[14px] text-[#475569]">
+      <div className="rounded-2xl border border-[#DEDAD1] bg-white p-10 text-center text-[14px] text-[#555C54]">
         Đang tải tồn kho theo chi nhánh...
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+    <div className="overflow-hidden rounded-2xl border border-[#DEDAD1] bg-white">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-[14px]">
-          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-semibold uppercase tracking-wider text-[#475569]">
+          <thead className="border-b border-[#DEDAD1] bg-[#F1EEE8] text-[13px] font-semibold text-[#555C54]">
             <tr>
               <th className="px-5 py-3.5">Mặt hàng / Biến thể</th>
               <th className="px-5 py-3.5">Chi nhánh</th>
@@ -55,18 +55,18 @@ function SellerInventoryContent({ merchant }: { merchant: CovieMerchantSummary }
               <th className="px-5 py-3.5 text-right">Khả dụng</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F1F5F9]">
+          <tbody className="divide-y divide-[#DEDAD1]">
             {rows.map((r, i) => (
-              <tr key={r.locationVariantId || i} className="hover:bg-[#F8FAFC]">
-                <td className="px-5 py-4 font-semibold text-[#0F172A]">
+              <tr key={r.locationVariantId || i} className="hover:bg-[#FAF8F4]">
+                <td className="px-5 py-4 font-semibold text-[#252824]">
                   {r.itemName || 'Sản phẩm'}{' '}
-                  {r.variantName ? <span className="text-[#64748B]">· {r.variantName}</span> : null}
+                  {r.variantName ? <span className="text-[#555C54]">· {r.variantName}</span> : null}
                 </td>
-                <td className="px-5 py-4 text-[#475569]">{r.locationName || 'Chi nhánh chính'}</td>
-                <td className="px-5 py-4 text-right tabular-nums text-[#0F172A]">
+                <td className="px-5 py-4 text-[#555C54]">{r.locationName || 'Chi nhánh chính'}</td>
+                <td className="px-5 py-4 text-right tabular-nums text-[#252824]">
                   {r.stockOnHand ?? '—'}
                 </td>
-                <td className="px-5 py-4 text-right tabular-nums text-[#B45309]">
+                <td className="px-5 py-4 text-right tabular-nums text-[#704800]">
                   {r.reservedQuantity ?? 0}
                 </td>
                 <td className="px-5 py-4 text-right font-bold tabular-nums text-[#047857]">

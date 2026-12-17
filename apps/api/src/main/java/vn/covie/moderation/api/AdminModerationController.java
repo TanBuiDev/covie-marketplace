@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.covie.admin.security.AdminAccessPolicy;
+import vn.covie.admin.security.AdminGroup;
 import vn.covie.moderation.api.dto.ModerationActionRequest;
 import vn.covie.moderation.api.dto.BulkModerationRequest;
 import vn.covie.moderation.api.dto.BulkModerationResult;
@@ -45,7 +46,7 @@ public class AdminModerationController {
     @PostMapping("/{caseId}/close") public ResponseEntity<ModerationCommandResult> close(@PathVariable UUID caseId, @io.swagger.v3.oas.annotations.Parameter(required=true) @RequestHeader(value="Idempotency-Key",required=false) String key, @Valid @RequestBody ModerationActionRequest request) { return command(caseId, ModerationActionType.CLOSE, key, request); }
     @PostMapping("/bulk-actions") public ResponseEntity<BulkModerationResult> bulk(@io.swagger.v3.oas.annotations.Parameter(required=true) @RequestHeader(value="Idempotency-Key",required=false) String key, @Valid @RequestBody BulkModerationRequest request) { return ResponseEntity.ok().header("Cache-Control", "private, no-store").body(bulk.execute(key, request)); }
     private ResponseEntity<ModerationCommandResult> command(UUID caseId, ModerationActionType action, String key, ModerationActionRequest request) {
-        var actor = access.requireAdmin();
+        var actor = access.requireAnyGroup(AdminGroup.MODERATION);
         ModerationCommandResult result = idempotency.execute(actor.userId(), "moderation." + action.name().toLowerCase() + ":" + caseId,
                 key, request == null ? java.util.Map.of() : request, HttpStatus.OK.value(), ModerationCommandResult.class,
                 () -> commands.executeWithoutIdempotency(caseId, action, request));

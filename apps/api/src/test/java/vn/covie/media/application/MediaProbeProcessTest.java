@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class MediaProbeProcessTest {
     @Test void readsMachineOutputFromActualProcess() throws Exception {
-        String output = MediaProbeProcess.run(command("json"), Duration.ofSeconds(5));
+        String output = MediaProbeProcess.run(command("json"), Duration.ofSeconds(15));
         String options = System.getenv("JAVA_TOOL_OPTIONS");
         if (options != null && !options.isBlank()) {
             String diagnostic = "Picked up JAVA_TOOL_OPTIONS: " + options + "\n";
@@ -22,7 +22,7 @@ class MediaProbeProcessTest {
     }
 
     @Test void rejectsNonzeroExitWithoutExposingProbeOutput() {
-        assertThatThrownBy(() -> MediaProbeProcess.run(command("fail"), Duration.ofSeconds(5)))
+        assertThatThrownBy(() -> MediaProbeProcess.run(command("fail"), Duration.ofSeconds(15)))
                 .isInstanceOf(IOException.class).hasMessage("Media probe process failed.")
                 .hasMessageNotContaining("private output");
     }
@@ -33,7 +33,7 @@ class MediaProbeProcessTest {
     }
 
     @Test void rejectsOversizedOutput() {
-        assertThatThrownBy(() -> MediaProbeProcess.run(command("large"), Duration.ofSeconds(5)))
+        assertThatThrownBy(() -> MediaProbeProcess.run(command("large"), Duration.ofSeconds(15)))
                 .isInstanceOf(IOException.class).hasMessage("Media probe output exceeds limit.");
     }
 

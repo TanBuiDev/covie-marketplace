@@ -455,8 +455,8 @@
 
 .seller-location-search-bar input:focus {
   outline: none;
-  border-color: var(--seller-brand, #047857);
-  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
+  border-color: var(--seller-brand);
+  box-shadow: 0 0 0 3px var(--covie-focus-ring);
 }
 
 .seller-location-empty-search {
@@ -569,7 +569,7 @@
 .seller-capability-tag--emerald {
   background: var(--covie-brand-subtle);
   color: var(--covie-accent);
-  border: 1px solid #d1fae5;
+  border: 1px solid var(--covie-border);
 }
 
 .seller-capability-tag--blue {
@@ -606,7 +606,7 @@
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--seller-brand, #047857);
+  color: var(--seller-brand);
   padding: 6px 14px;
   border-radius: 8px;
   background: var(--covie-brand-subtle);
@@ -775,7 +775,7 @@
 }
 
 .seller-location-form__icon {
-  color: var(--seller-brand, #047857);
+  color: var(--seller-brand);
 }
 
 .seller-location-switches {
@@ -1141,7 +1141,7 @@
 }
 
 .seller-config-link:hover .seller-config-link__arrow {
-  color: var(--seller-brand, #047857);
+  color: var(--seller-brand);
   transform: translateX(3px);
 }
 

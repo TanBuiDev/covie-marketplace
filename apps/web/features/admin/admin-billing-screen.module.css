@@ -38,7 +38,7 @@
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: rgba(4, 120, 87, 0.1);
+  background: var(--covie-focus-ring);
   color: var(--covie-accent);
   flex-shrink: 0;
 }
@@ -220,7 +220,7 @@
 }
 
 .iconEmerald {
-  background: rgba(4, 120, 87, 0.1);
+  background: var(--covie-focus-ring);
   color: var(--covie-accent);
 }
 
@@ -307,7 +307,7 @@
 .statusPaid {
   background: var(--covie-brand-subtle);
   color: var(--covie-accent);
-  border: 1px solid rgba(4, 120, 87, 0.2);
+  border: 1px solid var(--covie-focus-ring);
 }
 
 .statusPaid .statusDot {
@@ -450,7 +450,7 @@
 
 .consoleInputWrapper:focus-within {
   border-color: var(--covie-accent);
-  box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.15);
+  box-shadow: 0 0 0 2px var(--covie-focus-ring);
 }
 
 .consoleInputWrapper input {
@@ -516,7 +516,7 @@
 .planCardSelected {
   border-color: var(--covie-accent);
   background: var(--covie-brand-subtle);
-  box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.2);
+  box-shadow: 0 0 0 2px var(--covie-focus-ring);
 }
 
 .planCardHeader {

@@ -185,7 +185,7 @@ function CheckoutInner() {
   if (!user) {
     return (
       <main id="main-content" className="mercur-container py-16 text-center">
-        <h1 className="text-[26px] font-bold text-[#0F172A]">Đăng nhập để thanh toán</h1>
+        <h1 className="text-[26px] font-bold text-[#252824]">Đăng nhập để thanh toán</h1>
         <Link
           href="/login?next=/checkout"
           className="mt-5 inline-flex h-11 items-center rounded-full bg-[#047857] px-6 text-[14px] font-semibold text-white hover:bg-[#065F46]"
@@ -198,13 +198,13 @@ function CheckoutInner() {
 
   return (
     <main id="main-content" className="mercur-container py-8">
-      <h1 className="text-[28px] font-bold tracking-[-0.025em] text-[#0F172A]">
+      <h1 className="text-[28px] font-bold tracking-[-0.025em] text-[#252824]">
         Thanh toán đơn hàng
       </h1>
 
       {!isNeedCheckout && carts.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-10 text-center">
-          <p className="text-[15px] text-[#475569]">Giỏ hàng hiện đang trống.</p>
+        <div className="mt-6 rounded-2xl border border-[#DEDAD1] bg-[#FAF8F4] p-10 text-center">
+          <p className="text-[15px] text-[#555C54]">Giỏ hàng hiện đang trống.</p>
           <Link
             href="/categories"
             className="mt-4 inline-flex h-11 items-center rounded-full bg-[#047857] px-6 text-[14px] font-semibold text-white hover:bg-[#065F46]"
@@ -216,12 +216,12 @@ function CheckoutInner() {
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
             {/* Step 1: Select Cart or Need Quote */}
-            <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6">
-              <h2 className="text-[16px] font-bold text-[#0F172A]">
+            <section className="rounded-[22px] border border-[#DEDAD1] bg-white p-6">
+              <h2 className="text-[16px] font-bold text-[#252824]">
                 {isNeedCheckout ? '1. Đơn từ báo giá nhu cầu' : '1. Chọn giỏ thanh toán'}
               </h2>
               {isNeedCheckout ? (
-                <div className="mt-3 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-[14px] font-medium text-[#047857]">
+                <div className="mt-3 rounded-xl border border-[#86C9A5] bg-[#E6F3EB] px-4 py-3 text-[14px] font-medium text-[#047857]">
                   Thanh toán trực tiếp từ báo giá bạn đã chọn cho nhu cầu tìm mua.
                 </div>
               ) : (
@@ -238,8 +238,8 @@ function CheckoutInner() {
                       }}
                       className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left transition-colors duration-150 ${
                         selectedCart?.id === c.id
-                          ? 'border-2 border-[#059669] bg-[#ECFDF5]/50 font-bold text-[#0F172A]'
-                          : 'border border-[#E2E8F0] text-[#0F172A] hover:border-[#94A3B8]'
+                          ? 'border-2 border-[#047857] bg-[#E6F3EB]/50 font-bold text-[#252824]'
+                          : 'border border-[#DEDAD1] text-[#252824] hover:border-[#797F75]'
                       }`}
                     >
                       <span>
@@ -255,12 +255,12 @@ function CheckoutInner() {
             </section>
 
             {/* Step 2: Fulfillment & Address */}
-            <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6">
-              <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#0F172A]">
+            <section className="rounded-[22px] border border-[#DEDAD1] bg-white p-6">
+              <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#252824]">
                 {isServiceCart ? (
-                  <CalendarClock className="h-5 w-5 text-[#059669]" aria-hidden="true" />
+                  <CalendarClock className="h-5 w-5 text-[#047857]" aria-hidden="true" />
                 ) : (
-                  <Truck className="h-5 w-5 text-[#059669]" aria-hidden="true" />
+                  <Truck className="h-5 w-5 text-[#047857]" aria-hidden="true" />
                 )}
                 <span>
                   2. {isServiceCart ? 'Địa chỉ & thời gian dự kiến' : 'Hình thức nhận hàng'}
@@ -269,13 +269,13 @@ function CheckoutInner() {
 
               {isServiceCart ? (
                 <div className="mt-3 space-y-2.5">
-                  <div className="rounded-xl border-2 border-[#059669] bg-[#ECFDF5]/50 px-4 py-3 text-[14px] font-semibold text-[#0F172A]">
+                  <div className="rounded-xl border-2 border-[#047857] bg-[#E6F3EB]/50 px-4 py-3 text-[14px] font-semibold text-[#252824]">
                     Thực hiện dịch vụ tận nơi theo địa chỉ đã chọn
                   </div>
                   {servicePref?.preferredDate && (
-                    <p className="rounded-xl bg-[#F8FAFC] px-3.5 py-2.5 text-[13px] text-[#475569]">
+                    <p className="rounded-xl bg-[#FAF8F4] px-3.5 py-2.5 text-[13px] text-[#555C54]">
                       Khung giờ bạn ưu tiên:{' '}
-                      <strong className="text-[#0F172A]">
+                      <strong className="text-[#252824]">
                         {servicePref.preferredDate} ({servicePref.preferredSlot})
                       </strong>{' '}
                       — nhà cung cấp sẽ liên hệ xác nhận lịch ngay sau khi tiếp nhận đơn.
@@ -305,8 +305,8 @@ function CheckoutInner() {
                       }}
                       className={`min-h-[48px] rounded-xl px-4 py-3 text-left text-[14px] transition-colors duration-150 ${
                         effectiveFulfillment === opt.id
-                          ? 'border-2 border-[#059669] bg-[#ECFDF5]/50 font-bold text-[#0F172A]'
-                          : 'border border-[#E2E8F0] text-[#475569] hover:border-[#94A3B8]'
+                          ? 'border-2 border-[#047857] bg-[#E6F3EB]/50 font-bold text-[#252824]'
+                          : 'border border-[#DEDAD1] text-[#555C54] hover:border-[#797F75]'
                       }`}
                     >
                       {opt.label}
@@ -317,9 +317,9 @@ function CheckoutInner() {
 
               {needsAddress && (
                 <div className="mt-4">
-                  <div className="mb-2 flex items-center justify-between text-[13px] font-semibold text-[#0F172A]">
+                  <div className="mb-2 flex items-center justify-between text-[13px] font-semibold text-[#252824]">
                     <span className="flex items-center gap-1.5">
-                      <MapPin className="h-4 w-4 text-[#059669]" aria-hidden="true" />
+                      <MapPin className="h-4 w-4 text-[#047857]" aria-hidden="true" />
                       <span>Địa chỉ nhận hàng / phục vụ</span>
                     </span>
                     <Link href="/account#addresses" className="text-[#047857] hover:underline">
@@ -334,7 +334,7 @@ function CheckoutInner() {
                         setSelectedAddressId(e.target.value);
                         setPreview(null);
                       }}
-                      className="h-11 w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-[14px] text-[#0F172A] focus:border-[#059669] focus:outline-none"
+                      className="h-11 w-full rounded-xl border border-[#797F75] bg-white px-3.5 text-[14px] text-[#252824] focus:border-[#047857] focus:outline-none"
                     >
                       {addresses.map((a) => (
                         <option key={a.id} value={a.id}>
@@ -343,7 +343,7 @@ function CheckoutInner() {
                       ))}
                     </select>
                   ) : (
-                    <p className="rounded-xl bg-[#FFFBEB] px-3.5 py-2.5 text-[13px] text-[#B45309]">
+                    <p className="rounded-xl bg-[#FFF1CF] px-3.5 py-2.5 text-[13px] text-[#704800]">
                       Bạn chưa có địa chỉ đã lưu. Vui lòng{' '}
                       <Link href="/account#addresses" className="font-semibold underline">
                         thêm địa chỉ trong tài khoản
@@ -356,9 +356,9 @@ function CheckoutInner() {
             </section>
 
             {/* Step 3: Payment */}
-            <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-6">
-              <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#0F172A]">
-                <CreditCard className="h-5 w-5 text-[#059669]" aria-hidden="true" />
+            <section className="rounded-[22px] border border-[#DEDAD1] bg-white p-6">
+              <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#252824]">
+                <CreditCard className="h-5 w-5 text-[#047857]" aria-hidden="true" />
                 <span>3. Phương thức thanh toán</span>
               </h2>
               <div
@@ -382,8 +382,8 @@ function CheckoutInner() {
                     }}
                     className={`min-h-[48px] rounded-xl px-4 py-3 text-left text-[14px] transition-colors duration-150 ${
                       paymentMethod === opt.id
-                        ? 'border-2 border-[#059669] bg-[#ECFDF5]/50 font-bold text-[#0F172A]'
-                        : 'border border-[#E2E8F0] text-[#475569] hover:border-[#94A3B8]'
+                        ? 'border-2 border-[#047857] bg-[#E6F3EB]/50 font-bold text-[#252824]'
+                        : 'border border-[#DEDAD1] text-[#555C54] hover:border-[#797F75]'
                     }`}
                   >
                     {opt.label}
@@ -394,16 +394,16 @@ function CheckoutInner() {
           </div>
 
           {/* Right Summary & Commit */}
-          <aside className="rounded-[22px] border border-[#E2E8F0] bg-[#F8FAFC] p-6 lg:sticky lg:top-[132px] lg:col-span-5">
-            <h2 className="text-[18px] font-bold text-[#0F172A]">Xác nhận thanh toán</h2>
-            <p className="mt-1 text-[13px] text-[#475569]">
+          <aside className="rounded-[22px] border border-[#DEDAD1] bg-white p-6 shadow-xs lg:sticky lg:top-[132px] lg:col-span-5">
+            <h2 className="text-[18px] font-bold text-[#252824]">Xác nhận thanh toán</h2>
+            <p className="mt-1 text-[13px] text-[#555C54]">
               Kiểm tra tổng tiền và phí giao nhận theo khu vực trước khi xác nhận đặt đơn.
             </p>
 
             {previewError && (
               <div
                 role="alert"
-                className="mt-4 space-y-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[13px] text-[#B91C1C]"
+                className="mt-4 space-y-2 rounded-xl border border-[#ECC6BD] bg-[#FCEBE7] px-4 py-3 text-[13px] text-[#942F28]"
               >
                 <div className="flex items-start gap-2">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -413,7 +413,7 @@ function CheckoutInner() {
                   <button
                     type="button"
                     onClick={handlePreview}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-[#B91C1C] shadow-xs hover:bg-[#FEE2E2]"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-[#942F28] shadow-xs hover:bg-[#F5D6CE]"
                   >
                     <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Tính lại báo giá mới</span>
@@ -425,25 +425,25 @@ function CheckoutInner() {
             {preview && (
               <div
                 data-testid="checkout-preview-summary"
-                className="mt-5 space-y-2.5 rounded-2xl border border-[#E2E8F0] bg-white p-4 text-[14px]"
+                className="mt-5 space-y-2.5 rounded-2xl border border-[#DEDAD1] bg-white p-4 text-[14px]"
               >
-                <div className="flex justify-between text-[#475569]">
+                <div className="flex justify-between text-[#555C54]">
                   <span>Tiền hàng / dịch vụ</span>
-                  <span className="font-semibold tabular-nums text-[#0F172A]">
+                  <span className="font-semibold tabular-nums text-[#252824]">
                     {formatVnd(preview.subtotal)}
                   </span>
                 </div>
-                <div className="flex justify-between text-[#475569]">
+                <div className="flex justify-between text-[#555C54]">
                   <span>Phí giao nhận</span>
-                  <span className="font-semibold tabular-nums text-[#0F172A]">
+                  <span className="font-semibold tabular-nums text-[#252824]">
                     {preview.shippingFeePending || preview.shippingFee == null
                       ? 'Thỏa thuận với cửa hàng'
                       : formatVnd(preview.shippingFee)}
                   </span>
                 </div>
-                <div className="flex justify-between border-t border-[#E2E8F0] pt-3 text-[17px] font-bold text-[#0F172A]">
+                <div className="flex justify-between border-t border-[#DEDAD1] pt-3 text-[17px] font-bold text-[#252824]">
                   <span>Tổng thanh toán</span>
-                  <span className="tabular-nums text-[#047857]">
+                  <span className="tabular-nums text-[#252824]">
                     {formatVnd(preview.total ?? preview.knownTotal ?? preview.subtotal)}
                   </span>
                 </div>
@@ -456,7 +456,7 @@ function CheckoutInner() {
                 disabled={busy}
                 onClick={handlePreview}
                 data-testid="checkout-preview-btn"
-                className="flex h-11 w-full items-center justify-center rounded-full border border-[#0F172A] bg-white text-[14px] font-semibold text-[#0F172A] transition-colors duration-150 hover:bg-[#F1F5F9] disabled:opacity-50"
+                className="flex h-11 w-full items-center justify-center rounded-full border border-[#797F75] bg-white text-[14px] font-semibold text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] disabled:cursor-not-allowed disabled:border-[#DEDAD1] disabled:bg-[#EBE9E3] disabled:text-[#62685F]"
               >
                 {busy && !preview ? 'Đang tính báo giá...' : 'Tính tổng & xác nhận báo giá'}
               </button>
@@ -466,7 +466,7 @@ function CheckoutInner() {
                 disabled={busy || !preview?.checkoutToken}
                 onClick={handleCommit}
                 data-testid="checkout-commit-btn"
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#047857] text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-[#065F46] disabled:cursor-not-allowed disabled:opacity-45"
+                className="covie-btn-primary flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#047857] text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-[#065F46] active:bg-[#064E3B] disabled:cursor-not-allowed disabled:bg-[#EBE9E3] disabled:text-[#62685F]"
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 <span>
@@ -479,8 +479,8 @@ function CheckoutInner() {
               </button>
             </div>
 
-            <div className="mt-4 flex items-center gap-2 text-[12px] text-[#475569]">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true" />
+            <div className="mt-4 flex items-center gap-2 text-[12px] text-[#555C54]">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#047857]" aria-hidden="true" />
               <span>Thông tin đơn hàng được xác thực minh bạch và bảo vệ bởi chính sách CoVie.</span>
             </div>
           </aside>
@@ -494,7 +494,7 @@ export default function CheckoutPage() {
   return (
     <Suspense
       fallback={
-        <main className="mercur-container py-12 text-center text-[14px] text-[#475569]">
+        <main className="mercur-container py-12 text-center text-[14px] text-[#555C54]">
           Đang tải trang thanh toán...
         </main>
       }

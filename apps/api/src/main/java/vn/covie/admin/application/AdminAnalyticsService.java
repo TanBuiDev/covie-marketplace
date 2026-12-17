@@ -46,7 +46,7 @@ public class AdminAnalyticsService {
 
     @Transactional(readOnly = true)
     public AdminAnalyticsOverviewResponse overview(int days) {
-        access.requireAdmin();
+        access.requireAnyAdminGroup();
         if (!ALLOWED_DAYS.contains(days)) {
             throw new ApiException(
                     ErrorCode.VALIDATION_FAILED,

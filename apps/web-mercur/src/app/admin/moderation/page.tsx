@@ -1,123 +1,362 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import type { ColumnDef } from '@tanstack/react-table';
+import {
+  IconRefresh,
+  IconDotsVertical,
+  IconEye,
+  IconCheck,
+  IconX,
+  IconEyeOff,
+  IconLock,
+} from '@tabler/icons-react';
 import { toast } from 'sonner';
-import { clientApi } from '@/lib/covie-api';
-import { useStorefront } from '@/components/enterprise/StorefrontContext';
-import { AdminWorkspaceFrame } from '@/components/workspace/AdminWorkspaceFrame';
 
-interface ModerationCase {
+import { clientApi } from '@/lib/covie-api';
+import { PageHeader } from '@/components/admin-core/page-header';
+import { StatCard, type AdminStatItem } from '@/components/admin-core/stat-card';
+import { DataTable, SortableHeader } from '@/components/admin-core/data-table';
+import {
+  AdminErrorBanner,
+  AdminStatusBadge,
+  AdminTableSkeleton,
+  ConfirmReasonDialog,
+  extractList,
+  formatDateTimeVi,
+} from '@/components/admin-core/admin-helpers';
+import { Badge } from '@/components/admin-core/ui/badge';
+import { Button } from '@/components/admin-core/ui/button';
+import { Tabs, TabsList, TabsTrigger } from '@/components/admin-core/ui/tabs';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/admin-core/ui/dropdown-menu';
+
+interface ModerationCaseRow {
   id: string;
   caseType?: string;
-  caseStatus?: string;
   status?: string;
+  caseStatus?: string;
   targetType?: string;
+  targetId?: string;
   reasonCode?: string;
   openedAt?: string;
 }
 
-type ModerationPagePayload =
-  | { content?: ModerationCase[]; items?: ModerationCase[] }
-  | ModerationCase[];
+type ModerationAction = 'approve' | 'reject' | 'hide-content' | 'restore-content' | 'close';
 
-function extractCases(data: ModerationPagePayload | null): ModerationCase[] {
-  if (!data) return [];
-  if (Array.isArray(data)) return data;
-  return data.content || data.items || [];
-}
+const ACTION_META: Record<
+  ModerationAction,
+  { title: string; label: string; requireReason: boolean; variant: 'default' | 'destructive' }
+> = {
+  approve: {
+    title: 'Phê duyệt nội dung',
+    label: 'Phê duyệt',
+    requireReason: false,
+    variant: 'default',
+  },
+  reject: {
+    title: 'Từ chối hồ sơ',
+    label: 'Từ chối',
+    requireReason: true,
+    variant: 'destructive',
+  },
+  'hide-content': {
+    title: 'Ẩn nội dung vi phạm',
+    label: 'Ẩn nội dung',
+    requireReason: true,
+    variant: 'destructive',
+  },
+  'restore-content': {
+    title: 'Khôi phục nội dung',
+    label: 'Khôi phục',
+    requireReason: false,
+    variant: 'default',
+  },
+  close: {
+    title: 'Đóng hồ sơ kiểm duyệt',
+    label: 'Đóng hồ sơ',
+    requireReason: true,
+    variant: 'default',
+  },
+};
 
+/** Ported from OrbynAdmin src/app/(app)/support/page.tsx (MIT) */
 export default function AdminModerationPage() {
-  const { isAdmin } = useStorefront();
-  const [cases, setCases] = useState<ModerationCase[]>([]);
+  const [cases, setCases] = useState<ModerationCaseRow[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [statusTab, setStatusTab] = useState<'ALL' | 'OPEN' | 'RESOLVED' | 'CLOSED'>('ALL');
 
-  const load = useCallback(async () => {
-    const res = await clientApi<ModerationPagePayload>('/admin/moderation-cases?page=0&size=30');
-    setCases(extractCases(res.data));
+  const [pendingAction, setPendingAction] = useState<{
+    row: ModerationCaseRow;
+    action: ModerationAction;
+  } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const loadCases = useCallback(async (manual = false) => {
+    setError(null);
+    const params = new URLSearchParams({ page: '0', size: '50' });
+    if (statusTab !== 'ALL') params.set('status', statusTab);
+    const res = await clientApi<unknown>(`/admin/moderation-cases?${params.toString()}`);
+    if (res.ok) {
+      const parsed = extractList<ModerationCaseRow>(res.data);
+      setCases(parsed.items);
+      setTotal(parsed.total);
+      if (manual) toast.success('Đã làm mới hàng đợi kiểm duyệt');
+    } else {
+      setError(res.error || 'Không thể tải danh sách hồ sơ kiểm duyệt.');
+    }
     setLoading(false);
-  }, []);
+  }, [statusTab]);
 
   useEffect(() => {
-    if (!isAdmin) return;
     let active = true;
-    clientApi<ModerationPagePayload>('/admin/moderation-cases?page=0&size=30').then((res) => {
+    const params = new URLSearchParams({ page: '0', size: '50' });
+    if (statusTab !== 'ALL') params.set('status', statusTab);
+    clientApi<unknown>(`/admin/moderation-cases?${params.toString()}`).then((res) => {
       if (!active) return;
-      setCases(extractCases(res.data));
+      if (res.ok) {
+        const parsed = extractList<ModerationCaseRow>(res.data);
+        setCases(parsed.items);
+        setTotal(parsed.total);
+        setError(null);
+      } else {
+        setError(res.error || 'Không thể tải danh sách hồ sơ kiểm duyệt.');
+      }
       setLoading(false);
     });
     return () => {
       active = false;
     };
-  }, [isAdmin]);
+  }, [statusTab]);
 
-  const act = async (id: string, action: 'approve' | 'reject' | 'close') => {
-    setBusyId(id);
-    const res = await clientApi(`/admin/moderation-cases/${id}/${action}`, {
+  const handleAction = async (reason: string) => {
+    if (!pendingAction) return;
+    setSubmitting(true);
+    const { row, action } = pendingAction;
+    const res = await clientApi(`/admin/moderation-cases/${row.id}/${action}`, {
       method: 'POST',
-      body: { note: 'Xử lý từ bảng kiểm duyệt CoVie' },
+      body: reason ? { reason, note: reason } : { note: 'Xử lý từ CoVie Admin Console' },
     });
-    setBusyId(null);
+    setSubmitting(false);
     if (!res.ok) {
-      toast.error(res.error || 'Không thể xử lý hồ sơ kiểm duyệt.');
+      toast.error(res.error || 'Không thể thực hiện thao tác kiểm duyệt.');
       return;
     }
-    toast.success('Đã cập nhật hồ sơ kiểm duyệt');
-    await load();
+    toast.success(`Đã cập nhật hồ sơ #${row.id.slice(0, 8)}`);
+    setPendingAction(null);
+    await loadCases();
   };
 
-  return (
-    <AdminWorkspaceFrame
-      title="Hàng đợi kiểm duyệt"
-      subtitle="Xem xét báo cáo người dùng và nội dung cần phê duyệt trên sàn CoVie."
-    >
-      {loading ? (
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-10 text-center text-[14px] text-[#475569]">
-          Đang tải hồ sơ kiểm duyệt...
-        </div>
-      ) : cases.length === 0 ? (
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-10 text-center text-[14px] text-[#475569]">
-          Không có hồ sơ kiểm duyệt nào.
-        </div>
-      ) : (
-        <div className="space-y-3" data-testid="admin-moderation-list">
-          {cases.map((c) => (
-            <div
-              key={c.id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5"
-            >
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[15px] font-bold text-[#0F172A]">
-                    {c.targetType || 'Mục báo cáo'} · {c.reasonCode || c.caseType}
-                  </span>
-                  <span className="rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-semibold text-[#B45309]">
-                    {c.caseStatus || c.status || 'OPEN'}
-                  </span>
-                </div>
-                {c.openedAt && (
-                  <p className="mt-1 text-[12px] text-[#64748B]">
-                    Mở lúc {new Date(c.openedAt).toLocaleString('vi-VN')}
-                  </p>
-                )}
-              </div>
+  const kpis: AdminStatItem[] = useMemo(() => {
+    const open = cases.filter((c) => (c.status || c.caseStatus) === 'OPEN').length;
+    const resolved = cases.filter((c) => (c.status || c.caseStatus) === 'RESOLVED').length;
+    const closed = cases.filter((c) => (c.status || c.caseStatus) === 'CLOSED').length;
+    return [
+      {
+        label: 'Tổng hồ sơ',
+        value: total.toLocaleString('vi-VN'),
+        trend: 'neutral',
+        hint: 'Tổng hồ sơ kiểm duyệt theo bộ lọc',
+      },
+      {
+        label: 'Đang mở (OPEN)',
+        value: open.toLocaleString('vi-VN'),
+        badgeText: open > 0 ? 'Cần xử lý' : 'Sạch',
+        trend: open > 0 ? 'down' : 'up',
+        hint: 'Hồ sơ chờ Quản trị viên quyết định',
+      },
+      {
+        label: 'Đã xử lý',
+        value: resolved.toLocaleString('vi-VN'),
+        trend: 'up',
+        hint: 'Đã phê duyệt / ẩn nội dung theo quy định',
+      },
+      {
+        label: 'Đã đóng',
+        value: closed.toLocaleString('vi-VN'),
+        trend: 'neutral',
+        hint: 'Hồ sơ đã khép lại và lưu nhật ký',
+      },
+    ];
+  }, [cases, total]);
 
-              {(c.caseStatus || c.status) === 'OPEN' && (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={busyId === c.id}
-                    onClick={() => void act(c.id, 'close')}
-                    className="rounded-full border border-[#E2E8F0] px-3.5 py-1.5 text-[12px] font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
-                  >
-                    Đóng hồ sơ
-                  </button>
-                </div>
-              )}
+  const columns: ColumnDef<ModerationCaseRow>[] = useMemo(
+    () => [
+      {
+        accessorKey: 'reasonCode',
+        header: ({ column }) => <SortableHeader column={column} title="Hồ sơ / Lý do" />,
+        cell: ({ row }) => {
+          const c = row.original;
+          return (
+            <Link href={`/admin/moderation/${c.id}`} className="block hover:underline">
+              <div className="font-medium text-foreground">
+                {c.reasonCode || c.caseType || 'Báo cáo kiểm duyệt'}
+              </div>
+              <div className="font-mono text-xs text-muted-foreground">#{c.id.slice(0, 8)}</div>
+            </Link>
+          );
+        },
+      },
+      {
+        accessorKey: 'targetType',
+        header: 'Đối tượng',
+        cell: ({ row }) => (
+          <Badge variant="outline">{row.original.targetType || 'CONTENT'}</Badge>
+        ),
+      },
+      {
+        accessorKey: 'caseType',
+        header: 'Nguồn báo cáo',
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">{row.original.caseType || '—'}</span>
+        ),
+      },
+      {
+        accessorKey: 'status',
+        header: 'Trạng thái',
+        cell: ({ row }) => (
+          <AdminStatusBadge status={row.original.status || row.original.caseStatus || 'OPEN'} />
+        ),
+      },
+      {
+        accessorKey: 'openedAt',
+        header: ({ column }) => <SortableHeader column={column} title="Mở lúc" />,
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {formatDateTimeVi(row.original.openedAt)}
+          </span>
+        ),
+      },
+      {
+        id: 'actions',
+        enableHiding: false,
+        cell: ({ row }) => {
+          const c = row.original;
+          const isOpen = (c.status || c.caseStatus || 'OPEN') === 'OPEN';
+          return (
+            <div className="text-right">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" aria-label="Thao tác kiểm duyệt">
+                    <IconDotsVertical className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild>
+                    <Link href={`/admin/moderation/${c.id}`}>
+                      <IconEye className="size-4" /> Xem chi tiết hồ sơ
+                    </Link>
+                  </DropdownMenuItem>
+                  {isOpen && (
+                    <>
+                      <DropdownMenuItem
+                        onSelect={() => setPendingAction({ row: c, action: 'approve' })}
+                      >
+                        <IconCheck className="size-4" /> Phê duyệt
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onSelect={() => setPendingAction({ row: c, action: 'hide-content' })}
+                      >
+                        <IconEyeOff className="size-4" /> Ẩn nội dung vi phạm
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onSelect={() => setPendingAction({ row: c, action: 'reject' })}
+                      >
+                        <IconX className="size-4" /> Từ chối
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => setPendingAction({ row: c, action: 'close' })}
+                      >
+                        <IconLock className="size-4" /> Đóng hồ sơ
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
-          ))}
+          );
+        },
+      },
+    ],
+    []
+  );
+
+  const meta = pendingAction ? ACTION_META[pendingAction.action] : null;
+
+  return (
+    <div className="space-y-6" data-testid="admin-moderation-page">
+      <PageHeader
+        title="Hàng đợi kiểm duyệt"
+        description="Xem xét báo cáo người dùng, kiểm duyệt tin đăng, cửa hàng và bình luận vi phạm."
+      >
+        <Button variant="outline" size="sm" onClick={() => void loadCases(true)}>
+          <IconRefresh className="size-4" /> Làm mới
+        </Button>
+      </PageHeader>
+
+      {error && <AdminErrorBanner message={error} onRetry={() => void loadCases(true)} />}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {kpis.map((stat) => (
+          <StatCard key={stat.label} stat={stat} />
+        ))}
+      </div>
+
+      <Tabs
+        value={statusTab}
+        onValueChange={(v) => setStatusTab(v as 'ALL' | 'OPEN' | 'RESOLVED' | 'CLOSED')}
+      >
+        <TabsList>
+          <TabsTrigger value="ALL">Tất cả</TabsTrigger>
+          <TabsTrigger value="OPEN">Đang mở</TabsTrigger>
+          <TabsTrigger value="RESOLVED">Đã xử lý</TabsTrigger>
+          <TabsTrigger value="CLOSED">Đã đóng</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {loading ? (
+        <AdminTableSkeleton />
+      ) : (
+        <div data-testid="admin-moderation-list">
+          <DataTable
+            columns={columns}
+            data={cases}
+            searchKey="reasonCode"
+            searchPlaceholder="Tìm theo mã lý do..."
+            emptyMessage="Không có hồ sơ kiểm duyệt nào trong trạng thái này."
+            columnLabels={{
+              reasonCode: 'Hồ sơ / Lý do',
+              targetType: 'Đối tượng',
+              caseType: 'Nguồn báo cáo',
+              status: 'Trạng thái',
+              openedAt: 'Mở lúc',
+            }}
+          />
         </div>
       )}
-    </AdminWorkspaceFrame>
+
+      {pendingAction && meta && (
+        <ConfirmReasonDialog
+          open={!!pendingAction}
+          onOpenChange={(o) => !o && setPendingAction(null)}
+          title={`${meta.title} (#${pendingAction.row.id.slice(0, 8)})`}
+          description="Quyết định kiểm duyệt sẽ được áp dụng ngay trên hệ thống và ghi nhật ký kiểm toán."
+          confirmLabel={meta.label}
+          confirmVariant={meta.variant}
+          requireReason={meta.requireReason}
+          loading={submitting}
+          onConfirm={handleAction}
+        />
+      )}
+    </div>
   );
 }

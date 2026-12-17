@@ -30,7 +30,7 @@
 .back:focus-visible,
 .loginLink:focus-visible,
 .googleAction :global(.auth-google):focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--semantic-action-primary, #047857) 35%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--semantic-action-primary) 35%, transparent);
   outline-offset: 2px;
 }
 
@@ -86,7 +86,7 @@
   gap: 8px;
   padding: 16px;
   border-radius: 12px;
-  background: var(--semantic-selection-subtle, #ecfdf5);
+  background: var(--semantic-selection-subtle);
 }
 
 .truthCard strong {

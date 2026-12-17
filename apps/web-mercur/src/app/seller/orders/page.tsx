@@ -37,7 +37,7 @@ function SellerOrdersContent({ merchant }: { merchant: CovieMerchantSummary }) {
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-10 text-center text-[14px] text-[#475569]">
+      <div className="rounded-2xl border border-[#DEDAD1] bg-white p-10 text-center text-[14px] text-[#555C54]">
         Đang tải danh sách đơn hàng cửa hàng...
       </div>
     );
@@ -45,17 +45,17 @@ function SellerOrdersContent({ merchant }: { merchant: CovieMerchantSummary }) {
 
   if (orders.length === 0) {
     return (
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-10 text-center text-[14px] text-[#475569]">
+      <div className="rounded-2xl border border-[#DEDAD1] bg-white p-10 text-center text-[14px] text-[#555C54]">
         Cửa hàng chưa có đơn hàng nào.
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+    <div className="overflow-hidden rounded-2xl border border-[#DEDAD1] bg-white">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-[14px]">
-          <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-semibold uppercase tracking-wider text-[#475569]">
+          <thead className="border-b border-[#DEDAD1] bg-[#F1EEE8] text-[13px] font-semibold text-[#555C54]">
             <tr>
               <th className="px-5 py-3.5">Mã đơn</th>
               <th className="px-5 py-3.5">Khách hàng</th>
@@ -64,13 +64,13 @@ function SellerOrdersContent({ merchant }: { merchant: CovieMerchantSummary }) {
               <th className="px-5 py-3.5 text-right">Chi tiết</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F1F5F9]">
+          <tbody className="divide-y divide-[#DEDAD1]">
             {orders.map((o) => (
-              <tr key={o.id} className="hover:bg-[#F8FAFC]">
-                <td className="px-5 py-4 font-bold text-[#0F172A]">
+              <tr key={o.id} className="hover:bg-[#FAF8F4]">
+                <td className="px-5 py-4 font-bold text-[#252824]">
                   #{o.orderCode || o.id.slice(0, 8)}
                 </td>
-                <td className="px-5 py-4 text-[#475569]">
+                <td className="px-5 py-4 text-[#555C54]">
                   {o.buyer?.displayName || 'Khách hàng CoVie'}
                 </td>
                 <td className="px-5 py-4">
@@ -81,7 +81,7 @@ function SellerOrdersContent({ merchant }: { merchant: CovieMerchantSummary }) {
                     {formatOrderStatusVi(o.status)}
                   </span>
                 </td>
-                <td className="whitespace-nowrap px-5 py-4 text-right font-bold tabular-nums text-[#0F172A]">
+                <td className="whitespace-nowrap px-5 py-4 text-right font-bold tabular-nums text-[#252824]">
                   {formatVnd(o.pricing?.total ?? o.pricing?.knownTotal ?? o.pricing?.subtotal)}
                 </td>
                 <td className="px-5 py-4 text-right">

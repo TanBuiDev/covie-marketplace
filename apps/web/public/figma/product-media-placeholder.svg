@@ -1,1 +1,6 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="390" height="240" viewBox="0 0 390 240" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="Product Media"><rect width="390" height="240" fill="#ECFDF5"/><circle id="Ellipse" cx="195" cy="110" r="62" fill="#047857"/><rect id="Rectangle" x="131" y="184" width="128" height="18" rx="9" fill="white"/></g></svg>
+<svg preserveAspectRatio="xMidYMid meet" width="400" height="400" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="400" height="400" fill="#F7F7F7"/>
+  <rect x="148" y="148" width="104" height="104" rx="8" stroke="#D4D4D4" stroke-width="2"/>
+  <circle cx="182" cy="184" r="10" stroke="#A3A3A3" stroke-width="2"/>
+  <path d="M156 238L186 208L206 226L224 210L244 238" stroke="#A3A3A3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

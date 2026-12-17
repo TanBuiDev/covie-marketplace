@@ -1,0 +1,250 @@
+{
+  "passed": 20,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "WarmIvory.SurfacesApplied",
+      "pass": true,
+      "detail": "{\"body\":\"#FAF8F4\",\"hero\":\"#F4EFE6\",\"header\":\"#FAF8F4\",\"footer\":\"#F3EFE7\"}"
+    },
+    {
+      "name": "WarmIvory.HeroIvoryAssetLoaded",
+      "pass": true,
+      "detail": "{\"src\":\"/studio/hero-marketplace-ivory.png\",\"complete\":true,\"w\":1360,\"h\":760}"
+    },
+    {
+      "name": "TypographyV1.CoexistencePreserved",
+      "pass": true,
+      "detail": "h1=Fraunces, \"Fraunces Fallback\", Georgia, serif | body=\"Plus Jakarta Sans\", \"Plus Jakarta Sans Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif, \"Plus Jakarta Sans\", \"Plus Jakarta Sans Fallback\", \"Plus Jakarta Sans\", system-ui, -apple-system, \"Segoe UI\", sans-serif"
+    },
+    {
+      "name": "Contrast.HeroH1_on_IvoryHero",
+      "pass": true,
+      "detail": "#252824 on #F4EFE6 = 13.03:1 (min 4.5:1)"
+    },
+    {
+      "name": "Contrast.HeroSubtitle_on_IvoryHero",
+      "pass": true,
+      "detail": "#555C54 on #F4EFE6 = 6.02:1 (min 4.5:1)"
+    },
+    {
+      "name": "Contrast.HeroPrimaryCTA",
+      "pass": true,
+      "detail": "#FFFFFF on #047857 = 5.48:1 (min 4.5:1)"
+    },
+    {
+      "name": "Contrast.HeroSecondaryLink_on_IvoryHero",
+      "pass": true,
+      "detail": "#065F46 on #F4EFE6 = 6.71:1 (min 4.5:1)"
+    },
+    {
+      "name": "Contrast.HeroAreaBadge",
+      "pass": true,
+      "detail": "#065F46 on #E6F3EB = 6.73:1 (min 4.5:1)"
+    },
+    {
+      "name": "Contrast.SearchInput_on_Subtle",
+      "pass": true,
+      "detail": "#252824 on #F1EEE8 = 12.88:1 (min 4.5:1)"
+    },
+    {
+      "name": "Contrast.CardTitle_on_Surface",
+      "pass": true,
+      "detail": "#252824 on #FFFFFF = 14.92:1 (min 4.5:1)"
+    },
+    {
+      "name": "Contrast.CardMeta_on_Surface",
+      "pass": true,
+      "detail": "#555C54 on #FFFFFF = 6.9:1 (min 4.5:1)"
+    },
+    {
+      "name": "Contrast.DisabledControl",
+      "pass": true,
+      "detail": "#62685F on #EBE9E3 = 4.72:1 (min 4.5:1)"
+    },
+    {
+      "name": "DarkMode.PreservedOnWarmIvory",
+      "pass": true,
+      "detail": "{\"dark\":true,\"bodyBg\":\"rgb(13, 18, 16)\",\"h1Color\":\"rgb(245, 243, 238)\"}"
+    },
+    {
+      "name": "Responsive.ZeroOverflow_390_768_1280_1920_Zoom200",
+      "pass": true,
+      "detail": "[{\"width\":1280,\"height\":820,\"overflow\":false},{\"width\":1920,\"height\":960,\"overflow\":false},{\"width\":768,\"height\":1024,\"overflow\":false},{\"width\":390,\"height\":844,\"overflow\":false},{\"width\":720,\"height\":450,\"overflow\":false}]"
+    },
+    {
+      "name": "Contrast.LoginErrorAlert",
+      "pass": true,
+      "detail": "#942F28 on #FCEBE7 = 6.74:1 (min 4.5:1)"
+    },
+    {
+      "name": "Contrast.InputControlBorder_on_White",
+      "pass": true,
+      "detail": "#797F75 on #FFFFFF = 4.11:1 (min 3:1)"
+    },
+    {
+      "name": "KeyboardFocus.VisibleOnLogin",
+      "pass": true,
+      "detail": "{\"errBg\":\"rgb(252, 235, 231)\",\"errColor\":\"rgb(148, 47, 40)\",\"inpBorder\":\"rgb(121, 127, 117)\",\"inpBg\":\"rgb(255, 255, 255)\",\"focusOutline\":\"rgba(0, 0, 0, 0)\",\"focusTag\":\"INPUT\"}"
+    },
+    {
+      "name": "SellerTable.WarmIvoryHeader",
+      "pass": true,
+      "detail": "theadBg=rgb(241, 238, 232)"
+    },
+    {
+      "name": "Contrast.StatusBadge_Chờ xác nhận",
+      "pass": true,
+      "detail": "#704800 on #FFF1CF = 7.16:1 (min 4.5:1)"
+    },
+    {
+      "name": "Global.ZeroUnexpectedConsoleOrPageErrors",
+      "pass": true,
+      "detail": "console=0, pageErrors=0"
+    }
+  ],
+  "contrasts": [
+    {
+      "label": "HeroH1_on_IvoryHero",
+      "fg": "#252824",
+      "bg": "#F4EFE6",
+      "ratio": 13.03,
+      "minRatio": 4.5,
+      "pass": true
+    },
+    {
+      "label": "HeroSubtitle_on_IvoryHero",
+      "fg": "#555C54",
+      "bg": "#F4EFE6",
+      "ratio": 6.02,
+      "minRatio": 4.5,
+      "pass": true
+    },
+    {
+      "label": "HeroPrimaryCTA",
+      "fg": "#FFFFFF",
+      "bg": "#047857",
+      "ratio": 5.48,
+      "minRatio": 4.5,
+      "pass": true
+    },
+    {
+      "label": "HeroSecondaryLink_on_IvoryHero",
+      "fg": "#065F46",
+      "bg": "#F4EFE6",
+      "ratio": 6.71,
+      "minRatio": 4.5,
+      "pass": true
+    },
+    {
+      "label": "HeroAreaBadge",
+      "fg": "#065F46",
+      "bg": "#E6F3EB",
+      "ratio": 6.73,
+      "minRatio": 4.5,
+      "pass": true
+    },
+    {
+      "label": "SearchInput_on_Subtle",
+      "fg": "#252824",
+      "bg": "#F1EEE8",
+      "ratio": 12.88,
+      "minRatio": 4.5,
+      "pass": true
+    },
+    {
+      "label": "CardTitle_on_Surface",
+      "fg": "#252824",
+      "bg": "#FFFFFF",
+      "ratio": 14.92,
+      "minRatio": 4.5,
+      "pass": true
+    },
+    {
+      "label": "CardMeta_on_Surface",
+      "fg": "#555C54",
+      "bg": "#FFFFFF",
+      "ratio": 6.9,
+      "minRatio": 4.5,
+      "pass": true
+    },
+    {
+      "label": "DisabledControl",
+      "fg": "#62685F",
+      "bg": "#EBE9E3",
+      "ratio": 4.72,
+      "minRatio": 4.5,
+      "pass": true
+    },
+    {
+      "label": "LoginErrorAlert",
+      "fg": "#942F28",
+      "bg": "#FCEBE7",
+      "ratio": 6.74,
+      "minRatio": 4.5,
+      "pass": true
+    },
+    {
+      "label": "InputControlBorder_on_White",
+      "fg": "#797F75",
+      "bg": "#FFFFFF",
+      "ratio": 4.11,
+      "minRatio": 3,
+      "pass": true
+    },
+    {
+      "label": "StatusBadge_Chờ xác nhận",
+      "fg": "#704800",
+      "bg": "#FFF1CF",
+      "ratio": 7.16,
+      "minRatio": 4.5,
+      "pass": true
+    }
+  ],
+  "routesVisited": [
+    "guest:/",
+    "guest:/products/66666666-6666-4666-8666-666666666661",
+    "guest:/categories",
+    "guest:/partner",
+    "guest:/policies/returns",
+    "guest:/nonexistent-route-404",
+    "buyer:/checkout",
+    "buyer:/orders",
+    "buyer:/needs",
+    "buyer:/account",
+    "seller:/seller/orders",
+    "admin:/admin/orders"
+  ],
+  "responsive": [
+    {
+      "width": 1280,
+      "height": 820,
+      "overflow": false
+    },
+    {
+      "width": 1920,
+      "height": 960,
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "width": 720,
+      "height": 450,
+      "overflow": false
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "pageErrors": []
+}
