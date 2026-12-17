@@ -139,7 +139,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["overview_1"];
+        get: operations["overview_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -347,7 +347,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["overview"];
+        get: operations["overview_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1099,7 +1099,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["exportCsv"];
+        get: operations["exportCsv_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2652,6 +2652,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchantId}/analytics/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportCsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchantId}/analytics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5026,13 +5058,17 @@ export interface components {
             nextCursor?: string;
         };
         DailyMetricBucket: {
+            /** Format: int64 */
+            completedOrdersCount?: number;
             date?: string;
             /** Format: int64 */
-            gmvVnd?: number;
+            negotiatedShippingOrdersCount?: number;
             /** Format: int64 */
             ordersCount?: number;
             /** Format: int64 */
-            platformBillingRevenueVnd?: number;
+            validOrderValueVnd?: number;
+            /** Format: int64 */
+            validOrdersCount?: number;
         };
         Day: {
             /** Format: int64 */
@@ -5346,6 +5382,54 @@ export interface components {
             };
             /** Format: uri */
             uploadUrl?: string;
+        };
+        MerchantAnalyticsOverviewResponse: {
+            /** Format: int64 */
+            activeCatalogItemsCount?: number;
+            /** Format: int64 */
+            activeLocationsCount?: number;
+            /** Format: int64 */
+            completedOrderValueVnd?: number;
+            /** Format: int64 */
+            completedOrdersInPeriod?: number;
+            dailySeries?: components["schemas"]["DailyMetricBucket"][];
+            dataCompleteness?: string;
+            /** Format: int64 */
+            excludedOrdersInPeriod?: number;
+            filterStatus?: string;
+            /** Format: date-time */
+            fromUtc?: string;
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: int64 */
+            issueOrdersInPeriod?: number;
+            locationRestricted?: boolean;
+            /** Format: int64 */
+            lowStockCount?: number;
+            metricVersion?: string;
+            /** Format: int64 */
+            negotiatedShippingOrdersInPeriod?: number;
+            /** Format: int64 */
+            ordersInPeriod?: number;
+            /** Format: int64 */
+            platformCommissionVnd?: number;
+            /** Format: int64 */
+            platformProcessingFeeVnd?: number;
+            /** Format: int32 */
+            rangeDays?: number;
+            recentOrders?: components["schemas"]["RecentOrderSummary"][];
+            statusBreakdown?: components["schemas"]["StatusBreakdownItem"][];
+            timezone?: string;
+            /** Format: date-time */
+            toExclusiveUtc?: string;
+            /** Format: int64 */
+            totalCatalogItemsCount?: number;
+            /** Format: int64 */
+            totalOrdersAllTime?: number;
+            /** Format: int64 */
+            validOrderValueVnd?: number;
+            /** Format: int64 */
+            validOrdersInPeriod?: number;
         };
         MerchantContactRequest: {
             /** @enum {string} */
@@ -6393,16 +6477,19 @@ export interface components {
             reasonCode: string;
         };
         RecentOrderSummary: {
-            /** Format: int64 */
-            amountVnd?: number;
             /** Format: date-time */
             createdAt?: string;
             /** Format: uuid */
             id?: string;
-            merchantName?: string;
+            /** Format: int64 */
+            knownAmountVnd?: number;
+            negotiatedShippingPending?: boolean;
             orderCode?: string;
             orderType?: string;
+            shippingFeeType?: string;
             status?: string;
+            /** Format: int64 */
+            totalAmountVnd?: number;
         };
         RefundAgreementRequest: {
             /** Format: int64 */
@@ -6676,6 +6763,8 @@ export interface components {
             /** Format: double */
             sharePct?: number;
             status?: string;
+            /** Format: int64 */
+            validOrderValueVnd?: number;
         };
         StockMovementRequest: {
             note?: string;
@@ -7353,7 +7442,7 @@ export interface operations {
             };
         };
     };
-    overview_1: {
+    overview_2: {
         parameters: {
             query?: {
                 days?: number;
@@ -7715,7 +7804,7 @@ export interface operations {
             };
         };
     };
-    overview: {
+    overview_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -9130,7 +9219,7 @@ export interface operations {
             };
         };
     };
-    exportCsv: {
+    exportCsv_1: {
         parameters: {
             query?: {
                 days?: number;
@@ -11912,6 +12001,57 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AdCampaignResponse"];
+                };
+            };
+        };
+    };
+    exportCsv: {
+        parameters: {
+            query?: {
+                days?: number;
+                status?: string;
+            };
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv; charset=UTF-8": string;
+                    "text/csv;charset=UTF-8": string;
+                };
+            };
+        };
+    };
+    overview: {
+        parameters: {
+            query?: {
+                days?: number;
+                status?: string;
+            };
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MerchantAnalyticsOverviewResponse"];
                 };
             };
         };
