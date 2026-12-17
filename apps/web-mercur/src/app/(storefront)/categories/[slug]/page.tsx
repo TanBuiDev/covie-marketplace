@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import {
@@ -12,6 +13,25 @@ import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { CatalogListingClient } from '@/components/enterprise/CatalogListingClient';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const allCategories = await fetchCategoriesWithChildren();
+  const matched = findCategoryBySlug(allCategories, slug);
+  return {
+    title: matched?.name || 'Danh mục sản phẩm',
+    description: matched
+      ? `Khám phá ${matched.name} chính hãng từ các cửa hàng đã xác minh gần bạn trên CoVie.`
+      : undefined,
+    alternates: {
+      canonical: `/categories/${encodeURIComponent(slug)}`,
+    },
+  };
+}
 
 function findCategoryBySlug(categories: CovieCategory[], slug: string): CovieCategory | null {
   for (const cat of categories) {

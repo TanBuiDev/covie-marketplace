@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -25,6 +26,16 @@ import { FloatingHeroVisual } from '@/components/enterprise/FloatingHeroVisual';
 import { StorefrontCmsNotice } from '@/components/enterprise/StorefrontCmsNotice';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await fetchPublicStorefrontCms();
+  const canonicalUrl = cms?.seo?.canonicalBaseUrl?.trim();
+  return {
+    alternates: {
+      canonical: canonicalUrl || '/',
+    },
+  };
+}
 
 const SHOP_BY_NEED = [
   {

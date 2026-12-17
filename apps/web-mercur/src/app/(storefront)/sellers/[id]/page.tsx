@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -21,6 +22,22 @@ import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { EnterpriseProductCard } from '@/components/enterprise/EnterpriseProductCard';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const merchant = await fetchMerchantProfile(id);
+  return {
+    title: merchant?.name || 'Cửa hàng đối tác',
+    description: merchant?.description?.slice(0, 160) || undefined,
+    alternates: {
+      canonical: `/sellers/${encodeURIComponent(id)}`,
+    },
+  };
+}
 
 export default async function SellerPage({
   params,

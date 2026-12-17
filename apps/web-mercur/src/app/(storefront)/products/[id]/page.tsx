@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
   fetchCatalogItemDetail,
@@ -9,6 +10,22 @@ import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { ProductDetailClient } from '@/components/enterprise/ProductDetailClient';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const item = await fetchCatalogItemDetail(id);
+  return {
+    title: item?.name || 'Chi tiết mặt hàng',
+    description: item?.description?.slice(0, 160) || undefined,
+    alternates: {
+      canonical: `/products/${encodeURIComponent(id)}`,
+    },
+  };
+}
 
 export default async function ProductDetailPage({
   params,
