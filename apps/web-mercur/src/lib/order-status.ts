@@ -320,6 +320,9 @@ export function formatMerchantStatusVi(status?: string | null): {
 
 /** Unified Vietnamese labels for Billing Invoice status. */
 const INVOICE_STATUS_VI: Record<string, { label: string; mercurTone: MercurStatusTone }> = {
+  PENDING_PAYMENT: { label: 'Chờ thanh toán', mercurTone: 'orange' },
+  EXPIRED: { label: 'Đã hết hạn', mercurTone: 'neutral' },
+  REFUNDED: { label: 'Đã hoàn tiền', mercurTone: 'neutral' },
   PAID: { label: 'Đã thanh toán', mercurTone: 'green' },
   PENDING: { label: 'Chờ thanh toán', mercurTone: 'orange' },
   OPEN: { label: 'Đang mở', mercurTone: 'orange' },

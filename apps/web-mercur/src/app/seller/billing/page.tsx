@@ -1,311 +1,154 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { ArrowPath, CheckCircleSolid, CreditCard } from '@medusajs/icons';
+import { useEffect, useState } from 'react';
+import { useSeller } from '@/components/seller-core/seller-context';
+import { MercurPageHeader, SingleColumnPage, MercurContainer, MercurBadge } from '@/components/seller-core/page-layouts';
 import { clientApi, formatVnd } from '@/lib/covie-api';
 import { formatInvoiceStatusVi } from '@/lib/order-status';
-import { useSeller } from '@/components/seller-core/seller-context';
-import {
-  MercurBadge,
-  MercurContainer,
-  MercurPageHeader,
-  SectionRow,
-  SingleColumnPage,
-} from '@/components/seller-core/page-layouts';
+import { InvoiceDetail, type Invoice, type Payment } from './payment';
 
-interface BillingPlan {
-  code?: string;
-  name?: string;
-  description?: string;
-  priceVnd?: number;
-  billingCycleDays?: number;
-  features?: string[];
-}
-
-interface BillingSummary {
-  status?: string;
-  planCode?: string;
-  planName?: string;
-  currentPeriodEnd?: string;
-  trialEndsAt?: string;
-  graceEndsAt?: string;
-  autoRenew?: boolean;
-  paymentEnabled?: boolean;
-}
-
-interface BillingInvoice {
-  id: string;
-  invoiceNumber?: string;
-  status?: string;
-  amountVnd?: number;
-  createdAt?: string;
-  paidAt?: string;
-}
-
-const BILLING_STATUS_VI: Record<string, string> = {
-  ACTIVE: 'Đang hoạt động',
-  TRIAL: 'Đang dùng thử',
-  GRACE: 'Thời gian gia hạn',
-  FREE: 'Gói cơ bản',
-  PAST_DUE: 'Quá hạn gia hạn',
-  CANCELLED: 'Đã hủy',
-  SUSPENDED: 'Tạm ngưng',
-};
+type Plan = { code: string; name: string; priceVnd: number; cycleMonths: number };
+type Subscription = { status: string; paymentEnabled: boolean; planCode?: string; cancelAtPeriodEnd: boolean; periodEnd?: string };
+type Quote = { code?: string; quoteId: string; planRevision: number; discountVnd: number; amountDueVnd: number; quoteExpiresAt: string };
+type Overview = { sub: Subscription; plans: Plan[]; invoices: Invoice[]; canSell: boolean };
+const action = 'rounded-md border border-[var(--ms-border-base)] px-3 py-2 text-sm font-medium disabled:opacity-50';
+const primary = 'rounded-md bg-[var(--ms-brand)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50';
 
 export default function SellerBillingPage() {
   const { activeMerchant, scopeVersion } = useSeller();
-  const merchantId = activeMerchant?.id;
+  return <SingleColumnPage>
+    <MercurPageHeader title="Gói thuê bao" subtitle="Quản lý kỳ sử dụng và hóa đơn dịch vụ của cửa hàng." />
+    <MercurContainer className="p-4 text-sm">
+      CoVie thu 0% hoa hồng và 0 ₫ phí xử lý đơn. Khách mua thanh toán trực tiếp cho cửa hàng.
+      PayOS tại đây chỉ dùng cho phí thuê bao của người bán.
+    </MercurContainer>
+    {activeMerchant?.currentUserRole === 'OWNER'
+      ? <Billing key={activeMerchant.id + scopeVersion} merchant={activeMerchant.id} />
+      : <MercurContainer className="p-5">Chỉ chủ cửa hàng có thể xem hóa đơn và quản lý thanh toán.</MercurContainer>}
+  </SingleColumnPage>;
+}
 
-  const [summary, setSummary] = useState<BillingSummary | null>(null);
-  const [plans, setPlans] = useState<BillingPlan[]>([]);
-  const [invoices, setInvoices] = useState<BillingInvoice[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshTick, setRefreshTick] = useState(0);
-
+function Billing({ merchant }: { merchant: string }) {
+  const base = '/merchants/' + merchant + '/billing';
+  const [data, setData] = useState<Overview>();
+  const [attempt, refresh] = useState(0);
+  const [plan, select] = useState<Plan>();
+  const [voucher, change] = useState('');
+  const [quote, review] = useState<Quote>();
+  const [busy, setBusy] = useState(false);
+  const [error, warn] = useState('');
+  const [invoice, inspect] = useState('');
+  const [confirm, ask] = useState(false);
+  const [now, tick] = useState(0);
   useEffect(() => {
-    if (!merchantId) return;
-    let active = true;
-    const controller = new AbortController();
-
+    let live = true;
     Promise.all([
-      clientApi<BillingSummary>(`/merchants/${merchantId}/billing/summary`, {
-        signal: controller.signal,
-      }),
-      clientApi<BillingPlan[] | { items?: BillingPlan[] }>('/billing/plans', {
-        signal: controller.signal,
-      }),
-      clientApi<BillingInvoice[] | { items?: BillingInvoice[] }>(
-        `/merchants/${merchantId}/billing/invoices`,
-        { signal: controller.signal }
-      ),
-    ]).then(([sRes, pRes, iRes]) => {
-      if (!active) return;
-      if (sRes.ok && sRes.data) setSummary(sRes.data);
-      if (pRes.ok && pRes.data) {
-        setPlans(Array.isArray(pRes.data) ? pRes.data : pRes.data.items || []);
+      clientApi<Subscription>(base + '/subscription'),
+      clientApi<Plan[]>('/billing/plans'),
+      clientApi<Invoice[]>(base + '/invoices'),
+      clientApi<{canSell: boolean}>(base + '/summary'),
+    ]).then(([s,p,i,e]) => {
+      if (!live) return;
+      if (!s.ok || !p.ok || !i.ok || !e.ok || !s.data || !p.data || !i.data || !e.data) {
+        warn('Chưa tải được dữ liệu thuê bao. Hãy kiểm tra quyền chủ cửa hàng rồi thử lại.');
+        return;
       }
-      if (iRes.ok && iRes.data) {
-        setInvoices(Array.isArray(iRes.data) ? iRes.data : iRes.data.items || []);
-      }
-      setLoading(false);
-    });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [merchantId, scopeVersion, refreshTick]);
-
-  if (!merchantId) return null;
-
-  return (
-    <SingleColumnPage>
-      <MercurPageHeader
-        title="Gói dịch vụ & Thanh toán đối tác"
-        subtitle="Theo dõi gói thuê bao gian hàng, hóa đơn dịch vụ và chính sách minh bạch 0% hoa hồng bán hàng (POL-01 / POL-02)."
-        actions={
-          <button
-            type="button"
-            onClick={() => {
-              setLoading(true);
-              setRefreshTick((t) => t + 1);
-            }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-[12px] font-medium"
-            style={{
-              borderColor: 'var(--ms-border-base)',
-              backgroundColor: 'var(--ms-bg-base)',
-              color: 'var(--ms-fg-base)',
-            }}
-          >
-            <ArrowPath className="h-3.5 w-3.5" /> Làm mới
-          </button>
-        }
-      />
-
-      {/* POL-01 / POL-02 transparency banner */}
-      <MercurContainer className="p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1 text-[13px]">
-            <p className="font-semibold" style={{ color: 'var(--ms-fg-base)' }}>
-              Chính sách tài chính CoVie (POL-01 &amp; POL-02)
-            </p>
-            <p style={{ color: 'var(--ms-fg-subtle)' }}>
-              Hoa hồng sàn: <strong style={{ color: 'var(--ms-brand)' }}>0%</strong> · Phí xử lý đơn:{' '}
-              <strong style={{ color: 'var(--ms-brand)' }}>0 ₫</strong> · Khách mua thanh toán trực tiếp cho
-              cửa hàng (COD hoặc chuyển khoản thỏa thuận), sàn không thu hộ và không giữ tiền chi trả (payout).
-            </p>
-          </div>
-          <MercurBadge tone="green">
-            <CheckCircleSolid className="h-3 w-3" /> 0% hoa hồng
-          </MercurBadge>
+      setData({sub:s.data, plans:p.data, invoices:i.data, canSell:e.data.canSell});
+    }).catch(() => { if (live) warn('Không thể kết nối. Hãy thử lại.'); });
+    return () => { live = false; };
+  }, [base, attempt]);
+  useEffect(() => {
+    if (!quote) return;
+    const timer = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [quote]);
+  function reload() {
+    warn(''); review(undefined); ask(false); setData(undefined); refresh(n => n + 1);
+  }
+  async function run(task: () => Promise<void>) {
+    if (busy) return;
+    setBusy(true); warn('');
+    try { await task(); } catch { warn('Kết nối bị gián đoạn. Kiểm tra hóa đơn trước khi thử lại.'); }
+    finally { setBusy(false); }
+  }
+  async function getQuote() {
+    if (!plan) return;
+    const query = new URLSearchParams({planCode:plan.code});
+    if (voucher.trim()) query.set('voucherCode',voucher.trim());
+    const res = await clientApi<Quote>(base + '/quote?' + query, { method:'POST' });
+    if (!res.ok || !res.data?.quoteId) return warn(res.status === 429 ? 'Bạn đã yêu cầu quá nhiều báo giá. Vui lòng thử sau.' : 'Không thể báo giá. Kiểm tra gói và mã ưu đãi.');
+    tick(Date.now()); review(res.data);
+  }
+  async function pay() {
+    if (!data?.sub.paymentEnabled || !plan || !quote || !(Date.parse(quote.quoteExpiresAt) > Date.now())) return;
+    const res = await clientApi<Payment>(base + '/checkout', {method:'POST',
+      headers:{'Idempotency-Key':quote.quoteId},
+      body:{planCode:plan.code, voucherCode:voucher.trim() || null, quoteId:quote.quoteId,
+        expectedAmountVnd:quote.amountDueVnd,expectedPlanRevision:quote.planRevision}});
+    if (!res.ok || !res.data?.invoiceId) {
+      if (res.status === 409 || res.status === 422) review(undefined);
+      return warn('Chưa thể tạo thanh toán. Kiểm tra hóa đơn đang chờ hoặc lấy lại báo giá.');
+    }
+    const id = res.data.invoiceId;
+    try { sessionStorage.setItem('covie:billing:' + merchant + ':' + res.data.orderCode, id); } catch { /* history remains available */ }
+    inspect(id); select(undefined); reload();
+  }
+  async function toggle() {
+    const path = data?.sub.cancelAtPeriodEnd ? '/resume-renewal' : '/cancel-renewal';
+    const r = await clientApi(base + path,{method:'POST'});
+    if (!r.ok) return warn('Không thể thay đổi gia hạn trong trạng thái hiện tại.');
+    reload();
+  }
+  const sub = data?.sub;
+  return <>
+    <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+      <span role="alert" className="text-red-600">{error}</span>
+      <button className={action} disabled={busy} onClick={reload}>Làm mới</button>
+    </div>
+    {!data || !sub ? (!error && <p>Đang tải thuê bao…</p>) : <>
+      <MercurContainer className="space-y-3 p-5 text-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-base font-semibold">{data.plans.find(p=>p.code===sub.planCode)?.name || sub.planCode || 'Chưa đăng ký gói'}</h2>
+          <MercurBadge tone={data.canSell ? 'green' : 'neutral'}>{data.canSell ? 'Có quyền mở bán' : 'Chưa có quyền mở bán'}</MercurBadge>
         </div>
+        {sub.periodEnd && <p>Kết thúc kỳ ngày {new Date(sub.periodEnd).toLocaleDateString('vi-VN')}</p>}
+        {!sub.paymentEnabled && <p>Thanh toán PayOS đang tắt. Bạn có thể xem báo giá mà không phát sinh giao dịch.</p>}
+        {['ACTIVE','TRIALING','PAST_DUE'].includes(sub.status) && (confirm ? <div className="space-y-2">
+          <p>{sub.cancelAtPeriodEnd ? 'Tiếp tục gia hạn gói?' : 'Dừng gia hạn khi hết kỳ hiện tại?'} Thao tác này không trừ tiền.</p>
+          <button disabled={busy} className={action} onClick={()=>run(toggle)}>Xác nhận</button>{' '}
+          <button disabled={busy} className={action} onClick={()=>ask(false)}>Quay lại</button>
+        </div> : <button className={action} onClick={()=>ask(true)}>{sub.cancelAtPeriodEnd ? 'Tiếp tục gia hạn' : 'Dừng gia hạn cuối kỳ'}</button>)}
       </MercurContainer>
-
-      {loading ? (
-        <MercurContainer className="p-8 text-center text-[13px]" style={{ color: 'var(--ms-fg-subtle)' }}>
-          Đang tải thông tin gói dịch vụ đối tác...
-        </MercurContainer>
-      ) : (
-        <>
-          <MercurContainer>
-            <div
-              className="flex items-center justify-between border-b px-5 py-3.5"
-              style={{ borderColor: 'var(--ms-border-base)' }}
-            >
-              <div className="flex items-center gap-2">
-                <CreditCard className="h-4 w-4" style={{ color: 'var(--ms-brand)' }} />
-                <h2 className="text-[14px] font-semibold" style={{ color: 'var(--ms-fg-base)' }}>
-                  Trạng thái gói thuê bao hiện tại
-                </h2>
-              </div>
-              <MercurBadge tone={summary?.status === 'ACTIVE' ? 'green' : 'neutral'}>
-                {BILLING_STATUS_VI[summary?.status || 'FREE'] || summary?.status || 'Gói cơ bản'}
-              </MercurBadge>
-            </div>
-            <SectionRow
-              title="Gói đang dùng"
-              value={summary?.planName || summary?.planCode || 'Cơ bản / Miễn phí khởi đầu'}
-            />
-            <SectionRow
-              title="Hạn kỳ hiện tại"
-              value={
-                summary?.currentPeriodEnd
-                  ? new Date(summary.currentPeriodEnd).toLocaleDateString('vi-VN')
-                  : 'Không giới hạn kỳ'
-              }
-            />
-            {summary?.trialEndsAt && (
-              <SectionRow
-                title="Kết thúc dùng thử"
-                value={new Date(summary.trialEndsAt).toLocaleDateString('vi-VN')}
-              />
-            )}
-            <SectionRow
-              title="Cổng thanh toán gói (PayOS)"
-              value={
-                <span style={{ color: 'var(--ms-fg-subtle)' }}>
-                  {summary?.paymentEnabled
-                    ? 'Đang bật (môi trường kiểm thử)'
-                    : 'Đang khóa theo chính sách an toàn môi trường dev (không thu tiền thật)'}
-                </span>
-              }
-            />
-          </MercurContainer>
-
-          {plans.length > 0 && (
-            <div className="space-y-2">
-              <h2 className="text-[14px] font-semibold" style={{ color: 'var(--ms-fg-base)' }}>
-                Biểu gói dịch vụ đối tác CoVie
-              </h2>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                {plans.map((p, i) => {
-                  const isCurrent = summary?.planCode && p.code === summary.planCode;
-                  return (
-                    <MercurContainer key={p.code || i} className="p-5 flex flex-col justify-between gap-3">
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="text-[15px] font-semibold" style={{ color: 'var(--ms-fg-base)' }}>
-                            {p.name || p.code}
-                          </h3>
-                          {isCurrent && <MercurBadge tone="green">Đang dùng</MercurBadge>}
-                        </div>
-                        <p
-                          className="mt-2 text-[22px] font-bold tabular-nums"
-                          style={{ color: 'var(--ms-brand)' }}
-                        >
-                          {formatVnd(p.priceVnd ?? 0)}
-                        </p>
-                        {p.billingCycleDays && (
-                          <p className="mt-0.5 text-[12px]" style={{ color: 'var(--ms-fg-subtle)' }}>
-                            Chu kỳ {p.billingCycleDays} ngày
-                          </p>
-                        )}
-                        {p.description && (
-                          <p className="mt-2 text-[12px]" style={{ color: 'var(--ms-fg-subtle)' }}>
-                            {p.description}
-                          </p>
-                        )}
-                      </div>
-                      <p className="text-[11px]" style={{ color: 'var(--ms-fg-muted)' }}>
-                        Voucher thuê bao (nếu có) được áp dụng trực tiếp khi kích hoạt gói theo chính sách phát hành.
-                      </p>
-                    </MercurContainer>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          <MercurContainer>
-            <div
-              className="flex items-center justify-between border-b px-5 py-3.5"
-              style={{ borderColor: 'var(--ms-border-base)' }}
-            >
-              <h2 className="text-[14px] font-semibold" style={{ color: 'var(--ms-fg-base)' }}>
-                Lịch sử hóa đơn gói dịch vụ ({invoices.length})
-              </h2>
-              <Link
-                href="/seller/billing/return"
-                className="text-[12px] font-medium hover:underline"
-                style={{ color: 'var(--ms-brand)' }}
-              >
-                Trang kiểm tra kết quả thanh toán gói
-              </Link>
-            </div>
-            {invoices.length === 0 ? (
-              <div className="p-6 text-center text-[13px]" style={{ color: 'var(--ms-fg-subtle)' }}>
-                Chưa có hóa đơn thuê bao nào được phát hành cho cửa hàng này.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-[13px]">
-                  <thead>
-                    <tr
-                      className="border-b text-[12px]"
-                      style={{
-                        borderColor: 'var(--ms-border-base)',
-                        color: 'var(--ms-fg-subtle)',
-                      }}
-                    >
-                      <th className="px-5 py-2.5 font-medium">Mã hóa đơn</th>
-                      <th className="px-4 py-2.5 font-medium">Trạng thái</th>
-                      <th className="px-4 py-2.5 font-medium text-right">Số tiền</th>
-                      <th className="px-5 py-2.5 font-medium text-right">Ngày tạo</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y" style={{ borderColor: 'var(--ms-border-base)' }}>
-                    {invoices.map((inv) => {
-                      const invMeta = formatInvoiceStatusVi(inv.status);
-                      return (
-                      <tr key={inv.id}>
-                        <td className="px-5 py-3 font-mono text-[13px]" style={{ color: 'var(--ms-fg-base)' }}>
-                          {inv.invoiceNumber || inv.id.slice(0, 8)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <MercurBadge tone={invMeta.mercurTone}>
-                            {invMeta.label}
-                          </MercurBadge>
-                        </td>
-                        <td
-                          className="px-4 py-3 text-right font-medium tabular-nums"
-                          style={{ color: 'var(--ms-fg-base)' }}
-                        >
-                          {formatVnd(inv.amountVnd ?? 0)}
-                        </td>
-                        <td className="px-5 py-3 text-right text-[13px]" style={{ color: 'var(--ms-fg-subtle)' }}>
-                          {inv.createdAt ? new Date(inv.createdAt).toLocaleDateString('vi-VN') : '—'}
-                        </td>
-                      </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </MercurContainer>
-        </>
-      )}
-    </SingleColumnPage>
-  );
+      <div className="grid gap-3 md:grid-cols-2">
+        {data.plans.map(p=><MercurContainer className="space-y-3 p-5" key={p.code}>
+          <h3 className="text-sm font-medium">{p.name}</h3>
+          <p className="text-xl font-semibold">{formatVnd(p.priceVnd)} <span className="text-sm font-normal">/ {p.cycleMonths} tháng</span></p>
+          <button disabled={busy} className={action} onClick={()=>{select(p);review(undefined);change('');warn('');}}>{p.code===sub.planCode ? 'Xem giá gia hạn' : 'Chọn gói'}</button>
+        </MercurContainer>)}
+        {!data.plans.length && <p>Chưa có gói được công bố.</p>}
+      </div>
+      {plan && <MercurContainer className="space-y-3 p-5 text-sm">
+        <h3 className="font-semibold">Báo giá · {plan.name}</h3>
+        <label className="block">Mã ưu đãi (nếu có)
+          <input className="mt-1 block w-full rounded-md border bg-transparent p-2" maxLength={64} value={voucher} disabled={busy} onChange={e=>{change(e.target.value);review(undefined);}} />
+        </label>
+        {quote && <div aria-live="polite" className="space-y-2">
+          <p>Giảm giá {formatVnd(quote.discountVnd)}</p>
+          <p className="text-lg font-semibold">Tổng thanh toán {formatVnd(quote.amountDueVnd)}</p>
+          <p>{now>=Date.parse(quote.quoteExpiresAt) ? 'Báo giá đã hết hạn' : 'Có hiệu lực đến ' + new Date(quote.quoteExpiresAt).toLocaleTimeString('vi-VN')}</p>
+        </div>}
+        <button disabled={busy} className={action} onClick={()=>run(getQuote)}>{quote ? 'Lấy lại báo giá' : 'Xem báo giá'}</button>{' '}
+        {quote && sub.paymentEnabled && <button className={primary} disabled={busy || now>=Date.parse(quote.quoteExpiresAt)} onClick={()=>run(pay)}>Tạo hóa đơn PayOS</button>}
+      </MercurContainer>}
+      {invoice && <InvoiceDetail key={invoice} merchant={merchant} invoice={invoice} enabled={sub.paymentEnabled} />}
+      <MercurContainer className="space-y-3 p-5 text-sm">
+        <h2 className="font-semibold">Lịch sử hóa đơn</h2>
+        {!data.invoices.length && <p>Chưa có hóa đơn.</p>}
+        {data.invoices.map(i=><button key={i.invoiceId} className="flex w-full flex-wrap items-center justify-between gap-2 border-t py-3 text-left" onClick={()=>inspect(i.invoiceId)}>
+          <span>{i.invoiceNumber} · {new Date(i.createdAt).toLocaleDateString('vi-VN')}</span>
+          <span>{formatVnd(i.amountVnd)} · {formatInvoiceStatusVi(i.status).label}</span>
+        </button>)}
+      </MercurContainer>
+    </>}
+  </>;
 }

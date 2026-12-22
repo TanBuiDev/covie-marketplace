@@ -8076,6 +8076,7 @@ export interface components {
         };
         SubscriptionState: {
             cancelAtPeriodEnd?: boolean;
+            paymentEnabled?: boolean;
             /** Format: date-time */
             periodEnd?: string;
             /** Format: date-time */

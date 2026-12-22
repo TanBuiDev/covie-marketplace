@@ -375,13 +375,14 @@ public class BillingCheckoutService {
             """, (rs,n) -> new SubscriptionState(rs.getString("status"),
                 rs.getString("plan_code"), rs.getBoolean("cancel_at_period_end"),
                 rs.getTimestamp("period_start") == null ? null : rs.getTimestamp("period_start").toInstant(),
-                rs.getTimestamp("period_end") == null ? null : rs.getTimestamp("period_end").toInstant()),
+                rs.getTimestamp("period_end") == null ? null : rs.getTimestamp("period_end").toInstant(),
+                payos.isEnabled()),
             merchantId);
-        return results.isEmpty() ? new SubscriptionState("NONE", null, false, null, null) : results.getFirst();
+        return results.isEmpty() ? new SubscriptionState("NONE", null, false, null, null, payos.isEnabled()) : results.getFirst();
     }
 
     public record SubscriptionState(String status, String planCode, boolean cancelAtPeriodEnd,
-                                    Instant periodStart, Instant periodEnd) {}
+                                    Instant periodStart, Instant periodEnd, boolean paymentEnabled) {}
 
     @Transactional(readOnly = true)
     public PaymentStatus paymentStatus(UUID merchantId, UUID invoiceId) {
