@@ -17,7 +17,7 @@ foreach ($requiredFragment in @('finally', 'dev-watchdog.ps1', 'session.json', '
     throw "Expected managed lifecycle to contain '$requiredFragment'."
   }
 }
-foreach ($requiredFragment in @('docker compose', 'infra/compose/compose.local.yml', 'infra/compose/compose.local.runtime.yml', 'infra/compose/compose.local.restore.yml', 'SERVER_PORT', '8081', 'API_INTERNAL_BASE_URL', 'Start-Process', 'actuator/health')) {
+foreach ($requiredFragment in @('docker compose', 'infra/compose/compose.local.yml', 'infra/compose/compose.local.runtime.yml', 'infra/compose/compose.local.restore.yml', 'SERVER_PORT', '8081', 'http://localhost:3001', 'COVIE_API_INTERNAL_URL', 'GOOGLE_OAUTH_REDIRECT_URI', 'API_INTERNAL_BASE_URL', 'Start-Process', 'actuator/health')) {
   if ($script -notmatch [regex]::Escape($requiredFragment)) {
     throw "Expected dev launcher to contain '$requiredFragment'."
   }

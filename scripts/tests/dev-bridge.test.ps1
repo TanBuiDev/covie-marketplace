@@ -34,7 +34,7 @@ import { createServer } from 'node:http';
 import { writeFileSync } from 'node:fs';
 const server = createServer((request, response) => {
   if (request.url === '/seller/billing/return') {
-    response.writeHead(302, { Location: 'http://localhost:3000/seller/billing/return' });
+    response.writeHead(302, { Location: 'http://localhost:3001/seller/billing/return' });
   } else {
     response.writeHead(404);
   }
@@ -110,7 +110,7 @@ $output = (& {
     -PaymentStatus 'READY (PILOT)'
 } *>&1 | Out-String)
 
-foreach ($expected in @('CoVie DEV STATUS', 'Docker Desktop', 'Docker Engine', 'PostgreSQL', 'Redis', 'MinIO', 'Backend API', 'Frontend Web', 'payOS Bridge', 'Cloudflare Tunnel', 'Webhook HTTPS', 'Real Payment', 'http://localhost:3000', 'https://payos-covie.builehoangtan.id.vn')) {
+foreach ($expected in @('CoVie DEV STATUS', 'Docker Desktop', 'Docker Engine', 'PostgreSQL', 'Redis', 'MinIO', 'Backend API', 'Frontend Web', 'payOS Bridge', 'Cloudflare Tunnel', 'Webhook HTTPS', 'Real Payment', 'http://localhost:3001', 'https://payos-covie.builehoangtan.id.vn')) {
   if ($output -notmatch [regex]::Escape($expected)) {
     throw "Expected dashboard to include '$expected'."
   }

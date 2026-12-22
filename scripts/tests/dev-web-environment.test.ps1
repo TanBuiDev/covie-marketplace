@@ -13,7 +13,7 @@ $local = Join-Path $root '.local'
 New-Item -ItemType Directory -Path $local -Force | Out-Null
 $fixture = Join-Path $local ('web-env-test-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $fixture | Out-Null
-$names = @('PAYOS_CLIENT_ID', 'PAYOS_API_KEY', 'PAYOS_CHECKSUM_KEY', 'PAYOS_PAYMENT_ENABLED', 'COVIE_BILLING_RELEASE_APPROVED', 'COVIE_WEB_ENV_TEST_CONTROL')
+$names = @('SMTP_PASSWORD', 'GOOGLE_OAUTH_CLIENT_SECRET', 'DB_PASSWORD', 'RESTIC_PASSWORD', 'PAYOS_CLIENT_ID', 'PAYOS_API_KEY', 'PAYOS_CHECKSUM_KEY', 'PAYOS_PAYMENT_ENABLED', 'COVIE_BILLING_RELEASE_APPROVED', 'COVIE_WEB_ENV_TEST_CONTROL')
 $original = @{}
 foreach ($name in $names) { $original[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 try {
@@ -23,6 +23,7 @@ try {
     @'
 param([string]$OutputPath)
 $result = @{
+    apiOnlyPresent = @(Get-ChildItem Env: | Where-Object Name -Match '^(DB_|SMTP_|GOOGLE_OAUTH_|RESTIC_)').Count -gt 0
     payosPresent = @(Get-ChildItem Env: | Where-Object Name -Like 'PAYOS_*').Count -gt 0
     releaseFlagPresent = $null -ne [Environment]::GetEnvironmentVariable('COVIE_BILLING_RELEASE_APPROVED', 'Process')
     controlPresent = [Environment]::GetEnvironmentVariable('COVIE_WEB_ENV_TEST_CONTROL', 'Process') -eq 'disposable-test-only'
@@ -35,7 +36,7 @@ $result | ConvertTo-Json | Set-Content -LiteralPath $OutputPath
     $child = if ($isolation) { Start-IsolatedWebProcess $start } else { & $start }
     if ($child.ExitCode -ne 0) { throw 'Environment fixture process failed' }
     $result = Get-Content -LiteralPath $outputPath -Raw | ConvertFrom-Json
-    if ($result.payosPresent -or $result.releaseFlagPresent) { throw 'API-only payOS environment leaked to the Web child process' }
+    if ($result.apiOnlyPresent -or $result.payosPresent -or $result.releaseFlagPresent) { throw 'API-only payOS environment leaked to the Web child process' }
     if (-not $result.controlPresent) { throw 'Unrelated Web environment was not preserved' }
     foreach ($name in $names) {
         if ([Environment]::GetEnvironmentVariable($name, 'Process') -ne 'disposable-test-only') { throw 'Parent environment was not restored' }

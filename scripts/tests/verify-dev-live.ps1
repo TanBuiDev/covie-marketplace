@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 
-Write-Host '1. Checking Web App (http://localhost:3000)...'
-$web = Invoke-WebRequest -UseBasicParsing -Uri 'http://localhost:3000' -TimeoutSec 5
+Write-Host '1. Checking Web App (http://localhost:3001)...'
+$web = Invoke-WebRequest -UseBasicParsing -Uri 'http://localhost:3001' -TimeoutSec 5
 Write-Host "   Web status: $($web.StatusCode)"
 if ($web.StatusCode -ne 200) { throw 'Web status is not 200' }
 

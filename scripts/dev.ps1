@@ -18,7 +18,7 @@ function Start-IsolatedWebProcess {
   $privateEnvironment = @{}
   try {
     foreach ($name in [Environment]::GetEnvironmentVariables('Process').Keys) {
-      if ($name -like 'PAYOS_*' -or $name -eq 'COVIE_BILLING_RELEASE_APPROVED') {
+      if ($name -match '^(PAYOS_|GOOGLE_OAUTH_|DB_|COVIE_JWT_|COVIE_BILLING_|COVIE_STORAGE_|COVIE_RATE_LIMIT_|COVIE_PUSH_|SMTP_|RESTIC_|AWS_|MINIO_|SPRING_DATASOURCE_)') {
         $privateEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
         [Environment]::SetEnvironmentVariable($name, $null, 'Process')
       }
@@ -511,7 +511,7 @@ function Show-DevStatusDashboard {
   Write-Host '========================================' -ForegroundColor Cyan
   Write-Host ''
   Write-Host 'Web:' -ForegroundColor White
-  Write-Host 'http://localhost:3000' -ForegroundColor Cyan
+  Write-Host 'http://localhost:3001' -ForegroundColor Cyan
   Write-Host ''
   Write-Host 'payOS Webhook Host:' -ForegroundColor White
   Write-Host 'https://payos-covie.builehoangtan.id.vn' -ForegroundColor Cyan
@@ -547,6 +547,11 @@ function Save-DevSession {
 
 Set-Location $repositoryRoot
 Import-LocalEnvironment $environmentFile
+$pushSetup = Join-Path $repositoryRoot 'scripts/prepare-dev-push.mjs'
+if ((Test-Path -LiteralPath $pushSetup) -and -not $env:COVIE_PUSH_KEY_FILE) {
+  & node $pushSetup
+  if ($LASTEXITCODE -ne 0) { throw 'Unable to prepare the local Web Push key.' }
+}
 
 if (-not (Test-Path $privateKey) -or -not (Test-Path $publicKey)) {
   throw "Missing local JWT keys. Generate them once with: & 'C:\Program Files\Git\bin\bash.exe' infra/scripts/generate-dev-jwt-keys.sh"
@@ -558,7 +563,11 @@ $env:COVIE_JWT_PUBLIC_KEY_PATH = $publicKey
 $env:SPRING_PROFILES_ACTIVE = 'local'
 $env:SERVER_PORT = '8081'
 $env:API_INTERNAL_BASE_URL = 'http://localhost:8081'
-$env:NEXT_PUBLIC_APP_URL = 'http://localhost:3000'
+$env:NEXT_PUBLIC_APP_URL = 'http://localhost:3001'
+$env:COVIE_PUBLIC_URL = $env:NEXT_PUBLIC_APP_URL
+$env:COVIE_API_INTERNAL_URL = $env:API_INTERNAL_BASE_URL
+$env:GOOGLE_OAUTH_REDIRECT_URI = "$env:COVIE_PUBLIC_URL/api/v1/auth/google/callback/google"
+if (-not $env:REDIS_URL) { $env:REDIS_URL = 'redis://localhost:6380' }
 
 $sessionPath = Join-Path $stateDirectory 'session.json'
 $priorSession = Read-DevSession $sessionPath
@@ -570,12 +579,12 @@ if ($priorSession) {
   & (Join-Path $PSScriptRoot 'stop-dev.ps1') -SessionId $priorSession.id
 }
 
-foreach ($port in @(8081, 3000)) {
+foreach ($port in @(8081, 3001)) {
   if (Test-PortInUse $port) {
     $isReusable = $false
     if ($port -eq 8081 -and (Test-HttpOk 'http://localhost:8081/actuator/health')) {
       $isReusable = $true
-    } elseif ($port -eq 3000 -and (Test-HttpOk 'http://localhost:3000/')) {
+    } elseif ($port -eq 3001 -and (Test-HttpOk 'http://localhost:3001/')) {
       $isReusable = $true
     }
     if (-not $isReusable) {
@@ -644,16 +653,16 @@ try {
   }
 
   # 4. Ensure Web
-  $webUrl = 'http://localhost:3000/'
-  if (Test-PortInUse 3000) {
+  $webUrl = 'http://localhost:3001/'
+  if (Test-PortInUse 3001) {
     if (Test-HttpOk $webUrl) {
-      Write-Host 'CoVie Web app is already healthy on http://localhost:3000. Reusing.' -ForegroundColor Green
+      Write-Host 'CoVie Web app is already healthy on http://localhost:3001. Reusing.' -ForegroundColor Green
       $session.webReused = $true
     } else {
-      throw 'Port 3000 is in use by a service that is not a healthy CoVie web app.'
+      throw 'Port 3001 is in use by a service that is not a healthy CoVie web app.'
     }
   } else {
-    Write-Host 'Starting CoVie web on http://localhost:3000...'
+    Write-Host 'Starting CoVie web on http://localhost:3001...'
     $web = Start-IsolatedWebProcess { Start-Process -FilePath 'pnpm.cmd' -ArgumentList @('--dir', $repositoryRoot, 'web:dev') `
       -WorkingDirectory $repositoryRoot -WindowStyle Hidden -PassThru `
       -RedirectStandardOutput (Join-Path $stateDirectory 'web.log') `
@@ -662,7 +671,7 @@ try {
     $session.web = @{ pid = $web.Id; startedAt = $web.StartTime.ToUniversalTime().ToString('o') }
     $session.webReused = $false
     Save-DevSession
-    Wait-ForHealthyService 'Web app' $webUrl 3000
+    Wait-ForHealthyService 'Web app' $webUrl 3001
   }
 
   # 5. Ensure payOS Bridge
