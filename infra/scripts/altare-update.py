@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -76,10 +77,14 @@ def update():
         return "review previous attempt " + rev
     if not verified_run(rev):
         return "waiting for CI " + rev
+    if shutil.disk_usage(ROOT).free < 1024 ** 3:
+        return "waiting for 1 GiB free space " + rev
     print("Downloading", rev, flush=True)
     with tempfile.TemporaryDirectory(dir=releases) as temp:
         folder = Path(temp)
         download(rev, folder)
+        if shutil.disk_usage(ROOT).free < 768 * 1024 ** 2:
+            return "space dropped during download"
         if (ROOT / "pause-updates").exists() or fetch("/commits/main")["sha"] != rev or not verified_run(rev):
             return "superseded or paused"
         folder.rename(target)

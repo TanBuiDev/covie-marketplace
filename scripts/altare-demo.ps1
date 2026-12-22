@@ -9,6 +9,13 @@ if ($Start) {
 }
 & ssh.exe -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=12 -i $key -p 25819 root@us-pdx04.altare.global $remote
 if ($LASTEXITCODE -ne 0) { throw 'Check Altare power state, SSH and Supervisor.' }
+$snapshot = & ssh.exe -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=12 -i $key -p 25819 root@us-pdx04.altare.global 'cat /opt/covie/logs/health.json'
+if ($LASTEXITCODE -eq 0 -and $snapshot) {
+    $health = $snapshot | ConvertFrom-Json
+    Write-Output "Disk free on Altare host: $($health.free_mib) MiB"
+    if ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - $health.time -gt 180) { Write-Warning 'Monitoring data is stale.' }
+    if ($health.failed.Count) { Write-Warning ("Failed server checks: " + ($health.failed -join ', ')) }
+} else { Write-Warning 'No server monitor report available.' }
 $origin = 'https://covie.tanbui.io.vn'
 foreach ($path in @('/', '/api/v1/health', '/api/v1/catalog/items?limit=2&lat=10.841&lng=106.83', '/sw.js')) {
     $result = Invoke-WebRequest -UseBasicParsing -Uri ($origin + $path) -TimeoutSec 20

@@ -1,6 +1,6 @@
 # CoVie Project Context (`AGENTS.md`)
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 Operational Single Source of Truth for humans and AI agents. Keep this file concise (strictly under the **24 KB** rule-file cap so it is never truncated in context) and update it whenever project scope, safety gates, architecture, verification status, or known gaps change. Do not infer completion from a plan title, passing unit tests, or a merged branch alone.
 
 ---
@@ -61,7 +61,9 @@ CoVie is a Vietnamese local marketplace/PWA connecting buyers, verified local me
 
 ## 4. Current Delivery Status — Do Not Overstate
 
-**Altare demo only** — https://covie.tanbui.io.vn uses Cloudflare proxy and hostname-specific origin port 25821 with strict TLS. Demo profile, separate synthetic data and V050. Verified Buyer product detail, Seller and Admin login over HTTPS. Google OAuth shares the dev client by owner request. Owner confirmed Google sign-in. Cloudflare sending DNS ready for mail.covie.tanbui.io.vn, no test mail sent. Real Altare restart verified, 6/6 services automatic. Windows HTTPS task every 5 minutes while signed in. Job failure email deployed but disabled. GitHub main synced through V050. CI gates public demo prereleases. Altare demo-update checks main every 5 minutes without workstation credentials. Isolated rollback drill passed. Check active-demo and live CI for deployed SHA. Use pnpm demo:status or pnpm demo:start for recovery. No offsite copy, production or staging sign-off. See docs/operations/phase-10.md.
+**Altare demo only** — https://covie.tanbui.io.vn uses Cloudflare proxy and hostname-specific origin port 25821 with strict TLS. Demo profile, separate synthetic data and V050. Verified Buyer product detail, Seller and Admin login over HTTPS. Google OAuth shares the dev client by owner request. Owner confirmed Google sign-in. Cloudflare sending DNS ready for mail.covie.tanbui.io.vn, no test mail sent. Real Altare restart verified, 6/6 services automatic. Windows watch removed by owner. Server-side demo-monitor every 60s. Monitor disk before releases, MinIO may reject writes even when live. Job failure email deployed but disabled. GitHub main synced through V050. CI gates public demo prereleases. Altare demo-update checks main every 5 minutes without workstation credentials. Isolated rollback drill passed. Check active-demo and live CI for deployed SHA. Use pnpm demo:status or pnpm demo:start for recovery. No offsite copy, production or staging sign-off. See docs/operations/phase-10.md.
+
+**Seller billing and OxMail** � Owner-only quotes, invoices and renewal controls in Mercur. Payment enabled only by server capability. PayOS money and reconciliation OFF. Transactional OxMail adapter disabled pending mailbox provisioning and owner approval. SMTP mocked only. No production approval.
 
 **Phase 10 operations (local preparation)** — CI and Release use the independent Mercur lockfile and standalone Docker image. Root web:* commands now target Mercur on 3001. See [the release guide](docs/operations/phase-10.md). Verified local launcher, image and static assets, Google sign-in entry, SMTP loopback, ingress and rollback fixtures, monitoring rules, isolated V050 restore across nine tables. Google callback confirmed on demo only. No remote SMTP delivery, offsite copy, live staging, production approval or deploy.
 
