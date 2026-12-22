@@ -288,7 +288,9 @@ it.each([
   expect(mocks.request.mock.calls.every(([method]) => method === "GET")).toBe(true);
 });
 
-it("clearly displays stacked subscription periods and assurance breakdown when seller paid multiple times", async () => {
+it("clearly displays stacked subscription periods and assurance breakdown when seller paid multiple times", async ({ onTestFinished }) => {
+  const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-07T00:00:00Z"));
+  onTestFinished(() => { clock.mockRestore(); });
   fixture(false);
   const successfulRead = mocks.request.getMockImplementation()!;
   mocks.request.mockImplementation((method: string, path: string) => {
