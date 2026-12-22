@@ -15,6 +15,10 @@ on:
     tags:
       - 'v*'
 
+concurrency:
+  group: covie-release
+  cancel-in-progress: false
+
 permissions:
   contents: read
   packages: write
@@ -29,12 +33,14 @@ jobs:
     env:
       GOOGLE_OAUTH_CLIENT_ID: ci-test-client
       GOOGLE_OAUTH_CLIENT_SECRET: ci-test-secret
-      GOOGLE_OAUTH_REDIRECT_URI: http://localhost:3000/api/v1/auth/google/callback/google
+      GOOGLE_OAUTH_REDIRECT_URI: http://localhost:3001/api/v1/auth/google/callback/google
       JAVA_TOOL_OPTIONS: -Dcovie.test.minio-image=cgr.dev/chainguard/minio@sha256:a05a4497e8dce3cb7a7a1bf1872ba5d30ea988f1e8c22c9e0920503761c4b5f1
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Prepare checked-out scripts
+        run: chmod +x apps/api/mvnw infra/{deploy,backup,scripts}/*.sh
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -44,9 +50,17 @@ jobs:
         with:
           node-version: '24'
       - name: Install pnpm
-        run: npm install --global pnpm@10
+        run: npm install --global pnpm@11.27.1
       - name: Install workspace
         run: pnpm install --frozen-lockfile
+      - name: Validate deployment, rollback and monitoring
+        run: |
+          mkdir -p .local
+          bash infra/scripts/verify-production-artifacts.sh
+          bash infra/scripts/verify-monitoring-config.sh
+          python3 infra/scripts/check-mail.py
+      - name: Install Mercur workspace
+        run: pnpm web:install
       - name: Backend verify
         working-directory: apps/api
         run: ./mvnw verify
@@ -58,10 +72,10 @@ jobs:
           pnpm api-client:check
       - name: Frontend verify
         run: |
-          pnpm --filter @covie/web typecheck
-          pnpm --filter @covie/web lint
-          pnpm --filter @covie/web test
-          pnpm --filter @covie/web build
+          pnpm web:typecheck
+          pnpm web:lint
+          pnpm web:test
+          pnpm web:build
       - name: Security and secret gate
         run: ./infra/scripts/security-scan.sh
 
@@ -75,6 +89,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Prepare checked-out scripts
+        run: chmod +x apps/api/mvnw infra/{deploy,backup,scripts}/*.sh
       - name: Registry login
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -83,10 +99,12 @@ jobs:
         id: images
         run: |
           set -euo pipefail
+          IMAGE_NAMESPACE="${IMAGE_NAMESPACE,,}"
           api_tag="$REGISTRY/$IMAGE_NAMESPACE/api:$GITHUB_SHA"
           web_tag="$REGISTRY/$IMAGE_NAMESPACE/web:$GITHUB_SHA"
           docker build -f apps/api/Dockerfile -t "$api_tag" .
-          docker build -f apps/web/Dockerfile -t "$web_tag" .
+          docker build -f apps/web-mercur/Dockerfile -t "$web_tag" .
+          bash infra/scripts/verify-web-image.sh "$web_tag"
           docker push "$api_tag"
           docker push "$web_tag"
           api_digest="$(docker inspect --format='{{index .RepoDigests 0}}' "$api_tag")"
@@ -99,7 +117,7 @@ jobs:
         with:
           node-version: '24'
       - name: Install pnpm
-        run: npm install --global pnpm@10
+        run: npm install --global pnpm@11.27.1
       - name: Install workspace for OpenAPI generation
         run: pnpm install --frozen-lockfile
       - uses: actions/setup-java@v6
@@ -121,6 +139,8 @@ jobs:
           COVIE_API_IMAGE: ${{ steps.images.outputs.api_image }}
           COVIE_WEB_IMAGE: ${{ steps.images.outputs.web_image }}
           GIT_SHA: ${{ github.sha }}
+          COVIE_VERIFIED_ROLLBACK_API_IMAGE: ${{ vars.COVIE_VERIFIED_ROLLBACK_API_IMAGE }}
+          COVIE_ROLLBACK_EVIDENCE: ${{ vars.COVIE_ROLLBACK_EVIDENCE }}
         run: ./infra/scripts/create-release-manifest.sh
       - uses: actions/upload-artifact@v7
         with:
@@ -159,15 +179,15 @@ jobs:
           HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           USER: ${{ secrets.STAGING_DEPLOY_USER }}
         run: |
-          scp build/release-artifact/release-manifest.env "$USER@$HOST:/tmp/covie-release-manifest.env"
-          ssh "$USER@$HOST" 'sudo /opt/covie/current/infra/deploy/deploy.sh /tmp/covie-release-manifest.env'
+          scp build/release-artifact/release-manifest.env "$USER@$HOST:/tmp/covie-${{ github.run_id }}-${{ github.run_attempt }}.env"
+          ssh "$USER@$HOST" 'sudo bash /opt/covie/current/infra/deploy/deploy.sh /tmp/covie-${{ github.run_id }}-${{ github.run_attempt }}.env staging'
 
       - name: Rehearse the exact staging release before production promotion
         env:
           HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
           USER: ${{ secrets.STAGING_DEPLOY_USER }}
         run: |
-          ssh "$USER@$HOST" 'sudo bash /opt/covie/current/infra/deploy/rehearse-release.sh /tmp/covie-release-manifest.env /etc/covie/staging-rehearsal.env'
+          ssh "$USER@$HOST" 'sudo bash /opt/covie/current/infra/deploy/rehearse-release.sh /tmp/covie-${{ github.run_id }}-${{ github.run_attempt }}.env /etc/covie/staging-rehearsal.env'
 
   deploy-production:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_production && inputs.deploy_staging }}
@@ -194,5 +214,5 @@ jobs:
           HOST: ${{ secrets.PROD_DEPLOY_HOST }}
           USER: ${{ secrets.PROD_DEPLOY_USER }}
         run: |
-          scp build/release-artifact/release-manifest.env "$USER@$HOST:/tmp/covie-release-manifest.env"
-          ssh "$USER@$HOST" 'sudo /opt/covie/current/infra/deploy/deploy.sh /tmp/covie-release-manifest.env'
+          scp build/release-artifact/release-manifest.env "$USER@$HOST:/tmp/covie-${{ github.run_id }}-${{ github.run_attempt }}.env"
+          ssh "$USER@$HOST" 'sudo bash /opt/covie/current/infra/deploy/deploy.sh /tmp/covie-${{ github.run_id }}-${{ github.run_attempt }}.env production'

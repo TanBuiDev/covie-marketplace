@@ -17,9 +17,10 @@ openapi="packages/api-client/openapi/openapi.json"
 openapi_sha="$(sha256sum "$openapi" | awk '{print $1}')"
 
 migration_dir="apps/api/src/main/resources/db/migration"
-highest="$(find "$migration_dir" -maxdepth 1 -type f -name 'V*.sql' -printf '%f\n' \
+highest="$(find "$migration_dir" "$migration_dir/future" -maxdepth 1 -type f -name 'V*.sql' -printf '%f\n' \
   | sed -nE 's/^V([0-9]+)__.*/\1/p' | sort -n | tail -1)"
 [[ -n "$highest" ]] || { echo "No Flyway migration found" >&2; exit 2; }
+highest=$((10#$highest))
 if (( highest < 13 )); then
   echo "Release is blocked: Plan 10 requires prerequisite V013 or later" >&2
   exit 1

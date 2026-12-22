@@ -8,6 +8,8 @@ cp "$root/infra/deploy/rollback.sh" "$fixture/infra/deploy/"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$fixture/infra/deploy/verify-runtime-env.sh"
 cp "$fixture/infra/deploy/verify-runtime-env.sh" "$fixture/infra/deploy/smoke.sh"
 chmod +x "$fixture/infra/deploy/"*.sh
+echo '[[ "$target" == staging ]] || exit 1; public_url=https://staging.example.invalid' > "$fixture/infra/deploy/prepare-ingress.sh"
+export COVIE_DEPLOY_TARGET=staging
 touch "$fixture/tls/fullchain.pem" "$fixture/tls/privkey.pem"
 cat > "$fixture/bin/docker" <<'STUB'
 #!/usr/bin/env bash

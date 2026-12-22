@@ -42,10 +42,12 @@ run_trivy fs --offline-scan --timeout 15m --scanners misconfig,secret --severity
 if command -v pnpm >/dev/null 2>&1; then
   case "$(uname -s)" in
     MINGW*|MSYS*)
+      powershell.exe -NoProfile -Command "pnpm --dir apps/web-mercur audit --prod --audit-level=high"
       powershell.exe -NoProfile -Command "pnpm audit --prod --audit-level=high"
       powershell.exe -NoProfile -Command "pnpm audit --audit-level=critical"
       ;;
     *)
+      pnpm --dir apps/web-mercur audit --prod --audit-level=high
       pnpm audit --prod --audit-level=high
       pnpm audit --audit-level=critical
       ;;
@@ -62,7 +64,7 @@ if [[ -n "${COVIE_WEB_IMAGE:-}" ]]; then
 fi
 
 # Direct production-exposure source checks. Runtime smoke adds network proof.
-grep -q 'output: "standalone"' apps/web/next.config.ts
+grep -q 'output: "standalone"' apps/web-mercur/next.config.ts
 grep -q 'proxy_buffering off' infra/docker/nginx.prod.conf
 grep -q 'Strict-Transport-Security' infra/docker/security-headers.conf
 grep -q 'covie.rate-limit:' apps/api/src/main/resources/application-prod.yml || grep -q 'rate-limit:' apps/api/src/main/resources/application-prod.yml

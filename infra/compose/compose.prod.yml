@@ -21,6 +21,9 @@ services:
     image: ${COVIE_WEB_IMAGE:?COVIE_WEB_IMAGE is required}
     env_file:
       - ${COVIE_WEB_ENV_FILE:?COVIE_WEB_ENV_FILE is required}
+    environment:
+      COVIE_API_INTERNAL_URL: http://api:8080
+      API_INTERNAL_BASE_URL: http://api:8080
     # Web env file MUST NOT contain API-only keys (payOS, DB, JWT).
     expose:
       - "3000"
@@ -39,7 +42,7 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ../docker/nginx.prod.conf:/etc/nginx/nginx.conf:ro
+      - ${COVIE_NGINX_CONFIG:-../docker/nginx.prod.conf}:/etc/nginx/nginx.conf:ro
       - ../docker/security-headers.conf:/etc/nginx/security-headers.conf:ro
       - ${COVIE_TLS_CERT_DIR:?COVIE_TLS_CERT_DIR is required}:/etc/nginx/tls:ro
     networks: [internal]

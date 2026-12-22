@@ -9,7 +9,7 @@ baseline="${2:-build/staging-evidence/db-invariants.env}"
 : "${PGDATABASE:?PGDATABASE is required}"
 
 mkdir -p "$(dirname "$baseline")"
-tables=(orders order_items order_events inventory_movements need_requests reviews system_setting_history)
+tables=(orders order_items order_events inventory_movements need_requests reviews system_setting_history merchant_deals order_deals)
 
 gather() {
   for table in "${tables[@]}"; do

@@ -16,6 +16,10 @@ grep -qi '^x-content-type-options:[[:space:]]*nosniff' "$headers"
 grep -qi '^x-frame-options:[[:space:]]*DENY' "$headers"
 
 curl --fail --silent --show-error --max-time 10 "$base/api/v1/health" >/dev/null
+for asset in /offline.html /sw.js /brand/covie/icon-192.png; do
+  curl --fail --silent --show-error --max-time 10 "$base$asset" -o /dev/null
+done
+node "$(dirname "$0")/../../scripts/ops-check.mjs" "$base"
 smoke_lat="${COVIE_SMOKE_LAT:-10.7769}"
 smoke_lng="${COVIE_SMOKE_LNG:-106.7009}"
 curl --fail --silent --show-error --max-time 10 "$base/api/v1/catalog/items?limit=1&lat=$smoke_lat&lng=$smoke_lng" >/dev/null

@@ -36,11 +36,16 @@ done
 [[ "${cfg[SPRING_PROFILES_ACTIVE]}" == "prod" ]] || { echo "Invalid variable: SPRING_PROFILES_ACTIVE" >&2; exit 1; }
 [[ "${cfg[COVIE_PUBLIC_URL]}" == https://* ]] || { echo "Invalid variable: COVIE_PUBLIC_URL" >&2; exit 1; }
 [[ "${cfg[COVIE_AUTH_ISSUER]}" == https://* ]] || { echo "Invalid variable: COVIE_AUTH_ISSUER" >&2; exit 1; }
-[[ "${cfg[GOOGLE_OAUTH_REDIRECT_URI]}" == https://*/api/v1/auth/google/callback/google ]] || { echo "Invalid variable: GOOGLE_OAUTH_REDIRECT_URI" >&2; exit 1; }
+[[ "${cfg[GOOGLE_OAUTH_REDIRECT_URI]}" == "${cfg[COVIE_PUBLIC_URL]}/api/v1/auth/google/callback/google" ]] || { echo "Invalid variable: GOOGLE_OAUTH_REDIRECT_URI" >&2; exit 1; }
 [[ "${cfg[COVIE_COOKIE_SECURE]}" == "true" ]] || { echo "Invalid variable: COVIE_COOKIE_SECURE" >&2; exit 1; }
 [[ "${cfg[COVIE_E2E_SUPPORT_ENABLED]:-false}" == "false" ]] || { echo "Invalid variable: COVIE_E2E_SUPPORT_ENABLED" >&2; exit 1; }
 
+for name in COVIE_GROWTH_SANDBOX COVIE_BILLING_RELEASE_APPROVED PAYOS_PAYMENT_ENABLED COVIE_BILLING_RECONCILE_ENABLED COVIE_SOCIAL_V2_AUTHORING_ENABLED COVIE_SOCIAL_V2_VIDEO_ENABLED COVIE_REPUTATION_ALLOW_MAINTENANCE_REBUILD; do
+  [[ "${cfg[$name]:-false}" == false ]] || { echo "Release gate must stay off: $name" >&2; exit 1; }
+done
+[[ "${cfg[DB_URL]}" != *covie_demo_recovered* ]] || exit 1
 if [[ "$example_mode" != true ]]; then
+  [[ "${cfg[GOOGLE_OAUTH_CLIENT_ID]}" == *.apps.googleusercontent.com && "${cfg[GOOGLE_OAUTH_CLIENT_SECRET]}" != disabled* ]] || { echo "Google OAuth configuration missing" >&2; exit 1; }
   key="${cfg[COVIE_RATE_LIMIT_HMAC_KEY]}"
   if [[ "$key" == base64:* ]]; then
     encoded="${key#base64:}"

@@ -85,4 +85,18 @@ groups:
         for: 2m
         labels: { severity: warn }
         annotations: { summary: "Billing webhook rejections exceed the pilot threshold" }
-
+      - alert: CoVieOffsiteBackupStale
+        expr: absent(covie_offsite_verified_timestamp_seconds) or time() - covie_offsite_verified_timestamp_seconds > 93600
+        for: 10m
+        labels: { severity: page }
+        annotations: { summary: "Offsite backup verification missing or older than 26 hours" }
+      - alert: CoVieIngressCheckFailed
+        expr: absent(covie_ingress_success_timestamp_seconds) or time() - covie_ingress_success_timestamp_seconds > 900
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: "HTTPS, Mercur or OAuth check missing for 15 minutes" }
+      - alert: CoVieTLSExpiring
+        expr: covie_tls_expiry_timestamp_seconds - time() < 1209600
+        for: 5m
+        labels: { severity: warn }
+        annotations: { summary: "TLS certificate expires within 14 days" }

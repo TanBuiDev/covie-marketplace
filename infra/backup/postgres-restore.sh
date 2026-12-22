@@ -11,6 +11,7 @@ backup="${1:-}"
 : "${PGUSER:?PGUSER is required}"
 : "${PGPASSWORD:?PGPASSWORD is required}"
 
+[[ "$PGDATABASE" != covie_demo_recovered ]] || { echo "Recovered database is read-only" >&2; exit 1; }
 prod_db="${COVIE_PRODUCTION_DB_NAME:-covie}"
 if [[ "$PGDATABASE" == "$prod_db" && "${COVIE_ALLOW_PRODUCTION_RESTORE:-false}" != "true" ]]; then
   echo "Refusing restore into production-named database; restore to a new database first." >&2

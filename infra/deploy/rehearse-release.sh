@@ -17,6 +17,9 @@ set +a
 current="${COVIE_RELEASE_STATE_DIR:-/var/lib/covie/releases}/current.env"
 cmp -s "$snapshot" "$current" || { echo "Staging is not running the candidate release manifest" >&2; exit 1; }
 
+if [[ -n "${COVIE_STAGING_BASE_URL:-}" ]]; then
+  grep -Fxq "COVIE_PUBLIC_URL=$COVIE_STAGING_BASE_URL" "${COVIE_ENV_FILE:-/etc/covie/staging.env}" || exit 1
+fi
 bash "$repo_root/infra/scripts/run-staging-rehearsal.sh"
 
 # The rollback drill must return staging to the exact candidate before promotion.

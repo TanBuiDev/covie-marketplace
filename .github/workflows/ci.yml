@@ -16,7 +16,7 @@ jobs:
     env:
       GOOGLE_OAUTH_CLIENT_ID: ci-test-client
       GOOGLE_OAUTH_CLIENT_SECRET: ci-test-secret
-      GOOGLE_OAUTH_REDIRECT_URI: http://localhost:3000/api/v1/auth/google/callback/google
+      GOOGLE_OAUTH_REDIRECT_URI: http://localhost:3001/api/v1/auth/google/callback/google
       JAVA_TOOL_OPTIONS: -Dcovie.test.minio-image=cgr.dev/chainguard/minio@sha256:a05a4497e8dce3cb7a7a1bf1872ba5d30ea988f1e8c22c9e0920503761c4b5f1
     defaults:
       run:
@@ -50,9 +50,17 @@ jobs:
       - name: Restore repository script executable bits
         run: chmod +x apps/api/mvnw infra/scripts/*.sh infra/deploy/*.sh infra/backup/*.sh infra/perf/*.sh
       - name: Install pnpm
-        run: npm install --global pnpm@10
+        run: npm install --global pnpm@11.27.1
       - name: Install workspace
         run: pnpm install --frozen-lockfile
+      - name: Validate deployment, rollback and monitoring
+        run: |
+          mkdir -p .local
+          bash infra/scripts/verify-production-artifacts.sh
+          bash infra/scripts/verify-monitoring-config.sh
+          python3 infra/scripts/check-mail.py
+      - name: Install Mercur workspace
+        run: pnpm web:install
       - name: Export OpenAPI
         run: ./infra/scripts/export-openapi.sh
       - name: Generate typed API client
@@ -70,13 +78,13 @@ jobs:
       - name: Typecheck API client
         run: pnpm api-client:check
       - name: Typecheck web
-        run: pnpm --filter @covie/web typecheck
+        run: pnpm web:typecheck
       - name: Lint web
-        run: pnpm --filter @covie/web lint
+        run: pnpm web:lint
       - name: Test web
-        run: pnpm --filter @covie/web test
+        run: pnpm web:test
       - name: Build web
-        run: pnpm --filter @covie/web build
+        run: pnpm web:build
       - name: Validate social performance contracts and measurements
         run: node --test infra/perf/social-scenarios.test.mjs infra/perf/run-load.test.mjs
       - name: Test secret-hygiene status handling
@@ -94,7 +102,7 @@ jobs:
       - name: Restore repository script executable bits
         run: chmod +x infra/scripts/*.sh
       - name: Install pnpm
-        run: npm install --global pnpm@10
+        run: npm install --global pnpm@11.27.1
       - name: Install workspace
         run: pnpm install --frozen-lockfile
       - name: Trivy 0.72.0 source, misconfiguration and secret scan

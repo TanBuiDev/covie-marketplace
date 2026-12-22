@@ -1,0 +1,26 @@
+rule_files:
+  - ../rules/covie.rules.yml
+evaluation_interval: 1m
+tests:
+  - name: offsite verification absent
+    interval: 1m
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: CoVieOffsiteBackupStale
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations: { summary: "Offsite backup verification missing or older than 26 hours" }
+  - name: ingress recovered
+    interval: 1m
+    input_series:
+      - series: 'covie_ingress_success_timestamp_seconds'
+        values: '0+0x22 1380'
+    alert_rule_test:
+      - eval_time: 22m
+        alertname: CoVieIngressCheckFailed
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations: { summary: "HTTPS, Mercur or OAuth check missing for 15 minutes" }
+      - eval_time: 23m
+        alertname: CoVieIngressCheckFailed
+        exp_alerts: []

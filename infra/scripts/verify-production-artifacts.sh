@@ -6,7 +6,13 @@ cd "$root"
 
 required=(
   apps/api/Dockerfile
-  apps/web/Dockerfile
+  apps/web-mercur/Dockerfile
+  apps/web-mercur/Dockerfile.dockerignore
+  infra/deploy/prepare-ingress.sh
+  scripts/ops-check.mjs
+  infra/backup/offsite.sh
+  infra/scripts/check-mail.py
+  infra/scripts/probe-ingress.sh
   apps/api/src/main/resources/application-prod.yml
   infra/compose/compose.prod.yml
   infra/docker/nginx.prod.conf
@@ -32,6 +38,8 @@ done
 for script in infra/deploy/*.sh infra/backup/*.sh infra/scripts/*.sh; do
   bash -n "$script"
 done
+bash infra/scripts/verify-nginx-prod.sh
+bash infra/scripts/tests/ingress-gate.sh
 bash infra/scripts/tests/release-rehearsal-gate.sh
 bash infra/scripts/tests/staging-rehearsal-snapshot-gate.sh
 bash infra/scripts/tests/web-image-artifact-gate.sh
@@ -40,7 +48,7 @@ bash infra/scripts/tests/rollback-compatibility-gate.sh
 bash infra/scripts/tests/rollback-manifest-gate.sh
 node infra/perf/run-load.mjs --help >/dev/null
 
-highest="$(find apps/api/src/main/resources/db/migration -maxdepth 1 -type f -name 'V*.sql' -exec basename {} \; \
+highest="$(find apps/api/src/main/resources/db/migration{,/future} -maxdepth 1 -type f -name 'V*.sql' -exec basename {} \; \
   | sed -nE 's/^V([0-9]+)__.*/\1/p' | sort -n | tail -1)"
 [[ -n "$highest" && "$((10#$highest))" -ge 13 ]] || { echo "Plan 10 prerequisite V013 is missing" >&2; exit 1; }
 
@@ -53,7 +61,7 @@ grep -q 'Strict-Transport-Security' infra/docker/security-headers.conf
 ! grep -Eq '(8080|3000|9091):' infra/compose/compose.prod.yml
 
 grep -q 'USER 10001:10001' apps/api/Dockerfile
-grep -q 'USER 10001:10001' apps/web/Dockerfile
+grep -q 'USER 10001:10001' apps/web-mercur/Dockerfile
 
 git ls-files | grep -E '(^|/)(\.env|.*\.pem|.*\.key)$' > /tmp/covie-tracked-sensitive.$$ || true
 if [[ -s /tmp/covie-tracked-sensitive.$$ ]]; then

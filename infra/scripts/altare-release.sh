@@ -16,7 +16,7 @@ python3 - "$jar" "$dir/api.jar" <<'PY'
 import sys, zipfile, hashlib
 def migrations(path):
     with zipfile.ZipFile(path) as jar:
-        return {n:hashlib.sha256(jar.read(n)).digest() for n in jar.namelist()
+        return {n:hashlib.sha256(jar.read(n).replace(b'\r\n', b'\n')).digest() for n in jar.namelist()
                 if n.startswith('BOOT-INF/classes/db/migration/') and n.endswith('.sql')}
 old,new=map(migrations,sys.argv[1:])
 if not any('/V050__' in n for n in old) or old!=new:
