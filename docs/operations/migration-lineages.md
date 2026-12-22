@@ -45,3 +45,21 @@ Unknown/mixed/checksum-drift histories require investigation, not automatic repa
 The source merge is not permission to connect to the recovered local database or any
 shared environment. No existing database is upgraded by the handoff work. Social,
 video, money/release/reconciliation and enforcement activation remain separate gates.
+
+V046 in the shared future directory adds shopping observations on buyer_product_favorites, a catalog-pair index on order_items and the shopping_offers view. It seeds the initial state of existing favorites without sending historical alerts. The populated V013 upgrade now executes 33 migrations through V046.
+
+### V047 — Service appointments
+
+Shared future migration V047__service_appointments.sql adds service_booking_rules per location and service_appointments keyed by order ID. No backfill or change to existing order state. Unconfigured branches remain compatible with unscheduled service checkout. Check both tables on upgrades. Do not delete appointments to cancel a service. Use the order cancellation command.
+
+### V048 — Merchant showcase
+
+V048__merchant_showcase.sql adds merchant_showcases keyed by merchant_profiles.id. No backfill. Missing designs default to jade and empty shelves. Existing logo and cover IDs stay on the merchant profile. Storefront edits use the profile version and a single transaction. An unavailable listing is excluded from the public selection without discarding the merchant's saved placement.
+
+### V049 — Web Push
+
+Shared future migration V049__web_push.sql adds push_devices (one endpoint per authenticated browser session), push_muted (account-wide disabled topics), and push_jobs (one per notification and device). No prior notifications are replayed and no devices are subscribed by migration. Notification and job inserts share a transaction. Deleting a device removes pending jobs. Keep endpoint URLs and signing material out of diagnostics and exports.
+
+### V050 · Merchant promotions
+
+Both migration lineages load future/V050__merchant_deals.sql after V049. The additive merchant_deals and order_deals tables separate launched copies from V042 drafts and store savings per order. Applying V050 does not activate promotions. See the opt-in instructions in local-development.md. Disable the sandbox without removing order history or changing migration checksums.

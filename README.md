@@ -1,17 +1,20 @@
 # CoVie
 
+See [Phase 10 operations](docs/operations/phase-10.md) for Mercur CI, staging and release gates.
+
 ## Run locally in development
 
 Prerequisites:
 
 - JDK 25
-- Node.js 24 LTS and pnpm 10
+- Node.js 24 LTS and pnpm 11.27.1
 - Docker Desktop / Docker Engine with Compose
 
 Run every command below from the repository root. The first time only, install packages and create the ignored local environment file:
 
 ```powershell
-pnpm install
+pnpm install --frozen-lockfile
+pnpm web:install
 Copy-Item .env.example .env.local
 ```
 
@@ -37,9 +40,9 @@ pnpm dev
 
 The launcher coordinates the entire environment:
 1. **Docker Desktop & Engine**: Checks installation, automatically starts Docker Desktop on Windows if closed, and waits for Docker Engine readiness. Reuses running Docker if already active.
-2. **Infrastructure Containers**: Automatically verifies and reuses PostgreSQL (5433), Redis (6379), and MinIO (9000/9001). Reuses healthy containers without recreation or data reset.
+2. **Infrastructure Containers**: Automatically verifies and reuses PostgreSQL (5433), Redis (6380), and MinIO (9000/9001). Reuses healthy containers without recreation or data reset.
 3. **Backend API**: Starts Spring Boot API on `8081` with active `local` profile.
-4. **Frontend Web**: Starts Next.js on `3000` with strict secret environment isolation.
+4. **Frontend Web**: Starts Next.js on `3001` with strict secret environment isolation.
 5. **payOS Bridge**: Starts and supervises the loopback bridge (`127.0.0.1:18889`) for payment return redirects and webhook proxies.
 6. **Cloudflare Tunnel & Webhook Verification**: Verifies Windows Service `Cloudflared`, the fixed hostname `https://payos-covie.builehoangtan.id.vn`, and tests cryptographic webhook signature validation (HTTP 401 probe).
 7. **Status Dashboard**: Displays a comprehensive status dashboard table.
@@ -60,11 +63,11 @@ With the full local stack running, create the deterministic catalog/buyer fixtur
 pnpm ui:verify-local
 ```
 
-This runs `/` → `/search` → Product `/items/[itemId]` → Shop `/merchants/[merchantId]` → Address List `/me/addresses` → Service and Resale `/items/[itemId]` states → `/cart` → `/cart/[cartId]` → `/checkout` → `/checkout/success/[orderId]` and then checks `/orders`. The generated local password is stored only in ignored `.local/dev/ui-fixture.json`; viewport screenshots are written to ignored `.local/dev/visual-review/`. Re-running the command abandons only the deterministic fixture buyer's active carts, so unrelated local data is preserved.
+This runs Mercur cross-role checks with a pre-seeded local fixture. Use `pnpm ui:seed-local` first. For the frozen frontend use `pnpm legacy:verify-local` with the legacy server on port 3000. That suite runs `/` → `/search` → Product `/items/[itemId]` → Shop `/merchants/[merchantId]` → Address List `/me/addresses` → Service and Resale `/items/[itemId]` states → `/cart` → `/cart/[cartId]` → `/checkout` → `/checkout/success/[orderId]` and then checks `/orders`. The generated local password is stored only in ignored `.local/dev/ui-fixture.json`; viewport screenshots are written to ignored `.local/dev/visual-review/`. Re-running the command abandons only the deterministic fixture buyer's active carts, so unrelated local data is preserved.
 
 To seed without running Playwright, use `pnpm ui:seed-local`.
 For the owner-approved upgraded UI where matching the historical Figma frames is no
-longer required, use `pnpm ui:verify-local -CurrentDesign`. This still executes every
+longer required, use `pnpm legacy:verify-local -CurrentDesign`. This still executes every
 Buyer/Public/Seller/Admin journey and validates all201 screenshot identities, PNG
 dimensions, hashes, route/state assertions, overflow and unexpected errors. Its
 manifest explicitly records Figma comparison as `NOT_APPLICABLE_OWNER_WAIVER` and
@@ -107,16 +110,16 @@ Get-ChildItem Env: | Where-Object { $_.Name -like 'PAYOS_*' -or $_.Name -eq 'COV
   Remove-Item -LiteralPath ("Env:" + $_.Name)
 }
 $env:API_INTERNAL_BASE_URL = 'http://localhost:8081'
-$env:NEXT_PUBLIC_APP_URL = 'http://localhost:3000'
+$env:NEXT_PUBLIC_APP_URL = 'http://localhost:3001'
 pnpm web:dev
 ```
 
-Open http://localhost:3000. Next.js proxies browser requests under `/api/v1/*` to `API_INTERNAL_BASE_URL` in development.
+Open http://localhost:3001. Next.js proxies browser requests under `/api/v1/*` to `API_INTERNAL_BASE_URL` in development.
 
 ### Verify and stop
 
 - API health: http://localhost:8081/actuator/health
-- Web: http://localhost:3000/
+- Web: http://localhost:3001/
 - MinIO console: http://localhost:9001/
 - Stop API and web with `Ctrl+C` in their terminals.
 - Stop local dependencies with `pnpm infra:down`.
@@ -147,7 +150,7 @@ Plan 03 media/catalog checks assume local infrastructure is already up with `pnp
 Create a Google OAuth web-client credential for local development and place its values only in `.env.local`. Register this exact local redirect URI:
 
 ```text
-http://localhost:3000/api/v1/auth/google/callback/google
+http://localhost:3001/api/v1/auth/google/callback/google
 ```
 
 The deployed credential uses this exact production redirect URI:
