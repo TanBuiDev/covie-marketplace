@@ -235,8 +235,10 @@ async function main() {
     record(
       'AD-05',
       'System health renders honest N03 masked read-only SMTP posture and live API probe statuses',
-      n03Text.includes('MOCK_DEV') &&
-        n03Text.includes('••••') &&
+      n03Text.includes('Chưa xác minh') &&
+        n03Text.includes('không gửi thư thử') &&
+        !healthText.includes('Flags OFF') &&
+        !healthText.includes('MOCK_DEV') &&
         !healthText.includes('Chờ cấu hình Phase 05'),
       { n03Text }
     );

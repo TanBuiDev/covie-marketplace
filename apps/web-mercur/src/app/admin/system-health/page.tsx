@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   IconActivityHeartbeat,
@@ -25,154 +25,131 @@ import {
   CardTitle,
 } from '@/components/admin-core/ui/card';
 
+const TARGETS = [
+  { name: 'Admin Analytics Overview', endpoint: '/admin/analytics/overview' },
+  { name: 'Orders Read API', endpoint: '/admin/orders?page=0&size=1' },
+  { name: 'Catalog & Listings API', endpoint: '/admin/catalog-items?page=0&size=1' },
+  { name: 'Moderation Queue API', endpoint: '/admin/moderation-cases?page=0&size=1' },
+  { name: 'Billing Overview API', endpoint: '/admin/billing/overview' },
+  { name: 'System Settings Registry', endpoint: '/admin/settings' },
+  { name: 'Audit Logs Stream', endpoint: '/admin/audit-logs?page=0&size=1' },
+] as const;
+
 interface ProbeResult {
   name: string;
   endpoint: string;
-  ok: boolean;
   status: number;
   latencyMs: number;
 }
 
-/**
- * Covers Phase 03 Domain N (N07 Integrations, N09 System Health & Status — readonly).
- * Probes live read-only CoVie admin endpoints to display real latency and availability.
- */
-export default function AdminSystemHealthPage() {
-  const [probes, setProbes] = useState<ProbeResult[]>([]);
-  const [checking, setChecking] = useState(true);
-  const [lastChecked, setLastChecked] = useState<string>('');
+function statusLabel(status: number) {
+  if (status === 0) return 'Không nhận được phản hồi HTTP';
+  if (status === 401) return 'HTTP 401 · Cần đăng nhập';
+  if (status === 403) return 'HTTP 403 · Không có quyền';
+  if (status === 404) return 'HTTP 404 · Endpoint không khả dụng';
+  return `HTTP ${status}`;
+}
 
-  const runProbes = useCallback(async (manual = false) => {
-    setChecking(true);
-    const targets = [
-      { name: 'Admin Analytics Overview', endpoint: '/admin/analytics/overview' },
-      { name: 'Orders Read API', endpoint: '/admin/orders?page=0&size=1' },
-      { name: 'Catalog & Listings API', endpoint: '/admin/catalog-items?page=0&size=1' },
-      { name: 'Moderation Queue API', endpoint: '/admin/moderation-cases?page=0&size=1' },
-      { name: 'Billing Overview API', endpoint: '/admin/billing/overview' },
-      { name: 'System Settings Registry', endpoint: '/admin/settings' },
-      { name: 'Audit Logs Stream', endpoint: '/admin/audit-logs?page=0&size=1' },
-    ];
-    const results = await Promise.all(
-      targets.map(async (t) => {
-        const start = performance.now();
-        const res = await clientApi(t.endpoint);
-        const latencyMs = Math.round(performance.now() - start);
-        return {
-          name: t.name,
-          endpoint: `/api/v1${t.endpoint}`,
-          ok: res.ok,
-          status: res.status,
-          latencyMs,
-        };
-      })
-    );
-    setProbes(results);
-    setLastChecked(new Date().toLocaleTimeString('vi-VN'));
-    setChecking(false);
-    if (manual) toast.success('Đã kiểm tra trạng thái kết nối toàn bộ dịch vụ Admin API');
-  }, []);
+const isSuccess = (p: ProbeResult) => p.status >= 200 && p.status < 300;
+
+export default function AdminSystemHealthPage() {
+  const [run, setRun] = useState(0);
+  const [scan, setScan] = useState<{ run: number; probes: ProbeResult[]; at: string } | null>(null);
+  const [google, setGoogle] = useState<{ run: number; configured: boolean | null } | null>(null);
+  const checking = scan?.run !== run;
 
   useEffect(() => {
     let active = true;
-    const targets = [
-      { name: 'Admin Analytics Overview', endpoint: '/admin/analytics/overview' },
-      { name: 'Orders Read API', endpoint: '/admin/orders?page=0&size=1' },
-      { name: 'Catalog & Listings API', endpoint: '/admin/catalog-items?page=0&size=1' },
-      { name: 'Moderation Queue API', endpoint: '/admin/moderation-cases?page=0&size=1' },
-      { name: 'Billing Overview API', endpoint: '/admin/billing/overview' },
-      { name: 'System Settings Registry', endpoint: '/admin/settings' },
-      { name: 'Audit Logs Stream', endpoint: '/admin/audit-logs?page=0&size=1' },
-    ];
-    Promise.all(
-      targets.map(async (t) => {
-        const start = performance.now();
-        const res = await clientApi(t.endpoint);
-        const latencyMs = Math.round(performance.now() - start);
-        return {
-          name: t.name,
-          endpoint: `/api/v1${t.endpoint}`,
-          ok: res.ok,
-          status: res.status,
-          latencyMs,
-        };
-      })
-    ).then((results) => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15_000);
+    const options = { signal: controller.signal, skipAuthRetry: true };
+    const probesPromise = Promise.all(TARGETS.map(async ({ name, endpoint }) => {
+      const start = performance.now();
+      const { status } = await clientApi(endpoint, options);
+      return { name, endpoint: `/api/v1${endpoint}`, status, latencyMs: Math.round(performance.now() - start) };
+    })).then((probes) => {
       if (!active) return;
-      setProbes(results);
-      setLastChecked(new Date().toLocaleTimeString('vi-VN'));
-      setChecking(false);
+      setScan({ run, probes, at: new Date().toLocaleTimeString('vi-VN') });
+      if (run > 0) {
+        const readable = probes.filter(isSuccess).length;
+        const message = `Đã kiểm tra: ${readable}/${probes.length} endpoint đọc được.`;
+        if (readable === probes.length) toast.success(message);
+        else toast.warning(message);
+      }
     });
+    const googlePromise = clientApi<{ configured?: boolean }>('/auth/google/status', options).then(({ ok, data }) => {
+      if (active) setGoogle({ run, configured: ok && typeof data?.configured === 'boolean' ? data.configured : null });
+    });
+    void Promise.all([probesPromise, googlePromise]).finally(() => window.clearTimeout(timeout));
     return () => {
       active = false;
+      controller.abort();
+      window.clearTimeout(timeout);
     };
-  }, []);
+  }, [run]);
 
-  const healthyCount = probes.filter((p) => p.ok).length;
-  const failedCount = probes.filter((p) => !p.ok).length;
-  const avgLatency =
-    probes.length > 0
-      ? Math.round(probes.reduce((s, p) => s + p.latencyMs, 0) / probes.length)
-      : 0;
+  const probes = !checking && scan ? scan.probes : [];
+  const readable = probes.filter(isSuccess).length;
+  const responses = probes.filter((p) => p.status > 0);
+  const average = responses.length
+    ? `${Math.round(responses.reduce((sum, p) => sum + p.latencyMs, 0) / responses.length)} ms`
+    : '—';
+  const coverage = !readable ? (responses.length ? 'Không đọc được' : 'Không có phản hồi') :
+    readable < TARGETS.length ? 'Một phần' : 'Đầy đủ';
 
   const kpis: AdminStatItem[] = [
     {
-      label: 'Dịch vụ API sẵn sàng',
-      value: checking ? '—' : `${healthyCount}/${probes.length}`,
-      badgeText:
-        !checking && probes.length > 0
-          ? failedCount === 0
-            ? 'Ổn định'
-            : `${failedCount} lỗi`
-          : undefined,
-      trend: failedCount === 0 ? 'up' : 'down',
-      hint: `Kiểm tra lúc ${lastChecked || '—'} · không dùng fallback mô phỏng`,
+      label: 'Endpoint Admin đọc được',
+      value: checking ? '—' : `${readable}/${TARGETS.length}`,
+      badgeText: checking ? undefined : readable === TARGETS.length ? `Đủ ${TARGETS.length}` : `${TARGETS.length - readable} chưa đọc được`,
+      trend: checking ? 'neutral' : readable === TARGETS.length ? 'up' : 'down',
+      hint: `Lần kiểm tra: ${scan?.at || '—'}. Chỉ tính phản hồi HTTP 2xx.`,
     },
     {
-      label: 'Độ trễ trung bình',
-      value: checking ? '—' : `${avgLatency} ms`,
-      trend: avgLatency < 300 ? 'up' : 'neutral',
-      hint: 'Đo trực tiếp qua proxy same-origin /api/v1',
+      label: 'Thời gian phản hồi trung bình',
+      value: checking ? '—' : average,
+      trend: 'neutral',
+      hint: 'Đo từ trình duyệt cho các endpoint có phản hồi HTTP, kể cả phản hồi lỗi.',
     },
     {
-      label: 'Hạ tầng kết nối API',
-      value: checking ? '—' : healthyCount > 0 ? 'API trực tuyến' : 'Mất kết nối API',
-      trend: healthyCount > 0 ? 'up' : 'down',
-      hint: 'Kiểm chứng gián tiếp qua phản hồi thực tế của Spring Boot API',
+      label: 'Truy cập Admin API',
+      value: checking ? '—' : coverage,
+      trend: checking || readable < TARGETS.length ? 'neutral' : 'up',
+      hint: 'Theo 7 endpoint chỉ đọc; không phải trạng thái máy chủ hay container.',
     },
     {
-      label: 'Chế độ bảo vệ tài chính',
-      value: 'Flags OFF (mặc định)',
-      trend: 'up',
-      hint: 'Chưa kích hoạt thanh toán thật, payout hay giải phóng billing',
+      label: 'Cờ thanh toán và billing',
+      value: 'Chưa xác minh',
+      trend: 'neutral',
+      hint: 'API tổng quan billing không cung cấp trạng thái bật/tắt các cờ.',
     },
   ];
-
+  const googleStatus = google?.run !== run ? 'Đang kiểm tra' : google.configured === true ? 'Đã cấu hình' :
+    google.configured === false ? 'Chưa cấu hình' : 'Chưa xác minh';
   const integrations = [
     {
-      name: 'Google OAuth 2.0 (Đăng nhập / Quên mật khẩu)',
-      status: 'Quản lý qua Env (Read-only)',
+      name: 'Google OAuth 2.0',
+      status: googleStatus,
       scope: 'Auth',
-      detail: 'Client ID/Secret ẩn theo chính sách bảo mật bí mật hạ tầng.',
+      detail: 'Trạng thái cấu hình do API Google của CoVie cung cấp; không thử đăng nhập.',
     },
     {
-      name: 'MinIO Object Storage (Ảnh sản phẩm & tài liệu)',
-      status: 'Quản lý qua Env (Read-only)',
+      name: 'MinIO Object Storage',
+      status: 'Chưa xác minh',
       scope: 'Media',
-      detail: 'Bucket & khóa truy cập chỉ cấp ở backend, không trả về trình duyệt.',
+      detail: 'Trang này không kiểm tra kết nối kho ảnh và tài liệu.',
     },
     {
-      name: 'PayOS / Thanh toán đối tác (Billing)',
-      status: 'An toàn (Flags OFF)',
+      name: 'payOS / Thanh toán',
+      status: 'Chưa xác minh',
       scope: 'Payment',
-      detail: 'PAYOS_PAYMENT_ENABLED=false; không thực hiện giao dịch tiền thật.',
+      detail: 'Không kiểm tra kết nối payOS và không thực hiện giao dịch.',
     },
     {
-      name: 'Cấu hình Email SMTP (N03 · Masked Read-only)',
-      status: 'MOCK_DEV · Read-only',
+      name: 'Email SMTP',
+      status: 'Chưa xác minh',
       scope: 'N03 · SMTP',
-      detail:
-        'Host: •••• · Auth: Managed via Ops Env · Không mở API ghi SMTP trực tuyến để bảo vệ bí mật hạ tầng (AGENTS.md).',
+      detail: 'Trang này không kiểm tra cấu hình SMTP và không gửi thư thử.',
     },
   ];
 
@@ -180,7 +157,7 @@ export default function AdminSystemHealthPage() {
     <div className="space-y-6" data-testid="admin-system-health-page">
       <PageHeader
         title="Trạng thái hệ thống & Tích hợp"
-        description="Theo dõi sức khỏe dịch vụ backend, độ trễ API quản trị và trạng thái kết nối dịch vụ bên ngoài (N07, N09)."
+        description="Kiểm tra các API quản trị từ trình duyệt và xem trạng thái cấu hình nào có thể xác minh."
       >
         <Button variant="outline" size="sm" asChild>
           <Link href="/admin/settings">Cài đặt hệ thống</Link>
@@ -188,7 +165,7 @@ export default function AdminSystemHealthPage() {
         <Button variant="outline" size="sm" asChild>
           <Link href="/admin/audit">Nhật ký kiểm toán</Link>
         </Button>
-        <Button size="sm" onClick={() => void runProbes(true)} disabled={checking}>
+        <Button size="sm" onClick={() => setRun((n) => n + 1)} disabled={checking}>
           <IconRefresh className={`size-4 ${checking ? 'animate-spin' : ''}`} /> Kiểm tra ngay
         </Button>
       </PageHeader>
@@ -206,10 +183,11 @@ export default function AdminSystemHealthPage() {
               <IconActivityHeartbeat className="size-4" /> Kiểm tra trực tiếp các Admin Endpoints
             </CardTitle>
             <CardDescription>
-              Đo trạng thái HTTP và thời gian phản hồi thực tế từ Spring Boot API (chỉ đọc)
+              Đo phản hồi HTTP qua đường dẫn cùng nguồn /api/v1 bằng yêu cầu chỉ đọc.
             </CardDescription>
           </CardHeader>
-          <CardContent className="divide-y divide-border">
+          <CardContent className="divide-y divide-border" aria-busy={checking}>
+            {checking && <p role="status" className="py-3 text-sm text-muted-foreground">Đang kiểm tra 7 endpoint…</p>}
             {probes.map((p) => (
               <div key={p.endpoint} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                 <div className="min-w-0">
@@ -218,17 +196,17 @@ export default function AdminSystemHealthPage() {
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                    {p.latencyMs} ms
+                    {p.status > 0 ? `${p.latencyMs} ms` : '—'}
                   </span>
                   <Badge
                     variant="secondary"
                     className={
-                      p.ok
+                      isSuccess(p)
                         ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                         : 'bg-rose-500/10 text-rose-700 dark:text-rose-400'
                     }
                   >
-                    HTTP {p.status}
+                    {statusLabel(p.status)}
                   </Badge>
                 </div>
               </div>
@@ -241,7 +219,7 @@ export default function AdminSystemHealthPage() {
             <CardTitle className="flex items-center gap-2">
               <IconPlugConnected className="size-4" /> Tích hợp dịch vụ (N07)
             </CardTitle>
-            <CardDescription>Trạng thái kết nối hạ tầng & nhà cung cấp (bí mật đã ẩn)</CardDescription>
+            <CardDescription>Chỉ hiển thị những gì kiểm tra được; không hiển thị thông tin đăng nhập.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {integrations.map((item) => (
@@ -271,9 +249,9 @@ export default function AdminSystemHealthPage() {
           <CardContent className="flex items-center gap-3 text-sm">
             <IconServer className="size-5 text-muted-foreground" />
             <div>
-              <p className="font-medium">Runtime Frontend</p>
+              <p className="font-medium">Thành phần frontend</p>
               <p className="text-xs text-muted-foreground">
-                Next.js 16.4.5 · CoVie Web Mercur (`localhost:3001`) · OrbynAdmin Scoped Shell
+                Next.js · CoVie Web Mercur
               </p>
             </div>
           </CardContent>
@@ -282,9 +260,9 @@ export default function AdminSystemHealthPage() {
           <CardContent className="flex items-center gap-3 text-sm">
             <IconDatabase className="size-5 text-muted-foreground" />
             <div>
-              <p className="font-medium">Hạ tầng Backend cô lập</p>
+              <p className="font-medium">Thành phần backend</p>
               <p className="text-xs text-muted-foreground">
-                Spring Boot API (`localhost:8081`) · PostgreSQL/PostGIS (`5433`) · Redis (`6380`)
+                Spring Boot API · PostgreSQL/PostGIS · Redis. Không đo từng dịch vụ tại đây.
               </p>
             </div>
           </CardContent>
