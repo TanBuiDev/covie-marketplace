@@ -32,11 +32,27 @@ The Windows watch task was removed at the owner's request. Do not reinstall it. 
 
 Install infra/scripts/altare-monitor.py as /opt/covie/monitor.py and altare-monitor.ini under services/demo-monitor.ini. For least-privilege media access, run infra/scripts/altare-media-user.py with minio-py 7.2.20 inside the demo. It creates a dedicated identity limited to GetObject, PutObject and DeleteObject on covie-media/* and checks a disposable object. The API wrapper must source secrets/media-api instead of exporting the MinIO administrator credentials. Never publish either file.
 
-### Seller subscription and OxMail
+### Seller subscription and notification email
 
 Only the merchant owner can request a quote and see invoices. Subscription.paymentEnabled is the backend gate. Demo payment creation, release approval and reconciliation stay disabled. Never trust status or cancellation parameters returned by a browser. Read the matching authenticated invoice. No real payment is required for a quote.
 
-OxMail is off by default. After mailbox creation and separate delivery approval, inject COVIE_OXMAIL_HOST from the provider's SMTP settings, COVIE_OXMAIL_PORT (465 implicit TLS or 587 mandatory STARTTLS), COVIE_OXMAIL_USERNAME (full tanbui.io.vn mailbox), COVIE_OXMAIL_PASSWORD and COVIE_PUBLIC_URL (HTTPS). Only then set COVIE_OXMAIL_ENABLED=true. The MX record is not a submission host configuration. Only new eligible order, quote and billing notifications enqueue delivery. Unverified, disabled and expired recipients are skipped. An ambiguous SMTP result is marked for review rather than automatically retried. Acceptance is not proof of inbox delivery. No email account or external delivery test yet.
+#### Resend SMTP (disabled by default)
+
+Use the [API environment example](../../infra/deploy/resend.env.example) and [Resend SMTP settings](https://resend.com/docs/send-with-smtp). The existing COVIE_OXMAIL_* variable names and metrics remain for compatibility. There is one notification queue and one dispatcher. This config does not enable operational alert emails.
+
+1. Use smtp.resend.com with username resend. Set COVIE_OXMAIL_FROM to the bare address noreply@notify.covie.tanbui.io.vn. The application formats the sender as CoVie <noreply@notify.covie.tanbui.io.vn>. Port 465 uses implicit TLS. Port 587 requires STARTTLS. Both verify the server identity. Keep COVIE_PUBLIC_URL on the application's HTTPS origin.
+2. Store a sending-only API key scoped to notify.covie.tanbui.io.vn in the runtime secret store. Map it to COVIE_OXMAIL_PASSWORD for the API process only. Never put it in the template, chat, command arguments, shell history, CI, or browser config. For a future private interactive Bash session with tracing disabled, use the following hidden prompt only when authorized. It applies to child processes of that shell, not an already running service.
+
+```bash
+set +x
+IFS= read -r -s -p 'Resend API key: ' COVIE_OXMAIL_PASSWORD
+printf '\n'
+export COVIE_OXMAIL_PASSWORD
+```
+
+3. Leave COVIE_OXMAIL_ENABLED=false until delivery is separately approved. After approval, check pending EMAIL rows before enabling the API worker. Existing pending messages may be sent. Remove the temporary variable with `unset COVIE_OXMAIL_PASSWORD` after use. For legacy OxMail, restore its host, credentials and full @tanbui.io.vn login, leaving COVIE_OXMAIL_FROM unset to use that mailbox as sender.
+
+Only eligible order, quote and billing events enqueue email while enabled. Unverified, disabled and expired recipients are skipped. An ambiguous SMTP result is marked for review without automatic retry. SMTP acceptance does not confirm inbox delivery. Local tests use synthetic credentials, a mock sender and isolated PostgreSQL. They do not verify external delivery.
 
 The optional API alert summarizes scheduler failures every five minutes. It keeps counters in memory and retries unacknowledged totals while running. Keep COVIE_ALERT_EMAIL_ENABLED off until the owner approves delivery. Activation also requires COVIE_ALERT_EMAIL_ACCOUNT, COVIE_ALERT_EMAIL_TOKEN and COVIE_ALERT_EMAIL_RECIPIENT in protected runtime configuration. The sender is alerts@mail.covie.tanbui.io.vn. No public send endpoint exists. Provider acceptance does not verify inbox delivery.
 

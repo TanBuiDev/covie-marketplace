@@ -33,7 +33,7 @@ class NotificationServiceIntegrationTest extends PostgresIntegrationTest {
 
     @Test
     @Transactional
-    void oxmailOnlyQueuesNewOptedInEventsAndSendsToVerifiedIdentitiesOnce() {
+    void resendOnlyQueuesNewOptedInEventsAndSendsToVerifiedIdentitiesOnce() {
         var user = UUID.randomUUID();
         users.saveAndFlush(UserEntity.active(user,"Mail test",Instant.now()));
         jdbc.update("""
@@ -42,7 +42,7 @@ class NotificationServiceIntegrationTest extends PostgresIntegrationTest {
             """,user,user.toString());
         service.createFromOutbox(null,user,NotificationType.ORDER_NEW,"Order","Private","ORDER",UUID.randomUUID(),Map.of());
         var worker = new OxMailDispatcher(jdbc,new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
-                "smtp.example.invalid",465,"alerts@tanbui.io.vn","placeholder","https://example.org");
+                "smtp.resend.com",465,"resend","placeholder","noreply@notify.covie.tanbui.io.vn","https://example.org");
         var mock = org.mockito.Mockito.mock(org.springframework.mail.javamail.JavaMailSenderImpl.class);
         org.springframework.test.util.ReflectionTestUtils.setField(worker,"sender",mock);
         worker.dispatch();
@@ -56,8 +56,23 @@ class NotificationServiceIntegrationTest extends PostgresIntegrationTest {
         worker.dispatch();
         var message=org.mockito.ArgumentCaptor.forClass(org.springframework.mail.SimpleMailMessage.class);
         org.mockito.Mockito.verify(mock).send(message.capture());
+        assertThat(message.getValue().getFrom()).isEqualTo("CoVie <noreply@notify.covie.tanbui.io.vn>");
         assertThat(message.getValue().getTo()).containsExactly("seller@example.org");
         assertThat(message.getValue().getText()).doesNotContain("Private");
+        org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("ambiguous"))
+                .when(mock).send(org.mockito.ArgumentMatchers.any(org.springframework.mail.SimpleMailMessage.class));
+        local.createFromOutbox(null,user,NotificationType.ORDER_CONFIRMED,"Order","Private","ORDER",UUID.randomUUID(),Map.of());
+        worker.dispatch();
+        worker.dispatch();
+        org.mockito.Mockito.verify(mock,org.mockito.Mockito.times(2)).send(message.capture());
+        assertThat(jdbc.queryForObject("""
+            select count(*) from notification_deliveries d join notifications n on n.id=d.notification_id
+            where n.user_id=? and d.channel='EMAIL' and d.delivery_status='FAILED' and d.failure_code='SMTP_UNCONFIRMED'
+            """, Integer.class, user)).isOne();
+        jdbc.update("update user_identities set verified_at=null where user_id=?", user);
+        local.createFromOutbox(null,user,NotificationType.ORDER_COMPLETED,"Order","Private","ORDER",UUID.randomUUID(),Map.of());
+        worker.dispatch();
+        org.mockito.Mockito.verifyNoMoreInteractions(mock);
         assertThat(OxMailDispatcher.validRecipient("demo@covie.local")).isFalse();
         assertThat(OxMailDispatcher.validRecipient("x@example.com\r\nBcc: a@example.com")).isFalse();
         assertThat(OxMailDispatcher.configure("smtp.example.invalid",587,"user","placeholder")

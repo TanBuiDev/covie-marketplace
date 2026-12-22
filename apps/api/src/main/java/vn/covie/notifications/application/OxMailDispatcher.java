@@ -38,14 +38,20 @@ final class OxMailDispatcher {
             @Value("${covie.oxmail.port:465}") int port,
             @Value("${covie.oxmail.username}") String username,
             @Value("${covie.oxmail.password}") String password,
+            @Value("${covie.oxmail.from:}") String from,
             @Value("${COVIE_PUBLIC_URL}") String origin) {
-        if (!origin.matches("https://[a-zA-Z0-9.-]+") || !username.matches("[a-zA-Z0-9._+-]+@tanbui\\.io\\.vn")
-                || password.isBlank() || !host.matches("[a-zA-Z0-9.-]+") || (port != 465 && port != 587)) {
-            throw new IllegalArgumentException("Invalid OxMail configuration");
+        boolean resend = "smtp.resend.com".equalsIgnoreCase(host);
+        String address = from.isEmpty() ? username : from;
+        boolean validIdentity = resend
+                ? "resend".equals(username) && "noreply@notify.covie.tanbui.io.vn".equals(address)
+                : username.matches("[a-zA-Z0-9._+-]+@tanbui\\.io\\.vn") && username.equals(address);
+        if (!validIdentity || !origin.matches("https://[a-zA-Z0-9.-]+") || password.isBlank()
+                || !host.matches("[a-zA-Z0-9.-]+") || (port != 465 && port != 587)) {
+            throw new IllegalArgumentException("Invalid notification SMTP configuration");
         }
         this.jdbc=jdbc;
         this.metrics=metrics;
-        this.from=username;
+        this.from = resend ? "CoVie <" + address + ">" : address;
         this.origin=origin;
         this.sender=configure(host,port,username,password);
     }
