@@ -165,6 +165,17 @@ function badgeClass(badge: string) {
     : 'bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground';
 }
 
+// Only warm the normal partial route payload when a user indicates intent.
+function SidebarRouteLink({ onMouseEnter, onFocus, onTouchStart, ...props }: React.ComponentProps<typeof Link>) {
+  const [intent, setIntent] = React.useState(false);
+  return (
+    <Link {...props} prefetch={intent ? null : false}
+      onMouseEnter={(event) => { setIntent(true); onMouseEnter?.(event); }}
+      onFocus={(event) => { setIntent(true); onFocus?.(event); }}
+      onTouchStart={(event) => { setIntent(true); onTouchStart?.(event); }} />
+  );
+}
+
 function NavEntry({ item, pathname }: { item: AdminNavItem; pathname: string }) {
   const { setOpenMobile } = useSidebar();
   const closeMobile = () => setOpenMobile(false);
@@ -189,9 +200,9 @@ function NavEntry({ item, pathname }: { item: AdminNavItem; pathname: string }) 
                     asChild
                     isActive={pathname === sub.url || pathname.startsWith(`${sub.url}/`)}
                   >
-                    <Link href={sub.url} onClick={closeMobile}>
+                    <SidebarRouteLink href={sub.url} onClick={closeMobile}>
                       <span>{sub.title}</span>
-                    </Link>
+                    </SidebarRouteLink>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
               ))}
@@ -215,10 +226,10 @@ function NavEntry({ item, pathname }: { item: AdminNavItem; pathname: string }) 
         tooltip={item.title}
         className={item.badge ? 'pr-14' : undefined}
       >
-        <Link href={item.url ?? '#'} onClick={closeMobile}>
+        <SidebarRouteLink href={item.url ?? '#'} onClick={closeMobile}>
           {item.icon && <item.icon className="size-4" />}
           <span className="truncate">{item.title}</span>
-        </Link>
+        </SidebarRouteLink>
       </SidebarMenuButton>
       {item.badge && (
         <SidebarMenuBadge className={badgeClass(item.badge)}>{item.badge}</SidebarMenuBadge>

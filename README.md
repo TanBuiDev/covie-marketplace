@@ -1,6 +1,27 @@
-# CoVie
+# CoVie (Chợ Việt)
 
-See [Phase 10 operations](docs/operations/phase-10.md) for Mercur CI, staging and release gates.
+CoVie is a Vietnamese marketplace for local products and services. A buyer browses a listing and places an order; the seller works on that same order, and an administrator can inspect its history. The public site is a portfolio demo with synthetic data, not a production shop.
+
+**[Open the demo](https://covie.tanbui.io.vn/) · [Browse categories](https://covie.tanbui.io.vn/categories) · [Run locally](#run-locally-in-development)**
+
+### A two-minute tour
+
+1. **Start as a visitor.** Open a category, choose a listing, and follow it to the merchant’s shop. This part needs no account.
+2. **Follow one order across roles.** In a disposable local demo, use a buyer to preview checkout and create a test order. Open the same order as its seller to inspect fulfillment, then as an admin to see its history. The [cross-role browser test](apps/web-mercur/scripts/qa/verify-cross-role-journeys.mjs) shows the sequence without requiring public staff credentials.
+3. **Look under the hood.** The [checkout service](apps/api/src/main/java/vn/covie/checkout/application/CheckoutCommitService.java) handles a repeated submission without creating a second order. Compare the [REST contract](packages/api-client/openapi/openapi.json) with the browser test, which retries the commit and checks the order ID.
+
+Please use only synthetic data. Staff views require the appropriate role; demo passwords are not published. Real payments are disabled on the public demo.
+
+### How the pieces fit
+
+| Component | What it does |
+| --- | --- |
+| [Java 25 / Spring Boot API](apps/api) | Handles accounts, catalog, checkout and order state. Spring Security enforces access; PostgreSQL/PostGIS stores business data and Flyway manages schema changes. |
+| [Next.js / React web app](apps/web-mercur) | Serves the storefront, Seller Center and Admin console. This is the active frontend; `apps/web` is the legacy application. |
+| Redis and MinIO | Redis supports shared application state; MinIO stores listing media separately from business records. |
+| [GitHub Actions](.github/workflows/ci.yml) | Runs backend and frontend checks and verifies the API contract before packaging the Altare demo. |
+
+See the [local development guide](docs/operations/local-development.md) for setup details and the [operations guide](docs/operations/phase-10.md) for the distinction between the public demo, staging and production.
 
 ## Run locally in development
 
@@ -44,7 +65,7 @@ The launcher coordinates the entire environment:
 3. **Backend API**: Starts Spring Boot API on `8081` with active `local` profile.
 4. **Frontend Web**: Starts Next.js on `3001` with strict secret environment isolation.
 5. **payOS Bridge**: Starts and supervises the loopback bridge (`127.0.0.1:18889`) for payment return redirects and webhook proxies.
-6. **Cloudflare Tunnel & Webhook Verification**: Verifies Windows Service `Cloudflared`, the fixed hostname `https://payos-covie.builehoangtan.id.vn`, and tests cryptographic webhook signature validation (HTTP 401 probe).
+6. **Cloudflare Tunnel & Webhook Verification**: Verifies Windows Service `Cloudflared`, the configured development webhook hostname, and tests cryptographic webhook signature validation (HTTP 401 probe).
 7. **Status Dashboard**: Displays a comprehensive status dashboard table.
 
 To stop the development session, press **Ctrl+C** in the terminal, or run:
@@ -153,10 +174,10 @@ Create a Google OAuth web-client credential for local development and place its 
 http://localhost:3001/api/v1/auth/google/callback/google
 ```
 
-The deployed credential uses this exact production redirect URI:
+The public Altare demo uses this redirect URI (a separate production deployment must register its own origin):
 
 ```text
-https://covie.vn/api/v1/auth/google/callback/google
+https://covie.tanbui.io.vn/api/v1/auth/google/callback/google
 ```
 
 The browser starts Google login through `/api/v1/auth/oauth2/authorization/google`, never Spring Security's root-level default path. CoVie requests `openid`, `profile`, and `email`; Google `sub`, rather than email, is its stable provider identity key. See [the local OAuth runbook](docs/runbooks/google-oauth-local.md) and [JWT key-management runbook](docs/runbooks/auth-key-management.md) before configuring credentials or keys.

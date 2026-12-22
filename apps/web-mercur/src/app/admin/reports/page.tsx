@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { IconDownload, IconRefresh, IconInfoCircle } from '@tabler/icons-react';
 import { toast } from 'sonner';
 
-import { clientApi, formatVnd } from '@/lib/covie-api';
+import { formatVnd } from '@/lib/covie-api';
+import { useAdminRead } from '@/components/admin-core/use-admin-read';
 import { formatOrderStatusVi } from '@/lib/order-status';
 import { PageHeader } from '@/components/admin-core/page-header';
 import { StatCard, type AdminStatItem } from '@/components/admin-core/stat-card';
@@ -118,90 +119,29 @@ export default function AdminReportsPage() {
   const [merchantFilter, setMerchantFilter] = useState<string>('ALL');
   const [areaFilter, setAreaFilter] = useState<string>('ALL');
 
-  const [overview, setOverview] = useState<OverviewPayload | null>(null);
-  const [billing, setBilling] = useState<BillingOverviewPayload | null>(null);
-  const [opsReport, setOpsReport] = useState<OperationalReport | null>(null);
-  const [merchants, setMerchants] = useState<OptionItem[]>([]);
-  const [areas, setAreas] = useState<OptionItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  const refresh = () => setRevision((v) => v + 1);
+  const params = new URLSearchParams({ days: rangeDays });
+  if (statusFilter !== 'ALL') params.set('status', statusFilter);
+  if (merchantFilter !== 'ALL') params.set('merchantId', merchantFilter);
+  if (areaFilter !== 'ALL') params.set('locationAreaId', areaFilter);
+  const opsQuery = params.toString();
 
-  const buildOpsQuery = useCallback(() => {
-    const params = new URLSearchParams({ days: rangeDays });
-    if (statusFilter !== 'ALL') params.set('status', statusFilter);
-    if (merchantFilter !== 'ALL') params.set('merchantId', merchantFilter);
-    if (areaFilter !== 'ALL') params.set('locationAreaId', areaFilter);
-    return params.toString();
-  }, [rangeDays, statusFilter, merchantFilter, areaFilter]);
-
-  const loadAll = useCallback(
-    async (manual = false) => {
-      setError(null);
-      const q = buildOpsQuery();
-      const [ovRes, billRes, opsRes, mRes, aRes] = await Promise.all([
-        clientApi<OverviewPayload>(`/admin/analytics/overview?days=${rangeDays}`),
-        clientApi<BillingOverviewPayload>('/admin/billing/overview'),
-        clientApi<OperationalReport>(`/admin/reports/operations?${q}`),
-        clientApi<unknown>('/admin/merchants?page=0&size=100'),
-        clientApi<OptionItem[]>('/admin/location-areas'),
-      ]);
-      if (ovRes.ok && ovRes.data) setOverview(ovRes.data);
-      if (billRes.ok && billRes.data) setBilling(billRes.data);
-      if (opsRes.ok && opsRes.data) setOpsReport(opsRes.data);
-      else if (opsRes.status !== 403) setError(opsRes.error || 'Không thể tải báo cáo vận hành.');
-      if (mRes.ok) {
-        setMerchants(
-          extractList<{ id: string; name?: string }>(mRes.data).items.map((m) => ({
-            id: m.id,
-            name: m.name || m.id.slice(0, 8),
-          }))
-        );
-      }
-      if (aRes.ok && Array.isArray(aRes.data)) {
-        setAreas(aRes.data.map((a) => ({ id: a.id, name: a.name })));
-      }
-      setLoading(false);
-      if (manual && opsRes.ok) toast.success('Đã làm mới báo cáo vận hành');
-    },
-    [rangeDays, buildOpsQuery]
-  );
-
-  useEffect(() => {
-    let active = true;
-    const q = buildOpsQuery();
-    Promise.all([
-      clientApi<OverviewPayload>(`/admin/analytics/overview?days=${rangeDays}`),
-      clientApi<BillingOverviewPayload>('/admin/billing/overview'),
-      clientApi<OperationalReport>(`/admin/reports/operations?${q}`),
-      clientApi<unknown>('/admin/merchants?page=0&size=100'),
-      clientApi<OptionItem[]>('/admin/location-areas'),
-    ]).then(([ovRes, billRes, opsRes, mRes, aRes]) => {
-      if (!active) return;
-      if (ovRes.ok && ovRes.data) setOverview(ovRes.data);
-      if (billRes.ok && billRes.data) setBilling(billRes.data);
-      if (opsRes.ok && opsRes.data) {
-        setOpsReport(opsRes.data);
-        setError(null);
-      } else if (opsRes.status !== 403) {
-        setError(opsRes.error || 'Không thể tải báo cáo vận hành.');
-      }
-      if (mRes.ok) {
-        setMerchants(
-          extractList<{ id: string; name?: string }>(mRes.data).items.map((m) => ({
-            id: m.id,
-            name: m.name || m.id.slice(0, 8),
-          }))
-        );
-      }
-      if (aRes.ok && Array.isArray(aRes.data)) {
-        setAreas(aRes.data.map((a) => ({ id: a.id, name: a.name })));
-      }
-      setLoading(false);
-    });
-    return () => {
-      active = false;
-    };
-  }, [rangeDays, buildOpsQuery]);
+  // Only the operational report depends on all filters. Directory options do not.
+  const ops = useAdminRead<OperationalReport>(`/admin/reports/operations?${opsQuery}`, revision);
+  const analytics = useAdminRead<OverviewPayload>(`/admin/analytics/overview?days=${rangeDays}`, revision);
+  const payments = useAdminRead<BillingOverviewPayload>('/admin/billing/overview', revision);
+  const merchantOptions = useAdminRead<unknown>('/admin/merchants?page=0&size=100', revision);
+  const areaOptions = useAdminRead<OptionItem[]>('/admin/location-areas', revision);
+  const opsReport = ops?.ok && Array.isArray(ops.data?.items) ? ops.data : null;
+  const overview = analytics?.ok ? analytics.data : null;
+  const billing = payments?.ok ? payments.data : null;
+  const merchants = useMemo(() => merchantOptions?.ok
+    ? extractList<{ id: string; name?: string }>(merchantOptions.data).items.map(m => ({
+      id: m.id, name: m.name || m.id.slice(0, 8),
+    })) : [], [merchantOptions]);
+  const areas = areaOptions?.ok && Array.isArray(areaOptions.data) ? areaOptions.data : [];
+  const error = ops && !opsReport ? (ops.error || 'Không thể tải báo cáo vận hành.') : null;
 
   const effectiveDays = overview?.rangeDays ?? Number(rangeDays);
   const timezone = overview?.timezone ?? 'Asia/Ho_Chi_Minh';
@@ -262,8 +202,7 @@ export default function AdminReportsPage() {
   );
 
   const exportSynchronizedCsv = () => {
-    const q = buildOpsQuery();
-    window.open(`/api/v1/admin/reports/operations/export?${q}`, '_blank', 'noopener,noreferrer');
+    window.open(`/api/v1/admin/reports/operations/export?${opsQuery}`, '_blank', 'noopener,noreferrer');
     toast.success('Đang tải file CSV khớp đúng bộ lọc vận hành hiện tại');
   };
 
@@ -280,20 +219,20 @@ export default function AdminReportsPage() {
             <TabsTrigger value="90">90 ngày</TabsTrigger>
           </TabsList>
         </Tabs>
-        <Button variant="outline" size="sm" onClick={() => void loadAll(true)}>
+        <Button variant="outline" size="sm" onClick={refresh}>
           <IconRefresh className="size-4" /> Làm mới
         </Button>
         <Button
           size="sm"
           onClick={exportSynchronizedCsv}
-          disabled={loading}
+          disabled={!opsReport}
           data-testid="reports-export-csv-btn"
         >
           <IconDownload className="size-4" /> Xuất CSV theo bộ lọc
         </Button>
       </PageHeader>
 
-      {error && <AdminErrorBanner message={error} onRetry={() => void loadAll(true)} />}
+      {error && <AdminErrorBanner message={error} onRetry={refresh} />}
 
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3.5">
         <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -344,9 +283,10 @@ export default function AdminReportsPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {kpis.map((stat) => (
-          <StatCard key={stat.label} stat={stat} />
-        ))}
+        {kpis.map((stat, i) => (i === 3 ? !payments : !ops) ? (
+          <Skeleton key={stat.label} className="h-24 w-full" />
+        ) : <StatCard key={stat.label} stat={(i === 3 ? billing : opsReport)
+          ? stat : { ...stat, value: '—', badgeText: undefined, hint: 'Chưa có dữ liệu đã xác minh' }} />)}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -366,13 +306,13 @@ export default function AdminReportsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {loading ? (
+            {!analytics ? (
               <Skeleton className="h-[240px] w-full" />
             ) : hasPeriodGmv || hasPeriodOrders ? (
               <RevenueAreaChart data={dailySeries} metric={hasPeriodGmv ? 'gmv' : 'orders'} />
             ) : (
               <p className="py-10 text-center text-sm text-muted-foreground">
-                Chưa có dữ liệu giao dịch trong {effectiveDays} ngày gần nhất.
+                {analytics.ok ? `Chưa có dữ liệu giao dịch trong ${effectiveDays} ngày gần nhất.` : 'Không tải được thống kê.'}
               </p>
             )}
           </CardContent>
@@ -384,13 +324,13 @@ export default function AdminReportsPage() {
             <CardDescription>Số lượng đơn phát sinh trong kỳ theo trạng thái xử lý</CardDescription>
           </CardHeader>
           <CardContent>
-            {loading ? (
+            {!analytics ? (
               <Skeleton className="h-[240px] w-full" />
             ) : statusData.length > 0 ? (
               <CategoryBarChart data={statusData} unitSuffix=" đơn" />
             ) : (
               <p className="py-10 text-center text-sm text-muted-foreground">
-                Chưa có đơn hàng nào trong kỳ.
+                {analytics.ok ? 'Chưa có đơn hàng nào trong kỳ.' : 'Không tải được thống kê.'}
               </p>
             )}
           </CardContent>
@@ -428,7 +368,7 @@ export default function AdminReportsPage() {
               {!opsReport || opsReport.items.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="py-6 text-center text-sm text-muted-foreground">
-                    Không có đơn hàng nào khớp bộ lọc hiện tại.
+                    {!ops ? 'Đang tải đơn hàng…' : error ? 'Không tải được dữ liệu.' : 'Không có đơn hàng nào khớp bộ lọc hiện tại.'}
                   </TableCell>
                 </TableRow>
               ) : (

@@ -156,6 +156,7 @@ export default async function AdminRootLayout({ children }: { children: React.Re
 
   return (
     <OrbynAdminShell
+      key={JSON.stringify([session.user.id ?? session.user.userId ?? session.user.email, [...session.adminGroups].sort()])}
       initialUser={session.user}
       adminGroups={session.adminGroups}
       defaultSidebarOpen={defaultSidebarOpen}

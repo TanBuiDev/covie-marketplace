@@ -115,21 +115,24 @@ export function OrbynAdminShell({
     };
   }, []);
 
-  // Fetch moderation badge count once per session, only for groups allowed to see moderation
+  // Refresh the badge at most once per minute on navigation within this mounted, identity-keyed shell,
   // and skip on `/admin` where dashboard already fetches `/admin/analytics/overview` (AD-10).
+  const badgeLastRead = React.useRef(0);
+  const shouldReadBadge = canSeeModeration && pathname !== '/admin';
   React.useEffect(() => {
-    if (!canSeeModeration || pathname === '/admin') return;
+    if (!shouldReadBadge || Date.now() - badgeLastRead.current < 60_000) return;
     let active = true;
     clientApi<{ openModerationCases?: number }>('/admin/analytics/overview').then((res) => {
       if (!active) return;
       if (res.ok && typeof res.data?.openModerationCases === 'number') {
+        badgeLastRead.current = Date.now();
         setOpenModerationCount(res.data.openModerationCases);
       }
     });
     return () => {
       active = false;
     };
-  }, [canSeeModeration, pathname]);
+  }, [shouldReadBadge, pathname]);
 
   const toggleTheme = React.useCallback(() => {
     const nextMode: 'light' | 'dark' = getAdminThemeSnapshot() ? 'light' : 'dark';

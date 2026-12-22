@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
   IconRefresh,
@@ -12,6 +12,7 @@ import {
 import { toast } from 'sonner';
 
 import { clientApi } from '@/lib/covie-api';
+import { useAdminRead } from '@/components/admin-core/use-admin-read';
 import { PageHeader } from '@/components/admin-core/page-header';
 import { StatCard, type AdminStatItem } from '@/components/admin-core/stat-card';
 import { DataTable, SortableHeader } from '@/components/admin-core/data-table';
@@ -65,11 +66,8 @@ interface UserReputationRow {
 
 /** Ported from OrbynAdmin src/app/(app)/customers/page.tsx (MIT) */
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState<AdminUserRow[]>([]);
-  const [reputationMap, setReputationMap] = useState<Map<string, UserReputationRow>>(new Map());
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  const refresh = () => setRevision((v) => v + 1);
   const [statusTab, setStatusTab] = useState<'ALL' | 'ACTIVE' | 'SUSPENDED'>('ALL');
 
   const [selected, setSelected] = useState<AdminUserRow | null>(null);
@@ -79,54 +77,17 @@ export default function AdminUsersPage() {
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const loadUsers = useCallback(async (manual = false) => {
-    setError(null);
-    const params = new URLSearchParams({ page: '0', size: '100' });
-    if (statusTab !== 'ALL') params.set('status', statusTab);
-    const [res, repRes] = await Promise.all([
-      clientApi<unknown>(`/admin/users?${params.toString()}`),
-      clientApi<UserReputationRow[]>('/admin/reputation/users'),
-    ]);
-    if (res.ok) {
-      const parsed = extractList<AdminUserRow>(res.data);
-      setUsers(parsed.items);
-      setTotal(parsed.total);
-      if (manual) toast.success('Đã làm mới danh bạ người dùng');
-    } else {
-      setError(res.error || 'Không thể tải danh sách người dùng.');
-    }
-    if (repRes.ok && Array.isArray(repRes.data)) {
-      setReputationMap(new Map(repRes.data.map((r) => [r.userId, r])));
-    }
-    setLoading(false);
-  }, [statusTab]);
-
-  useEffect(() => {
-    let active = true;
-    const params = new URLSearchParams({ page: '0', size: '100' });
-    if (statusTab !== 'ALL') params.set('status', statusTab);
-    Promise.all([
-      clientApi<unknown>(`/admin/users?${params.toString()}`),
-      clientApi<UserReputationRow[]>('/admin/reputation/users'),
-    ]).then(([res, repRes]) => {
-      if (!active) return;
-      if (res.ok) {
-        const parsed = extractList<AdminUserRow>(res.data);
-        setUsers(parsed.items);
-        setTotal(parsed.total);
-        setError(null);
-      } else {
-        setError(res.error || 'Không thể tải danh sách người dùng.');
-      }
-      if (repRes.ok && Array.isArray(repRes.data)) {
-        setReputationMap(new Map(repRes.data.map((r) => [r.userId, r])));
-      }
-      setLoading(false);
-    });
-    return () => {
-      active = false;
-    };
-  }, [statusTab]);
+  const params = new URLSearchParams({ page: '0', size: '100' });
+  if (statusTab !== 'ALL') params.set('status', statusTab);
+  const directory = useAdminRead<unknown>(`/admin/users?${params}`, revision);
+  const reputations = useAdminRead<UserReputationRow[]>('/admin/reputation/users', revision);
+  const { items: users, total } = useMemo(() => directory?.ok
+    ? extractList<AdminUserRow>(directory.data) : { items: [], total: 0 }, [directory]);
+  const reputationMap = useMemo(() => new Map(
+    (reputations?.ok && Array.isArray(reputations.data) ? reputations.data : [])
+      .map(r => [r.userId, r])
+  ), [reputations]);
+  const error = directory && !directory.ok ? (directory.error || 'Không thể tải danh sách người dùng.') : null;
 
   const handleConfirmAction = async (reason: string) => {
     if (!actionTarget) return;
@@ -147,7 +108,8 @@ export default function AdminUsersPage() {
         : `Đã khôi phục tài khoản ${user.displayName || user.id.slice(0, 8)}`
     );
     setActionTarget(null);
-    await loadUsers();
+    setSelected(null);
+    refresh();
   };
 
   const kpis: AdminStatItem[] = useMemo(() => {
@@ -238,6 +200,8 @@ export default function AdminUsersPage() {
         header: 'Uy tín (POL-07)',
         cell: ({ row }) => {
           const rep = reputationMap.get(row.original.id);
+          if (!reputations) return <span aria-label="Đang tải uy tín">…</span>;
+          if (!reputations.ok) return <span aria-label="Không tải được uy tín">—</span>;
           if (!rep || rep.insufficientData) {
             return (
               <Badge variant="outline" className="text-[11px] text-muted-foreground">
@@ -307,7 +271,7 @@ export default function AdminUsersPage() {
         },
       },
     ],
-    [reputationMap]
+    [reputationMap, reputations]
   );
 
   return (
@@ -316,16 +280,16 @@ export default function AdminUsersPage() {
         title="Quản lý người dùng"
         description="Danh bạ tài khoản, phân quyền hệ thống và kiểm soát trạng thái truy cập."
       >
-        <Button variant="outline" size="sm" onClick={() => void loadUsers(true)}>
+        <Button variant="outline" size="sm" onClick={refresh}>
           <IconRefresh className="size-4" /> Làm mới
         </Button>
       </PageHeader>
 
-      {error && <AdminErrorBanner message={error} onRetry={() => void loadUsers(true)} />}
+      {error && <AdminErrorBanner message={error} onRetry={refresh} />}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {kpis.map((stat) => (
-          <StatCard key={stat.label} stat={stat} />
+          <StatCard key={stat.label} stat={directory?.ok ? stat : { ...stat, value: '—' }} />
         ))}
       </div>
 
@@ -340,9 +304,9 @@ export default function AdminUsersPage() {
         </TabsList>
       </Tabs>
 
-      {loading ? (
+      {!directory ? (
         <AdminTableSkeleton />
-      ) : (
+      ) : directory.ok ? (
         <DataTable
           columns={columns}
           data={users}
@@ -356,9 +320,9 @@ export default function AdminUsersPage() {
             createdAt: 'Ngày tham gia',
           }}
         />
-      )}
+      ) : null}
 
-      <Sheet open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
+      <Sheet open={Boolean(selected && directory?.ok)} onOpenChange={(o) => !o && setSelected(null)}>
         <SheetContent side="right" className="overflow-y-auto sm:max-w-md">
           <SheetHeader>
             <SheetTitle>{selected?.displayName || 'Người dùng CoVie'}</SheetTitle>

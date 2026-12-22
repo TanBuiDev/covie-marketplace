@@ -11,8 +11,10 @@ import { safeReturnTo } from '@/lib/auth/return-to';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { GoogleAuthButton, useGoogleAuthConfigured } from '@/components/auth/GoogleAuthButton';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
+import { useCredentialFormReady } from '@/components/auth/useCredentialFormReady';
 
 function LoginFormInner() {
+  const ready = useCredentialFormReady();
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnToRaw = searchParams.get('returnTo') ?? searchParams.get('next');
@@ -34,6 +36,7 @@ function LoginFormInner() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!ready || submitting) return;
     setError(null);
     setSubmitting(true);
 
@@ -101,7 +104,7 @@ function LoginFormInner() {
           <div className="h-px flex-1 bg-[#DEDAD1]" />
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form method="post" onSubmit={handleSubmit} className="space-y-3.5">
           <div>
             <label htmlFor="email" className="mb-1.5 block text-[13px] font-semibold text-[#252824]">
               Email
@@ -114,6 +117,7 @@ function LoginFormInner() {
               <input
                 id="email"
                 name="email"
+                disabled={!ready}
                 type="email"
                 autoComplete="email"
                 required
@@ -137,6 +141,7 @@ function LoginFormInner() {
               <input
                 id="password"
                 name="password"
+                disabled={!ready}
                 type="password"
                 autoComplete="current-password"
                 required
@@ -156,6 +161,7 @@ function LoginFormInner() {
               <input
                 id="login-remember-me"
                 name="rememberMe"
+                disabled={!ready}
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
@@ -186,7 +192,7 @@ function LoginFormInner() {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={!ready || submitting}
             data-testid="login-submit-btn"
             className="covie-btn-primary mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#047857] text-[14px] font-semibold text-white transition-colors duration-150 hover:bg-[#065F46] active:bg-[#064E3B] disabled:bg-[#EBE9E3] disabled:text-[#62685F]"
           >
@@ -194,6 +200,7 @@ function LoginFormInner() {
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </form>
+        <noscript><p role="status">Vui lòng bật JavaScript để sử dụng biểu mẫu này.</p></noscript>
 
         <p className="mt-5 text-center text-[12px] text-[#555C54]">
           Khi tiếp tục, bạn đồng ý với{' '}

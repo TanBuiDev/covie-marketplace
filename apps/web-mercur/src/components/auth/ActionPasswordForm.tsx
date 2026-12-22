@@ -11,6 +11,7 @@ import { safeReturnTo } from '@/lib/auth/return-to';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 import { GoogleAuthButton, type GoogleAuthIntent } from './GoogleAuthButton';
+import { useCredentialFormReady } from './useCredentialFormReady';
 
 interface OnboardingTicketStatus {
   valid: boolean;
@@ -42,6 +43,7 @@ export function ActionPasswordForm({
   restartIntent,
   restartHint,
 }: ActionPasswordFormProps) {
+  const ready = useCredentialFormReady();
   const router = useRouter();
   const { refreshSession } = useStorefront();
   const [password, setPassword] = useState('');
@@ -77,6 +79,7 @@ export function ActionPasswordForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!ready || submitting) return;
     setError(null);
 
     if (password.length < 10) {
@@ -157,7 +160,7 @@ export function ActionPasswordForm({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form method="post" onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="new-password" className="mb-1.5 block text-[13px] font-semibold text-[#252824]">
               Mật khẩu mới
@@ -170,6 +173,7 @@ export function ActionPasswordForm({
               <input
                 id="new-password"
                 name="password"
+                disabled={!ready}
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
                 required
@@ -205,6 +209,7 @@ export function ActionPasswordForm({
               <input
                 id="confirm-password"
                 name="confirmPassword"
+                disabled={!ready}
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
                 required
@@ -242,13 +247,14 @@ export function ActionPasswordForm({
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={!ready || submitting}
             className="covie-btn-primary flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#047857] text-[14px] font-semibold text-white transition-colors duration-150 hover:bg-[#065F46] active:bg-[#064E3B] disabled:bg-[#EBE9E3] disabled:text-[#62685F]"
           >
             <span>{submitting ? 'Đang lưu...' : submitLabel}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </form>
+        <noscript><p role="status">Vui lòng bật JavaScript để sử dụng biểu mẫu này.</p></noscript>
 
         <div className="my-5 flex items-center gap-3">
           <div className="h-px flex-1 bg-[#DEDAD1]" />
