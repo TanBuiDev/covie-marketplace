@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
@@ -21,7 +21,6 @@ import {
   AdminStatusBadge,
   AdminTableSkeleton,
   ConfirmReasonDialog,
-  extractList,
   formatDateTimeVi,
 } from '@/components/admin-core/admin-helpers';
 import { Button } from '@/components/admin-core/ui/button';
@@ -54,54 +53,49 @@ interface AdminCatalogItemRow {
   createdAt?: string;
 }
 
+type ListingFilter = 'ALL' | 'PRODUCT' | 'SERVICE';
+type CatalogPage = { items: AdminCatalogItemRow[]; total: number };
+type Query = { type: ListingFilter; manual: boolean };
+type CatalogResult = { query: Query } & (
+  | { kind: 'success'; page: CatalogPage }
+  | { kind: 'error'; message: string }
+);
+const EMPTY_ITEMS: AdminCatalogItemRow[] = [];
+
 /** Ported from OrbynAdmin src/app/(app)/products/page.tsx (MIT) */
 export default function AdminListingsPage() {
-  const [items, setItems] = useState<AdminCatalogItemRow[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [typeFilter, setTypeFilter] = useState<'ALL' | 'PRODUCT' | 'SERVICE'>('ALL');
+  const [query, setQuery] = useState<Query>({ type: 'ALL', manual: false });
+  const [result, setResult] = useState<CatalogResult | null>(null);
+  const current = result?.query === query ? result : null;
+  const page = current?.kind === 'success' ? current.page : null;
+  const items = page?.items ?? EMPTY_ITEMS;
+  const total = page?.total ?? 0;
+  const error = current?.kind === 'error' ? current.message : null;
 
   const [selected, setSelected] = useState<AdminCatalogItemRow | null>(null);
   const [flagTarget, setFlagTarget] = useState<AdminCatalogItemRow | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const loadItems = useCallback(async (manual = false) => {
-    setError(null);
-    const params = new URLSearchParams({ page: '0', size: '100' });
-    if (typeFilter !== 'ALL') params.set('type', typeFilter);
-    const res = await clientApi<unknown>(`/admin/catalog-items?${params.toString()}`);
-    if (res.ok) {
-      const parsed = extractList<AdminCatalogItemRow>(res.data);
-      setItems(parsed.items);
-      setTotal(parsed.total);
-      if (manual) toast.success('Đã làm mới danh sách tin đăng');
-    } else {
-      setError(res.error || 'Không thể tải danh sách tin đăng.');
-    }
-    setLoading(false);
-  }, [typeFilter]);
+  const reload = (manual = false) => setQuery((previous) => ({ ...previous, manual }));
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     const params = new URLSearchParams({ page: '0', size: '100' });
-    if (typeFilter !== 'ALL') params.set('type', typeFilter);
-    clientApi<unknown>(`/admin/catalog-items?${params.toString()}`).then((res) => {
-      if (!active) return;
-      if (res.ok) {
-        const parsed = extractList<AdminCatalogItemRow>(res.data);
-        setItems(parsed.items);
-        setTotal(parsed.total);
-        setError(null);
-      } else {
-        setError(res.error || 'Không thể tải danh sách tin đăng.');
+    if (query.type !== 'ALL') params.set('type', query.type);
+    clientApi<CatalogPage>(`/admin/catalog-items?${params}`, { signal: controller.signal }).then((res) => {
+      if (controller.signal.aborted) return;
+      if (!res.ok || !Array.isArray(res.data?.items) || typeof res.data.total !== 'number') {
+        const message = res.status === 404
+          ? 'Danh mục quản trị chưa khả dụng. Không thể xác định số tin đăng.'
+          : res.error || 'Không thể tải danh sách tin đăng.';
+        setResult({ query, kind: 'error', message });
+        return;
       }
-      setLoading(false);
+      setResult({ query, kind: 'success', page: res.data });
+      if (query.manual) toast.success('Đã làm mới danh sách tin đăng');
     });
-    return () => {
-      active = false;
-    };
-  }, [typeFilter]);
+    return () => controller.abort();
+  }, [query]);
 
   const handleOpenModerationCase = async (reason: string) => {
     if (!flagTarget) return;
@@ -117,7 +111,7 @@ export default function AdminListingsPage() {
     }
     toast.success(`Đã mở hồ sơ kiểm duyệt cho “${flagTarget.name}”`);
     setFlagTarget(null);
-    await loadItems();
+    reload();
   };
 
   const kpis: AdminStatItem[] = useMemo(() => {
@@ -246,22 +240,24 @@ export default function AdminListingsPage() {
         title="Tin đăng & Sản phẩm"
         description="Giám sát danh mục sản phẩm, dịch vụ và đồ thanh lý đang lưu hành trên toàn sàn."
       >
-        <Button variant="outline" size="sm" onClick={() => void loadItems(true)}>
+        <Button variant="outline" size="sm" onClick={() => reload(true)}>
           <IconRefresh className="size-4" /> Làm mới
         </Button>
       </PageHeader>
 
-      {error && <AdminErrorBanner message={error} onRetry={() => void loadItems(true)} />}
+      {error && <AdminErrorBanner message={error} onRetry={() => reload(true)} />}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {kpis.map((stat) => (
-          <StatCard key={stat.label} stat={stat} />
-        ))}
-      </div>
+      {page && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="catalog-stats">
+          {kpis.map((stat) => (
+            <StatCard key={stat.label} stat={stat} />
+          ))}
+        </div>
+      )}
 
       <Tabs
-        value={typeFilter}
-        onValueChange={(v) => setTypeFilter(v as 'ALL' | 'PRODUCT' | 'SERVICE')}
+        value={query.type}
+        onValueChange={(v) => setQuery({ type: v as ListingFilter, manual: false })}
       >
         <TabsList>
           <TabsTrigger value="ALL">Tất cả tin đăng</TabsTrigger>
@@ -270,9 +266,9 @@ export default function AdminListingsPage() {
         </TabsList>
       </Tabs>
 
-      {loading ? (
+      {!current ? (
         <AdminTableSkeleton />
-      ) : (
+      ) : page ? (
         <DataTable
           columns={columns}
           data={items}
@@ -287,7 +283,7 @@ export default function AdminListingsPage() {
             moderationStatus: 'Kiểm duyệt',
           }}
         />
-      )}
+      ) : null}
 
       <Sheet open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
         <SheetContent side="right" className="overflow-y-auto sm:max-w-md">

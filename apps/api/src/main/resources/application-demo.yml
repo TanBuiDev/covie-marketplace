@@ -1,0 +1,5 @@
+# The demo publishes the Mercur admin catalog. Enable reads only in this profile.
+# Case opening, other mutations and production defaults remain unchanged.
+covie:
+  social-v2:
+    admin-reads-enabled: ${COVIE_SOCIAL_V2_ADMIN_READS_ENABLED:true}
