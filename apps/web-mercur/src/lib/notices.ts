@@ -10,6 +10,7 @@ export type Notice = {
   body?: string;
   deepLink?: string | null;
   data?: {
+    noticeKind?: string;
     seller?: boolean;
     orderCode?: string;
     orderId?: string;
@@ -54,6 +55,14 @@ const names: Record<string, string> = {
 export function display(n: Notice): Notice {
   const d = n.data || {},
     t = n.type || '';
+  if (t === 'BILLING_RENEWAL_REMINDER' && d.noticeKind === 'PRICE_CHANGED') {
+    return {
+      ...n,
+      title: 'Bảng giá thuê bao được cập nhật',
+      body: 'Xem bảng giá và ngày áp dụng mới. Kỳ đã thanh toán không thay đổi. CoVie không tự động thu phí.',
+      deepLink: '/seller/billing'
+    };
+  }
   const seller =
     d.seller ??
     ['ORDER_NEW', 'ORDER_CANCELLATION_REQUESTED', 'ORDER_ISSUE_REPORTED', 'REVIEW_RECEIVED'].includes(t);

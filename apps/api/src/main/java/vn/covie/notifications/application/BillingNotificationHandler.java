@@ -68,7 +68,7 @@ public class BillingNotificationHandler implements OutboxEventHandler {
         if (price == null) throw new IllegalStateException("Missing published price version");
         Map<String, Object> payload = Map.of("noticeKind", "PRICE_CHANGED", "planVersionId", event.aggregateId().toString(),
             "planCode", price.planCode(), "revision", price.revision(), "priceVnd", price.priceVnd(),
-            "cycleMonths", price.cycleMonths(), "effectiveAt", price.effectiveAt().toString(), "deepLink", "/seller");
+            "cycleMonths", price.cycleMonths(), "effectiveAt", price.effectiveAt().toString(), "deepLink", "/seller/billing");
         var result = new ArrayList<SseSignal>();
         UUID after = null;
         while (true) {

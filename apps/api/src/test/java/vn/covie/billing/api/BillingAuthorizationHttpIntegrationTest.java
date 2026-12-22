@@ -2130,7 +2130,7 @@ class BillingAuthorizationHttpIntegrationTest {
         assertThat(data.path("priceVnd").asLong()).isEqualTo(15000);
         assertThat(data.path("cycleMonths").asInt()).isEqualTo(1);
         assertThat(Instant.parse(data.path("effectiveAt").asText())).isEqualTo(effective);
-        assertThat(data.path("deepLink").asText()).isEqualTo("/seller");
+        assertThat(data.path("deepLink").asText()).isEqualTo("/seller/billing");
         assertThat(data.properties()).extracting(java.util.Map.Entry::getKey)
             .containsExactlyInAnyOrder("noticeKind", "planVersionId", "planCode", "revision", "priceVnd", "cycleMonths", "effectiveAt", "deepLink");
         for (Actor denied : java.util.List.of(staff, revoked, outsider)) {

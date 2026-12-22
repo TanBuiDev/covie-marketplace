@@ -33,6 +33,43 @@ class NotificationServiceIntegrationTest extends PostgresIntegrationTest {
 
     @Test
     @Transactional
+    void priceNoticeUsesBillingLinkAndSafeCopyWhileRenewalStaysUnchanged() {
+        var user = UUID.randomUUID();
+        users.saveAndFlush(UserEntity.active(user,"Mail test",Instant.now()));
+        jdbc.update("""
+            insert into user_identities(id,user_id,provider,provider_subject,email_normalized,verified_at,created_at)
+            values(gen_random_uuid(),?,'GOOGLE',?,'seller@example.org',now()-interval '1 day',now()-interval '1 day')
+            """,user,user.toString());
+        var worker = new OxMailDispatcher(jdbc,new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
+                "smtp.resend.com",465,"resend","placeholder","noreply@notify.covie.tanbui.io.vn","https://example.org");
+        var mock = org.mockito.Mockito.mock(org.springframework.mail.javamail.JavaMailSenderImpl.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(worker,"sender",mock);
+        var local = new NotificationService(jdbc,notifications,deliveries,
+                new vn.covie.shared.id.UuidV7Generator(),new vn.covie.shared.time.SystemAppClock(),new com.fasterxml.jackson.databind.ObjectMapper());
+        org.springframework.test.util.ReflectionTestUtils.setField(local,"emailEnabled",true);
+        var type = NotificationType.BILLING_RENEWAL_REMINDER;
+        local.createFromOutbox(null,user,type,"Private","Private","BILLING_PLAN_VERSION",UUID.randomUUID(),
+                Map.of("noticeKind","PRICE_CHANGED","planCode","Private","deepLink","https://example.invalid"));
+        worker.dispatch();
+        local.createFromOutbox(null,user,type,"Private","Private","MERCHANT",UUID.randomUUID(),Map.of("daysBefore",7));
+        worker.dispatch();
+        worker.dispatch();
+
+        var messages = org.mockito.ArgumentCaptor.forClass(org.springframework.mail.SimpleMailMessage.class);
+        org.mockito.Mockito.verify(mock,org.mockito.Mockito.times(2)).send(messages.capture());
+        var price = messages.getAllValues().getFirst();
+        assertThat(price.getSubject()).isEqualTo("CoVie · Bảng giá thuê bao được cập nhật");
+        assertThat(price.getText()).contains("Bảng giá thuê bao", "không tự động thu phí")
+                .endsWith("https://example.org/seller/billing")
+                .doesNotContain("Private", "gia hạn", "example.invalid", user.toString());
+        var reminder = messages.getAllValues().getLast();
+        assertThat(reminder.getSubject()).isEqualTo("CoVie · Nhắc gia hạn thuê bao");
+        assertThat(reminder.getText()).isEqualTo(
+                "Nhắc gia hạn thuê bao.\n\nĐăng nhập CoVie để xem chi tiết tại https://example.org/seller/billing");
+    }
+
+    @Test
+    @Transactional
     void resendOnlyQueuesNewOptedInEventsAndSendsToVerifiedIdentitiesOnce() {
         var user = UUID.randomUUID();
         users.saveAndFlush(UserEntity.active(user,"Mail test",Instant.now()));

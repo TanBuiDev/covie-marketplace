@@ -86,7 +86,7 @@ final class OxMailDispatcher {
                 )
                 update notification_deliveries d set attempted_at=now(), delivery_status='FAILED', failure_code='UNCONFIRMED'
                 from candidate c, notifications n where d.id=c.id and n.id=d.notification_id
-                returning d.id, n.notification_type, (
+                returning d.id, n.notification_type, n.payload->>'noticeKind', (
                   select i.email_normalized from user_identities i join users u on u.id=i.user_id
                   where u.id=n.user_id and u.account_status='ACTIVE' and u.deleted_at is null
                     and i.verified_at is not null and i.verified_at<=n.created_at
@@ -94,7 +94,8 @@ final class OxMailDispatcher {
                     and n.created_at>now()-interval '24 hours' and (n.expires_at is null or n.expires_at>now())
                   order by (i.provider='EMAIL') desc, i.verified_at desc, i.id limit 1
                 ) recipient
-                """, (rs,i)->new Job(rs.getObject(1,UUID.class),NotificationType.valueOf(rs.getString(2)),rs.getString(3)));
+                """, (rs,i)->new Job(rs.getObject(1,UUID.class),NotificationType.valueOf(rs.getString(2)),
+                        rs.getString(3),rs.getString(4)));
             if (jobs.isEmpty()) return;
             var job=jobs.getFirst();
             if (!supports(job.type) || !validRecipient(job.address)) {
@@ -104,8 +105,14 @@ final class OxMailDispatcher {
             var mail = new SimpleMailMessage();
             mail.setFrom(from);
             mail.setTo(job.address);
-            mail.setSubject("CoVie · "+SUBJECTS.get(job.type));
-            mail.setText(SUBJECTS.get(job.type)+".\n\nĐăng nhập CoVie để xem chi tiết tại "+origin+
+            boolean priceChanged = job.type == NotificationType.BILLING_RENEWAL_REMINDER
+                    && "PRICE_CHANGED".equals(job.noticeKind);
+            String subject = priceChanged ? "Bảng giá thuê bao được cập nhật" : SUBJECTS.get(job.type);
+            String body = priceChanged
+                    ? "Bảng giá thuê bao đã được cập nhật. Kỳ đã thanh toán không thay đổi. CoVie không tự động thu phí"
+                    : subject;
+            mail.setSubject("CoVie · "+subject);
+            mail.setText(body+".\n\nĐăng nhập CoVie để xem chi tiết tại "+origin+
                 (job.type.name().startsWith("BILLING_") ? "/seller/billing" : "/me/notifications"));
             try {
                 sender.send(mail);
@@ -128,5 +135,5 @@ final class OxMailDispatcher {
         metrics.counter("covie.oxmail.failures","reason",reason).increment();
     }
 
-    private record Job(UUID id,NotificationType type,String address) {}
+    private record Job(UUID id,NotificationType type,String noticeKind,String address) {}
 }
