@@ -586,6 +586,17 @@ class AdminPhase05IntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isNoContent());
 
         // CMS Block update with If-Match optimistic concurrency + public read
+        // Shared auth fixtures can truncate users CASCADE, including the CMS seed rows.
+        jdbc.update("""
+                insert into storefront_cms_blocks (slot_key, title, updated_at)
+                values ('SITE_NOTICE', 'Test notice', now()) on conflict do nothing
+                """);
+        jdbc.update("""
+                insert into storefront_seo_config
+                  (config_key, site_title, meta_description, og_title, og_description, canonical_base_url, updated_at)
+                values ('DEFAULT', 'Test', 'Test', 'Test', 'Test', 'https://example.invalid', now())
+                on conflict do nothing
+                """);
         var adminCms = json.readTree(http.perform(get("/api/v1/admin/storefront-cms")
                         .header("Authorization", sysAdmin.bearer()))
                 .andExpect(status().isOk())

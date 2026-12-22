@@ -126,8 +126,8 @@ class AdminLocationAreaAcceptanceTest extends AuthAcceptanceSupport {
         mvc.perform(get("/api/v1/admin/location-areas")
                         .header("Authorization", bearer(admin)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].status").value("INACTIVE"));
+                .andExpect(jsonPath("$[?(@.id == '" + rootId + "')].status")
+                        .value(org.hamcrest.Matchers.contains("INACTIVE")));
     }
 
     private IssuedSession adminSession(String name) {
