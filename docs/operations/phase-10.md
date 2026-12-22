@@ -1,0 +1,71 @@
+# CoVie Phase 10 · Release operator guide
+
+Production is NOT APPROVED / NOT DEPLOYED. Use separate hosts, credentials, buckets, Redis, OIDC clients and databases for staging and production. Keep Social Commerce, promotion sandbox, payment, reconciliation, billing release and maintenance rebuild off. Never use the recovered database.
+
+## Local
+
+### Public Altare demonstration
+
+The demo at https://covie.tanbui.io.vn uses a separate Ubuntu sandbox and synthetic users. Use only test data. The host runs Nginx, standalone Mercur web, Java 25 with the demo profile, PostgreSQL 18/PostGIS V050, Redis and MinIO under Supervisor. This is independent of staging and production. Account credentials were generated separately and stay in ignored local storage. Do not reuse local or production credentials.
+
+Cloudflare proxies the covie CNAME to us-pdx04.altare.global. Host-specific origin routing selects port 25821 and strict TLS. Renew the dedicated Origin CA certificate before 2027-12-21. Keep SSH on 25819. The custom unsupported API rule excludes /api/v1/ and GET /api/session only for this host. No Tunnel is required. The origin accepts Cloudflare network ranges and loopback. Refresh the allowlist if Cloudflare changes its ranges.
+
+The API loads the rate policies from /opt/covie/application-demo.yml. Nginx on loopback port 8089 caches successful anonymous category, location area and product review reads from server rendering for 20 seconds. Browser requests go through the main gateway. Real payments remain disabled.
+
+The owner approved sharing the development Google client for this demo only. Both localhost callbacks remain registered alongside https://covie.tanbui.io.vn/api/v1/auth/google/callback/google. The API wrapper reads /opt/covie/secrets/google (0600). Rotate both environments together. To disable, remove the source line from the API wrapper, restart only the API and remove only the demo callback in Google Cloud. The owner confirmed successful Google sign-in on the live demo.
+
+Cloudflare Email Sending reports ready for mail.covie.tanbui.io.vn with three bounce MX records, SPF, DKIM and DMARC. JobFailureEmail is installed but disabled. No message has been sent. Keep the root domain's mail routes unchanged.
+
+Run `pnpm demo:status` on the operator workstation to check Supervisor, HTTPS, catalog, PWA and Google redirect. Use `pnpm demo:start` to recover a missing Supervisor. From the Altare console use `/opt/covie/start` and `/opt/covie/ctl status`. Services restart on process failure while Supervisor runs.
+
+Altare launches a piped Bash login shell without systemd. The demo's /root/.profile sources /opt/covie/login.sh (from infra/scripts/altare-login.sh). The hook and manual starter share a lock. A real Altare restart brought all six services back without intervention. Allow about 70 seconds for Java readiness after Supervisor reports RUNNING. Check /opt/covie/logs/startup.log if startup fails. Remove only the login.sh line from /root/.profile to disable the hook.
+
+There is no independent offsite copy. Before retaining real data, back up PostgreSQL and object storage to encrypted storage outside Altare, keep recovery keys separately and verify restoration in isolation.
+
+The active demo uses Supervisor program webv2 on loopback 3002. The previous web build is stopped. For a demo-only rollback, restore web.v1.ini to services/web.ini under /opt/covie, run ./ctl reread and ./ctl update web, verify the old listener on 3001, validate edge.v1 with nginx -t -c /opt/covie/edge.v1 and copy it to edge.conf before ./ctl signal HUP edge. Keep webv2 running until the public check succeeds. Do not revert V050.
+
+The active web build shares concurrent browser CSRF fetches until they resolve. HTTPS checks covered all three logins, the buyer product page, favorites status, and both operational dashboards. No live order or payment was submitted.
+
+### Demo monitoring and releases
+
+The operator PC runs the limited interactive Windows task `CoVie Demo HTTPS` every five minutes. It checks the home page, API health and Google configuration. Two consecutive failures trigger a tray notification, followed by a recovery notification when healthy. Results are local to `%LOCALAPPDATA%\CoVie\Monitor` in status.json and events.log. The PC must be online and signed in. Local connectivity loss can also cause alerts. Use `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/watch-altare.ps1 -Install` to refresh the installed copy. Disable with `Disable-ScheduledTask -TaskName 'CoVie Demo HTTPS'`.
+
+The optional API alert summarizes scheduler failures every five minutes. It keeps counters in memory and retries unacknowledged totals while running. Keep COVIE_ALERT_EMAIL_ENABLED off until the owner approves delivery. Activation also requires COVIE_ALERT_EMAIL_ACCOUNT, COVIE_ALERT_EMAIL_TOKEN and COVIE_ALERT_EMAIL_RECIPIENT in protected runtime configuration. The sender is alerts@mail.covie.tanbui.io.vn. No public send endpoint exists. Provider acceptance does not verify inbox delivery.
+
+The public GitHub main revision was behind the deployed demo (V042 vs V050). Review the outstanding V5 changes before publishing. After syncing the approved main commit, manually run Altare demo bundle on main. On the matching operator checkout use `powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/deploy-altare.ps1 -RunId <run-number-id>` with the numeric Actions run ID from its URL. Without RunId the command only checks prerequisites. No SSH identity is uploaded to GitHub. The artifact is public to repository readers, so never include credentials or private assets.
+
+The target runs /opt/covie/release.sh from infra/scripts/altare-release.sh. It verifies hashes and rejects any change to migration SQL before stopping services. Each release ID is single-use. It retains prior.jar and, for a web release, prior-web under the release directory. Failed activation attempts automatic rollback. If interrupted, inspect Supervisor before restoring the retained files while affected services are stopped. Never roll back the database. Check disk usage before further releases. The API-only path was deployed successfully. Full GitHub bundle activation and the failure rollback path have not been exercised.
+
+### Development setup
+
+Use Node 24 and pnpm 11.27.1. Run `pnpm install --frozen-lockfile` at the root, then `pnpm web:install` for the independent Mercur lockfile. `pnpm dev` starts the primary web on 3001, API on 8081 and uses CoVie Redis on 6380. `pnpm dev:stop` stops managed processes. For web only, use `pnpm web:dev`. Legacy is available via `pnpm legacy:dev` on 3000. `pnpm web:test` runs the two portable inventory audits. The upstream audit needs the five licensed reference checkouts and runs separately via `pnpm --dir apps/web-mercur qa:source-map:audit`.
+
+Register the exact Google callback `http://localhost:3001/api/v1/auth/google/callback/google` on the local client. Run `pnpm ops:check` and then sign in through /login with a consenting account to verify existing-account return, onboarding and logout. The probe stops at the authorization redirect. It never follows Google or stores OAuth parameters.
+
+`pnpm ops:restore-local` streams a read-only dump from the standard CoVie development container to an isolated disposable PostGIS container. It checks V050 and nine table counts. Run during a quiet period. No external transfer.
+
+## Staging preparation
+
+1. On a dedicated Linux host install Docker Compose, Node 24, pnpm, Java 25, Chromium/Playwright, PostgreSQL 18 client tools, bash, jq, restic, OpenSSL and Python 3. Provision a reviewed checkout matching the candidate at /opt/covie/current, including executable scripts, API and web dependencies. Use a restricted deploy account and trusted SSH host keys. The workflow transfers the manifest only. Configure GitHub staging and production environments with separate SSH secrets, protected refs and mandatory reviewers.
+2. Point the chosen staging or stg subdomain to staging. Only publish HTTP and HTTPS. Provision a trusted certificate and matching key under /etc/covie/tls as fullchain.pem and privkey.pem. Automate renewal and run nginx -t before reload. The deployment renders the canonical redirect and host from the API origin. Certificates must match and have over seven days left. Use a separate primary production hostname.
+3. Create /etc/covie/staging.env from infra/deploy/prod.env.example outside Git. Use the hardened prod profile and staging-only services. Set COVIE_PUBLIC_URL to the exact HTTPS origin without trailing slash. Set GOOGLE_OAUTH_REDIRECT_URI to that origin plus /api/v1/auth/google/callback/google and register the same URI in Google Cloud. Use separately provisioned JWT keys, issuer, media, storage and rate-limit credentials. Create /etc/covie/staging-web.env containing only the same COVIE_PUBLIC_URL and REDIS_URL for SSR. Compose routes internal requests to api:8080 and web:3000. Run `bash infra/deploy/verify-runtime-env.sh /etc/covie/staging.env` on the host.
+4. Provision an isolated migrated staging database and a current verified dump before the first deployment. Configure /etc/covie/staging-rehearsal.env as a root-only trusted shell file. Set COVIE_REHEARSAL_CONFIRM=STAGING_ONLY, COVIE_STAGING_BASE_URL, COVIE_QA_FIXTURE_PATH for disposable buyer/seller/admin accounts, PostgreSQL source and separate empty restore variables and the four mandatory drill commands described in infra/scripts/run-staging-rehearsal.sh. The cross-role scenario writes staging fixtures. Verify both backup restore and the B to A to B rollback drill. Keep evidence private.
+5. Run Release with staging selected. Confirm the exact immutable images, V050 manifest, browser checks, mobile checkout, authenticated Google callback, service notifications, monitoring and rollback evidence. A successful local build does not qualify as staging evidence.
+
+## Operations
+
+- Daily run `bash infra/backup/postgres-backup.sh`, then `bash infra/backup/offsite.sh /absolute/path/to/completed.dump`. Set RESTIC_REPOSITORY to an initialized encrypted remote repository on a separate provider or host. Inject RESTIC_PASSWORD_FILE and provider credentials through host secrets. Protect the recovery key separately. Provide COVIE_NODE_EXPORTER_TEXTFILE_DIR. The job retrieves that exact snapshot, compares the dump and checks the archive before writing its receipt and metric. Never prune here. Define provider retention, immutable copies and a regular isolated restore drill. Media buckets need separate versioning and replication.
+- Start the observability compose file on the same internal network. Provide the webhook file, Grafana secret and textfile directory. Grafana binds to loopback 3100. Schedule `bash infra/scripts/probe-ingress.sh` every five minutes with COVIE_PUBLIC_URL and the textfile directory. Check firing and resolved messages with a controlled staging outage. Alerts cover missing ingress checks, TLS expiry, stale local and offsite backups, API and scheduler health.
+- `python3 infra/scripts/check-mail.py` sends to an ephemeral loopback capture. With --remote it authenticates over TLS using SMTP_HOST, SMTP_PORT, SMTP_USERNAME and SMTP_PASSWORD without sending. External delivery needs an approved test recipient, sender DNS configuration and inbox verification. This is an infrastructure probe, not a transactional email service.
+
+## Release and rollback
+
+Prepare the previously rehearsed immutable rollback API digest and evidence file in the reviewed checkout. Set release variables COVIE_VERIFIED_ROLLBACK_API_IMAGE and COVIE_ROLLBACK_EVIDENCE (path relative to checkout). Missing attestation blocks modern rollback. Keep the previous manifest and matching web image. A rollback changes the application images only. Never reverse Flyway migrations.
+
+The production job requires a manual dispatch with both staging and production selected and a successful staging rehearsal in the same run. Require separate owner approval of that exact manifest after staging. A privileged operator records only the approved manifest SHA-256 in /etc/covie/approved-manifest.sha256 on the production host. Production reads /etc/covie/prod.env and /etc/covie/production-web.env and requires the latest dump's verified offsite receipt. Keep the production job blocked without these prerequisites. Remove the receipt for the approval after the approved release window.
+
+Manual application rollback on the appropriate host uses `bash infra/deploy/rollback.sh staging` or, under the approved production incident procedure, `bash infra/deploy/rollback.sh production`. Confirm health, HTTPS, PWA, catalog, session and order access. If compatibility checks reject the target, keep the compatible API and roll forward with a reviewed fix.
+
+## Evidence on the development machine
+
+Mercur Docker build and non-root runtime assets passed. Launcher tests, web typecheck, inventory audits, local SMTP capture, synthetic TLS and staging gates, V050 artifact checks, Prometheus rules and Alertmanager validation passed. Chrome reached Google account selection. A local V050 restore matched nine tables. External delivery, remote storage, GitHub runner execution, staging rehearsal and production remain unverified.
