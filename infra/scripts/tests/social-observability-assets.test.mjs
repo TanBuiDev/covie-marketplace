@@ -39,7 +39,8 @@ try {
   writeFileSync(path.join(fixture, "tests.yml"), JSON.stringify({ rule_files: ["/etc/social/rules.yml"], evaluation_interval: "1m", tests: [{ interval: "1m", input_series: series, promql_expr_test: samples }] }));
   const tool = process.platform === "win32" ? "docker.exe" : "docker";
   const options = { encoding: "utf8", timeout: 120000, env: { ...process.env, MSYS_NO_PATHCONV: "1" } };
-  const common = ["run", "--rm", "--network", "none", "--entrypoint", "promtool", "--mount", `type=bind,source=${fixture},target=/etc/social,readonly`, image];
+  const owner = process.platform === "linux" ? ["--user", `${process.getuid()}:${process.getgid()}`] : [];
+  const common = ["run", "--rm", ...owner, "--network", "none", "--entrypoint", "promtool", "--mount", `type=bind,source=${fixture},target=/etc/social,readonly`, image];
   process.stdout.write(execFileSync(tool, [...common, "check", "rules", "/etc/social/rules.yml"], options));
   process.stdout.write(execFileSync(tool, [...common, "test", "rules", "/etc/social/tests.yml"], options));
   console.log("PASS: all10 dashboard PromQL expressions parse;7 selected synthetic rate/ratio/histogram/gauge cases pass (not deployment evidence)");

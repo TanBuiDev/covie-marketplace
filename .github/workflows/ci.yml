@@ -11,6 +11,14 @@ permissions:
   contents: read
 
 jobs:
+  altare:
+    needs: [backend, frontend-and-contract, release-security-source, secret-history]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/altare-demo.yml
+
   backend:
     runs-on: ubuntu-latest
     env:
