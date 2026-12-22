@@ -446,6 +446,10 @@ function SidebarMenuButton({
   const Comp = asChild ? Slot.Root : 'button';
   const { isMobile, state } = useSidebar();
 
+  // Keep the trigger mounted so toggling the rail with the keyboard preserves focus.
+  const showTooltip = state === 'collapsed' && !isMobile;
+  const [tooltipOpen, setTooltipOpen] = React.useState(false);
+
   const button = (
     <Comp
       data-slot="sidebar-menu-button"
@@ -464,13 +468,16 @@ function SidebarMenuButton({
   const tooltipProps = typeof tooltip === 'string' ? { children: tooltip } : tooltip;
 
   return (
-    <Tooltip>
+    <Tooltip
+      open={showTooltip && tooltipOpen}
+      onOpenChange={(open) => setTooltipOpen(showTooltip && open)}
+    >
       <TooltipTrigger asChild>{button}</TooltipTrigger>
       <TooltipContent
         side="right"
         align="center"
-        hidden={state !== 'collapsed' || isMobile}
         {...tooltipProps}
+        style={{ ...tooltipProps.style, color: 'var(--background)', backgroundColor: 'var(--foreground)' }}
       />
     </Tooltip>
   );
