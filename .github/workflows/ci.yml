@@ -64,6 +64,8 @@ jobs:
       - name: Validate deployment, rollback and monitoring
         run: |
           mkdir -p .local
+          bash infra/scripts/tests/altare-release.sh
+          python3 -m py_compile infra/scripts/altare-update.py
           bash infra/scripts/verify-production-artifacts.sh
           bash infra/scripts/verify-monitoring-config.sh
           python3 infra/scripts/check-mail.py

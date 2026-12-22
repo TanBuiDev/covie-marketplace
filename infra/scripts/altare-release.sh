@@ -25,7 +25,13 @@ PY
 services=(api)
 if [[ -f "$dir/web.tgz" ]]; then
     mkdir "$dir/candidate"
-    tar --no-same-owner -xzf "$dir/web.tgz" -C "$dir/candidate"
+    python3 - "$dir/web.tgz" "$dir/candidate" <<'PY'
+import sys, tarfile
+with tarfile.open(sys.argv[1]) as web:
+    if sum(item.size for item in web) > 768 * 1024 ** 2:
+        sys.exit("Unexpected web size")
+    web.extractall(sys.argv[2], filter="data")
+PY
     test -s "$dir/candidate/server.js"
     test -s "$dir/candidate/public/sw.js"
     test -d "$dir/candidate/.next/static"
@@ -58,7 +64,12 @@ for i in {1..90}; do
     if curl -fs --max-time 3 http://127.0.0.1:8081/api/v1/auth/google/status | grep -q '"configured":true'; then
         curl -fs --max-time 20 -o /dev/null http://127.0.0.1:3002/
         curl -fs --max-time 20 -o /dev/null 'https://covie.tanbui.io.vn/api/v1/health'
+        curl -fs --max-time 20 -o /dev/null 'https://covie.tanbui.io.vn/sw.js'
+        curl -fs --max-time 20 'https://covie.tanbui.io.vn/api/v1/catalog/items?limit=2&lat=10.841&lng=106.83' |
+            python3 -c 'import sys,json; sys.exit(not json.load(sys.stdin)["page"]["items"])'
         ./ctl status
+        echo "$id" > active-demo.new
+        mv active-demo.new active-demo
         trap - EXIT
         echo 'Demo release healthy'
         exit 0
