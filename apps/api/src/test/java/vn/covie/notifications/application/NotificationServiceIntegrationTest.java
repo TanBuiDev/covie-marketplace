@@ -33,6 +33,39 @@ class NotificationServiceIntegrationTest extends PostgresIntegrationTest {
 
     @Test
     @Transactional
+    void oxmailOnlyQueuesNewOptedInEventsAndSendsToVerifiedIdentitiesOnce() {
+        var user = UUID.randomUUID();
+        users.saveAndFlush(UserEntity.active(user,"Mail test",Instant.now()));
+        jdbc.update("""
+            insert into user_identities(id,user_id,provider,provider_subject,email_normalized,verified_at,created_at)
+            values(gen_random_uuid(),?,'GOOGLE',?,'seller@example.org',now()-interval '1 day',now()-interval '1 day')
+            """,user,user.toString());
+        service.createFromOutbox(null,user,NotificationType.ORDER_NEW,"Order","Private","ORDER",UUID.randomUUID(),Map.of());
+        var worker = new OxMailDispatcher(jdbc,new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
+                "smtp.example.invalid",465,"alerts@tanbui.io.vn","placeholder","https://example.org");
+        var mock = org.mockito.Mockito.mock(org.springframework.mail.javamail.JavaMailSenderImpl.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(worker,"sender",mock);
+        worker.dispatch();
+        org.mockito.Mockito.verifyNoInteractions(mock);
+        var local = new NotificationService(jdbc,notifications,deliveries,
+                new vn.covie.shared.id.UuidV7Generator(),new vn.covie.shared.time.SystemAppClock(),new com.fasterxml.jackson.databind.ObjectMapper());
+        org.springframework.test.util.ReflectionTestUtils.setField(local,"emailEnabled",true);
+        local.createFromOutbox(null,user,NotificationType.CHAT_MESSAGE,"Private","Private","CHAT",UUID.randomUUID(),Map.of());
+        local.createFromOutbox(null,user,NotificationType.ORDER_NEW,"Order","Private","ORDER",UUID.randomUUID(),Map.of());
+        worker.dispatch();
+        worker.dispatch();
+        var message=org.mockito.ArgumentCaptor.forClass(org.springframework.mail.SimpleMailMessage.class);
+        org.mockito.Mockito.verify(mock).send(message.capture());
+        assertThat(message.getValue().getTo()).containsExactly("seller@example.org");
+        assertThat(message.getValue().getText()).doesNotContain("Private");
+        assertThat(OxMailDispatcher.validRecipient("demo@covie.local")).isFalse();
+        assertThat(OxMailDispatcher.validRecipient("x@example.com\r\nBcc: a@example.com")).isFalse();
+        assertThat(OxMailDispatcher.configure("smtp.example.invalid",587,"user","placeholder")
+                .getJavaMailProperties().getProperty("mail.smtp.starttls.required")).isEqualTo("true");
+    }
+
+    @Test
+    @Transactional
     void pushRespectsMutedTopicsAndRevocationAndRetiresExpiredDevices() throws Exception {
         var sender = org.mockito.Mockito.mock(WebPushSender.class);
         var endpoint = "https://fcm.googleapis.com/fcm/send/test-only";
