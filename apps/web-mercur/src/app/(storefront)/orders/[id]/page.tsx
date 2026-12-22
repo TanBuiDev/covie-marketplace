@@ -1,24 +1,23 @@
 'use client';
+import {Saved} from '@/components/deals/offers'
+import type {Saving} from '@/lib/deals'
+import {AppointmentCard} from '@/components/appointments/booking'
 
 import React, { useCallback, useEffect, useState } from 'react';
+
+import { ArrowLeft, CheckCircle2, Clock, MapPin, Star, Store, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Clock,
-  MapPin,
-  Star,
-  Store,
-  XCircle,
-} from 'lucide-react';
 import { toast } from 'sonner';
-import { clientApi, extractMoneyAmount, formatVnd, type MoneyValue } from '@/lib/covie-api';
+
+import { Progress, RepeatOrder } from '@/components/buyer/repeat-order';
+import { ChatStart } from '@/components/chat/chat-links';
 import { OrderComplaintSection } from '@/components/orders/OrderComplaintSection';
+import { clientApi, extractMoneyAmount, formatVnd, type MoneyValue } from '@/lib/covie-api';
 import {
   formatOrderStatusVi,
   getOrderStatusBadgeClass,
-  getServiceScheduleStatusVi,
+  getServiceScheduleStatusVi
 } from '@/lib/order-status';
 
 interface OrderDetail {
@@ -28,10 +27,13 @@ interface OrderDetail {
   status: string;
   version: number;
   buyer?: { id?: string; displayName?: string };
-  merchant?: { id?: string; name?: string };
+  merchant?: { merchantId?: string; locationId?: string; id?: string; name?: string };
   items?: Array<{
     id?: string;
     catalogItemId?: string;
+    snapshot?: { name?: string; variantName?: string };
+    locationVariantId?: string;
+    variantId?: string;
     itemName?: string;
     variantName?: string;
     quantity: number;
@@ -39,6 +41,8 @@ interface OrderDetail {
     lineTotal?: MoneyValue;
   }>;
   pricing?: {
+    promotion?:Saving;
+    totalAmount?:number|null;
     subtotal?: MoneyValue;
     shippingFee?: MoneyValue;
     shippingFeeType?: string | null;
@@ -46,27 +50,39 @@ interface OrderDetail {
     knownTotal?: MoneyValue;
   };
   fulfillment?: {
+    productMethod?: string;
     method?: string;
     addressText?: string;
     locationName?: string;
   };
   paymentMethod?: string;
   allowedActions?: string[];
-  timeline?: Array<{ id?: string; eventType?: string; note?: string; createdAt?: string }>;
+  timeline?: Array<{ id?: string; toStatus?: string; eventType?: string; note?: string; createdAt?: string }>;
   createdAt?: string;
 }
 
-const ACTION_MAP: Record<string, { label: string; endpoint: string; tone: 'primary' | 'danger' | 'neutral' }> = {
+const ACTION_MAP: Record<
+  string,
+  { label: string; endpoint: string; tone: 'primary' | 'danger' | 'neutral' }
+> = {
   CONFIRM: { label: 'Xác nhận đơn', endpoint: 'confirm', tone: 'primary' },
   REJECT: { label: 'Từ chối đơn', endpoint: 'reject', tone: 'danger' },
   CANCEL: { label: 'Hủy đơn hàng', endpoint: 'cancel', tone: 'danger' },
   REQUEST_CANCELLATION: { label: 'Yêu cầu hủy đơn', endpoint: 'request-cancellation', tone: 'danger' },
   MARK_OUT_FOR_DELIVERY: { label: 'Bắt đầu giao hàng', endpoint: 'mark-out-for-delivery', tone: 'primary' },
   MARK_DELIVERED: { label: 'Đánh dấu đã giao', endpoint: 'mark-delivered', tone: 'primary' },
-  MARK_READY_FOR_PICKUP: { label: 'Sẵn sàng để khách lấy', endpoint: 'mark-ready-for-pickup', tone: 'primary' },
-  MARK_SERVICE_PERFORMED: { label: 'Đã thực hiện dịch vụ', endpoint: 'mark-service-performed', tone: 'primary' },
+  MARK_READY_FOR_PICKUP: {
+    label: 'Sẵn sàng để khách lấy',
+    endpoint: 'mark-ready-for-pickup',
+    tone: 'primary'
+  },
+  MARK_SERVICE_PERFORMED: {
+    label: 'Đã thực hiện dịch vụ',
+    endpoint: 'mark-service-performed',
+    tone: 'primary'
+  },
   CONFIRM_RECEIVED: { label: 'Xác nhận đã nhận hàng', endpoint: 'confirm-received', tone: 'primary' },
-  CONFIRM_COMPLETED: { label: 'Xác nhận hoàn tất dịch vụ', endpoint: 'confirm-completed', tone: 'primary' },
+  CONFIRM_COMPLETED: { label: 'Xác nhận hoàn tất dịch vụ', endpoint: 'confirm-completed', tone: 'primary' }
 };
 
 export default function OrderDetailPage() {
@@ -100,7 +116,7 @@ export default function OrderDetailPage() {
   useEffect(() => {
     if (!orderId) return;
     let active = true;
-    clientApi<OrderDetail>(`/orders/${encodeURIComponent(orderId)}`).then((res) => {
+    clientApi<OrderDetail>(`/orders/${encodeURIComponent(orderId)}`).then(res => {
       if (!active) return;
       if (!res.ok || !res.data) {
         setError(res.error || 'Không thể tải chi tiết đơn hàng.');
@@ -114,6 +130,24 @@ export default function OrderDetailPage() {
     };
   }, [orderId]);
 
+  useEffect(() => {
+    if (!orderId) return;
+    const c = new AbortController();
+    const refresh = async () => {
+      if (document.hidden) return;
+      const r = await clientApi<OrderDetail>('/orders/' + orderId, { signal: c.signal });
+      const next = r.data;
+      if (!c.signal.aborted && next)
+        setOrder(prev => (prev?.id === next.id && prev.version < next.version ? next : prev));
+    };
+    const t = setInterval(refresh, 15000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      c.abort();
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [orderId]);
   const handleAction = async (actionKey: string) => {
     if (!order || actionBusy) return;
     const cfg = ACTION_MAP[actionKey];
@@ -125,7 +159,7 @@ export default function OrderDetailPage() {
       body:
         actionKey.includes('CANCEL') || actionKey === 'REJECT'
           ? { reasonCode: 'BUYER_REQUEST', note: 'Cập nhật từ người dùng' }
-          : {},
+          : {}
     });
     setActionBusy(null);
     if (!res.ok) {
@@ -146,8 +180,8 @@ export default function OrderDetailPage() {
       body: {
         orderId: order.id,
         rating,
-        comment: comment.trim() || 'Sản phẩm và dịch vụ đúng như mô tả.',
-      },
+        comment: comment.trim() || 'Sản phẩm và dịch vụ đúng như mô tả.'
+      }
     });
     setSubmittingReview(false);
     if (!res.ok) {
@@ -160,7 +194,10 @@ export default function OrderDetailPage() {
 
   if (loading) {
     return (
-      <main id="main-content" className="mercur-container py-12 text-center text-[14px] text-[#555C54]">
+      <main
+        id="main-content"
+        className="mercur-container py-12 text-center text-[14px] text-[#555C54]"
+      >
         Đang tải chi tiết đơn hàng...
       </main>
     );
@@ -168,23 +205,32 @@ export default function OrderDetailPage() {
 
   if (error || !order) {
     return (
-      <main id="main-content" className="mercur-container py-12 text-center">
-        <XCircle className="mx-auto h-10 w-10 text-[#942F28]" aria-hidden="true" />
+      <main
+        id="main-content"
+        className="mercur-container py-12 text-center"
+      >
+        <XCircle
+          className="mx-auto h-10 w-10 text-[#942F28]"
+          aria-hidden="true"
+        />
         <h1 className="mt-3 text-[20px] font-bold text-[#252824]">Không thể hiển thị đơn hàng</h1>
         <p className="mt-1 text-[14px] text-[#555C54]">{error}</p>
         <Link
           href="/orders"
           className="mt-5 inline-flex h-10 items-center gap-1.5 rounded-full bg-[#047857] px-5 text-[13px] font-semibold text-white"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeft
+            className="h-4 w-4"
+            aria-hidden="true"
+          />
           <span>Quay lại danh sách đơn</span>
         </Link>
       </main>
     );
   }
 
-  const actionableButtons = (order.allowedActions || []).filter((a) => Boolean(ACTION_MAP[a]));
-  const totalAmt = extractMoneyAmount(order.pricing?.total);
+  const actionableButtons = (order.allowedActions || []).filter(a => Boolean(ACTION_MAP[a]));
+  const totalAmt = extractMoneyAmount(order.pricing?.totalAmount??order.pricing?.total);
   const shippingAmt = extractMoneyAmount(order.pricing?.shippingFee);
   const totalAmount =
     totalAmt ??
@@ -193,12 +239,18 @@ export default function OrderDetailPage() {
     null;
 
   return (
-    <main id="main-content" className="mercur-container py-8">
+    <main
+      id="main-content"
+      className="mercur-container py-8"
+    >
       <Link
         href="/orders"
         className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#555C54] hover:text-[#047857]"
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        <ArrowLeft
+          className="h-4 w-4"
+          aria-hidden="true"
+        />
         <span>Quay lại danh sách đơn</span>
       </Link>
 
@@ -227,7 +279,7 @@ export default function OrderDetailPage() {
         {/* Live Role-Authorized Actions from Server allowedActions */}
         {actionableButtons.length > 0 && (
           <div className="flex flex-wrap gap-2">
-            {actionableButtons.map((act) => {
+            {actionableButtons.map(act => {
               const cfg = ACTION_MAP[act];
               return (
                 <button
@@ -250,18 +302,27 @@ export default function OrderDetailPage() {
         )}
       </div>
 
+      <Progress order={order} />
+ {order.type==='SERVICE'&&<div className="mt-5"><AppointmentCard key={order.id+order.status} orderId={order.id}/></div>}
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
           {/* Items */}
           <section className="rounded-[22px] border border-[#DEDAD1] bg-white p-6">
             <div className="mb-4 flex items-center justify-between border-b border-[#DEDAD1] pb-3">
               <div className="flex items-center gap-2 font-bold text-[#252824]">
-                <Store className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+                <Store
+                  className="h-4 w-4 text-[#047857]"
+                  aria-hidden="true"
+                />
                 <span>{order.merchant?.name || 'Cửa hàng CoVie'}</span>
               </div>
-              {order.merchant?.id && (
+              <ChatStart
+                topic="ORDER"
+                subjectId={order.id}
+              />
+              {order.merchant?.merchantId && (
                 <Link
-                  href={`/sellers/${order.merchant.id}`}
+                  href={`/sellers/${order.merchant.merchantId}`}
                   className="text-[13px] font-semibold text-[#047857] hover:underline"
                 >
                   Xem cửa hàng
@@ -271,13 +332,19 @@ export default function OrderDetailPage() {
 
             <ul className="divide-y divide-[#DEDAD1]">
               {(order.items || []).map((it, idx) => (
-                <li key={it.id || idx} className="flex items-center justify-between gap-4 py-3.5">
+                <li
+                  key={it.id || idx}
+                  className="flex items-center justify-between gap-4 py-3.5"
+                >
                   <div>
                     <p className="text-[15px] font-semibold text-[#252824]">
-                      {it.itemName || 'Sản phẩm'}
+                      {it.snapshot?.name || it.itemName || 'Sản phẩm'}
                     </p>
                     <p className="text-[13px] text-[#555C54]">
-                      {it.variantName ? `${it.variantName} · ` : ''}Số lượng: {it.quantity}
+                      {it.snapshot?.variantName || it.variantName
+                        ? `${it.snapshot?.variantName || it.variantName} · `
+                        : ''}
+                      Số lượng: {it.quantity}
                     </p>
                   </div>
                   <span className="text-[15px] font-bold tabular-nums text-[#252824]">
@@ -289,19 +356,31 @@ export default function OrderDetailPage() {
                 </li>
               ))}
             </ul>
+            <RepeatOrder
+              key={order.id}
+              order={order}
+            />
           </section>
 
           {/* Timeline */}
           {order.timeline && order.timeline.length > 0 && (
             <section className="rounded-[22px] border border-[#DEDAD1] bg-white p-6">
               <h2 className="mb-4 flex items-center gap-2 text-[16px] font-bold text-[#252824]">
-                <Clock className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+                <Clock
+                  className="h-4 w-4 text-[#047857]"
+                  aria-hidden="true"
+                />
                 <span>Lịch sử trạng thái</span>
               </h2>
               <ol className="space-y-3 border-l-2 border-[#86C9A5] pl-4">
                 {order.timeline.map((ev, i) => (
-                  <li key={ev.id || i} className="text-[13px]">
-                    <p className="font-semibold text-[#252824]">{ev.eventType}</p>
+                  <li
+                    key={ev.id || i}
+                    className="text-[13px]"
+                  >
+                    <p className="font-semibold text-[#252824]">
+                      {ev.toStatus ? formatOrderStatusVi(ev.toStatus) : ev.eventType}
+                    </p>
                     {ev.note && <p className="text-[#555C54]">{ev.note}</p>}
                     {ev.createdAt && (
                       <p className="text-[12px] text-[#555C54]">
@@ -319,11 +398,17 @@ export default function OrderDetailPage() {
 
           {/* Review form when COMPLETED */}
           {order.status === 'COMPLETED' && !reviewSubmitted && (
-            <section id="review" className="scroll-mt-28 rounded-[22px] border border-[#DEDAD1] bg-white p-6">
+            <section
+              id="review"
+              className="scroll-mt-28 rounded-[22px] border border-[#DEDAD1] bg-white p-6"
+            >
               <h2 className="text-[16px] font-bold text-[#252824]">Đánh giá đơn hàng</h2>
-              <form onSubmit={handleSubmitReview} className="mt-3 space-y-3">
+              <form
+                onSubmit={handleSubmitReview}
+                className="mt-3 space-y-3"
+              >
                 <div className="flex items-center gap-1.5">
-                  {[1, 2, 3, 4, 5].map((n) => (
+                  {[1, 2, 3, 4, 5].map(n => (
                     <button
                       key={n}
                       type="button"
@@ -333,9 +418,7 @@ export default function OrderDetailPage() {
                     >
                       <Star
                         className={`h-6 w-6 ${
-                          n <= rating
-                            ? 'fill-[#F59E0B] text-[#F59E0B]'
-                            : 'text-[#CBD5E1]'
+                          n <= rating ? 'fill-[#F59E0B] text-[#F59E0B]' : 'text-[#CBD5E1]'
                         }`}
                       />
                     </button>
@@ -344,7 +427,7 @@ export default function OrderDetailPage() {
                 <textarea
                   rows={3}
                   value={comment}
-                  onChange={(e) => setComment(e.target.value)}
+                  onChange={e => setComment(e.target.value)}
                   placeholder="Chia sẻ trải nghiệm thực tế về chất lượng hàng hóa/dịch vụ..."
                   className="w-full rounded-xl border border-[#797F75] p-3 text-[14px] text-[#252824] focus:border-[#047857] focus:outline-none"
                 />
@@ -353,7 +436,10 @@ export default function OrderDetailPage() {
                   disabled={submittingReview}
                   className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#047857] px-5 text-[13px] font-semibold text-white hover:bg-[#065F46] disabled:opacity-50"
                 >
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  <CheckCircle2
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  />
                   <span>{submittingReview ? 'Đang gửi...' : 'Gửi đánh giá'}</span>
                 </button>
               </form>
@@ -367,7 +453,7 @@ export default function OrderDetailPage() {
             <h2 className="text-[16px] font-bold text-[#252824]">Tổng kết thanh toán</h2>
             <div className="mt-4 space-y-2.5">
               <div className="flex justify-between text-[#555C54]">
-                <span>Tạm tính</span>
+                <span>{order.pricing?.promotion?.itemDiscount?'Tiền hàng sau giảm':'Tạm tính'}</span>
                 <span className="font-semibold tabular-nums text-[#252824]">
                   {formatVnd(order.pricing?.subtotal)}
                 </span>
@@ -375,11 +461,10 @@ export default function OrderDetailPage() {
               <div className="flex justify-between text-[#555C54]">
                 <span>Phí giao nhận</span>
                 <span className="font-semibold tabular-nums text-[#252824]">
-                  {shippingAmt != null
-                    ? formatVnd(shippingAmt)
-                    : 'Phí giao hàng đang thỏa thuận'}
+                  {shippingAmt != null ? formatVnd(shippingAmt) : totalAmt!=null?'Không áp dụng':'Phí giao hàng đang thỏa thuận'}
                 </span>
               </div>
+              <Saved value={order.pricing?.promotion}/>
               <div className="flex justify-between border-t border-[#DEDAD1] pt-3 text-[17px] font-bold text-[#252824]">
                 <span>{totalAmt != null ? 'Tổng cộng' : 'Tiền hàng tạm tính'}</span>
                 <span className="tabular-nums text-[#047857]">{formatVnd(totalAmount)}</span>
@@ -399,11 +484,19 @@ export default function OrderDetailPage() {
           {order.fulfillment && (
             <div className="rounded-[22px] border border-[#DEDAD1] bg-white p-6 text-[13px]">
               <h2 className="flex items-center gap-1.5 text-[15px] font-bold text-[#252824]">
-                <MapPin className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+                <MapPin
+                  className="h-4 w-4 text-[#047857]"
+                  aria-hidden="true"
+                />
                 <span>Thông tin giao nhận</span>
               </h2>
               <p className="mt-2 font-medium text-[#252824]">
-                Hình thức: {order.fulfillment.method || 'Tiêu chuẩn'}
+                Hình thức:{' '}
+                {order.fulfillment.productMethod === 'PICKUP'
+                  ? 'Nhận tại cửa hàng'
+                  : order.fulfillment.productMethod === 'SELLER_DELIVERY'
+                    ? 'Cửa hàng giao tận nơi'
+                    : order.fulfillment.method || 'Tiêu chuẩn'}
               </p>
               {order.fulfillment.addressText && (
                 <p className="mt-1 text-[#555C54]">{order.fulfillment.addressText}</p>

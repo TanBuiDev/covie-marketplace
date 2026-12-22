@@ -1,4 +1,7 @@
 'use client';
+import {Saved} from '@/components/deals/offers'
+import type {Saving} from '@/lib/deals'
+import {AppointmentCard} from '@/components/appointments/booking'
 
 import React, { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -14,6 +17,7 @@ import { toast } from 'sonner';
 import { clientApi, formatVnd } from '@/lib/covie-api';
 import { formatOrderStatusVi, getOrderStatusMeta } from '@/lib/order-status';
 import { useSeller } from '@/components/seller-core/seller-context';
+import { ChatStart } from '@/components/chat/chat-links';
 import {
   MercurBadge,
   MercurContainer,
@@ -49,6 +53,8 @@ interface OrderDetailPayload {
     itemType?: string;
   }>;
   pricing?: {
+    promotion?:Saving;
+    totalAmount?:number|null;
     subtotal?: MoneyLike | number | null;
     shippingFee?: MoneyLike | number | null;
     shippingFeeType?: string | null;
@@ -252,7 +258,7 @@ export default function SellerOrderDetailPage({
     order.merchant?.id && order.merchant.id !== activeMerchant.id;
   const subAmt = amt(order.pricing?.subtotal) ?? 0;
   const shipAmt = amt(order.pricing?.shippingFee);
-  const totalAmt = amt(order.pricing?.total);
+  const totalAmt = amt(order.pricing?.totalAmount??order.pricing?.total);
   const knownAmt = amt(order.pricing?.knownTotal) ?? subAmt;
   const isNegotiatedShipping =
     order.pricing?.shippingFeeType === 'NEGOTIATED' && totalAmt == null;
@@ -415,6 +421,7 @@ export default function SellerOrderDetailPage({
 
         <TwoColumnPage>
           <TwoColumnPage.Main>
+ {order.type==='SERVICE'&&<><AppointmentCard seller key={order.id+order.status} orderId={order.id}/><Link className="text-sm font-semibold text-emerald-800 underline" href="/seller/calendar">Lịch dịch vụ và phân công</Link></>}
             {/* Order Line Items */}
             <MercurContainer>
               <div className="border-b border-[var(--ms-border-base)] px-6 py-3.5">
@@ -451,7 +458,8 @@ export default function SellerOrderDetailPage({
                 <MercurBadge tone="green">0% hoa hồng · 0 ₫ phí sàn</MercurBadge>
               </div>
               <div className="divide-y divide-[var(--ms-border-base)]">
-                <SectionRow title="Tiền hàng tạm tính" value={formatVnd(subAmt)} />
+                <Saved value={order.pricing?.promotion}/>
+                <SectionRow title={order.pricing?.promotion?.itemDiscount?'Tiền hàng sau giảm':'Tiền hàng tạm tính'} value={formatVnd(subAmt)} />
                 <SectionRow
                   title="Phí giao hàng (POL-06)"
                   value={
@@ -536,6 +544,7 @@ export default function SellerOrderDetailPage({
               </div>
               <div className="divide-y divide-[var(--ms-border-base)]">
                 <SectionRow title="Khách hàng" value={order.buyer?.displayName || 'Khách hàng CoVie'} />
+                <ChatStart topic="ORDER" subjectId={order.id} merchant={activeMerchant.id} />
                 <SectionRow title="Chi nhánh xử lý" value={order.merchant?.locationName || activeMerchant.name} />
                 <SectionRow
                   title="Hình thức"

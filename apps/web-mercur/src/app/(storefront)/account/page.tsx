@@ -4,9 +4,9 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Bell,
-  Bookmark,
   CheckCircle2,
   ClipboardList,
+  Heart,
   MapPin,
   Megaphone,
   Save,
@@ -41,6 +41,8 @@ export default function AccountPage() {
   const [addressesCount, setAddressesCount] = useState<number | null>(null);
   const [sessionsCount, setSessionsCount] = useState<number | null>(null);
   const [unreadCount, setUnreadCount] = useState<number | null>(null);
+  const [favoritesCount, setFavoritesCount] = useState<number | null>(null);
+  const [followsCount, setFollowsCount] = useState<number | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -53,11 +55,17 @@ export default function AccountPage() {
       clientApi<SecuritySession[] | { items?: SecuritySession[] }>('/me/security/sessions', {
         signal: controller.signal,
       }),
-      clientApi<{ items?: Array<{ readAt?: string | null }>; unreadCount?: number }>(
+      clientApi<{ items?: Array<{ read?: boolean;readAt?: string | null }>; unreadCount?: number }>(
         '/me/notifications?limit=20',
         { signal: controller.signal }
       ),
-    ]).then(([meRes, addrRes, sessRes, notifRes]) => {
+      clientApi<{ totalElements?: number }>('/me/favorites/items?page=0&size=1', {
+        signal: controller.signal,
+      }),
+      clientApi<{ totalElements?: number }>('/me/follows/merchants?page=0&size=1', {
+        signal: controller.signal,
+      }),
+    ]).then(([meRes, addrRes, sessRes, notifRes, favRes, followRes]) => {
       if (!active) return;
       if (meRes.ok && meRes.data) {
         setDisplayName(meRes.data.displayName || user.displayName || '');
@@ -73,8 +81,14 @@ export default function AccountPage() {
           setUnreadCount(notifRes.data.unreadCount);
         } else {
           const items = notifRes.data.items || [];
-          setUnreadCount(items.filter((n) => !n.readAt).length);
+          setUnreadCount(items.filter((n) => !n.read&&!n.readAt).length);
         }
+      }
+      if (favRes.ok && typeof favRes.data?.totalElements === 'number') {
+        setFavoritesCount(favRes.data.totalElements);
+      }
+      if (followRes.ok && typeof followRes.data?.totalElements === 'number') {
+        setFollowsCount(followRes.data.totalElements);
       }
     });
 
@@ -255,31 +269,33 @@ export default function AccountPage() {
             </p>
           </section>
 
-          <section className="rounded-[20px] border border-[#DEDAD1] bg-[#FAF8F4] p-5">
+          <section className="rounded-[20px] border border-[#DEDAD1] bg-white p-5">
             <h3 className="flex items-center gap-2 text-[15px] font-bold text-[#252824]">
-              <Bookmark className="h-4 w-4 text-[#555C54]" aria-hidden="true" />
-              <span>Mặt hàng đã lưu &amp; Cửa hàng theo dõi</span>
+              <Heart className="h-4 w-4 text-[#C62828]" aria-hidden="true" />
+              <span>Yêu thích &amp; Cửa hàng đang theo dõi</span>
             </h3>
             <p className="mt-2 text-[13px] text-[#555C54]">
-              Tính năng lưu yêu thích và theo dõi cửa hàng (BUI-14 / BUI-15) chưa mở API lưu trữ tập
-              trung trong đợt phát hành này. Bạn có thể xem lại cửa hàng từ lịch sử đơn hàng hoặc{' '}
-              <Link href="/categories" className="font-semibold text-[#047857] hover:underline">
-                khám phá danh mục quanh bạn
-              </Link>
-              .
+              Bạn đang lưu <strong className="text-[#252824]">{favoritesCount ?? '—'}</strong> mặt hàng yêu thích và theo dõi{' '}
+              <strong className="text-[#252824]">{followsCount ?? '—'}</strong> cửa hàng trên CoVie.
             </p>
             <div className="mt-3 flex flex-wrap gap-3 text-[12px]">
               <Link
-                href="/policies/returns"
+                href="/account/favorites"
                 className="inline-flex items-center gap-1 font-semibold text-[#047857] hover:underline"
               >
-                Chính sách đổi trả 2h/7d/48h/24h →
+                <Heart className="h-3.5 w-3.5" aria-hidden="true" /> Xem danh sách yêu thích →
+              </Link>
+              <Link
+                href="/account/following"
+                className="inline-flex items-center gap-1 font-semibold text-[#047857] hover:underline"
+              >
+                <Store className="h-3.5 w-3.5" aria-hidden="true" /> Cửa hàng theo dõi →
               </Link>
               <Link
                 href="/partner"
                 className="inline-flex items-center gap-1 font-semibold text-[#252824] hover:underline"
               >
-                <Store className="h-3.5 w-3.5" /> Đăng ký mở cửa hàng
+                Đăng ký mở cửa hàng
               </Link>
             </div>
           </section>

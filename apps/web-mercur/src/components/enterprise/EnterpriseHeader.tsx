@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+
 import {
   Apple,
   ArrowRight,
@@ -20,21 +19,27 @@ import {
   ShoppingBag,
   ShoppingCart,
   Store,
-  User,
+  User
 } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+
+import { Button } from '@/components/atoms/Button/Button';
+import { BrandLogo } from '@/components/brand/BrandLogo';
+import { ThemeToggleButton } from '@/components/brand/ThemeToggleButton';
+import {InboxBell} from '@/components/pwa/inbox'
+import { ChatIndicator } from '@/components/chat/chat-links';
 import {
-  CovieCatalogItem,
   CovieCategory,
   CovieLocationArea,
   formatDistance,
   formatVnd,
   getShortCategoryNavLabel,
-  resolveCategoryVisual,
-  resolveItemImage,
+  resolveCategoryVisual
 } from '@/lib/covie-api';
 import { COVIE_AREA_PRESETS } from '@/lib/covie-areas';
-import { BrandLogo } from '@/components/brand/BrandLogo';
-import { ThemeToggleButton } from '@/components/brand/ThemeToggleButton';
+import { hitUrl, labels, searchHistory, type Hit } from '@/lib/nearby';
+
 import { AccessibleDialog } from './AccessibleDialog';
 import { useStorefront } from './StorefrontContext';
 
@@ -43,7 +48,7 @@ const SEARCH_PLACEHOLDERS = [
   'Tìm Kệ gỗ thanh lý...',
   'Tìm Sửa khóa tận nơi...',
   'Tìm Mật ong địa phương...',
-  'Tìm Vệ sinh nhà cửa...',
+  'Tìm Vệ sinh nhà cửa...'
 ];
 
 type MenuPhase = 'closed' | 'opening' | 'open' | 'closing';
@@ -53,13 +58,7 @@ interface EnterpriseHeaderProps {
   locations: CovieLocationArea[];
 }
 
-function CategoryTileMedia({
-  slug,
-  catalogType,
-}: {
-  slug: string;
-  catalogType: 'PRODUCT' | 'SERVICE';
-}) {
+function CategoryTileMedia({ slug, catalogType }: { slug: string; catalogType: 'PRODUCT' | 'SERVICE' }) {
   const visual = resolveCategoryVisual(slug, catalogType);
   if (visual.type === 'photo') {
     return (
@@ -75,12 +74,15 @@ function CategoryTileMedia({
     );
   }
 
-  const Icon =
-    visual.iconKey === 'pet' ? PawPrint : visual.iconKey === 'fruit' ? Apple : ShoppingBag;
+  const Icon = visual.iconKey === 'pet' ? PawPrint : visual.iconKey === 'fruit' ? Apple : ShoppingBag;
   return (
     <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-xl bg-[#F1EEE8] px-4 text-center transition-colors duration-150 group-hover:bg-[#E6F3EB]">
       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#047857] shadow-[0_1px_2px_rgba(37,40,36,0.08)]">
-        <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+        <Icon
+          className="h-5 w-5"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
       </div>
       <span className="text-[12px] font-medium text-[#555C54]">{visual.subtitle}</span>
     </div>
@@ -100,17 +102,19 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
     selectedArea,
     selectAreaPreset,
     areaNotice,
-    setAreaNotice,
+    setAreaNotice
   } = useStorefront();
 
   // Live Vietnamese IME-safe Search Combobox state
   const [query, setQuery] = useState('');
+  const owner = user?.id || user?.userId;
+  const [history, setHistory] = useState<string[]>([]);
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
   const [isComposing, setIsComposing] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [searchResults, setSearchResults] = useState<CovieCatalogItem[]>([]);
+  const [searchResults, setSearchResults] = useState<Hit[]>([]);
   const [searchActiveIdx, setSearchActiveIdx] = useState(-1);
   const searchBoxRef = useRef<HTMLFormElement>(null);
   const searchAbortRef = useRef<AbortController | null>(null);
@@ -146,7 +150,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
 
   const navCategories = useMemo(() => categories.slice(0, 6), [categories]);
   const activeCategory = useMemo(
-    () => navCategories.find((c) => c.id === activeCatId) || null,
+    () => navCategories.find(c => c.id === activeCatId) || null,
     [navCategories, activeCatId]
   );
 
@@ -166,8 +170,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
   }, []);
 
   const prefersReducedMotion = () =>
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const openCategoryMenu = useCallback(
     (catId: string) => {
@@ -180,7 +183,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
         if (activeCatId !== catId) {
           setOpenedFresh(false);
           setActiveCatId(catId);
-          setSwitchSeq((s) => s + 1);
+          setSwitchSeq(s => s + 1);
         }
         setMenuPhase('open');
         return;
@@ -190,7 +193,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
         setOpenedFresh(false);
         setActiveCatId(catId);
         if (activeCatId !== catId) {
-          setSwitchSeq((s) => s + 1);
+          setSwitchSeq(s => s + 1);
         }
         setMenuPhase('open');
         return;
@@ -198,7 +201,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
 
       setOpenedFresh(true);
       setActiveCatId(catId);
-      setSwitchSeq((s) => s + 1);
+      setSwitchSeq(s => s + 1);
 
       if (prefersReducedMotion()) {
         setMenuPhase('open');
@@ -269,22 +272,20 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
           q: trimmed,
           lat: String(activeArea.lat),
           lng: String(activeArea.lng),
-          radiusMeters: '50000',
-          limit: '5',
+          radiusMeters: '20000',
+          limit: '3'
         });
-        const res = await fetch(`/api/v1/catalog/items?${sp.toString()}`, {
+        const res = await fetch(`/api/v1/catalog/nearby?${sp.toString()}`, {
           headers: { Accept: 'application/json' },
-          signal: controller.signal,
+          signal: controller.signal
         });
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}`);
         }
-        const data = (await res.json()) as {
-          page?: { items?: CovieCatalogItem[] };
-          items?: CovieCatalogItem[];
-        };
+        const data = (await res.json()) as Hit[];
         if (!controller.signal.aborted) {
-          setSearchResults(data.page?.items || data.items || []);
+          const hits = data.filter(h => !h.suggestion);
+          setSearchResults((hits.length ? hits : data).slice(0, 6));
           setSearchActiveIdx(-1);
           setSearchLoading(false);
         }
@@ -304,7 +305,10 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
     const t = setTimeout(() => {
       void runLiveSearch(query);
     }, 220);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      searchAbortRef.current?.abort();
+    };
   }, [query, isComposing, searchOpen, runLiveSearch]);
 
   // Measure panel content height smoothly when switching between category groups
@@ -330,7 +334,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
   useEffect(() => {
     if (prefersReducedMotion()) return;
     const timer = setInterval(() => {
-      setPlaceholderIdx((i) => (i + 1) % SEARCH_PLACEHOLDERS.length);
+      setPlaceholderIdx(i => (i + 1) % SEARCH_PLACEHOLDERS.length);
     }, 2800);
     return () => clearInterval(timer);
   }, []);
@@ -397,40 +401,29 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSearchOpen(false);
-    if (searchActiveIdx >= 0 && searchResults[searchActiveIdx]) {
-      router.push(`/products/${searchResults[searchActiveIdx].id}`);
+    if (query.trim()) searchHistory(owner, query);
+    if (searchOpen && searchActiveIdx >= 0 && searchResults[searchActiveIdx]) {
+      router.push(hitUrl(searchResults[searchActiveIdx]));
       return;
     }
     const trimmed = query.trim();
-    router.push(trimmed ? `/categories?q=${encodeURIComponent(trimmed)}` : '/categories');
+    router.push(trimmed ? '/nearby?q=' + encodeURIComponent(trimmed) : '/nearby');
   };
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!searchOpen || searchResults.length === 0) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setSearchActiveIdx((i) => (i + 1) % searchResults.length);
+      setSearchActiveIdx(i => (i + 1) % searchResults.length);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setSearchActiveIdx((i) => (i <= 0 ? searchResults.length - 1 : i - 1));
+      setSearchActiveIdx(i => (i <= 0 ? searchResults.length - 1 : i - 1));
     }
   };
 
   const handleGeolocate = () => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setAreaNotice('Trình duyệt không hỗ trợ định vị. Bạn có thể chọn khu vực thủ công.');
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      () => {
-        selectAreaPreset('vinhomes-grand-park', null);
-        setAreaDropdownOpen(false);
-      },
-      () => {
-        setAreaNotice('Bạn đã từ chối quyền định vị. Đang hiển thị theo khu vực đã chọn thủ công.');
-      },
-      { timeout: 6000 }
-    );
+    setAreaDropdownOpen(false);
+    router.push('/nearby?locate=1');
   };
 
   const isMenuMounted = menuPhase !== 'closed' && activeCategory !== null;
@@ -442,12 +435,12 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
       : [activeCategory];
   }, [activeCategory]);
 
-  const showLiveDropdown = searchOpen && query.trim().length >= 2;
+  const showLiveDropdown = searchOpen && (query.trim().length >= 2 || !query.trim());
   const isWorkspaceRoute = pathname?.startsWith('/seller') || pathname?.startsWith('/admin');
 
   const activeRouteNavKey = useMemo(() => {
     if (pathname === '/categories') return '__all__';
-    const matchedCat = navCategories.find((c) => pathname === `/categories/${c.slug}`);
+    const matchedCat = navCategories.find(c => pathname === `/categories/${c.slug}`);
     return matchedCat ? matchedCat.id : null;
   }, [pathname, navCategories]);
 
@@ -520,8 +513,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
   }, [pathname]);
 
   const hideBottomBorder =
-    menuPhase !== 'closed' ||
-    (isHomeRoute && !isScrolled && !searchOpen && !areaDropdownOpen);
+    menuPhase !== 'closed' || (isHomeRoute && !isScrolled && !searchOpen && !areaDropdownOpen);
 
   return (
     <div className="sticky top-0 z-40 bg-[#FAF8F4]">
@@ -531,7 +523,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
           hideBottomBorder ? 'border-transparent' : 'border-[#DEDAD1]'
         }`}
       >
-        <div className="mercur-container flex h-[72px] items-center justify-between gap-2 sm:gap-4 lg:gap-8">
+        <div className="mercur-container flex min-h-[72px] flex-wrap items-center justify-between gap-x-2 gap-y-3 py-3 sm:gap-x-4 md:h-[72px] md:flex-nowrap md:py-0 lg:gap-x-8">
           {/* Left: Official CoVie Signature Flow BrandLogo */}
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <button
@@ -541,7 +533,11 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               data-testid="mobile-menu-trigger"
               className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] lg:hidden"
             >
-              <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              <Menu
+                className="h-5 w-5"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
             </button>
             <Link
               href="/"
@@ -549,21 +545,46 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               className="flex h-11 shrink-0 items-center py-1 transition-opacity duration-150 hover:opacity-90"
               data-testid="header-logo"
             >
-              {/* Ultra-narrow mobile (<360px, e.g. 320px): symbol mark so header stays spacious */}
-              <span className="inline-flex min-[360px]:hidden">
-                <BrandLogo variant="symbol" size="sm" decorative priority />
+              {/* Reserve space for unread messages on signed-in phones. */}
+              <span className={user ? 'inline-flex min-[440px]:hidden' : 'inline-flex min-[360px]:hidden'}>
+                <BrandLogo
+                  variant="symbol"
+                  size="sm"
+                  decorative
+                  priority
+                />
               </span>
-              {/* Standard mobile (360-639px, e.g. 390px): 122px Signature Flow full lockup */}
-              <span className="hidden min-[360px]:inline-flex sm:hidden">
-                <BrandLogo variant="full" width={122} decorative priority />
+              <span
+                className={
+                  user
+                    ? 'hidden min-[440px]:inline-flex sm:hidden'
+                    : 'hidden min-[360px]:inline-flex sm:hidden'
+                }
+              >
+                <BrandLogo
+                  variant="full"
+                  width={122}
+                  decorative
+                  priority
+                />
               </span>
               {/* Tablet (640-1023px, e.g. 768px): 138px Signature Flow full lockup */}
               <span className="hidden sm:inline-flex lg:hidden">
-                <BrandLogo variant="full" width={138} decorative priority />
+                <BrandLogo
+                  variant="full"
+                  width={138}
+                  decorative
+                  priority
+                />
               </span>
               {/* Desktop (>=1024px): 158px Signature Flow full lockup */}
               <span className="hidden lg:inline-flex">
-                <BrandLogo variant="full" size="md" decorative priority />
+                <BrandLogo
+                  variant="full"
+                  size="md"
+                  decorative
+                  priority
+                />
               </span>
             </Link>
           </div>
@@ -572,16 +593,20 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
           <form
             ref={searchBoxRef}
             onSubmit={handleSearchSubmit}
-            className="relative hidden flex-1 justify-center md:flex"
+            className={pathname==='/nearby'?'hidden':'relative order-last w-full min-w-0 justify-center md:order-none md:flex md:flex-1 '+(isWorkspaceRoute?'hidden':'flex')}
             role="search"
           >
-            <div className="relative w-full max-w-[520px]">
+            <div className="relative w-full md:max-w-[520px]">
               <button
                 type="submit"
                 aria-label="Tìm kiếm"
                 className="absolute left-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#555C54] transition-colors duration-150 hover:text-[#047857]"
               >
-                <Search className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
+                <Search
+                  className="h-[18px] w-[18px]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
               </button>
               <input
                 type="search"
@@ -590,19 +615,25 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                 aria-controls="covie-search-listbox"
                 aria-autocomplete="list"
                 value={query}
-                onFocus={() => setSearchOpen(true)}
+                maxLength={120}
+                onFocus={() => {
+                  setSearchOpen(true);
+                  setHistory(searchHistory(owner));
+                }}
                 onCompositionStart={() => setIsComposing(true)}
-                onCompositionEnd={(e) => {
+                onCompositionEnd={e => {
                   setIsComposing(false);
                   setQuery(e.currentTarget.value);
                 }}
-                onChange={(e) => {
+                onChange={e => {
                   setQuery(e.target.value);
+                  setSearchResults([]);
+                  setSearchActiveIdx(-1);
                   setSearchOpen(true);
                 }}
                 onKeyDown={handleSearchKeyDown}
                 placeholder={SEARCH_PLACEHOLDERS[placeholderIdx]}
-                aria-label="Tìm kiếm sản phẩm và dịch vụ"
+                aria-label="Tìm kiếm sản phẩm, dịch vụ và cửa hàng"
                 data-testid="header-search-input"
                 className="h-[44px] w-full rounded-full border border-[#DEDAD1] bg-[#F1EEE8] pl-11 pr-4 text-[16px] leading-6 text-[#252824] placeholder-[#555C54] transition-colors duration-150 focus:border-[#047857] focus:bg-white focus:outline-none"
               />
@@ -613,11 +644,51 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                   id="covie-search-listbox"
                   role="listbox"
                   data-testid="header-search-popover"
-                  className="covie-popover-enter absolute left-0 right-0 top-[52px] z-50 overflow-hidden rounded-2xl border border-[#DEDAD1] bg-white shadow-xl"
+                  className="covie-popover-enter absolute left-0 right-0 top-[52px] z-50 max-h-[65vh] overflow-y-auto rounded-2xl border border-[#DEDAD1] bg-white shadow-xl"
                 >
-                  {searchLoading ? (
+                  {!query.trim() ? (
+                    <div className="space-y-2 p-4 text-sm">
+                      <Link
+                        href="/nearby"
+                        className="block font-semibold text-emerald-800"
+                        onClick={() => setSearchOpen(false)}
+                      >
+                        Khám phá bản đồ quanh bạn
+                      </Link>
+                      {history.length > 0 && (
+                        <>
+                          <div className="flex items-center justify-between">
+                            Tìm gần đây
+                            <Button
+                              variant="text"
+                              type="button"
+                              onClick={() => setHistory(searchHistory(owner, ''))}
+                            >
+                              Xóa lịch sử
+                            </Button>
+                          </div>
+                          {history.map(q => (
+                            <Link
+                              key={q}
+                              className="block truncate py-1"
+                              href={'/nearby?q=' + encodeURIComponent(q)}
+                              onClick={() => {
+                                setSearchOpen(false);
+                                setQuery(q);
+                              }}
+                            >
+                              {q}
+                            </Link>
+                          ))}
+                        </>
+                      )}
+                    </div>
+                  ) : searchLoading ? (
                     <div className="flex items-center gap-2.5 px-4 py-4 text-[14px] text-[#555C54]">
-                      <Loader2 className="h-4 w-4 animate-spin text-[#047857]" aria-hidden="true" />
+                      <Loader2
+                        className="h-4 w-4 animate-spin text-[#047857]"
+                        aria-hidden="true"
+                      />
                       <span>Đang tìm quanh {activeArea.shortLabel}...</span>
                     </div>
                   ) : searchError ? (
@@ -628,48 +699,63 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                         onClick={() => void runLiveSearch(query)}
                         className="inline-flex items-center gap-1 rounded-full bg-[#FCEBE7] px-3 py-1 font-semibold text-[#942F28] hover:bg-[#F5D6CE]"
                       >
-                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <RefreshCw
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
                         <span>Thử lại</span>
                       </button>
                     </div>
                   ) : searchResults.length === 0 ? (
                     <div className="px-4 py-4 text-[14px] text-[#555C54]">
-                      Không tìm thấy kết quả cho <strong className="text-[#252824]">“{query.trim()}”</strong> quanh {activeArea.shortLabel}.
+                      Không tìm thấy kết quả cho <strong className="text-[#252824]">“{query.trim()}”</strong>{' '}
+                      quanh {activeArea.shortLabel}.
                     </div>
                   ) : (
                     <div>
                       <div className="border-b border-[#DEDAD1] px-4 py-2 text-[12px] font-semibold text-[#555C54]">
-                        Gợi ý gần {activeArea.shortLabel}
+                        {searchResults[0]?.suggestion
+                          ? 'Có phải bạn muốn tìm?'
+                          : 'Gợi ý gần ' + activeArea.shortLabel}
                       </div>
                       <ul>
                         {searchResults.map((item, idx) => (
-                          <li key={item.id} role="option" aria-selected={idx === searchActiveIdx}>
+                          <li
+                            key={item.id + item.branchId}
+                            role="option"
+                            aria-selected={idx === searchActiveIdx}
+                          >
                             <Link
-                              href={`/products/${item.id}`}
-                              onClick={() => setSearchOpen(false)}
+                              href={hitUrl(item)}
+                              onClick={() => {
+                                searchHistory(owner, query);
+                                setSearchOpen(false);
+                              }}
                               className={`flex items-center gap-3 px-4 py-2.5 transition-colors duration-150 ${
                                 idx === searchActiveIdx ? 'bg-[#E6F3EB]' : 'hover:bg-[#F1EEE8]'
                               }`}
                             >
-                              <img
-                                src={resolveItemImage(item)}
-                                alt=""
-                                aria-hidden="true"
-                                className="h-10 w-12 shrink-0 rounded-lg object-cover bg-[#F1EEE8]"
-                              />
+                              {item.imageId ? (
+                                <img
+                                  src={'/api/v1/catalog/items/'+item.id+'/images/'+item.imageId}
+                                  alt=""
+                                  aria-hidden="true"
+                                  className="h-10 w-12 shrink-0 rounded-lg bg-[#F1EEE8] object-cover"
+                                />
+                              ) : (
+                                <Search size={18} />
+                              )}
                               <div className="min-w-0 flex-1">
                                 <p className="truncate text-[14px] font-semibold text-[#252824]">
                                   {item.name}
                                 </p>
                                 <p className="truncate text-[12px] text-[#555C54]">
-                                  {item.merchant.name}
-                                  {formatDistance(item.resolvedLocation?.distanceMeters)
-                                    ? ` · ${formatDistance(item.resolvedLocation?.distanceMeters)}`
-                                    : ''}
+                                  {item.kind === 'SHOP' ? item.branch : item.merchant}
+                                  {formatDistance(item.meters) ? ` · ${formatDistance(item.meters)}` : ''}
                                 </p>
                               </div>
                               <span className="shrink-0 text-[13px] font-bold tabular-nums text-[#252824]">
-                                {formatVnd(item.priceFrom?.amount)}
+                                {item.price != null ? formatVnd(item.price) : labels[item.kind]}
                               </span>
                             </Link>
                           </li>
@@ -680,7 +766,10 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                         className="flex w-full items-center justify-center gap-1.5 border-t border-[#DEDAD1] bg-[#FAF8F4] px-4 py-2.5 text-[13px] font-semibold text-[#065F46] hover:bg-[#E6F3EB]"
                       >
                         <span>Xem toàn bộ kết quả cho “{query.trim()}”</span>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        <ArrowRight
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
                       </button>
                     </div>
                   )}
@@ -691,13 +780,19 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
 
           {/* Right: Utility & Role-Aware Actions (all >= 44px touch height) */}
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+            {user && <InboxBell key={user.id||user.userId}/>}
+            {user && <ChatIndicator key={user.id || user.userId} />}
             {myMerchants.length > 0 ? (
               <Link
                 href="/seller"
                 data-testid="header-seller-link"
                 className="hidden h-11 items-center gap-1.5 rounded-full bg-[#E6F3EB] px-3 text-[13px] font-semibold text-[#065F46] transition-colors duration-150 hover:bg-[#D2EAD9] xl:inline-flex"
               >
-                <Store className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <Store
+                  className="h-4 w-4"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 <span>Kênh người bán</span>
               </Link>
             ) : (
@@ -715,7 +810,11 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                 data-testid="header-admin-link"
                 className="hidden h-11 items-center gap-1.5 rounded-full bg-[#252824] px-3 text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-[#3A3F38] xl:inline-flex"
               >
-                <Shield className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <Shield
+                  className="h-3.5 w-3.5"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 <span>Quản trị</span>
               </Link>
             ) : (
@@ -734,16 +833,24 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               <button
                 ref={areaTriggerRef}
                 type="button"
-                onClick={() => setAreaDropdownOpen((v) => !v)}
+                onClick={() => setAreaDropdownOpen(v => !v)}
                 aria-expanded={areaDropdownOpen}
                 aria-haspopup="menu"
                 aria-label="Chọn khu vực phục vụ"
                 data-testid="header-area-btn"
                 className="inline-flex h-10 min-w-[40px] items-center justify-center gap-1 rounded-full px-1.5 text-[14px] font-medium text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] sm:h-11 sm:gap-1.5 sm:px-2.5"
               >
-                <MapPin className="h-[18px] w-[18px] text-[#047857]" strokeWidth={1.75} aria-hidden="true" />
+                <MapPin
+                  className="h-[18px] w-[18px] text-[#047857]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 <span className="hidden max-w-[135px] truncate lg:inline">{selectedArea}</span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#555C54]" strokeWidth={1.75} aria-hidden="true" />
+                <ChevronDown
+                  className="h-3.5 w-3.5 text-[#555C54]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
               </button>
               {areaDropdownOpen && (
                 <div
@@ -760,11 +867,15 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                     onClick={handleGeolocate}
                     className="mb-1 flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[13px] font-semibold text-[#065F46] transition-colors duration-150 hover:bg-[#E6F3EB]"
                   >
-                    <LocateFixed className="h-4 w-4 text-[#047857]" strokeWidth={1.75} aria-hidden="true" />
+                    <LocateFixed
+                      className="h-4 w-4 text-[#047857]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                     <span>Dùng vị trí hiện tại của tôi</span>
                   </button>
                   <div className="my-1 h-px bg-[#DEDAD1]" />
-                  {COVIE_AREA_PRESETS.map((preset) => {
+                  {COVIE_AREA_PRESETS.map(preset => {
                     const isSelected = activeArea.id === preset.id;
                     return (
                       <button
@@ -805,14 +916,20 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               data-testid="header-account-link"
               className="inline-flex h-10 min-w-[40px] items-center justify-center gap-1.5 rounded-full px-1.5 text-[14px] font-medium text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] sm:h-11 sm:px-2.5"
             >
-              <User className="h-[19px] w-[19px]" strokeWidth={1.75} aria-hidden="true" />
+              <User
+                className="h-[19px] w-[19px]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
               <span className="hidden max-w-[120px] truncate lg:inline">
                 {user ? user.displayName || user.email?.split('@')[0] || 'Tài khoản' : 'Đăng nhập'}
               </span>
             </Link>
 
             {/* Light/Dark Theme Switcher */}
-            <ThemeToggleButton />
+            <div className={user ? 'hidden min-[360px]:contents' : 'contents'}>
+              <ThemeToggleButton />
+            </div>
 
             {/* Orders Shortcut */}
             <Link
@@ -821,7 +938,11 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               title="Đơn hàng của tôi"
               className="hidden h-11 w-11 items-center justify-center rounded-full text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] sm:inline-flex"
             >
-              <ClipboardList className="h-[19px] w-[19px]" strokeWidth={1.75} aria-hidden="true" />
+              <ClipboardList
+                className="h-[19px] w-[19px]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
             </Link>
 
             {/* Cart Drawer Trigger */}
@@ -832,7 +953,11 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               data-testid="header-cart-button"
               className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] sm:h-11 sm:w-11"
             >
-              <ShoppingCart className="h-[19px] w-[19px]" strokeWidth={1.75} aria-hidden="true" />
+              <ShoppingCart
+                className="h-[19px] w-[19px]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
               {totalCartItems > 0 && (
                 <span
                   aria-hidden="true"
@@ -844,31 +969,6 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
             </button>
           </div>
         </div>
-
-        {/* Mobile Search Bar */}
-        {!isWorkspaceRoute && (
-          <div className="mercur-container pb-3 md:hidden">
-            <form onSubmit={handleSearchSubmit} role="search">
-              <div className="relative w-full">
-                <button
-                  type="submit"
-                  aria-label="Tìm kiếm"
-                  className="absolute left-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[#555C54]"
-                >
-                  <Search className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
-                </button>
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={SEARCH_PLACEHOLDERS[placeholderIdx]}
-                  aria-label="Tìm kiếm sản phẩm và dịch vụ"
-                  className="h-[44px] w-full rounded-full border border-[#DEDAD1] bg-[#F1EEE8] pl-11 pr-4 text-[16px] leading-6 text-[#252824] placeholder-[#555C54] focus:border-[#047857] focus:bg-white focus:outline-none"
-                />
-              </div>
-            </form>
-          </div>
-        )}
 
         {/* Tier 2 Horizontal Category Navigation (hidden on Seller/Admin workspaces so each role gets a clean shell) */}
         {!isWorkspaceRoute && (
@@ -915,7 +1015,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                   }`}
                 >
                   <span
-                    ref={(el) => {
+                    ref={el => {
                       navLabelRefs.current['__all__'] = el;
                     }}
                     data-label="Tất cả"
@@ -926,7 +1026,8 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                 </Link>
               </li>
 
-              {navCategories.map((cat) => {
+              <li className="flex shrink-0 items-center"><Link className="whitespace-nowrap text-sm font-bold text-emerald-800" href="/deals">Ưu đãi</Link></li>
+              {navCategories.map(cat => {
                 const shortLabel = getShortCategoryNavLabel(cat.slug, cat.name);
                 const hasChildren = Boolean(cat.children && cat.children.length > 0);
                 const isOpenForThis = isMenuInteractive && activeCatId === cat.id;
@@ -946,7 +1047,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                     }}
                   >
                     <Link
-                      ref={(el) => {
+                      ref={el => {
                         triggerRefs.current[cat.id] = el;
                       }}
                       href={`/categories/${cat.slug}`}
@@ -961,7 +1062,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                         setHoveredNavKey(cat.id);
                         if (hasChildren) openCategoryMenu(cat.id);
                       }}
-                      onKeyDown={(e) => {
+                      onKeyDown={e => {
                         if (e.key === 'ArrowDown' && hasChildren) {
                           e.preventDefault();
                           setHoveredNavKey(cat.id);
@@ -975,7 +1076,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                       }`}
                     >
                       <span
-                        ref={(el) => {
+                        ref={el => {
                           navLabelRefs.current[cat.id] = el;
                         }}
                         data-label={shortLabel}
@@ -991,7 +1092,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                         tabIndex={-1}
                         aria-label={`Mở danh mục con ${shortLabel}`}
                         aria-expanded={isOpenForThis}
-                        onClick={(e) => {
+                        onClick={e => {
                           e.preventDefault();
                           if (isOpenForThis) {
                             setHoveredNavKey(null);
@@ -1005,7 +1106,11 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                           isOpenForThis ? 'rotate-180 text-[#047857]' : ''
                         }`}
                       >
-                        <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        <ChevronDown
+                          className="h-3.5 w-3.5"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
                       </button>
                     )}
                   </li>
@@ -1035,7 +1140,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                   }`}
                 >
                   <span
-                    ref={(el) => {
+                    ref={el => {
                       navLabelRefs.current['__resale__'] = el;
                     }}
                     data-label="Đồ thanh lý"
@@ -1079,7 +1184,10 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                   className="overflow-hidden transition-[height] duration-150 ease-out"
                   style={panelHeight !== undefined ? { height: `${panelHeight}px` } : undefined}
                 >
-                  <div ref={panelContentRef} className="mercur-container pt-6 pb-8">
+                  <div
+                    ref={panelContentRef}
+                    className="mercur-container pb-8 pt-6"
+                  >
                     <div
                       key={`${activeCategory.id}-${switchSeq}`}
                       className={openedFresh ? '' : 'covie-megamenu-content-swap'}
@@ -1087,17 +1195,21 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                       <div className="mb-4 flex items-center justify-between gap-4">
                         <span
                           data-testid="megamenu-group-heading"
-                          className="text-[15px] leading-5 font-semibold tracking-[-0.01em] text-[#252824]"
+                          className="text-[15px] font-semibold leading-5 tracking-[-0.01em] text-[#252824]"
                         >
                           {activeCategory.name}
                         </span>
                         <Link
                           href={`/categories/${activeCategory.slug}`}
                           onClick={() => beginCloseMenu(true)}
-                          className="inline-flex items-center gap-1.5 text-[14px] leading-5 font-semibold text-[#047857] transition-colors duration-150 hover:text-[#065F46] hover:underline"
+                          className="inline-flex items-center gap-1.5 text-[14px] font-semibold leading-5 text-[#047857] transition-colors duration-150 hover:text-[#065F46] hover:underline"
                         >
                           <span>Xem tất cả</span>
-                          <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                          <ArrowRight
+                            className="h-4 w-4"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
                         </Link>
                       </div>
 
@@ -1109,16 +1221,17 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                             onClick={() => beginCloseMenu(true)}
                             data-testid={`megamenu-card-${sub.slug}`}
                             style={
-                              openedFresh
-                                ? { animationDelay: `${Math.min(idx * 30, 120)}ms` }
-                                : undefined
+                              openedFresh ? { animationDelay: `${Math.min(idx * 30, 120)}ms` } : undefined
                             }
                             className={`group flex flex-col gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#047857] ${
                               openedFresh ? 'covie-megamenu-card' : ''
                             }`}
                           >
-                            <CategoryTileMedia slug={sub.slug} catalogType={sub.catalogType} />
-                            <span className="line-clamp-2 text-[16px] leading-[22px] font-semibold tracking-[-0.01em] text-[#252824] transition-colors duration-150 group-hover:text-[#047857]">
+                            <CategoryTileMedia
+                              slug={sub.slug}
+                              catalogType={sub.catalogType}
+                            />
+                            <span className="line-clamp-2 text-[16px] font-semibold leading-[22px] tracking-[-0.01em] text-[#252824] transition-colors duration-150 group-hover:text-[#047857]">
                               {sub.name}
                             </span>
                           </Link>
@@ -1146,7 +1259,10 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
 
       {/* Out-of-coverage or Geolocation notice bar */}
       {areaNotice && (
-        <div role="status" className="border-b border-[#EED394] bg-[#FFF1CF]">
+        <div
+          role="status"
+          className="border-b border-[#EED394] bg-[#FFF1CF]"
+        >
           <div className="mercur-container flex items-center justify-between gap-3 py-2 text-[13px] text-[#704800]">
             <span>{areaNotice}</span>
             <button
@@ -1168,8 +1284,12 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
         maxWidthClass="max-w-[340px]"
         testId="mobile-nav-drawer"
       >
-        <nav aria-label="Điều hướng di động" className="flex flex-col gap-1">
-          <Link
+        <nav
+          aria-label="Điều hướng di động"
+          className="flex flex-col gap-1"
+        >
+          <Link className="block py-3 font-bold text-emerald-800" href="/nearby" onClick={()=>setMobileMenuOpen(false)}>Tìm kiếm và bản đồ quanh bạn</Link>
+ <Link
             href="/categories"
             onClick={() => setMobileMenuOpen(false)}
             className="flex min-h-[44px] items-center rounded-xl px-3 text-[15px] font-semibold text-[#252824] hover:bg-[#F1EEE8]"
@@ -1177,12 +1297,15 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
             Tất cả sản phẩm &amp; dịch vụ
           </Link>
 
-          {navCategories.map((cat) => {
+          {navCategories.map(cat => {
             const hasChildren = Boolean(cat.children && cat.children.length > 0);
             const isExpanded = mobileExpandedId === cat.id;
             const shortLabel = getShortCategoryNavLabel(cat.slug, cat.name);
             return (
-              <div key={cat.id} className="rounded-xl">
+              <div
+                key={cat.id}
+                className="rounded-xl"
+              >
                 <div className="flex items-center justify-between">
                   <Link
                     href={`/categories/${cat.slug}`}
@@ -1197,7 +1320,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                       aria-expanded={isExpanded}
                       aria-label={`Mở danh mục con ${shortLabel}`}
                       data-testid={`mobile-accordion-${cat.slug}`}
-                      onClick={() => setMobileExpandedId((prev) => (prev === cat.id ? null : cat.id))}
+                      onClick={() => setMobileExpandedId(prev => (prev === cat.id ? null : cat.id))}
                       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#555C54] transition-colors duration-150 hover:bg-[#F1EEE8] hover:text-[#252824]"
                     >
                       <ChevronDown
@@ -1214,9 +1337,9 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                 {hasChildren && isExpanded && (
                   <div
                     data-testid={`mobile-accordion-panel-${cat.slug}`}
-                    className="ml-3 mt-1 space-y-0.5 border-l-2 border-[#86C9A5] pl-3 pb-2"
+                    className="ml-3 mt-1 space-y-0.5 border-l-2 border-[#86C9A5] pb-2 pl-3"
                   >
-                    {cat.children!.map((sub) => (
+                    {cat.children!.map(sub => (
                       <Link
                         key={sub.id}
                         href={`/categories/${sub.slug}`}
@@ -1248,7 +1371,10 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               onClick={() => setMobileMenuOpen(false)}
               className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#E6F3EB] px-3 text-[14px] font-semibold text-[#065F46]"
             >
-              <Store className="h-4 w-4" aria-hidden="true" />
+              <Store
+                className="h-4 w-4"
+                aria-hidden="true"
+              />
               <span>Kênh người bán ({myMerchants.length})</span>
             </Link>
           )}
@@ -1258,7 +1384,10 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               onClick={() => setMobileMenuOpen(false)}
               className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#252824] px-3 text-[14px] font-semibold text-white"
             >
-              <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+              <LayoutDashboard
+                className="h-4 w-4"
+                aria-hidden="true"
+              />
               <span>Bảng điều khiển Quản trị</span>
             </Link>
           )}
@@ -1284,6 +1413,8 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
           >
             Bán trên CoVie
           </Link>
+          <Link href="/deals" onClick={()=>setMobileMenuOpen(false)} className="flex min-h-11 items-center px-3 text-sm font-semibold text-emerald-700">Ưu đãi cửa hàng</Link>
+          <Link href="/install" onClick={()=>setMobileMenuOpen(false)} className="flex min-h-11 items-center px-3 text-sm font-semibold text-emerald-700">Cài CoVie trên điện thoại</Link>
           <Link
             href={user ? '/account' : '/login'}
             onClick={() => setMobileMenuOpen(false)}

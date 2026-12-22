@@ -4,7 +4,7 @@ import { fetchCategoriesWithChildren } from '@/lib/covie-api';
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3001').replace(
+  const base = (process.env.COVIE_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3001').replace(
     /\/$/,
     ''
   );

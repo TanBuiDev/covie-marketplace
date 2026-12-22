@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Check, ShoppingCart, Star } from 'lucide-react';
+import { ArrowRight, Check, Heart, ShoppingCart, Star } from 'lucide-react';
 import {
   clientApi,
   CovieCatalogItem,
@@ -27,9 +27,26 @@ export function EnterpriseProductCard({
   hideMerchantName = false,
 }: EnterpriseProductCardProps) {
   const router = useRouter();
-  const { addToCart, activeArea } = useStorefront();
+  const { addToCart, activeArea, isItemFavorited, ensureFavoriteHydrated, toggleFavorite } =
+    useStorefront();
   const [adding, setAdding] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
+  const [togglingFav, setTogglingFav] = useState(false);
+
+  useEffect(() => {
+    ensureFavoriteHydrated(item.id);
+  }, [item.id, ensureFavoriteHydrated]);
+
+  const favorited = isItemFavorited(item.id);
+
+  const handleToggleFavorite = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (togglingFav) return;
+    setTogglingFav(true);
+    await toggleFavorite(item.id, item.name);
+    setTogglingFav(false);
+  };
 
   const imgSrc = resolveItemImage(item);
   const dist = formatDistance(item.resolvedLocation?.distanceMeters);
@@ -112,6 +129,24 @@ export function EnterpriseProductCard({
           >
             {badgeLabel}
           </span>
+          <button
+            type="button"
+            onClick={handleToggleFavorite}
+            disabled={togglingFav}
+            aria-label={favorited ? `Bỏ yêu thích ${item.name}` : `Yêu thích ${item.name}`}
+            aria-pressed={favorited}
+            data-testid="product-favorite-btn"
+            className={`absolute right-2.5 top-2.5 inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-[0_1px_4px_rgba(37,40,36,0.12)] transition-colors duration-150 ${
+              favorited
+                ? 'border-[#F2B8B5] bg-white text-[#C62828]'
+                : 'border-[#DEDAD1] bg-white/95 text-[#555C54] hover:border-[#047857] hover:text-[#047857]'
+            }`}
+          >
+            <Heart
+              className={`h-4 w-4 ${favorited ? 'fill-[#C62828] text-[#C62828]' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
         </div>
 
         <div className="px-4 pt-3.5">

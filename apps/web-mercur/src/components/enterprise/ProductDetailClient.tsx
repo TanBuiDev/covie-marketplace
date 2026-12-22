@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useId, useMemo, useState } from 'react';
-import Link from 'next/link';
+import {SlotPicker} from "@/components/appointments/booking"
+import React, { useCallback,useEffect, useId, useMemo, useState } from 'react';
+
 import {
   CalendarClock,
   Check,
   CheckCircle2,
   ChevronRight,
   Clock,
+  Heart,
   MapPin,
   MessageCircle,
   Phone,
@@ -19,27 +21,32 @@ import {
   Star,
   Store,
   Tag,
-  X,
+  X
 } from 'lucide-react';
+import Link from 'next/link';
+
+import { RememberView } from '@/components/buyer/shopping';
+import { ChatStart } from '@/components/chat/chat-links';
+import { ImageLightbox } from '@/components/commerce/ImageLightbox';
+import { QuantityInput } from '@/components/commerce/QuantityInput';
 import {
   completionRatePercent,
-  CovieCatalogItem,
   CovieItemDetail,
   CovieReview,
   formatDistance,
   formatVnd,
   ItemRatingSummary,
   resolveItemImage,
+  ShoppingCard
 } from '@/lib/covie-api';
-import { ImageLightbox } from '@/components/commerce/ImageLightbox';
-import { QuantityInput } from '@/components/commerce/QuantityInput';
-import { useStorefront } from './StorefrontContext';
+
 import { EnterpriseProductCard } from './EnterpriseProductCard';
+import { useStorefront } from './StorefrontContext';
 
 interface ProductDetailClientProps {
   item: CovieItemDetail;
   reviews: { items: CovieReview[]; averageRating: number; reviewCount: number };
-  relatedItems: CovieCatalogItem[];
+  relatedItems: ShoppingCard[];
   ratingsByItemId: Record<string, ItemRatingSummary>;
   initialVariantId?: string;
 }
@@ -49,13 +56,28 @@ export function ProductDetailClient({
   reviews,
   relatedItems,
   ratingsByItemId,
-  initialVariantId,
+  initialVariantId
 }: ProductDetailClientProps) {
-  const { addToCart, isMutatingCart, cartError, activeArea } = useStorefront();
+  const {
+    addToCart,
+    isMutatingCart,
+    cartError,
+    isItemFavorited,
+    ensureFavoriteHydrated,
+    toggleFavorite
+  } = useStorefront();
   const variantGroupLabelId = useId();
   const [justAddedPrimary, setJustAddedPrimary] = useState(false);
-  const [preferredDate, setPreferredDate] = useState('Ngày mai');
-  const [preferredSlot, setPreferredSlot] = useState('09:00 – 11:00');
+  const [togglingFav, setTogglingFav] = useState(false);
+
+  useEffect(() => {
+    ensureFavoriteHydrated(item.id);
+  }, [item.id, ensureFavoriteHydrated]);
+
+  const favorited = isItemFavorited(item.id);
+  const [start,chooseTime]=useState('')
+ const [required,requireTime]=useState(true)
+ const selectSlot=useCallback((value:string,mandatory:boolean)=>{chooseTime(value);requireTime(mandatory)},[])
 
   const isService = item.type === 'SERVICE';
   const isResale = item.listingKind === 'RESALE';
@@ -72,10 +94,10 @@ export function ProductDetailClient({
 
   const initialVariant = useMemo(() => {
     if (initialVariantId) {
-      const matched = orderedVariants.find((v) => v.id === initialVariantId && v.offer?.available);
+      const matched = orderedVariants.find(v => v.id === initialVariantId && v.offer?.available);
       if (matched) return matched;
     }
-    return orderedVariants.find((v) => v.offer?.available) || orderedVariants[0] || null;
+    return orderedVariants.find(v => v.offer?.available) || orderedVariants[0] || null;
   }, [initialVariantId, orderedVariants]);
 
   const [selectedVariantId, setSelectedVariantId] = useState<string>(initialVariant?.id || '');
@@ -83,62 +105,43 @@ export function ProductDetailClient({
   const [openAccordion, setOpenAccordion] = useState<string>('specs');
 
   const selectedVariant = useMemo(
-    () => orderedVariants.find((v) => v.id === selectedVariantId) || orderedVariants[0] || null,
+    () => orderedVariants.find(v => v.id === selectedVariantId) || orderedVariants[0] || null,
     [orderedVariants, selectedVariantId]
   );
 
   const primaryImg = resolveItemImage(item);
   const galleryImages =
-    item.media && item.media.length > 0 ? item.media.map((m) => m.url) : [primaryImg];
-  const [activeImage, setActiveImage] = useState(galleryImages[0]);
+    item.media && item.media.length > 0
+      ? item.media
+          .map(m => (m.id ? `/api/v1/catalog/items/${item.id}/images/${m.id}` : m.url))
+          .filter(Boolean)
+      : [primaryImg];
 
   const activePrice = selectedVariant?.offer?.price?.amount ?? null;
   const prepMinutes = selectedVariant?.offer?.preparationTimeMinutes;
   const dist = formatDistance(item.resolvedLocation?.distanceMeters);
   const compRate = completionRatePercent(item.merchant.reputation?.completionRateBasisPoints);
 
-  // Separate same-shop suggestions from other marketplace suggestions with zero item duplication
-  const sameShopItems = useMemo(
-    () =>
-      relatedItems
-        .filter((r) => r.id !== item.id && r.merchant?.id === item.merchant.id)
-        .slice(0, 4),
-    [relatedItems, item.id, item.merchant.id]
-  );
-
-  const otherDiscoverItems = useMemo(() => {
-    const shownIds = new Set<string>([item.id, ...sameShopItems.map((s) => s.id)]);
-    return relatedItems.filter((r) => !shownIds.has(r.id)).slice(0, 4);
-  }, [relatedItems, item.id, sameShopItems]);
+  const sameShopItems = relatedItems.filter(r => r.reason === 'SHOP');
+  const otherDiscoverItems = relatedItems.filter(r => r.reason === 'RELATED');
+  const pairs = relatedItems.filter(r => r.reason === 'PAIR');
 
   const handleAddPrimary = async () => {
     const locVarId = selectedVariant?.offer?.locationVariantId;
     if (!locVarId) return;
-    if (isService && typeof window !== 'undefined') {
-      sessionStorage.setItem(
-        'covie_service_schedule_pref',
-        JSON.stringify({
-          itemId: item.id,
-          itemName: item.name,
-          variantName: selectedVariant?.name,
-          preferredDate,
-          preferredSlot,
-          area: activeArea.label,
-        })
-      );
-    }
     const label = selectedVariant?.name ? `${item.name} (${selectedVariant.name})` : item.name;
     const ok = await addToCart(locVarId, isService ? 1 : quantity, label);
     if (ok) {
+      if(isService){
+       try{sessionStorage.setItem('covie_service_schedule_pref',JSON.stringify({offer:locVarId,start}))}catch{/* Pick again at checkout when storage is disabled. */}
+      }
       setJustAddedPrimary(true);
       setTimeout(() => setJustAddedPrimary(false), 1600);
     }
   };
 
   const handleVariantKeyDown = (e: React.KeyboardEvent, idx: number) => {
-    const availableIndices = orderedVariants
-      .map((v, i) => (v.offer?.available ? i : -1))
-      .filter((i) => i >= 0);
+    const availableIndices = orderedVariants.map((v, i) => (v.offer?.available ? i : -1)).filter(i => i >= 0);
     if (availableIndices.length <= 1) return;
     const curPos = availableIndices.indexOf(idx);
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
@@ -147,8 +150,7 @@ export function ProductDetailClient({
       setSelectedVariantId(orderedVariants[nextIdx].id);
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
       e.preventDefault();
-      const prevIdx =
-        availableIndices[(curPos - 1 + availableIndices.length) % availableIndices.length];
+      const prevIdx = availableIndices[(curPos - 1 + availableIndices.length) % availableIndices.length];
       setSelectedVariantId(orderedVariants[prevIdx].id);
     }
   };
@@ -156,21 +158,36 @@ export function ProductDetailClient({
   const listingModeLabel = isService
     ? 'Dịch vụ theo gói'
     : isResale
-    ? 'Đồ thanh lý chọn lọc'
-    : 'Hàng mới / Chuẩn từ cửa hàng';
+      ? 'Đồ thanh lý chọn lọc'
+      : 'Hàng mới / Chuẩn từ cửa hàng';
 
   const variantGroupHeading = isService ? 'Chọn gói dịch vụ' : 'Chọn phiên bản';
 
   return (
-    <main id="main-content" className="mercur-container py-6">
+    <main
+      id="main-content"
+      className="mercur-container py-6"
+    >
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-[13px] text-[#555C54]">
-        <Link href="/" className="hover:text-[#252824]">
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-5 flex flex-wrap items-center gap-2 text-[13px] text-[#555C54]"
+      >
+        <Link
+          href="/"
+          className="hover:text-[#252824]"
+        >
           Trang chủ
         </Link>
         <span>›</span>
         <Link
-          href={isService ? '/categories?type=SERVICE' : isResale ? '/categories?listingKind=RESALE' : '/categories'}
+          href={
+            isService
+              ? '/categories?type=SERVICE'
+              : isResale
+                ? '/categories?listingKind=RESALE'
+                : '/categories'
+          }
           className="hover:text-[#252824]"
         >
           {isService ? 'Dịch vụ' : isResale ? 'Đồ thanh lý' : 'Sản phẩm'}
@@ -184,27 +201,18 @@ export function ProductDetailClient({
           - Desktop: 12-col aligned Gallery (7 cols) + Sticky Buybox (5 cols) */}
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
         {/* 1. Studio Image Stage with Lightbox Zoom (Stackzero-adapted) */}
-        <div className="order-1 lg:col-span-7">
-          <ImageLightbox src={activeImage} alt={item.name} />
-          {galleryImages.length > 1 && (
-            <div className="mt-4 flex gap-3 overflow-x-auto no-scrollbar">
-              {galleryImages.map((src, i) => (
-                <button
-                  key={`${src}-${i}`}
-                  type="button"
-                  onClick={() => setActiveImage(src)}
-                  aria-label={`Xem ảnh ${i + 1}`}
-                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition-opacity duration-150 ${
-                    activeImage === src ? 'border-[#047857]' : 'border-transparent opacity-75 hover:opacity-100'
-                  }`}
-                >
-                  <img src={src} alt="" aria-hidden="true" className="h-full w-full object-cover" />
-                </button>
-              ))}
-            </div>
+        <div className="order-1 min-w-0 lg:col-span-7">
+          <RememberView id={item.id} />
+          <ImageLightbox
+            key={item.id}
+            src={primaryImg}
+            images={galleryImages}
+            alt={item.name}
+          />
+          {!item.media?.some(m => m.url) && (
+            <p className="mt-2 text-xs text-[#555C54]">Ảnh minh họa · Cửa hàng chưa đăng ảnh sản phẩm.</p>
           )}
         </div>
-
         {/* 2. Sticky Buybox Card (2nd on mobile right under image, sticky right col on desktop) */}
         <aside className="order-2 lg:sticky lg:top-[132px] lg:col-span-5 lg:row-span-2">
           <div className="rounded-[22px] border border-[#DEDAD1] bg-white p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
@@ -214,8 +222,8 @@ export function ProductDetailClient({
                   isService
                     ? 'bg-[#E6F3EB] text-[#047857]'
                     : isResale
-                    ? 'bg-[#FFF1CF] text-[#704800]'
-                    : 'bg-[#F1EEE8] text-[#334155]'
+                      ? 'bg-[#FFF1CF] text-[#704800]'
+                      : 'bg-[#F1EEE8] text-[#334155]'
                 }`}
               >
                 {listingModeLabel}
@@ -233,8 +241,8 @@ export function ProductDetailClient({
                       ? 'Còn hàng'
                       : 'Sẵn sàng tại chi nhánh'
                     : isResale
-                    ? 'Đã bán'
-                    : 'Tạm hết hàng'}
+                      ? 'Đã bán'
+                      : 'Tạm hết hàng'}
                 </span>
               )}
             </div>
@@ -248,10 +256,16 @@ export function ProductDetailClient({
             </p>
 
             {/* Unified Rating Display (no fabricated 5.0 when 0 reviews) */}
-            <div className="mt-3 flex items-center gap-1.5 text-[13px]" data-testid="pdp-rating">
+            <div
+              className="mt-3 flex items-center gap-1.5 text-[13px]"
+              data-testid="pdp-rating"
+            >
               {reviews.reviewCount > 0 ? (
                 <>
-                  <Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
+                  <Star
+                    className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]"
+                    aria-hidden="true"
+                  />
                   <span className="font-bold tabular-nums text-[#252824]">
                     {reviews.averageRating.toFixed(1)}/5
                   </span>
@@ -269,7 +283,7 @@ export function ProductDetailClient({
 
             {/* Bold Dynamic Price */}
             <div
-              className="mt-4 text-[26px] font-bold tracking-[-0.02em] tabular-nums text-[#252824]"
+              className="mt-4 text-[26px] font-bold tabular-nums tracking-[-0.02em] text-[#252824]"
               data-testid="pdp-active-price"
             >
               {formatVnd(activePrice)}
@@ -301,7 +315,7 @@ export function ProductDetailClient({
                         aria-checked={isSelected}
                         disabled={!isAvail}
                         onClick={() => setSelectedVariantId(variant.id)}
-                        onKeyDown={(e) => handleVariantKeyDown(e, idx)}
+                        onKeyDown={e => handleVariantKeyDown(e, idx)}
                         data-testid={`variant-option-${idx}`}
                         className={`flex min-h-[52px] w-full items-center justify-between rounded-xl px-4 py-3.5 text-left transition-colors duration-150 ${
                           isSelected
@@ -327,63 +341,28 @@ export function ProductDetailClient({
               </div>
             )}
 
-            {/* Service Preferred Date & Time Window Selector */}
-            {isService && (
-              <div className="mt-4 space-y-3 rounded-xl border border-[#DEDAD1] bg-[#FAF8F4] p-4">
-                <div className="flex items-center gap-2 text-[13px] font-semibold text-[#252824]">
-                  <CalendarClock className="h-4 w-4 text-[#047857]" aria-hidden="true" />
-                  <span>Khung giờ dự kiến tại {activeArea.shortLabel}</span>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {['Hôm nay', 'Ngày mai', 'Cuối tuần'].map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      onClick={() => setPreferredDate(d)}
-                      className={`h-9 rounded-lg text-[12px] font-semibold transition-colors ${
-                        preferredDate === d
-                          ? 'bg-[#047857] text-white'
-                          : 'border border-[#DEDAD1] bg-white text-[#555C54] hover:border-[#047857]'
-                      }`}
-                    >
-                      {d}
-                    </button>
-                  ))}
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {['09:00 – 11:00', '11:00 – 13:00', '14:00 – 16:00', '16:00 – 18:00'].map((slot) => (
-                    <button
-                      key={slot}
-                      type="button"
-                      onClick={() => setPreferredSlot(slot)}
-                      className={`h-9 rounded-lg text-[12px] font-medium tabular-nums transition-colors ${
-                        preferredSlot === slot
-                          ? 'border-2 border-[#047857] bg-[#E6F3EB] font-semibold text-[#047857]'
-                          : 'border border-[#DEDAD1] bg-white text-[#555C54] hover:border-[#797F75]'
-                      }`}
-                    >
-                      {slot}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-[12px] leading-snug text-[#555C54]">
-                  Chọn ngày và khung giờ mong muốn rồi bấm <strong>Gửi yêu cầu hẹn lịch</strong>. Yêu cầu của bạn sẽ ở trạng thái <strong>Đang chờ cửa hàng xác nhận</strong> cho tới khi cửa hàng phản hồi trên đơn.
-                </p>
-              </div>
-            )}
-
+{isService&&item.resolvedLocation?.id&&<div className="mt-5">
+ <SlotPicker key={item.resolvedLocation.id} location={item.resolvedLocation.id} onChange={selectSlot}/>
+ <p className="mt-2 text-xs text-stone-600">Chỗ chỉ được giữ khi đặt đơn thành công. Cửa hàng sẽ xác nhận lịch trên đơn.</p>
+ </div>}
             {/* Resale Condition & Pickup Point Summary */}
             {isResale && (
               <div className="mt-4 space-y-2 rounded-xl border border-[#EED394] bg-[#FFF1CF]/70 p-3.5 text-[13px] text-[#252824]">
                 <div className="flex items-center gap-2 font-semibold text-[#704800]">
-                  <Tag className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <Tag
+                    className="h-4 w-4 shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>Thông tin đồ thanh lý</span>
                 </div>
                 {item.description && (
                   <p className="text-[13px] leading-snug text-[#555C54]">Tình trạng: {item.description}</p>
                 )}
                 <div className="flex items-center gap-1.5 text-[12px] text-[#555C54]">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#047857]" aria-hidden="true" />
+                  <MapPin
+                    className="h-3.5 w-3.5 shrink-0 text-[#047857]"
+                    aria-hidden="true"
+                  />
                   <span>
                     Điểm nhận: {item.resolvedLocation?.name}
                     {item.resolvedLocation?.addressText ? ` · ${item.resolvedLocation.addressText}` : ''}
@@ -407,55 +386,99 @@ export function ProductDetailClient({
 
               <button
                 type="button"
-                disabled={isMutatingCart || !selectedVariant?.offer?.available}
+                disabled={isMutatingCart || !selectedVariant?.offer?.available || (isService && required&&!start)}
                 onClick={handleAddPrimary}
                 data-testid="pdp-add-to-cart"
                 className={`covie-btn-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#EBE9E3] disabled:text-[#62685F] ${
-                  justAddedPrimary
-                    ? 'bg-[#065F46]'
-                    : 'bg-[#047857] hover:bg-[#065F46] active:bg-[#064E3B]'
+                  justAddedPrimary ? 'bg-[#065F46]' : 'bg-[#047857] hover:bg-[#065F46] active:bg-[#064E3B]'
                 }`}
               >
                 {justAddedPrimary ? (
-                  <Check className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  <Check
+                    className="h-4 w-4"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <ShoppingCart className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  <ShoppingCart
+                    className="h-4 w-4"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                 )}
                 <span>
                   {isMutatingCart
                     ? 'Đang thêm...'
                     : justAddedPrimary
-                    ? isService
-                      ? 'Đã thêm yêu cầu · Chờ cửa hàng xác nhận'
-                      : 'Đã thêm vào giỏ'
-                    : !selectedVariant?.offer?.available
-                    ? isResale
-                      ? 'Món này đã bán'
-                      : 'Tạm hết hàng'
-                    : isService
-                    ? 'Gửi yêu cầu hẹn lịch'
-                    : 'Thêm vào giỏ'}
+                      ? isService
+                        ? 'Đã thêm yêu cầu · Chờ cửa hàng xác nhận'
+                        : 'Đã thêm vào giỏ'
+                      : !selectedVariant?.offer?.available
+                        ? isResale
+                          ? 'Món này đã bán'
+                          : 'Tạm hết hàng'
+                        : isService
+                          ? 'Thêm dịch vụ vào giỏ'
+                          : 'Thêm vào giỏ'}
                 </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={togglingFav}
+                onClick={async () => {
+                  setTogglingFav(true);
+                  await toggleFavorite(item.id, item.name);
+                  setTogglingFav(false);
+                }}
+                aria-label={favorited ? `Bỏ yêu thích ${item.name}` : `Lưu ${item.name} vào yêu thích`}
+                aria-pressed={favorited}
+                data-testid="pdp-favorite-btn"
+                className={`inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-[14px] font-semibold transition-colors duration-150 ${
+                  favorited
+                    ? 'border-[#F2B8B5] bg-[#FCEBE7] text-[#942F28]'
+                    : 'border-[#DEDAD1] bg-white text-[#252824] hover:border-[#047857] hover:text-[#047857]'
+                }`}
+              >
+                <Heart
+                  className={`h-4 w-4 ${favorited ? 'fill-[#C62828] text-[#C62828]' : ''}`}
+                  aria-hidden="true"
+                />
+                <span className="hidden sm:inline">{favorited ? 'Đã thích' : 'Yêu thích'}</span>
               </button>
             </div>
 
             {/* Reserved status/error feedback slot to prevent layout shift */}
-            <div className="mt-2 min-h-[20px]" aria-live="polite">
+            <div
+              className="mt-2 min-h-[20px]"
+              aria-live="polite"
+            >
               {cartError && (
-                <p role="alert" className="text-[13px] font-medium text-[#942F28]">
+                <p
+                  role="alert"
+                  className="text-[13px] font-medium text-[#942F28]"
+                >
                   {cartError}
                 </p>
               )}
             </div>
 
             {/* Trust & Fulfillment Box */}
+            <ChatStart
+              topic="PRODUCT"
+              subjectId={item.id}
+            />
             <div className="mt-5 divide-y divide-[#F1F3F6] rounded-2xl border border-[#DEDAD1]">
               <Link
                 href={`/sellers/${item.merchant.id}`}
                 className="flex items-center justify-between px-4 py-3.5 transition-colors duration-150 hover:bg-[#FAF8F4]"
               >
                 <div className="flex items-center gap-3">
-                  <Store className="h-5 w-5 text-[#555C54]" strokeWidth={1.75} aria-hidden="true" />
+                  <Store
+                    className="h-5 w-5 text-[#555C54]"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                   <div>
                     <div className="text-[13px] font-semibold text-[#252824]">
                       Cung cấp bởi <span className="font-bold">{item.merchant.name}</span>
@@ -463,12 +486,19 @@ export function ProductDetailClient({
                     <div className="text-[12px] text-[#555C54]">Xem tất cả mục của cửa hàng</div>
                   </div>
                 </div>
-                <ChevronRight className="h-4 w-4 text-[#555C54]" aria-hidden="true" />
+                <ChevronRight
+                  className="h-4 w-4 text-[#555C54]"
+                  aria-hidden="true"
+                />
               </Link>
 
               <div className="flex items-center justify-between px-4 py-3.5">
                 <div className="flex items-center gap-3">
-                  <Clock className="h-5 w-5 text-[#555C54]" strokeWidth={1.75} aria-hidden="true" />
+                  <Clock
+                    className="h-5 w-5 text-[#555C54]"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                   <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#252824]">
                     <span>
                       {prepMinutes
@@ -489,7 +519,11 @@ export function ProductDetailClient({
                 className="flex items-center justify-between px-4 py-3.5 transition-colors duration-150 hover:bg-[#FAF8F4]"
               >
                 <div className="flex items-center gap-3">
-                  <RotateCcw className="h-5 w-5 text-[#555C54]" strokeWidth={1.75} aria-hidden="true" />
+                  <RotateCcw
+                    className="h-5 w-5 text-[#555C54]"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                   <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#252824]">
                     <span>Chính sách đổi trả &amp; bảo vệ</span>
                     <span className="rounded-md bg-[#E6F3EB] px-2 py-0.5 text-[11px] font-bold text-[#047857]">
@@ -497,18 +531,27 @@ export function ProductDetailClient({
                     </span>
                   </div>
                 </div>
-                <ChevronRight className="h-4 w-4 text-[#555C54]" aria-hidden="true" />
+                <ChevronRight
+                  className="h-4 w-4 text-[#555C54]"
+                  aria-hidden="true"
+                />
               </Link>
 
-              {compRate !== null && item.merchant.reputation && item.merchant.reputation.eligibleOrders > 0 && (
-                <div className="flex items-center gap-3 px-4 py-3.5 text-[13px] text-[#252824]">
-                  <ShieldCheck className="h-5 w-5 text-[#047857]" strokeWidth={1.75} aria-hidden="true" />
-                  <span>
-                    Tỷ lệ hoàn tất <strong>{compRate}%</strong> ({item.merchant.reputation.completedOrders}/
-                    {item.merchant.reputation.eligibleOrders} đơn)
-                  </span>
-                </div>
-              )}
+              {compRate !== null &&
+                item.merchant.reputation &&
+                item.merchant.reputation.eligibleOrders > 0 && (
+                  <div className="flex items-center gap-3 px-4 py-3.5 text-[13px] text-[#252824]">
+                    <ShieldCheck
+                      className="h-5 w-5 text-[#047857]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      Tỷ lệ hoàn tất <strong>{compRate}%</strong> ({item.merchant.reputation.completedOrders}/
+                      {item.merchant.reputation.eligibleOrders} đơn)
+                    </span>
+                  </div>
+                )}
             </div>
 
             {/* Quick Merchant Contacts */}
@@ -526,14 +569,10 @@ export function ProductDetailClient({
                   </Link>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {item.merchant.contacts.map((c) => {
-                    const isUrl = c.value.startsWith('http');
+                  {item.merchant.contacts.map(c => {
+                    const isUrl = c.value?.startsWith('http');
                     const label =
-                      c.type === 'ZALO_LINK'
-                        ? 'Zalo'
-                        : c.type === 'MESSENGER_LINK'
-                        ? 'Messenger'
-                        : c.value;
+                      c.type === 'ZALO_LINK' ? 'Zalo' : c.type === 'MESSENGER_LINK' ? 'Messenger' : c.value;
                     return isUrl ? (
                       <a
                         key={c.id}
@@ -542,16 +581,22 @@ export function ProductDetailClient({
                         rel="noreferrer"
                         className="inline-flex items-center gap-1.5 rounded-full bg-[#F1EEE8] px-3.5 py-1.5 text-[12px] font-semibold text-[#252824] transition-colors duration-150 hover:bg-[#E6F3EB] hover:text-[#047857]"
                       >
-                        <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                        <MessageCircle
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
                         <span>{label}</span>
                       </a>
                     ) : (
                       <a
                         key={c.id}
-                        href={`tel:${c.value.replace(/\s+/g, '')}`}
+                        href={`tel:${(c.value || '').replace(/\s+/g, '')}`}
                         className="inline-flex items-center gap-1.5 rounded-full bg-[#F1EEE8] px-3.5 py-1.5 text-[12px] font-semibold text-[#252824] transition-colors duration-150 hover:bg-[#E6F3EB] hover:text-[#047857]"
                       >
-                        <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Phone
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
                         <span>{label}</span>
                       </a>
                     );
@@ -573,7 +618,8 @@ export function ProductDetailClient({
                 }.`}
             </p>
             <p className="mt-2.5 text-[14px] leading-relaxed text-[#555C54]">
-              Mọi đơn hàng và gói dịch vụ trên CoVie đều hiển thị rõ đơn giá, cửa hàng thực hiện và quyền bảo vệ người mua trước khi bạn xác nhận.
+              Mọi đơn hàng và gói dịch vụ trên CoVie đều hiển thị rõ đơn giá, cửa hàng thực hiện và quyền bảo
+              vệ người mua trước khi bạn xác nhận.
             </p>
           </section>
 
@@ -585,13 +631,17 @@ export function ProductDetailClient({
                 onClick={() => setOpenAccordion(openAccordion === 'specs' ? '' : 'specs')}
                 className="flex w-full items-center justify-between py-5 text-left"
               >
-                <span className="text-[16px] font-bold text-[#252824]">
-                  Thông số &amp; chi tiết
-                </span>
+                <span className="text-[16px] font-bold text-[#252824]">Thông số &amp; chi tiết</span>
                 {openAccordion === 'specs' ? (
-                  <X className="h-5 w-5 text-[#252824]" aria-hidden="true" />
+                  <X
+                    className="h-5 w-5 text-[#252824]"
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <Plus className="h-5 w-5 text-[#252824]" aria-hidden="true" />
+                  <Plus
+                    className="h-5 w-5 text-[#252824]"
+                    aria-hidden="true"
+                  />
                 )}
               </button>
               {openAccordion === 'specs' && (
@@ -607,9 +657,15 @@ export function ProductDetailClient({
                       ...(prepMinutes
                         ? [[isService ? 'Thời gian tiếp nhận' : 'Thời gian chuẩn bị', `${prepMinutes} phút`]]
                         : []),
-                      [isService ? 'Gói đang chọn' : 'Phiên bản đang chọn', selectedVariant?.name || 'Tiêu chuẩn'],
+                      [
+                        isService ? 'Gói đang chọn' : 'Phiên bản đang chọn',
+                        selectedVariant?.name || 'Tiêu chuẩn'
+                      ]
                     ].map(([label, val]) => (
-                      <div key={label} className="grid grid-cols-12 gap-4 py-3">
+                      <div
+                        key={label}
+                        className="grid grid-cols-12 gap-4 py-3"
+                      >
                         <dt className="col-span-5 font-semibold text-[#252824]">{label}</dt>
                         <dd className="col-span-7 text-[#555C54]">{val}</dd>
                       </div>
@@ -626,19 +682,23 @@ export function ProductDetailClient({
                 onClick={() => setOpenAccordion(openAccordion === 'contact' ? '' : 'contact')}
                 className="flex w-full items-center justify-between py-5 text-left"
               >
-                <span className="text-[16px] font-bold text-[#252824]">
-                  Kênh liên hệ trực tiếp cửa hàng
-                </span>
+                <span className="text-[16px] font-bold text-[#252824]">Kênh liên hệ trực tiếp cửa hàng</span>
                 {openAccordion === 'contact' ? (
-                  <X className="h-5 w-5 text-[#252824]" aria-hidden="true" />
+                  <X
+                    className="h-5 w-5 text-[#252824]"
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <Plus className="h-5 w-5 text-[#252824]" aria-hidden="true" />
+                  <Plus
+                    className="h-5 w-5 text-[#252824]"
+                    aria-hidden="true"
+                  />
                 )}
               </button>
               {openAccordion === 'contact' && (
                 <div className="space-y-2.5 pb-6 text-[14px] text-[#555C54]">
                   {item.merchant.contacts && item.merchant.contacts.length > 0 ? (
-                    item.merchant.contacts.map((c) => (
+                    item.merchant.contacts.map(c => (
                       <div
                         key={c.id}
                         className="flex items-center justify-between rounded-xl bg-[#FAF8F4] px-4 py-3"
@@ -647,10 +707,10 @@ export function ProductDetailClient({
                           {c.type === 'ZALO_LINK'
                             ? 'Zalo'
                             : c.type === 'MESSENGER_LINK'
-                            ? 'Messenger'
-                            : 'Điện thoại'}
+                              ? 'Messenger'
+                              : 'Điện thoại'}
                         </span>
-                        {c.value.startsWith('http') ? (
+                        {c.value?.startsWith('http') ? (
                           <a
                             href={c.value}
                             target="_blank"
@@ -665,7 +725,9 @@ export function ProductDetailClient({
                       </div>
                     ))
                   ) : (
-                    <p className="text-[#555C54]">Thông tin liên hệ được hiển thị trực tiếp sau khi xác nhận đơn.</p>
+                    <p className="text-[#555C54]">
+                      Thông tin liên hệ được hiển thị trực tiếp sau khi xác nhận đơn.
+                    </p>
                   )}
                 </div>
               )}
@@ -678,19 +740,24 @@ export function ProductDetailClient({
                 onClick={() => setOpenAccordion(openAccordion === 'policy' ? '' : 'policy')}
                 className="flex w-full items-center justify-between py-5 text-left"
               >
-                <span className="text-[16px] font-bold text-[#252824]">
-                  Đổi trả &amp; bảo vệ người mua
-                </span>
+                <span className="text-[16px] font-bold text-[#252824]">Đổi trả &amp; bảo vệ người mua</span>
                 {openAccordion === 'policy' ? (
-                  <X className="h-5 w-5 text-[#252824]" aria-hidden="true" />
+                  <X
+                    className="h-5 w-5 text-[#252824]"
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <Plus className="h-5 w-5 text-[#252824]" aria-hidden="true" />
+                  <Plus
+                    className="h-5 w-5 text-[#252824]"
+                    aria-hidden="true"
+                  />
                 )}
               </button>
               {openAccordion === 'policy' && (
                 <div className="space-y-2 pb-6 text-[14px] leading-relaxed text-[#555C54]">
                   <p>
-                    Người mua được kiểm tra hàng khi giao nhận và gửi yêu cầu hỗ trợ nếu sản phẩm hoặc dịch vụ không đúng mô tả.
+                    Người mua được kiểm tra hàng khi giao nhận và gửi yêu cầu hỗ trợ nếu sản phẩm hoặc dịch vụ
+                    không đúng mô tả.
                   </p>
                   <Link
                     href="/policies/returns"
@@ -705,9 +772,26 @@ export function ProductDetailClient({
         </div>
       </div>
 
+      {pairs.length > 0 && (
+        <section className="mt-14 border-t border-[#DEDAD1] pt-10">
+          <h2 className="mb-5 text-2xl font-bold">Thường mua cùng</h2>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {pairs.map(r => (
+              <EnterpriseProductCard
+                key={r.id}
+                item={r}
+                rating={ratingsByItemId[r.id]}
+              />
+            ))}
+          </div>
+        </section>
+      )}
       {/* Independent Same-Shop Suggestions (no misleading pre-checked co-purchase bundle) */}
       {sameShopItems.length > 0 && (
-        <section className="mt-14 border-t border-[#DEDAD1] pt-10" data-testid="pdp-same-shop-section">
+        <section
+          className="mt-14 border-t border-[#DEDAD1] pt-10"
+          data-testid="pdp-same-shop-section"
+        >
           <div className="mb-5 flex items-center justify-between gap-4">
             <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[#252824]">
               Sản phẩm khác của cửa hàng
@@ -720,7 +804,7 @@ export function ProductDetailClient({
             </Link>
           </div>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {sameShopItems.map((rel) => (
+            {sameShopItems.map(rel => (
               <EnterpriseProductCard
                 key={rel.id}
                 item={rel}
@@ -732,10 +816,11 @@ export function ProductDetailClient({
       )}
 
       {/* Customer Reviews Section */}
-      <section id="reviews" className="mt-16 border-t border-[#DEDAD1] pt-12">
-        <h2 className="text-[24px] font-bold tracking-[-0.025em] text-[#252824]">
-          Đánh giá khách hàng
-        </h2>
+      <section
+        id="reviews"
+        className="mt-16 border-t border-[#DEDAD1] pt-12"
+      >
+        <h2 className="text-[24px] font-bold tracking-[-0.025em] text-[#252824]">Đánh giá khách hàng</h2>
 
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="lg:col-span-4">
@@ -743,13 +828,16 @@ export function ProductDetailClient({
             {reviews.reviewCount > 0 ? (
               <>
                 <div className="mt-2 flex items-baseline gap-2">
-                  <span className="text-[36px] font-bold tracking-[-0.02em] tabular-nums text-[#252824]">
+                  <span className="text-[36px] font-bold tabular-nums tracking-[-0.02em] text-[#252824]">
                     {reviews.averageRating.toFixed(1)}
                   </span>
                   <span className="text-[15px] text-[#555C54]">/ 5</span>
                 </div>
-                <div className="mt-1 flex items-center gap-1" aria-hidden="true">
-                  {[1, 2, 3, 4, 5].map((n) => (
+                <div
+                  className="mt-1 flex items-center gap-1"
+                  aria-hidden="true"
+                >
+                  {[1, 2, 3, 4, 5].map(n => (
                     <Star
                       key={n}
                       className={`h-4 w-4 ${
@@ -773,7 +861,10 @@ export function ProductDetailClient({
             {compRate !== null && item.merchant.reputation && item.merchant.reputation.eligibleOrders > 0 && (
               <div className="rounded-2xl border border-[#DEDAD1] bg-[#FAF8F4] p-5">
                 <div className="flex items-center gap-2 text-[14px] font-bold text-[#252824]">
-                  <Sparkles className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+                  <Sparkles
+                    className="h-4 w-4 text-[#047857]"
+                    aria-hidden="true"
+                  />
                   <span>Tổng quan uy tín cửa hàng</span>
                 </div>
                 <p className="mt-2 text-[14px] leading-relaxed text-[#555C54]">
@@ -784,12 +875,18 @@ export function ProductDetailClient({
             )}
 
             {reviews.items.length > 0 ? (
-              reviews.items.map((rev) => (
-                <div key={rev.id} className="rounded-2xl border border-[#DEDAD1] bg-white p-5">
+              reviews.items.map(rev => (
+                <div
+                  key={rev.id}
+                  className="rounded-2xl border border-[#DEDAD1] bg-white p-5"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-0.5" aria-label={`${rev.rating} trên 5 sao`}>
-                        {[1, 2, 3, 4, 5].map((n) => (
+                      <div
+                        className="flex items-center gap-0.5"
+                        aria-label={`${rev.rating} trên 5 sao`}
+                      >
+                        {[1, 2, 3, 4, 5].map(n => (
                           <Star
                             key={n}
                             aria-hidden="true"
@@ -806,7 +903,10 @@ export function ProductDetailClient({
                       </span>
                       {rev.verifiedPurchase && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F3EB] px-2 py-0.5 text-[11px] font-semibold text-[#047857]">
-                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                          <CheckCircle2
+                            className="h-3 w-3"
+                            aria-hidden="true"
+                          />
                           Đã mua hàng
                         </span>
                       )}
@@ -829,12 +929,15 @@ export function ProductDetailClient({
 
       {/* Deduplicated Discovery Suggestions (never repeats items already shown in Same-Shop section) */}
       {otherDiscoverItems.length > 0 && (
-        <section className="mt-16 border-t border-[#DEDAD1] pt-12" data-testid="pdp-other-discover-section">
+        <section
+          className="mt-16 border-t border-[#DEDAD1] pt-12"
+          data-testid="pdp-other-discover-section"
+        >
           <h2 className="mb-6 text-[24px] font-bold tracking-[-0.025em] text-[#252824]">
-            Có thể bạn cũng thích
+            Sản phẩm cùng danh mục
           </h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {otherDiscoverItems.map((rel) => (
+            {otherDiscoverItems.map(rel => (
               <EnterpriseProductCard
                 key={rel.id}
                 item={rel}

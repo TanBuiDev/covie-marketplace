@@ -1,5 +1,6 @@
 'use client';
 
+import {DealManager} from '@/components/seller-core/deal-manager'
 import React, { useEffect, useState } from 'react';
 import { MagnifyingGlass, Plus, Tag, Trash } from '@medusajs/icons';
 import { toast } from 'sonner';
@@ -25,6 +26,7 @@ interface PromotionDraft {
   status: string;
   checkoutApplicationEnabled: boolean;
   updatedAt: string;
+  version:number;
 }
 
 export default function SellerPromotionsPage() {
@@ -109,18 +111,11 @@ export default function SellerPromotionsPage() {
     <SingleColumnPage>
       <div className="space-y-4" data-testid="seller-promotions-page">
         <MercurPageHeader
-          title="Khuyến mãi cửa hàng (Bản nháp — POL-04)"
-          subtitle="Soạn và lưu bản nháp chương trình khuyến mãi do cửa hàng tự tài trợ 100%. Ngân sách sàn 0 ₫."
+          title="Khuyến mãi và tăng trưởng"
+          subtitle="Cửa hàng tự tài trợ 100% ưu đãi. Ngân sách sàn 0 ₫."
         />
 
-        <MercurContainer className="p-4">
-          <p className="text-[13px]" style={{ color: 'var(--ms-fg-subtle)' }}>
-            <strong style={{ color: 'var(--ms-fg-base)' }}>Chính sách POL-04:</strong> Bản nháp khuyến mãi do{' '}
-            <strong style={{ color: 'var(--ms-brand)' }}>cửa hàng tự tài trợ 100%</strong> (ngân sách sàn{' '}
-            <strong>0 ₫</strong>). Áp mã tự động tại checkout và gửi marketing hàng loạt đang được hoãn theo quyết định chính sách; voucher thuê bao vẫn quản lý riêng trong mục Gói dịch vụ.
-          </p>
-        </MercurContainer>
-
+        {merchantId&&<DealManager key={merchantId} merchant={merchantId} drafts={drafts}/>}
         <MercurContainer>
           <form
             onSubmit={handleCreate}

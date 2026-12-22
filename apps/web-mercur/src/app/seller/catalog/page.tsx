@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowPath,
+  ArrowUpTray,
   ArrowUpRightMini,
   ChevronRightMini,
   MagnifyingGlass,
   Plus,
+  XMark,
 } from '@medusajs/icons';
 import { toast } from 'sonner';
 import { useSeller } from '@/components/seller-core/seller-context';
@@ -30,16 +32,45 @@ interface CatalogSummaryRow {
   version: number;
 }
 
+interface BulkImportRowResult {
+  rowNumber: number;
+  valid: boolean;
+  name: string;
+  error?: string | null;
+  createdItemId?: string | null;
+}
+
+interface BulkPreviewResult {
+  totalRows: number;
+  validRows: number;
+  invalidRows: number;
+  rows: BulkImportRowResult[];
+}
+
+interface BulkConfirmResult {
+  totalRows: number;
+  createdCount: number;
+  failedCount: number;
+  rowResults: BulkImportRowResult[];
+}
+
+interface BulkEditResult {
+  totalRequested: number;
+  succeededCount: number;
+  failedCount: number;
+}
+
 const STATUS_META: Record<string, { label: string; tone: MercurBadgeTone }> = {
   DRAFT: { label: 'Bản nháp', tone: 'neutral' },
   ACTIVE: { label: 'Đang mở bán', tone: 'green' },
   PAUSED: { label: 'Tạm ngưng', tone: 'orange' },
   ARCHIVED: { label: 'Đã lưu trữ', tone: 'red' },
+  DELETED: { label: 'Đã lưu trữ', tone: 'red' },
 };
 
 function getStatusMeta(status?: string) {
   if (!status) return { label: 'Chưa xác định', tone: 'neutral' as MercurBadgeTone };
-  return STATUS_META[status] || { label: status, tone: 'neutral' as MercurBadgeTone };
+  return STATUS_META[status] || { label: 'Đang xử lý', tone: 'neutral' as MercurBadgeTone };
 }
 
 function getKindBadge(row: CatalogSummaryRow): { label: string; tone: MercurBadgeTone } {
@@ -67,6 +98,16 @@ export default function SellerCatalogPage() {
   const [kindTab, setKindTab] = useState<string>(searchParams?.get('kind') || 'ALL');
   const [statusFilter, setStatusFilter] = useState<string>(searchParams?.get('status') || 'ALL');
   const [query, setQuery] = useState<string>(searchParams?.get('q') || '');
+
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
+
+  const [importOpen, setImportOpen] = useState(false);
+  const [csvText, setCsvText] = useState('');
+  const [importBusy, setImportBusy] = useState(false);
+  const [previewResult, setPreviewResult] = useState<BulkPreviewResult | null>(null);
+  const [confirmResult, setConfirmResult] = useState<BulkConfirmResult | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
 
   const syncUrl = (next: { kind?: string; status?: string; q?: string }) => {
     const p = new URLSearchParams();
@@ -128,6 +169,106 @@ export default function SellerCatalogPage() {
     setRefreshTick((t) => t + 1);
   };
 
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length >= 100 ? prev : [...prev, id]
+    );
+  };
+
+  const toggleSelectAllFiltered = () => {
+    const visibleIds = filtered.map((r) => r.id).slice(0, 100);
+    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
+    setSelectedIds(allSelected ? [] : visibleIds);
+  };
+
+  const runBulkAction = async (action: 'ACTIVATE' | 'PAUSE' | 'ARCHIVE') => {
+    if (selectedIds.length === 0 || bulkBusy) return;
+    if (selectedIds.length > 100) {
+      toast.error('Chỉ hỗ trợ thao tác tối đa 100 mặt hàng mỗi lần.');
+      return;
+    }
+    setBulkBusy(true);
+    const res = await sellerApi<BulkEditResult>(activeMerchant.id, '/catalog-items/bulk-edit', {
+      method: 'POST',
+      body: { itemIds: selectedIds, action },
+    });
+    setBulkBusy(false);
+    if (!res.ok || !res.data) {
+      toast.error(res.error || `Không thể cập nhật hàng loạt (${res.status})`);
+      return;
+    }
+    toast.success(
+      `Đã cập nhật ${res.data.succeededCount}/${res.data.totalRequested} mặt hàng${
+        res.data.failedCount > 0 ? ` (${res.data.failedCount} mục không đạt điều kiện trạng thái)` : ''
+      }.`
+    );
+    setSelectedIds([]);
+    setRefreshTick((t) => t + 1);
+  };
+
+  const handleDownloadTemplate = async () => {
+    try {
+      const res = await fetch(
+        `/api/v1/merchants/${encodeURIComponent(activeMerchant.id)}/catalog-items/import/template`,
+        { credentials: 'include' }
+      );
+      if (!res.ok) {
+        toast.error(`Không thể tải file mẫu (${res.status})`);
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'covie-catalog-import-template.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error('Không thể kết nối máy chủ để tải CSV mẫu.');
+    }
+  };
+
+  const handlePreviewCsv = async () => {
+    if (!csvText.trim()) {
+      setImportError('Vui lòng chọn tệp CSV hoặc dán nội dung CSV trước khi kiểm tra.');
+      return;
+    }
+    setImportBusy(true);
+    setImportError(null);
+    setConfirmResult(null);
+    const res = await sellerApi<BulkPreviewResult>(
+      activeMerchant.id,
+      '/catalog-items/import/preview',
+      { method: 'POST', body: { csvContent: csvText } }
+    );
+    setImportBusy(false);
+    if (!res.ok || !res.data) {
+      setPreviewResult(null);
+      setImportError(res.error || `Kiểm tra CSV thất bại (${res.status})`);
+      return;
+    }
+    setPreviewResult(res.data);
+  };
+
+  const handleConfirmCsv = async () => {
+    if (!csvText.trim()) return;
+    setImportBusy(true);
+    setImportError(null);
+    const res = await sellerApi<BulkConfirmResult>(
+      activeMerchant.id,
+      '/catalog-items/import/confirm',
+      { method: 'POST', body: { csvContent: csvText } }
+    );
+    setImportBusy(false);
+    if (!res.ok || !res.data) {
+      setImportError(res.error || `Không thể nhập hàng loạt (${res.status})`);
+      return;
+    }
+    setConfirmResult(res.data);
+    toast.success(`Đã tạo ${res.data.createdCount}/${res.data.totalRows} mặt hàng ở trạng thái nháp.`);
+    setRefreshTick((t) => t + 1);
+  };
+
   return (
     <SingleColumnPage>
       <div data-testid="seller-catalog-page" className="flex flex-col gap-y-3">
@@ -149,14 +290,29 @@ export default function SellerCatalogPage() {
                 <span>Làm mới</span>
               </button>
               {can('MANAGE_CATALOG_STRUCTURE') && (
-                <Link
-                  href="/seller/catalog/new"
-                  data-testid="seller-catalog-create-btn"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[var(--ms-brand)] px-3 text-[12px] font-medium text-white hover:bg-[var(--ms-brand-hover)]"
-                >
-                  <Plus className="size-3.5" />
-                  <span>Tạo mặt hàng mới</span>
-                </Link>
+                <>
+                  <button
+                    type="button"
+                    data-testid="seller-catalog-bulk-import-open"
+                    onClick={() => {
+                      setImportOpen(true);
+                      setImportError(null);
+                      setConfirmResult(null);
+                    }}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] px-3 text-[12px] font-medium text-[var(--ms-fg-base)] hover:bg-[var(--ms-bg-base-hover)]"
+                  >
+                    <ArrowUpTray className="size-3.5" />
+                    <span>Nhập hàng loạt (CSV)</span>
+                  </button>
+                  <Link
+                    href="/seller/catalog/new"
+                    data-testid="seller-catalog-create-btn"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[var(--ms-brand)] px-3 text-[12px] font-medium text-white hover:bg-[var(--ms-brand-hover)]"
+                  >
+                    <Plus className="size-3.5" />
+                    <span>Tạo mặt hàng mới</span>
+                  </Link>
+                </>
               )}
             </>
           }
@@ -222,6 +378,53 @@ export default function SellerCatalogPage() {
             </div>
           </div>
 
+          {selectedIds.length > 0 && can('PUBLISH_CATALOG') && (
+            <div
+              data-testid="seller-catalog-bulk-bar"
+              className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ms-border-base)] bg-[var(--ms-bg-subtle)] px-4 py-2.5"
+            >
+              <span className="text-[12px] font-medium text-[var(--ms-fg-base)]">
+                Đã chọn {selectedIds.length}/100 mặt hàng
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={bulkBusy}
+                  data-testid="bulk-edit-activate"
+                  onClick={() => void runBulkAction('ACTIVATE')}
+                  className="rounded-md bg-[var(--ms-brand)] px-2.5 py-1 text-[12px] font-medium text-white hover:bg-[var(--ms-brand-hover)] disabled:opacity-50"
+                >
+                  Đăng bán / Mở lại
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkBusy}
+                  data-testid="bulk-edit-pause"
+                  onClick={() => void runBulkAction('PAUSE')}
+                  className="rounded-md border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] px-2.5 py-1 text-[12px] font-medium text-[var(--ms-fg-base)] hover:bg-[var(--ms-bg-base-hover)] disabled:opacity-50"
+                >
+                  Tạm ngưng
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkBusy}
+                  data-testid="bulk-edit-archive"
+                  onClick={() => void runBulkAction('ARCHIVE')}
+                  className="rounded-md border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] px-2.5 py-1 text-[12px] font-medium text-[var(--ms-fg-error)] hover:bg-[var(--ms-bg-base-hover)] disabled:opacity-50"
+                >
+                  Lưu trữ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds([])}
+                  className="px-2 py-1 text-[12px] text-[var(--ms-fg-subtle)] hover:text-[var(--ms-fg-base)]"
+                >
+                  Bỏ chọn
+                </button>
+              </div>
+            </div>
+          )}
+
           {error ? (
             <div className="p-8 text-center text-[13px] text-[var(--ms-fg-error)]">{error}</div>
           ) : loading ? (
@@ -237,7 +440,18 @@ export default function SellerCatalogPage() {
               <table className="w-full border-collapse text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-[var(--ms-border-base)] bg-[var(--ms-bg-subtle)] text-[11px] font-medium uppercase tracking-wide text-[var(--ms-fg-muted)]">
-                    <th className="px-5 py-2.5">Mặt hàng</th>
+                    <th className="w-10 px-4 py-2.5">
+                      <input
+                        type="checkbox"
+                        aria-label="Chọn tất cả mặt hàng hiển thị"
+                        checked={
+                          filtered.length > 0 &&
+                          filtered.slice(0, 100).every((r) => selectedIds.includes(r.id))
+                        }
+                        onChange={toggleSelectAllFiltered}
+                      />
+                    </th>
+                    <th className="px-4 py-2.5">Mặt hàng</th>
                     <th className="px-4 py-2.5">Phân loại</th>
                     <th className="px-4 py-2.5">Trạng thái</th>
                     <th className="px-4 py-2.5">Phiên bản</th>
@@ -253,7 +467,16 @@ export default function SellerCatalogPage() {
                         key={row.id}
                         className="transition-colors hover:bg-[var(--ms-bg-base-hover)]"
                       >
-                        <td className="px-5 py-3">
+                        <td className="px-4 py-3">
+                          <input
+                            type="checkbox"
+                            aria-label={`Chọn ${row.name}`}
+                            data-testid={`catalog-select-${row.id}`}
+                            checked={selectedIds.includes(row.id)}
+                            onChange={() => toggleSelect(row.id)}
+                          />
+                        </td>
+                        <td className="px-4 py-3">
                           <Link
                             href={`/seller/catalog/${row.id}`}
                             data-testid={`seller-catalog-row-${row.id}`}
@@ -328,6 +551,178 @@ export default function SellerCatalogPage() {
             </div>
           )}
         </MercurContainer>
+
+        {importOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bulk-import-title"
+            data-testid="bulk-import-modal"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          >
+            <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] shadow-2xl">
+              <div className="flex items-center justify-between border-b border-[var(--ms-border-base)] px-5 py-3.5">
+                <div>
+                  <h2
+                    id="bulk-import-title"
+                    className="text-[15px] font-semibold text-[var(--ms-fg-base)]"
+                  >
+                    Nhập sản phẩm &amp; dịch vụ hàng loạt (CSV)
+                  </h2>
+                  <p className="text-[12px] text-[var(--ms-fg-subtle)]">
+                    Tối đa 500 dòng / 1 MiB. Kiểm tra thử không ghi dữ liệu trước khi xác nhận.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Đóng cửa sổ nhập CSV"
+                  onClick={() => setImportOpen(false)}
+                  className="rounded-md p-1.5 text-[var(--ms-fg-subtle)] hover:bg-[var(--ms-bg-base-hover)]"
+                >
+                  <XMark className="size-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 text-[13px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ms-border-base)] bg-[var(--ms-bg-subtle)] px-3.5 py-2.5">
+                  <span className="text-[12px] text-[var(--ms-fg-subtle)]">
+                    Định dạng cột: name, type, listing_kind, category_slug, description, location_id, price_vnd, inventory_mode
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="bulk-csv-template-btn"
+                    onClick={() => void handleDownloadTemplate()}
+                    className="rounded border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] px-2.5 py-1 text-[12px] font-medium text-[var(--ms-fg-base)] hover:bg-[var(--ms-bg-base-hover)]"
+                  >
+                    Tải file CSV mẫu
+                  </button>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-[12px] font-medium text-[var(--ms-fg-base)]">
+                    Chọn tệp .csv hoặc dán nội dung bên dưới
+                  </label>
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      if (file.size > 1_048_576) {
+                        setImportError('Tệp CSV vượt quá giới hạn 1 MiB.');
+                        return;
+                      }
+                      void file.text().then((txt) => {
+                        setCsvText(txt);
+                        setPreviewResult(null);
+                        setConfirmResult(null);
+                        setImportError(null);
+                      });
+                    }}
+                    className="mb-2 block text-[12px] text-[var(--ms-fg-subtle)]"
+                  />
+                  <textarea
+                    rows={6}
+                    data-testid="bulk-csv-textarea"
+                    value={csvText}
+                    onChange={(e) => {
+                      setCsvText(e.target.value);
+                      setPreviewResult(null);
+                      setConfirmResult(null);
+                    }}
+                    placeholder="name,type,listing_kind,category_slug,description,location_id,price_vnd,inventory_mode"
+                    className="w-full rounded-lg border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] p-2.5 font-mono text-[12px] text-[var(--ms-fg-base)]"
+                  />
+                </div>
+
+                {importError && (
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-[var(--ms-border-base)] bg-[var(--ms-bg-subtle)] px-3 py-2 text-[12px] text-[var(--ms-fg-error)]"
+                  >
+                    {importError}
+                  </div>
+                )}
+
+                {previewResult && (
+                  <div data-testid="bulk-csv-preview-summary" className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2 text-[12px]">
+                      <MercurBadge tone="neutral">Tổng {previewResult.totalRows} dòng</MercurBadge>
+                      <MercurBadge tone="green">Hợp lệ: {previewResult.validRows}</MercurBadge>
+                      {previewResult.invalidRows > 0 && (
+                        <MercurBadge tone="red">Lỗi: {previewResult.invalidRows}</MercurBadge>
+                      )}
+                    </div>
+                    <div className="max-h-48 overflow-y-auto rounded-lg border border-[var(--ms-border-base)]">
+                      <table className="w-full border-collapse text-left text-[12px]">
+                        <thead>
+                          <tr className="border-b border-[var(--ms-border-base)] bg-[var(--ms-bg-subtle)] text-[11px] text-[var(--ms-fg-muted)]">
+                            <th className="px-3 py-1.5">Dòng</th>
+                            <th className="px-3 py-1.5">Tên mặt hàng</th>
+                            <th className="px-3 py-1.5">Kết quả</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--ms-border-base)]">
+                          {previewResult.rows.map((r) => (
+                            <tr key={r.rowNumber}>
+                              <td className="px-3 py-1.5 tabular-nums">{r.rowNumber}</td>
+                              <td className="px-3 py-1.5">{r.name || '—'}</td>
+                              <td className="px-3 py-1.5">
+                                {r.valid ? (
+                                  <span className="text-[var(--ms-brand)]">Sẵn sàng tạo</span>
+                                ) : (
+                                  <span className="text-[var(--ms-fg-error)]">{r.error}</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {confirmResult && (
+                  <div
+                    data-testid="bulk-csv-confirm-summary"
+                    className="rounded-lg border border-[var(--ms-border-base)] bg-[var(--ms-bg-subtle)] px-3.5 py-2.5 text-[12px]"
+                  >
+                    Đã tạo <strong>{confirmResult.createdCount}</strong> / {confirmResult.totalRows} mặt hàng
+                    (lỗi từng dòng: {confirmResult.failedCount}).
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 border-t border-[var(--ms-border-base)] px-5 py-3">
+                <button
+                  type="button"
+                  onClick={() => setImportOpen(false)}
+                  className="rounded-md border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] px-3 py-1.5 text-[12px] font-medium text-[var(--ms-fg-base)]"
+                >
+                  Đóng
+                </button>
+                <button
+                  type="button"
+                  disabled={importBusy}
+                  data-testid="bulk-csv-preview-btn"
+                  onClick={() => void handlePreviewCsv()}
+                  className="rounded-md border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] px-3 py-1.5 text-[12px] font-medium text-[var(--ms-fg-base)] hover:bg-[var(--ms-bg-base-hover)] disabled:opacity-50"
+                >
+                  Kiểm tra dữ liệu
+                </button>
+                <button
+                  type="button"
+                  disabled={importBusy || !previewResult || previewResult.validRows === 0}
+                  data-testid="bulk-csv-confirm-btn"
+                  onClick={() => void handleConfirmCsv()}
+                  className="rounded-md bg-[var(--ms-brand)] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[var(--ms-brand-hover)] disabled:opacity-50"
+                >
+                  Xác nhận tạo ({previewResult?.validRows ?? 0})
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </SingleColumnPage>
   );

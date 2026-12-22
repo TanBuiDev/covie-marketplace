@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowPath, ExclamationCircle } from '@medusajs/icons';
 import { toast } from 'sonner';
 import { formatVnd } from '@/lib/covie-api';
 import { formatLocationStatusVi, formatShippingModeVi } from '@/lib/order-status';
+import {Hours} from '@/components/seller-core/branch-hours'
 import { useSeller } from '@/components/seller-core/seller-context';
 import { sellerApi } from '@/components/seller-core/seller-api';
 import {
@@ -76,7 +77,7 @@ export default function SellerLocationDetailPage({
 }) {
   const { locationId } = use(params);
   const searchParams = useSearchParams();
-  const { activeMerchant } = useSeller();
+  const { activeMerchant,can } = useSeller();
 
   const initialTab = searchParams?.get('tab') || 'general';
   const [tab, setTab] = useState(initialTab);
@@ -118,7 +119,7 @@ export default function SellerLocationDetailPage({
         `/locations/${encodeURIComponent(locationId)}/shipping-policies`,
         { signal: controller.signal }
       ),
-      sellerApi<OperatingHourItem[]>(
+      sellerApi<{days:(OperatingHourItem & {operationType:string; intervals:OperatingHourItem[]})[]}>(
         activeMerchant.id,
         `/locations/${encodeURIComponent(locationId)}/hours`,
         { signal: controller.signal }
@@ -140,7 +141,7 @@ export default function SellerLocationDetailPage({
       }
       setCoverages(covRes.ok && Array.isArray(covRes.data) ? covRes.data : []);
       setPolicies(polRes.ok && Array.isArray(polRes.data) ? polRes.data : []);
-      setHours(hrRes.ok && Array.isArray(hrRes.data) ? hrRes.data : []);
+      setHours(hrRes.ok && hrRes.data?.days ? hrRes.data.days.filter(d=>d.operationType==='SHOP').flatMap<OperatingHourItem>(d=>d.closed?[d]:d.intervals.map(t=>({...t,dayOfWeek:d.dayOfWeek,closed:false}))) : []);
       setLoading(false);
     });
     return () => controller.abort();
@@ -414,10 +415,12 @@ export default function SellerLocationDetailPage({
               <MercurContainer>
                 <div className="border-b border-[var(--ms-border-base)] px-6 py-3.5">
                   <h2 className="text-[14px] font-semibold text-[var(--ms-fg-base)]">
-                    Giờ hoạt động chi nhánh (S39)
+                    Giờ hoạt động chi nhánh
                   </h2>
                 </div>
                 <div className="divide-y divide-[var(--ms-border-base)]">
+                  {can('MANAGE_HOURS_CONTACTS')&&<Hours shopOnly merchant={activeMerchant.id} path={'/locations/'+loc.id} onSaved={reload}/>}
+                  {loc.serviceEnabled&&<Link className="block p-4 text-sm text-emerald-700" href={'/seller/calendar?location='+loc.id}>Thiết lập lịch dịch vụ và giờ mở cửa</Link>}
                   {hours.length === 0 ? (
                     <p className="p-6 text-[13px] text-[var(--ms-fg-muted)]">
                       Chưa thiết lập khung giờ mở cửa theo ngày trong tuần.
@@ -425,8 +428,8 @@ export default function SellerLocationDetailPage({
                   ) : (
                     hours.map((h) => (
                       <SectionRow
-                        key={h.dayOfWeek}
-                        title={DAYS_VI[h.dayOfWeek] || `Thứ ${h.dayOfWeek}`}
+                        key={h.dayOfWeek+"-"+h.openTime}
+                        title={DAYS_VI[h.dayOfWeek%7] || `Thứ ${h.dayOfWeek}`}
                         value={h.closed ? 'Nghỉ' : `${h.openTime || '08:00'} – ${h.closeTime || '21:00'}`}
                       />
                     ))

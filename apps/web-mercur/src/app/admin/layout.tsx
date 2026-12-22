@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { forbidden, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { IconAlertTriangle, IconArrowLeft, IconRefresh } from '@tabler/icons-react';
 import type { CovieMe } from '@/lib/covie-api';
+import { ssrRefreshUrl } from '@/lib/auth/ssr-refresh';
 import { OrbynAdminShell } from '@/components/admin-core/orbyn-admin-shell';
 import './orbyn-admin.css';
 
@@ -138,7 +139,8 @@ export default async function AdminRootLayout({ children }: { children: React.Re
   const session = await getAdminSession();
 
   if (session.kind === 'unauthenticated') {
-    redirect('/login?next=/admin');
+    const requestedPath = (await headers()).get('x-covie-pathname') || '/admin';
+    redirect(ssrRefreshUrl(requestedPath.startsWith('/admin') ? requestedPath : '/admin'));
   }
 
   if (session.kind === 'forbidden') {

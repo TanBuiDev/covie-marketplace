@@ -1,3 +1,4 @@
+import {ShoppingAlerts} from '@/components/buyer/shopping-alerts'
 import React from 'react';
 import { cookies } from 'next/headers';
 import {
@@ -36,6 +37,7 @@ export async function StorefrontShellServer({ children }: { children: React.Reac
 
       <div id="covie-app-shell">
         <EnterpriseHeader categories={canonicalCategories} locations={locations} />
+        <ShoppingAlerts/>
         <div className="min-h-[65vh]">{children}</div>
         <EnterpriseFooter />
       </div>

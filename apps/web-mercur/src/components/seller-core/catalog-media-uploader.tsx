@@ -1,8 +1,12 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+
 import { ArrowLeft, ArrowRight, Plus, Trash } from '@medusajs/icons';
 import { toast } from 'sonner';
+
+import {ImageLightbox} from '@/components/commerce/ImageLightbox'
+import { Button } from '@/components/atoms/Button/Button';
 import { clientApi } from '@/lib/covie-api';
 
 export interface UploadedCatalogMedia {
@@ -39,10 +43,12 @@ export function CatalogMediaUploader({
   items,
   onChange,
   disabled = false,
+  onBusy
 }: {
   items: UploadedCatalogMedia[];
   onChange: (next: UploadedCatalogMedia[]) => void;
   disabled?: boolean;
+  onBusy?: (busy: boolean) => void;
 }) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -62,10 +68,20 @@ export function CatalogMediaUploader({
   const handleFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0 || disabled) return;
     setUploadError(null);
+    if (items.length + fileList.length > 10) {
+      setUploadError('Tối đa 10 ảnh. Bạn có thể thêm ' + (10 - items.length) + ' ảnh nữa.');
+      return;
+    }
     setUploading(true);
+    onBusy?.(true);
     const next = [...items];
 
     for (const file of Array.from(fileList)) {
+      const head=new Uint8Array(await file.slice(0,12).arrayBuffer())
+      if ((file.type==='image/png'&&head[0]!==137)||(file.type==='image/jpeg'&&head[0]!==255)) {
+       setUploadError(file.name+' không khớp định dạng. Vui lòng xuất lại đúng định dạng JPG hoặc PNG.')
+       continue
+      }
       if (!ALLOWED_TYPES.has(file.type)) {
         setUploadError(`Định dạng "${file.type || file.name}" không hợp lệ. Chỉ chấp nhận JPG, PNG, WebP.`);
         continue;
@@ -80,8 +96,8 @@ export function CatalogMediaUploader({
         body: {
           purpose: 'CATALOG_IMAGE',
           contentType: file.type,
-          fileSize: file.size,
-        },
+          fileSize: file.size
+        }
       });
       if (!initRes.ok || !initRes.data?.mediaId || !initRes.data.uploadUrl) {
         const msg = initRes.error || `Không thể khởi tạo tải ảnh (HTTP ${initRes.status})`;
@@ -95,7 +111,7 @@ export function CatalogMediaUploader({
         const putRes = await fetch(uploadUrl, {
           method: method || 'PUT',
           headers: requiredHeaders || { 'Content-Type': file.type },
-          body: file,
+          body: file
         });
         if (!putRes.ok) {
           throw new Error(`Tải tệp lên bộ nhớ lưu trữ thất bại (HTTP ${putRes.status})`);
@@ -107,10 +123,13 @@ export function CatalogMediaUploader({
         continue;
       }
 
-      const compRes = await clientApi<MediaCompleteResponse>(`/media/${encodeURIComponent(mediaId)}/complete`, {
-        method: 'POST',
-        headers: { 'Idempotency-Key': crypto.randomUUID() },
-      });
+      const compRes = await clientApi<MediaCompleteResponse>(
+        `/media/${encodeURIComponent(mediaId)}/complete`,
+        {
+          method: 'POST',
+          headers: { 'Idempotency-Key': crypto.randomUUID() }
+        }
+      );
       if (!compRes.ok || !compRes.data) {
         const msg = compRes.error || `Xác thực ảnh tải lên thất bại (HTTP ${compRes.status})`;
         setUploadError(msg);
@@ -118,21 +137,21 @@ export function CatalogMediaUploader({
         continue;
       }
 
-      const previewUrl = compRes.data.url || URL.createObjectURL(file);
-      const isLocal = !compRes.data.url;
-      if (isLocal) objectUrlsRef.current.add(previewUrl);
+      const previewUrl = URL.createObjectURL(file);
+      objectUrlsRef.current.add(previewUrl);
 
       next.push({
         id: compRes.data.id || mediaId,
         url: previewUrl,
         status: compRes.data.status || 'READY',
-        localPreview: isLocal,
+        localPreview: true
       });
       toast.success(`Đã tải và xác thực ảnh "${file.name}".`);
     }
 
     onChange(next);
     setUploading(false);
+    onBusy?.(false);
     if (inputRef.current) inputRef.current.value = '';
   };
 
@@ -155,10 +174,13 @@ export function CatalogMediaUploader({
   };
 
   return (
-    <div className="space-y-3" data-testid="catalog-media-uploader">
+    <div
+      className="space-y-3"
+      data-testid="catalog-media-uploader"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[12px] text-[var(--ms-fg-subtle)]">
-          Hỗ trợ JPG, PNG, WebP (tối đa 10 MB/ảnh). Ảnh đầu tiên là ảnh đại diện hiển thị trên Storefront.
+          Hỗ trợ JPG, PNG, WebP (tối đa 10 MB/ảnh). Tối đa 10 ảnh. Ảnh bìa hiển thị đầu tiên.
         </p>
         <input
           ref={inputRef}
@@ -166,7 +188,7 @@ export function CatalogMediaUploader({
           accept="image/jpeg,image/png,image/webp"
           multiple
           disabled={disabled || uploading}
-          onChange={(e) => void handleFiles(e.target.files)}
+          onChange={e => void handleFiles(e.target.files)}
           data-testid="catalog-media-file-input"
           className="hidden"
         />
@@ -191,9 +213,13 @@ export function CatalogMediaUploader({
         </div>
       )}
 
+      {items.length>0&&<details className="text-[13px]">
+        <summary className="cursor-pointer font-medium text-[var(--ms-brand)]">Xem thử bộ ảnh ({items.length}/10)</summary>
+        <div className="mt-3 max-w-xl"><ImageLightbox key={items.map(i=>i.id).join()} src={items[0].url} images={items.map(i=>i.url)} alt="sản phẩm"/></div>
+      </details>}
       {items.length === 0 ? (
         <div className="rounded-lg border border-dashed border-[var(--ms-border-strong)] bg-[var(--ms-bg-subtle)] p-6 text-center text-[12px] text-[var(--ms-fg-muted)]">
-          Chưa có hình ảnh nào được gắn cho mặt hàng này.
+          Chọn nhiều ảnh cùng lúc để giới thiệu sản phẩm. Chưa có ảnh thật được lưu.
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
@@ -215,7 +241,17 @@ export function CatalogMediaUploader({
                   </span>
                 )}
               </div>
-              {!disabled && (
+              {idx > 0 && !disabled && !uploading && (
+                <Button
+                  type="button"
+                  variant="text"
+                  className="w-full text-xs"
+                  onClick={() => onChange([m, ...items.filter((_, i) => idx !== i)])}
+                >
+                  Đặt làm ảnh bìa
+                </Button>
+              )}
+              {!disabled && !uploading && (
                 <div className="flex items-center justify-between border-t border-[var(--ms-border-base)] px-2 py-1.5">
                   <div className="flex items-center gap-1">
                     <button

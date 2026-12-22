@@ -23,6 +23,12 @@ export interface CovieCategory {
   children?: CovieCategory[];
 }
 
+export interface ShoppingCard extends CovieCatalogItem {
+ imageId?:string;createdAt:string;inStock:boolean;reason:'SHOP'|'RELATED'|'PAIR'|'FOLLOWING'|'RECENT'
+}
+export async function fetchSuggestions(id:string){
+ return (await serverGet<ShoppingCard[]>('/catalog/items/'+encodeURIComponent(id)+'/suggestions')) || []
+}
 export interface CovieCatalogItem {
   id: string;
   type: 'PRODUCT' | 'SERVICE';
@@ -42,6 +48,7 @@ export interface CovieCatalogItem {
     resolutionSource?: string;
   };
   priceFrom?: CovieMoney;
+  primaryMedia?: { id?: string; url?: string } | null;
   primaryImage?: { url?: string } | null;
   primaryImageUrl?: string | null;
 }
@@ -70,6 +77,8 @@ export interface CovieMerchantContact {
 }
 
 export interface CovieMerchant {
+  logo?: {id:string};
+  cover?: {id:string};
   id: string;
   name: string;
   slug: string;
@@ -325,16 +334,22 @@ export function completionRatePercent(bps?: number | null): number | null {
  * item/category domain (never broken links or ugly wireframe placeholders).
  */
 export function resolveItemImage(item: {
+  imageId?:string;
+  id?: string;
   slug?: string;
   name?: string;
   type?: string;
   listingKind?: string;
+  primaryMedia?: { id?: string; url?: string } | null;
   primaryImage?: { url?: string } | null;
   primaryImageUrl?: string | null;
-  media?: Array<{ url?: string }>;
+  media?: Array<{ id?: string; url?: string }>;
 }): string {
+  const imageId = item.imageId || item.media?.[0]?.id || item.primaryMedia?.id;
+  if (item.id && imageId) return `/api/v1/catalog/items/${item.id}/images/${imageId}`;
   const realUrl =
     item.media?.find((m) => m?.url)?.url ||
+    item.primaryMedia?.url ||
     item.primaryImage?.url ||
     item.primaryImageUrl;
   if (realUrl && (realUrl.startsWith('http') || realUrl.startsWith('/'))) {
@@ -531,10 +546,11 @@ export async function fetchCatalogItems(query: DiscoverQuery = {}): Promise<{
 export async function fetchCatalogItemDetail(
   itemId: string,
   lat: number = DEFAULT_LOCATION.lat,
-  lng: number = DEFAULT_LOCATION.lng
+  lng: number = DEFAULT_LOCATION.lng,
+  locationId?:string
 ): Promise<CovieItemDetail | null> {
   return serverGet<CovieItemDetail>(
-    `/catalog/items/${encodeURIComponent(itemId)}?lat=${lat}&lng=${lng}`
+    `/catalog/items/${encodeURIComponent(itemId)}?`+(locationId?'locationId='+encodeURIComponent(locationId):`lat=${lat}&lng=${lng}`)
   );
 }
 
@@ -561,24 +577,30 @@ export async function fetchItemReviews(itemId: string): Promise<{
   };
 }
 
+export function fetchShowcase(id:string) {
+  return serverGet<import('./showcase').Showcase>('/catalog/merchants/'+encodeURIComponent(id)+'/showcase')
+}
+
 export async function fetchMerchantProfile(merchantId: string): Promise<CovieMerchant | null> {
   return serverGet<CovieMerchant>(`/catalog/merchants/${encodeURIComponent(merchantId)}`);
 }
 
-export async function fetchMerchantItems(merchantId: string): Promise<CovieCatalogItem[]> {
-  const data = await serverGet<{ page?: { items?: CovieCatalogItem[] }; items?: CovieCatalogItem[] }>(
+export async function fetchMerchantItems(merchantId: string) {
+  const data = await serverGet<{ page?: { items?: CovieCatalogItem[]; nextCursor?:string }; items?: CovieCatalogItem[] }>(
     `/catalog/merchants/${encodeURIComponent(merchantId)}/items?limit=24`
   );
-  return data?.page?.items || data?.items || [];
+  return {items:data?.page?.items || data?.items || [], nextCursor:data?.page?.nextCursor};
 }
 
 export async function fetchMerchantReviews(merchantId: string): Promise<{
+  nextCursor?:string;
   items: CovieReview[];
   averageRating: number;
   reviewCount: number;
 }> {
   const data = await serverGet<{
     items?: CovieReview[];
+    page?: {nextCursor?:string};
     rating?: { averageRating?: number; reviewCount?: number };
   }>(`/merchants/${encodeURIComponent(merchantId)}/reviews`);
   const items = data?.items || [];
@@ -592,17 +614,32 @@ export async function fetchMerchantReviews(merchantId: string): Promise<{
     items,
     averageRating: Number(avg.toFixed(1)),
     reviewCount: data?.rating?.reviewCount || items.length,
+    nextCursor:data?.page?.nextCursor,
   };
 }
 
 // ---------------------------------------------------------------------------
 // Browser-side Authenticated API Helpers (Same-origin /api/v1 via Next rewrite)
 // ---------------------------------------------------------------------------
-async function fetchCsrfToken(): Promise<string | null> {
+import { refreshClientSession } from '@/lib/auth/client-refresh';
+
+// Parallel controls can otherwise issue competing Set-Cookie responses on first render.
+// Share only a pending browser request, never retain a token across sessions or SSR users.
+let pendingCsrf: Promise<string | null> | undefined;
+function fetchCsrfToken(): Promise<string | null> {
+  if (typeof window === 'undefined') return requestCsrfToken();
+  pendingCsrf ??= requestCsrfToken().finally(() => {
+    pendingCsrf = undefined;
+  });
+  return pendingCsrf;
+}
+
+async function requestCsrfToken(): Promise<string | null> {
   try {
     const res = await fetch('/api/v1/auth/csrf', {
       method: 'GET',
       credentials: 'include',
+      cache: 'no-store',
       headers: { Accept: 'application/json' },
     });
     if (!res.ok) return null;
@@ -625,6 +662,13 @@ export interface ClientApiOptions {
   body?: unknown;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  skipAuthRetry?: boolean;
+}
+
+function generateIdempotencyKey(): string {
+  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `covie-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export async function clientApi<T = unknown>(
@@ -632,36 +676,61 @@ export async function clientApi<T = unknown>(
   options: ClientApiOptions = {}
 ): Promise<ClientApiResult<T>> {
   const method = options.method || 'GET';
-  const headers: Record<string, string> = {
+  const baseHeaders: Record<string, string> = {
     Accept: 'application/json',
     ...(options.headers || {}),
   };
 
   if (options.body !== undefined) {
-    headers['Content-Type'] = 'application/json';
+    baseHeaders['Content-Type'] = 'application/json';
   }
 
-  if (method !== 'GET') {
-    const csrf = await fetchCsrfToken();
-    if (csrf) {
-      headers['X-CSRF-Token'] = csrf;
-    }
-    if (method === 'POST' && !path.startsWith('/auth/') && !headers['Idempotency-Key']) {
-      headers['Idempotency-Key'] =
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `covie-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-    }
+  const isAuthEndpoint = path.startsWith('/auth/');
+  const isMutation = method !== 'GET';
+  if (method === 'POST' && !isAuthEndpoint && !baseHeaders['Idempotency-Key']) {
+    baseHeaders['Idempotency-Key'] = generateIdempotencyKey();
   }
 
-  try {
-    const res = await fetch(`/api/v1${path}`, {
+  const executeAttempt = async (): Promise<Response> => {
+    const attemptHeaders: Record<string, string> = { ...baseHeaders };
+    if (isMutation) {
+      const csrf = await fetchCsrfToken();
+      if (csrf) {
+        attemptHeaders['X-CSRF-Token'] = csrf;
+      }
+    }
+    return fetch(`/api/v1${path}`, {
       method,
       credentials: 'include',
-      headers,
+      cache: 'no-store',
+      headers: attemptHeaders,
       signal: options.signal,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
+  };
+
+  try {
+    let res = await executeAttempt();
+    const canRetryForAuth =
+      !options.skipAuthRetry &&
+      !isAuthEndpoint &&
+      (method !== 'POST' || Boolean(baseHeaders['Idempotency-Key']));
+
+    if (res.status === 401 && canRetryForAuth) {
+      const recovered = await refreshClientSession();
+      if (recovered) {
+        res = await executeAttempt();
+      }
+    } else if (res.status === 403 && isMutation && canRetryForAuth) {
+      // Handle rotated/stale CSRF cookie cleanly on first mismatch when session is still valid.
+      const peek = await res.clone().json().catch(() => null);
+      const code = peek?.error?.code || peek?.code || '';
+      const msg = String(peek?.error?.message || peek?.message || '');
+      if (String(code).includes('CSRF') || msg.toLowerCase().includes('csrf')) {
+        res = await executeAttempt();
+      }
+    }
+
     if (res.status === 204) {
       return { ok: true, status: 204, data: null };
     }

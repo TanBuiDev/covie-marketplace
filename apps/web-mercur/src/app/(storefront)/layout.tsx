@@ -25,7 +25,7 @@ function resolveSafeUrl(candidate: string | undefined | null, fallback: string):
 export async function generateMetadata(): Promise<Metadata> {
   const cms = await fetchPublicStorefrontCms();
   const seo = cms?.seo;
-  const fallbackBase = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001';
+  const fallbackBase = process.env.COVIE_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001';
   const siteTitle = seo?.siteTitle?.trim() || DEFAULT_SITE_TITLE;
   const metaDescription = seo?.metaDescription?.trim() || DEFAULT_META_DESCRIPTION;
   const ogTitle = seo?.ogTitle?.trim() || DEFAULT_OG_TITLE;

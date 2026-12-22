@@ -13,6 +13,8 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import {InboxBell} from '@/components/pwa/inbox'
+import { ChatIndicator } from '@/components/chat/chat-links';
 import { usePathname } from 'next/navigation';
 import {
   ArrowUpRightOnBox,
@@ -152,6 +154,8 @@ function SellerTopbar() {
           <span className="sm:hidden">Chợ</span>
         </Link>
 
+        <InboxBell seller/>
+        <ChatIndicator key={activeMerchant.id} merchant={activeMerchant.id} />
         <button
           type="button"
           onClick={toggleTheme}

@@ -6,16 +6,108 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Maximize2, Minus, Plus, X } from 'lucide-react';
+
+import { ChevronLeft, ChevronRight, Maximize2, Minus, Plus, X } from 'lucide-react';
+
+import { Button } from '@/components/atoms/Button/Button';
 
 interface ImageLightboxProps {
   src: string;
+  images?: string[];
   alt: string;
 }
 
-export function ImageLightbox({ src, alt }: ImageLightboxProps) {
+export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps) {
   const [open, setOpen] = useState(false);
   const [scale, setScale] = useState(1);
+  const photos = images?.length ? images : [fallback];
+  const [index, select] = useState(0);
+  const src = photos[index] || photos[0];
+  const count = photos.length;
+  const touch = useRef<number | null>(null);
+  function move(delta: number) {
+    setScale(1);
+    select(i => (i + delta + count) % count);
+  }
+  const swipe = {
+    onTouchStart: (e: React.TouchEvent) => {
+      touch.current = e.touches[0].clientX;
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      if (touch.current === null || scale !== 1 || count < 2) return;
+      const dx = e.changedTouches[0].clientX - touch.current;
+      if (Math.abs(dx) > 50) {
+        move(dx > 0 ? -1 : 1);
+        e.preventDefault();
+      }
+      touch.current = null;
+    }
+  };
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = strip.current?.children[index] as HTMLElement | undefined;
+    if (el && strip.current)
+      strip.current.scrollLeft = el.offsetLeft - (strip.current.clientWidth - el.clientWidth) / 2;
+  }, [index, open]);
+  const nav = count > 1 && (
+    <div
+      onClick={e => e.stopPropagation()}
+      className="mt-3 flex w-full max-w-3xl items-center gap-2"
+    >
+      <Button
+        type="button"
+        aria-label="Ảnh trước"
+        variant="text"
+        className="shrink-0 rounded-full bg-white p-2 text-emerald-800 shadow-sm"
+        onClick={() => move(-1)}
+      >
+        <ChevronLeft size={19} />
+      </Button>
+      <div
+        ref={strip}
+        className="no-scrollbar relative flex min-w-0 flex-1 gap-2 overflow-x-auto scroll-smooth py-1"
+      >
+        {photos.map((url, i) => (
+          <Button
+            type="button"
+            variant="text"
+            key={i}
+            aria-label={'Xem ảnh ' + (i + 1)}
+            aria-pressed={i === index}
+            className={
+              'size-16 shrink-0 overflow-hidden rounded-lg border-2 p-0 ' +
+              (i === index ? 'border-emerald-500' : 'border-transparent opacity-70')
+            }
+            onClick={() => {
+              select(i);
+              setScale(1);
+            }}
+          >
+            <img
+              src={url}
+              alt=""
+              className="size-full object-cover"
+            />
+          </Button>
+        ))}
+      </div>
+      <span
+        aria-live="polite"
+        className={'text-xs tabular-nums ' + (open ? 'text-white' : '')}
+      >
+        {index + 1}/{count}
+      </span>
+      <Button
+        type="button"
+        aria-label="Ảnh sau"
+        variant="text"
+        className="shrink-0 rounded-full bg-white p-2 text-emerald-800 shadow-sm"
+        onClick={() => move(1)}
+      >
+        <ChevronRight size={19} />
+      </Button>
+    </div>
+  );
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -27,6 +119,10 @@ export function ImageLightbox({ src, alt }: ImageLightboxProps) {
     const raf = requestAnimationFrame(() => closeRef.current?.focus());
 
     const onKey = (e: KeyboardEvent) => {
+      if (count > 1 && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        setScale(1);
+        select(i => (i + (e.key === 'ArrowLeft' ? -1 : 1) + count) % count);
+      }
       if (e.key === 'Escape') {
         e.preventDefault();
         setOpen(false);
@@ -40,12 +136,13 @@ export function ImageLightbox({ src, alt }: ImageLightboxProps) {
       document.body.style.overflow = prevOverflow;
       triggerEl?.focus();
     };
-  }, [open]);
+  }, [open, count]);
 
   return (
     <>
       <button
         ref={triggerRef}
+        {...swipe}
         type="button"
         onClick={() => {
           setScale(1);
@@ -54,21 +151,30 @@ export function ImageLightbox({ src, alt }: ImageLightboxProps) {
         aria-label={`Phóng to ảnh ${alt}`}
         className="group relative block aspect-[4/3] w-full overflow-hidden rounded-[22px] bg-[#F1F5F9]"
       >
-        <img src={src} alt={alt} className="h-full w-full object-cover" />
-        <span className="absolute bottom-3.5 right-3.5 inline-flex h-10 items-center gap-1.5 rounded-full bg-white/90 px-3.5 text-[12px] font-semibold text-[#0F172A] shadow-sm backdrop-blur-xs transition-colors duration-150 group-hover:bg-white">
-          <Maximize2 className="h-3.5 w-3.5 text-[#059669]" aria-hidden="true" />
+        <img
+          src={src}
+          alt={alt}
+          className="h-full w-full object-contain"
+        />
+        <span className="backdrop-blur-xs absolute bottom-3.5 right-3.5 inline-flex h-10 items-center gap-1.5 rounded-full bg-white/90 px-3.5 text-[12px] font-semibold text-[#0F172A] shadow-sm transition-colors duration-150 group-hover:bg-white">
+          <Maximize2
+            className="h-3.5 w-3.5 text-[#059669]"
+            aria-hidden="true"
+          />
           <span>Phóng to</span>
         </span>
       </button>
 
+      {!open && nav}
       {open &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
             role="dialog"
+            {...swipe}
             aria-modal="true"
             aria-label={`Xem ảnh phóng to: ${alt}`}
-            className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-[#0F172A]/90 p-6 backdrop-blur-xs"
+            className="backdrop-blur-xs fixed inset-0 z-[70] flex flex-col items-center justify-center bg-[#0F172A]/90 p-6"
             onClick={() => {
               setOpen(false);
               setScale(1);
@@ -84,47 +190,57 @@ export function ImageLightbox({ src, alt }: ImageLightboxProps) {
               aria-label="Đóng xem ảnh phóng to"
               className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
             >
-              <X className="h-5 w-5" aria-hidden="true" />
+              <X
+                className="h-5 w-5"
+                aria-hidden="true"
+              />
             </button>
 
             <div
               className="flex max-h-[82vh] max-w-[90vw] items-center justify-center overflow-auto"
-              onClick={(e) => e.stopPropagation()}
+              onClick={e => e.stopPropagation()}
             >
               <img
                 src={src}
                 alt={alt}
                 style={{ transform: `scale(${scale})` }}
-                className="max-h-[80vh] max-w-full rounded-2xl object-contain transition-transform duration-150"
+                className="max-h-[60dvh] max-w-full rounded-2xl object-contain transition-transform duration-150"
               />
             </div>
 
             <div
-              className="mt-4 flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-white backdrop-blur-xs"
-              onClick={(e) => e.stopPropagation()}
+              className="backdrop-blur-xs mt-4 flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-white"
+              onClick={e => e.stopPropagation()}
             >
               <button
                 type="button"
-                onClick={() => setScale((s) => Math.max(1, Number((s - 0.25).toFixed(2))))}
+                onClick={() => setScale(s => Math.max(1, Number((s - 0.25).toFixed(2))))}
                 disabled={scale <= 1}
                 aria-label="Thu nhỏ"
                 className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/15 disabled:opacity-40"
               >
-                <Minus className="h-4 w-4" aria-hidden="true" />
+                <Minus
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                />
               </button>
               <span className="min-w-[48px] text-center text-[13px] font-semibold tabular-nums">
                 {Math.round(scale * 100)}%
               </span>
               <button
                 type="button"
-                onClick={() => setScale((s) => Math.min(2.5, Number((s + 0.25).toFixed(2))))}
+                onClick={() => setScale(s => Math.min(2.5, Number((s + 0.25).toFixed(2))))}
                 disabled={scale >= 2.5}
                 aria-label="Phóng to hơn"
                 className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/15 disabled:opacity-40"
               >
-                <Plus className="h-4 w-4" aria-hidden="true" />
+                <Plus
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                />
               </button>
             </div>
+            {nav}
           </div>,
           document.body
         )}

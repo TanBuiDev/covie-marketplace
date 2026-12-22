@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { CalendarDays,MessageCircle } from 'lucide-react';
 import {
   BellAlert,
   Buildings,
@@ -72,6 +73,16 @@ export const SELLER_PRIMARY_ITEMS: SellerNavItemConfig[] = [
     required: 'VIEW_ORDERS',
   },
   {
+    id:'calendar',label:'Lịch dịch vụ',to:'/seller/calendar',icon:<CalendarDays size={17}/>,required:'VIEW_ORDERS',keywords:['lich hen','phan cong','dich vu']
+  },
+  {
+    id: 'messages',
+    label: 'Tin nhắn',
+    to: '/seller/messages',
+    icon: <MessageCircle size={16} />,
+    required: 'PROCESS_ORDERS',
+  },
+  {
     id: 'support',
     label: 'Khiếu nại đơn hàng',
     to: '/seller/support',
@@ -112,7 +123,7 @@ export const SELLER_NAV_GROUPS: SellerNavGroupConfig[] = [
     items: [
       {
         id: 'promotions',
-        label: 'Khuyến mãi (Nháp)',
+        label: 'Khuyến mãi',
         to: '/seller/promotions',
         icon: <ReceiptPercent />,
         keywords: ['khuyen mai', 'promotions', 'nhap', 'voucher', 'giam gia'],
@@ -188,13 +199,13 @@ export const SELLER_SETTINGS_ITEM: SellerNavItemConfig | null = {
 export const SELLER_SEGMENT_LABELS: Record<string, string> = {
   seller: 'Kênh người bán',
   analytics: 'Phân tích vận hành',
-  orders: 'Đơn hàng',
+  orders: 'Đơn hàng', calendar:'Lịch dịch vụ',
   support: 'Khiếu nại đơn hàng',
   needs: 'Nhu cầu & Báo giá',
   catalog: 'Sản phẩm & Dịch vụ',
   new: 'Tạo mới',
   inventory: 'Tồn kho',
-  promotions: 'Khuyến mãi (Nháp)',
+  promotions: 'Khuyến mãi',
   ads: 'Quảng cáo tài trợ',
   locations: 'Chi nhánh & Giao hàng',
   billing: 'Gói thuê bao',

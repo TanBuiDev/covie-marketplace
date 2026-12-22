@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
   fetchCatalogItemDetail,
-  fetchCatalogItems,
+  fetchSuggestions,
   fetchItemReviews,
   fetchRatingsForItems,
 } from '@/lib/covie-api';
@@ -40,9 +40,9 @@ export default async function ProductDetailPage({
 
   const activeArea = await getActiveAreaFromCookies();
   const [item, reviews, relatedRes] = await Promise.all([
-    fetchCatalogItemDetail(id, activeArea.lat, activeArea.lng),
+    fetchCatalogItemDetail(id, activeArea.lat, activeArea.lng, typeof sp.location==="string" ? sp.location : undefined),
     fetchItemReviews(id),
-    fetchCatalogItems({ limit: 8, lat: activeArea.lat, lng: activeArea.lng }),
+    fetchSuggestions(id),
   ]);
 
   if (!item) {
@@ -50,14 +50,14 @@ export default async function ProductDetailPage({
   }
 
   const ratingsByItemId = await fetchRatingsForItems(
-    relatedRes.items.filter((r) => r.id !== item.id).map((r) => r.id)
+    relatedRes.filter((r) => r.id !== item.id).map((r) => r.id)
   );
 
   return (
     <ProductDetailClient
       item={item}
       reviews={reviews}
-      relatedItems={relatedRes.items}
+      relatedItems={relatedRes}
       ratingsByItemId={ratingsByItemId}
       initialVariantId={variantParam}
     />

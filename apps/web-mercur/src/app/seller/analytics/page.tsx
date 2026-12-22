@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowDownTray, ArrowPath, ExclamationCircle } from '@medusajs/icons';
+import { toast } from 'sonner';
 import {
   Bar,
   BarChart,
@@ -168,6 +169,7 @@ export default function SellerAnalyticsPage() {
         setError(`Không thể xuất CSV (HTTP ${res.status})`);
         return;
       }
+      const totalRowsHeader = res.headers.get('X-Export-Total-Rows');
       const csvText = await res.text();
       const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -176,6 +178,11 @@ export default function SellerAnalyticsPage() {
       a.download = `covie-seller-analytics-${activeMerchant.slug}-${days}d.csv`;
       a.click();
       URL.revokeObjectURL(url);
+      toast.success(
+        totalRowsHeader !== null
+          ? `Đã xuất đầy đủ ${totalRowsHeader} dòng dữ liệu sang CSV (không giới hạn 10.000 dòng).`
+          : 'Đã xuất tệp CSV phân tích vận hành.'
+      );
     } finally {
       setExporting(false);
     }
@@ -186,7 +193,14 @@ export default function SellerAnalyticsPage() {
       <div data-testid="seller-analytics-page" className="flex flex-col gap-y-4">
         <MercurPageHeader
           title="Phân tích vận hành cửa hàng"
-          subtitle="Tổng hợp trực tiếp toàn bộ đơn hàng trong kỳ từ hệ thống (đồng bộ bộ lọc với tệp xuất CSV · Hoa hồng sàn 0%, thanh toán trực tiếp)."
+          subtitle="Tổng hợp trực tiếp toàn bộ đơn hàng trong kỳ từ hệ thống (đồng bộ bộ lọc với tệp xuất CSV streaming · Hoa hồng sàn 0%, thanh toán trực tiếp)."
+          badge={
+            overview?.locationRestricted ? (
+              <MercurBadge tone="blue" data-testid="analytics-staff-scope-badge">
+                Phạm vi chi nhánh được giao
+              </MercurBadge>
+            ) : undefined
+          }
           actions={
             <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
               <select

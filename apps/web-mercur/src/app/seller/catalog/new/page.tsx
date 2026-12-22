@@ -1,30 +1,28 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+
+import { ArrowLeft, MagnifyingGlass } from '@medusajs/icons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, MagnifyingGlass } from '@medusajs/icons';
 import { toast } from 'sonner';
-import { clientApi } from '@/lib/covie-api';
-import { useSeller } from '@/components/seller-core/seller-context';
-import { sellerApi } from '@/components/seller-core/seller-api';
+
+import { Button } from '@/components/atoms/Button/Button';
+import { CatalogFields, field, readFields } from '@/components/seller-core/catalog-fields';
+import {
+  CatalogMediaUploader,
+  type UploadedCatalogMedia
+} from '@/components/seller-core/catalog-media-uploader';
 import {
   MercurBadge,
   MercurContainer,
   MercurPageHeader,
   SingleColumnPage,
-  TwoColumnPage,
+  TwoColumnPage
 } from '@/components/seller-core/page-layouts';
-import {
-  CatalogMediaUploader,
-  type UploadedCatalogMedia,
-} from '@/components/seller-core/catalog-media-uploader';
-
-interface CategoryOption {
-  id: string;
-  name: string;
-  slug?: string;
-}
+import { sellerApi } from '@/components/seller-core/seller-api';
+import { useSeller } from '@/components/seller-core/seller-context';
+import { clientApi } from '@/lib/covie-api';
 
 interface LocationOption {
   id: string;
@@ -41,7 +39,9 @@ export default function SellerCatalogNewPage() {
   const router = useRouter();
   const { activeMerchant } = useSeller();
 
-  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [ready, setReady] = useState(false);
+  const [uploading, upload] = useState(false);
+  const [extra, variants] = useState<{ name: string; sku: string; price: string }[]>([]);
   const [locations, setLocations] = useState<LocationOption[]>([]);
   const [loadingRefs, setLoadingRefs] = useState(true);
 
@@ -62,16 +62,12 @@ export default function SellerCatalogNewPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([
-      clientApi<CategoryOption[]>('/categories', { signal: controller.signal }),
-      sellerApi<LocationOption[]>(activeMerchant.id, '/locations', { signal: controller.signal }),
-    ]).then(([cRes, lRes]) => {
+    sellerApi<LocationOption[]>(activeMerchant.id, '/locations', { signal: controller.signal }).then(lRes => {
       if (controller.signal.aborted) return;
-      const cats = Array.isArray(cRes.data) ? cRes.data : [];
       const locs = Array.isArray(lRes.data) ? lRes.data : [];
-      setCategories(cats);
+
       setLocations(locs);
-      if (cats[0]) setCategoryId(cats[0].id);
+
       if (locs[0]) setSelectedLocationIds([locs[0].id]);
       setLoadingRefs(false);
     });
@@ -95,12 +91,10 @@ export default function SellerCatalogNewPage() {
   };
 
   const toggleLocation = (id: string) => {
-    setSelectedLocationIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+    setSelectedLocationIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!name.trim()) {
       toast.error('Vui lòng nhập tên mặt hàng.');
@@ -120,54 +114,64 @@ export default function SellerCatalogNewPage() {
       return;
     }
 
+    if (!ready || uploading) return;
     setSubmitting(true);
     const catalogType = itemMode === 'SERVICE' ? 'SERVICE' : 'PRODUCT';
     const listingKind = itemMode === 'RESALE' ? 'RESALE' : 'STANDARD';
 
-    const hasCustomVariant = Boolean(sku.trim()) || (variantName.trim() !== '' && variantName.trim() !== 'Tiêu chuẩn');
+    const hasCustomVariant =
+      extra.length > 0 ||
+      Boolean(sku.trim()) ||
+      (variantName.trim() !== '' && variantName.trim() !== 'Tiêu chuẩn');
     const variantKey = hasCustomVariant ? 'var-default' : '__default__';
 
+    const rows = [{ name: variantName.trim() || 'Tiêu chuẩn', sku, price: priceVnd }, ...extra];
+    if (new Set(rows.map(r => r.name.trim().toLowerCase())).size !== rows.length) {
+      setSubmitting(false);
+      toast.error('Tên các phiên bản phải khác nhau');
+      return;
+    }
     const payload = {
+      ...readFields(e.currentTarget),
       type: catalogType,
       listingKind,
       categoryId,
       name: name.trim(),
       description: description.trim() || undefined,
-      mediaIds: mediaItems.map((m) => m.id),
+      mediaIds: mediaItems.map(m => m.id),
       options: hasCustomVariant
         ? [
             {
-              clientKey: 'opt-edition',
+              clientKey: 'edition',
               name: 'Phiên bản',
-              values: [{ clientKey: 'val-edition-1', value: variantName.trim() || 'Tiêu chuẩn' }],
-            },
+              values: rows.map((r, i) => ({ clientKey: 'val-' + i, value: r.name.trim() }))
+            }
           ]
         : [],
       variants: hasCustomVariant
-        ? [
-            {
-              clientKey: variantKey,
-              sku: sku.trim() || undefined,
-              name: variantName.trim() || 'Tiêu chuẩn',
-              optionValueKeys: ['val-edition-1'],
-            },
-          ]
+        ? rows.map((r, i) => ({
+            clientKey: i ? 'var-' + i : variantKey,
+            sku: r.sku.trim() || undefined,
+            name: r.name.trim(),
+            optionValueKeys: ['val-' + i]
+          }))
         : [],
-      locationOffers: selectedLocationIds.map((locId) => ({
-        merchantLocationId: locId,
-        variantClientKey: variantKey,
-        price: Math.round(price),
-        currency: 'VND',
-        available: true,
-        inventoryMode: itemMode === 'SERVICE' ? null : inventoryMode,
-        preparationTimeMinutes: Math.max(0, Number(prepMinutes) || 0),
-      })),
+      locationOffers: selectedLocationIds.flatMap(locId =>
+        rows.map((r, i) => ({
+          merchantLocationId: locId,
+          variantClientKey: i ? 'var-' + i : variantKey,
+          price: Number(r.price),
+          currency: 'VND',
+          available: true,
+          inventoryMode: itemMode === 'SERVICE' ? null : inventoryMode,
+          preparationTimeMinutes: Math.max(0, Number(prepMinutes) || 0)
+        }))
+      )
     };
-
     const res = await sellerApi<{ id: string }>(activeMerchant.id, '/catalog-items', {
       method: 'POST',
       headers: { 'Idempotency-Key': crypto.randomUUID() },
-      body: payload,
+      body: payload
     });
     setSubmitting(false);
 
@@ -181,10 +185,13 @@ export default function SellerCatalogNewPage() {
 
   return (
     <SingleColumnPage>
-      <div data-testid="seller-catalog-new-page" className="flex flex-col gap-y-3">
+      <div
+        data-testid="seller-catalog-new-page"
+        className="flex flex-col gap-y-3"
+      >
         <MercurPageHeader
           title="Tạo mặt hàng mới"
-          subtitle="Hỗ trợ đầy đủ Sản phẩm, Dịch vụ đặt lịch và Đồ thanh lý theo taxonomy chuẩn của CoVie (S18–S23, S28, S30)."
+          subtitle="Tạo bản nháp, thêm ảnh và chọn điểm bán trước khi đăng."
           actions={
             <Link
               href="/seller/catalog"
@@ -196,15 +203,13 @@ export default function SellerCatalogNewPage() {
           }
         />
 
-        <form onSubmit={(e) => void handleSubmit(e)}>
+        <form onSubmit={e => void handleSubmit(e)}>
           <TwoColumnPage>
             <TwoColumnPage.Main>
               {/* Item Mode & Basic Details */}
               <MercurContainer>
                 <div className="border-b border-[var(--ms-border-base)] px-6 py-3.5">
-                  <h2 className="text-[14px] font-semibold text-[var(--ms-fg-base)]">
-                    1. Thông tin cơ bản
-                  </h2>
+                  <h2 className="text-[14px] font-semibold text-[var(--ms-fg-base)]">1. Thông tin cơ bản</h2>
                 </div>
                 <div className="space-y-4 p-6">
                   <div>
@@ -215,12 +220,18 @@ export default function SellerCatalogNewPage() {
                       {[
                         { id: 'PRODUCT', label: 'Sản phẩm thường' },
                         { id: 'SERVICE', label: 'Dịch vụ tại chỗ / tận nơi' },
-                        { id: 'RESALE', label: 'Đồ thanh lý chọn lọc' },
-                      ].map((opt) => (
+                        { id: 'RESALE', label: 'Đồ thanh lý chọn lọc' }
+                      ].map(opt => (
                         <button
                           key={opt.id}
                           type="button"
-                          onClick={() => setItemMode(opt.id as 'PRODUCT' | 'SERVICE' | 'RESALE')}
+                          onClick={() => {
+                            if (itemMode !== opt.id) {
+                              setReady(false);
+                              setCategoryId('');
+                              setItemMode(opt.id as typeof itemMode);
+                            }
+                          }}
                           className={`rounded px-3 py-1.5 text-[12px] font-medium transition-colors ${
                             itemMode === opt.id
                               ? 'bg-[var(--ms-bg-base)] text-[var(--ms-fg-base)] shadow-sm'
@@ -234,7 +245,10 @@ export default function SellerCatalogNewPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="cat-new-name" className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]">
+                    <label
+                      htmlFor="cat-new-name"
+                      className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]"
+                    >
                       Tên mặt hàng *
                     </label>
                     <input
@@ -243,40 +257,31 @@ export default function SellerCatalogNewPage() {
                       required
                       maxLength={220}
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      onChange={e => setName(e.target.value)}
                       placeholder="VD: Rau cải hữu cơ Đà Lạt 500g / Sửa máy lạnh tại nhà"
                       className="mt-1 h-9 w-full rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] px-3 text-[13px] text-[var(--ms-fg-base)]"
                     />
                   </div>
 
+                  <CatalogFields
+                    key={itemMode}
+                    category={categoryId}
+                    choose={setCategoryId}
+                    type={itemMode}
+                    ready={setReady}
+                  />
                   <div>
-                    <label htmlFor="cat-new-cat" className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]">
-                      Danh mục sàn (Taxonomy chuẩn CoVie) *
-                    </label>
-                    <select
-                      id="cat-new-cat"
-                      value={categoryId}
-                      onChange={(e) => setCategoryId(e.target.value)}
-                      disabled={loadingRefs}
-                      className="mt-1 h-9 w-full rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] px-3 text-[13px] text-[var(--ms-fg-base)]"
+                    <label
+                      htmlFor="cat-new-desc"
+                      className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]"
                     >
-                      {categories.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label htmlFor="cat-new-desc" className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]">
                       Mô tả chi tiết (tình trạng, đơn vị, phạm vi dịch vụ)
                     </label>
                     <textarea
                       id="cat-new-desc"
                       rows={4}
                       value={description}
-                      onChange={(e) => setDescription(e.target.value)}
+                      onChange={e => setDescription(e.target.value)}
                       placeholder="Mô tả rõ nguồn gốc, định lượng, điều kiện bảo quản hoặc quy trình dịch vụ..."
                       className="mt-1 w-full rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] p-3 text-[13px] text-[var(--ms-fg-base)]"
                     />
@@ -288,11 +293,16 @@ export default function SellerCatalogNewPage() {
               <MercurContainer>
                 <div className="border-b border-[var(--ms-border-base)] px-6 py-3.5">
                   <h2 className="text-[14px] font-semibold text-[var(--ms-fg-base)]">
-                    2. Hình ảnh mặt hàng (S19)
+                    2. Hình ảnh mặt hàng
                   </h2>
                 </div>
                 <div className="p-6">
-                  <CatalogMediaUploader items={mediaItems} onChange={setMediaItems} />
+                  <CatalogMediaUploader
+                    items={mediaItems}
+                    onChange={setMediaItems}
+                    onBusy={upload}
+                    disabled={submitting}
+                  />
                 </div>
               </MercurContainer>
 
@@ -304,46 +314,59 @@ export default function SellerCatalogNewPage() {
                 </div>
                 <div className="grid gap-4 p-6 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="cat-new-var" className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]">
+                    <label
+                      htmlFor="cat-new-var"
+                      className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]"
+                    >
                       Tên phiên bản mặc định *
                     </label>
                     <input
                       id="cat-new-var"
                       type="text"
                       value={variantName}
-                      onChange={(e) => setVariantName(e.target.value)}
+                      onChange={e => setVariantName(e.target.value)}
                       className="mt-1 h-9 w-full rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] px-3 text-[13px] text-[var(--ms-fg-base)]"
                     />
                   </div>
                   <div>
-                    <label htmlFor="cat-new-sku" className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]">
+                    <label
+                      htmlFor="cat-new-sku"
+                      className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]"
+                    >
                       Mã SKU (tùy chọn)
                     </label>
                     <input
                       id="cat-new-sku"
                       type="text"
                       value={sku}
-                      onChange={(e) => setSku(e.target.value)}
+                      onChange={e => setSku(e.target.value)}
                       placeholder="VD: CX-RAU-500G"
                       className="mt-1 h-9 w-full rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] px-3 text-[13px] text-[var(--ms-fg-base)]"
                     />
                   </div>
                   <div>
-                    <label htmlFor="cat-new-price" className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]">
+                    <label
+                      htmlFor="cat-new-price"
+                      className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]"
+                    >
                       Giá bán (VNĐ) *
                     </label>
                     <input
                       id="cat-new-price"
+                      required
                       type="number"
                       min={0}
-                      step={1000}
+                      step={1}
                       value={priceVnd}
-                      onChange={(e) => setPriceVnd(e.target.value)}
+                      onChange={e => setPriceVnd(e.target.value)}
                       className="mt-1 h-9 w-full rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] px-3 text-[13px] tabular-nums text-[var(--ms-fg-base)]"
                     />
                   </div>
                   <div>
-                    <label htmlFor="cat-new-prep" className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]">
+                    <label
+                      htmlFor="cat-new-prep"
+                      className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]"
+                    >
                       Thời gian chuẩn bị / thực hiện (phút)
                     </label>
                     <input
@@ -351,9 +374,47 @@ export default function SellerCatalogNewPage() {
                       type="number"
                       min={0}
                       value={prepMinutes}
-                      onChange={(e) => setPrepMinutes(e.target.value)}
+                      onChange={e => setPrepMinutes(e.target.value)}
                       className="mt-1 h-9 w-full rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] px-3 text-[13px] tabular-nums text-[var(--ms-fg-base)]"
                     />
+                  </div>
+                  <div className="space-y-3 text-[13px] sm:col-span-2">
+                    {extra.map((row, i) => (
+                      <div
+                        key={i}
+                        className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]"
+                      >
+                        {(['name', 'sku', 'price'] as const).map(k => (
+                          <label key={k}>
+                            {k === 'name' ? 'Phiên bản ' + (i + 2) : k === 'sku' ? 'SKU' : 'Giá (₫)'}
+                            <input
+                              className={field}
+                              type={k === 'price' ? 'number' : 'text'}
+                              min={0}
+                              required={k !== 'sku'}
+                              value={row[k]}
+                              onChange={e =>
+                                variants(extra.map((r, j) => (i === j ? { ...r, [k]: e.target.value } : r)))
+                              }
+                            />
+                          </label>
+                        ))}
+                        <Button
+                          variant="text"
+                          type="button"
+                          onClick={() => variants(extra.filter((_, j) => j !== i))}
+                        >
+                          Gỡ
+                        </Button>
+                      </div>
+                    ))}
+                    <Button
+                      variant="tonal"
+                      type="button"
+                      onClick={() => variants([...extra, { name: '', sku: '', price: priceVnd }])}
+                    >
+                      Thêm phiên bản
+                    </Button>
                   </div>
                   {itemMode !== 'SERVICE' && (
                     <div className="sm:col-span-2">
@@ -362,7 +423,7 @@ export default function SellerCatalogNewPage() {
                       </label>
                       <select
                         value={inventoryMode}
-                        onChange={(e) => setInventoryMode(e.target.value as 'TRACKED' | 'UNTRACKED')}
+                        onChange={e => setInventoryMode(e.target.value as 'TRACKED' | 'UNTRACKED')}
                         className="mt-1 h-9 w-full rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] px-3 text-[13px] text-[var(--ms-fg-base)]"
                       >
                         <option value="TRACKED">Theo dõi số lượng tồn kho theo chi nhánh (TRACKED)</option>
@@ -379,7 +440,7 @@ export default function SellerCatalogNewPage() {
               <MercurContainer>
                 <div className="border-b border-[var(--ms-border-base)] px-5 py-3.5">
                   <h2 className="text-[14px] font-semibold text-[var(--ms-fg-base)]">
-                    Tra cứu mã vạch nhanh (S28)
+                    Tra cứu mã vạch nhanh
                   </h2>
                 </div>
                 <div className="space-y-2.5 p-5">
@@ -387,7 +448,7 @@ export default function SellerCatalogNewPage() {
                     <input
                       type="text"
                       value={barcode}
-                      onChange={(e) => setBarcode(e.target.value)}
+                      onChange={e => setBarcode(e.target.value)}
                       placeholder="Nhập mã EAN/UPC..."
                       className="h-8 flex-1 rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] px-2.5 text-[13px] text-[var(--ms-fg-base)]"
                     />
@@ -399,18 +460,14 @@ export default function SellerCatalogNewPage() {
                       <MagnifyingGlass className="size-3.5" /> Tra cứu
                     </button>
                   </div>
-                  {barcodeResult && (
-                    <p className="text-[12px] text-[var(--ms-fg-subtle)]">{barcodeResult}</p>
-                  )}
+                  {barcodeResult && <p className="text-[12px] text-[var(--ms-fg-subtle)]">{barcodeResult}</p>}
                 </div>
               </MercurContainer>
 
               {/* Branch Availability (S21) */}
               <MercurContainer>
                 <div className="flex items-center justify-between border-b border-[var(--ms-border-base)] px-5 py-3.5">
-                  <h2 className="text-[14px] font-semibold text-[var(--ms-fg-base)]">
-                    Chi nhánh mở bán *
-                  </h2>
+                  <h2 className="text-[14px] font-semibold text-[var(--ms-fg-base)]">Chi nhánh mở bán *</h2>
                   <MercurBadge tone="neutral">{selectedLocationIds.length} đã chọn</MercurBadge>
                 </div>
                 <div className="space-y-2 p-5">
@@ -419,7 +476,7 @@ export default function SellerCatalogNewPage() {
                       Cửa hàng chưa có chi nhánh nào. Hãy tạo chi nhánh trước khi thêm sản phẩm.
                     </p>
                   ) : (
-                    locations.map((loc) => (
+                    locations.map(loc => (
                       <label
                         key={loc.id}
                         className="flex cursor-pointer items-start gap-2.5 rounded-md border border-[var(--ms-border-base)] p-2.5 hover:bg-[var(--ms-bg-base-hover)]"
@@ -445,7 +502,7 @@ export default function SellerCatalogNewPage() {
               <div className="flex flex-col gap-2">
                 <button
                   type="submit"
-                  disabled={submitting || locations.length === 0}
+                  disabled={submitting || uploading || !ready || locations.length === 0}
                   data-testid="seller-catalog-submit-btn"
                   className="inline-flex h-9 w-full items-center justify-center rounded-md bg-[var(--ms-brand)] px-4 text-[13px] font-medium text-white hover:bg-[var(--ms-brand-hover)] disabled:opacity-50"
                 >

@@ -1,3 +1,4 @@
+import {ShoppingResume} from '@/components/buyer/shopping'
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
@@ -216,6 +217,7 @@ export default async function HomePage() {
                 <span>{heroBlock?.ctaLabel || 'Khám phá ngay'}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
+              <Link href="/nearby" className="inline-flex min-h-10 items-center gap-2 font-semibold text-emerald-800 underline underline-offset-4">Bản đồ quanh bạn</Link>
               <Link
                 href="/needs"
                 className="inline-flex min-h-[40px] items-center gap-1.5 text-[14px] font-semibold text-[#065F46] underline decoration-[#047857]/45 underline-offset-4 transition-colors duration-150 hover:text-[#064E3B] hover:decoration-[#064E3B]"
@@ -258,6 +260,7 @@ export default async function HomePage() {
       {/* 3. Shop by Category Rail (Canonical taxonomy only) */}
       <CategoryCarousel title="Khám phá theo danh mục" categories={categoryTiles.slice(0, 12)} />
 
+      <ShoppingResume/>
       {/* 4. Shop by Need 3-Column Editorial Cards (aligned directly in Mercur section rhythm) */}
       <section className="mercur-container py-10 lg:py-14">
         <h2 className="covie-type-section mb-6 text-[#252824]">

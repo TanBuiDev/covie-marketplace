@@ -5,6 +5,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { clientApi, CovieCart, CovieMe, CovieMerchantSummary } from '@/lib/covie-api';
 import {
+  broadcastAuthEvent,
+  refreshClientSession,
+  subscribeAuthEvents,
+} from '@/lib/auth/client-refresh';
+import {
   COVIE_AREA_COOKIE,
   CovieAreaPreset,
   resolveAreaPreset,
@@ -28,6 +33,11 @@ interface StorefrontContextValue {
   setAreaNotice: (msg: string | null) => void;
   openCart: () => void;
   closeCart: () => void;
+  favoritedItemIds: ReadonlySet<string>;
+  isItemFavorited: (itemId: string) => boolean;
+  ensureFavoriteHydrated: (itemId: string) => void;
+  toggleFavorite: (itemId: string, itemTitle?: string) => Promise<boolean>;
+  removeFavorite: (itemId: string, itemTitle?: string) => Promise<boolean>;
   refreshSession: () => Promise<void>;
   refreshCarts: () => Promise<void>;
   addToCart: (locationVariantId: string, quantity?: number, itemTitle?: string) => Promise<boolean>;
@@ -62,6 +72,128 @@ export function StorefrontProvider({
 
   // Guard against rapid double-click creating duplicate mutations
   const mutatingRef = useRef(false);
+  const [favState, setFavState] = useState<{ ownerId: string | null; ids: Set<string> }>(() => ({
+    ownerId: null,
+    ids: new Set(),
+  }));
+  const hydratedOwnerRef = useRef<string | null>(null);
+  const hydratedFavIdsRef = useRef<Set<string>>(new Set());
+  const pendingFavIdsRef = useRef<Set<string>>(new Set());
+  const favFlushScheduledRef = useRef(false);
+
+  const currentUserId = user?.id || user?.userId || null;
+  const favoritedItemIds = useMemo(
+    () => (favState.ownerId === currentUserId && currentUserId ? favState.ids : new Set<string>()),
+    [favState, currentUserId]
+  );
+
+  const flushPendingFavorites = useCallback(async () => {
+    favFlushScheduledRef.current = false;
+    if (!currentUserId || pendingFavIdsRef.current.size === 0) return;
+    const batchAll = Array.from(pendingFavIdsRef.current);
+    pendingFavIdsRef.current.clear();
+
+    for (let i = 0; i < batchAll.length; i += 100) {
+      const chunk = batchAll.slice(i, i + 100);
+      const res = await clientApi<{ favoritedItemIds?: string[] }>('/me/favorites/items/status', {
+        method: 'POST',
+        body: { itemIds: chunk },
+      });
+      if (res.ok && Array.isArray(res.data?.favoritedItemIds)) {
+        setFavState((prev) => {
+          const next = new Set(prev.ownerId === currentUserId ? prev.ids : []);
+          for (const id of chunk) next.delete(id);
+          for (const id of res.data!.favoritedItemIds!) next.add(id);
+          return { ownerId: currentUserId, ids: next };
+        });
+      }
+    }
+  }, [currentUserId]);
+
+  const ensureFavoriteHydrated = useCallback(
+    (itemId: string) => {
+      if (!currentUserId || !itemId) return;
+      if (hydratedOwnerRef.current !== currentUserId) {
+        hydratedOwnerRef.current = currentUserId;
+        hydratedFavIdsRef.current.clear();
+        pendingFavIdsRef.current.clear();
+      }
+      if (hydratedFavIdsRef.current.has(itemId)) return;
+      hydratedFavIdsRef.current.add(itemId);
+      pendingFavIdsRef.current.add(itemId);
+      if (!favFlushScheduledRef.current) {
+        favFlushScheduledRef.current = true;
+        queueMicrotask(() => {
+          void flushPendingFavorites();
+        });
+      }
+    },
+    [currentUserId, flushPendingFavorites]
+  );
+
+  const isItemFavorited = useCallback(
+    (itemId: string) => favoritedItemIds.has(itemId),
+    [favoritedItemIds]
+  );
+
+  const removeFavorite = useCallback(
+    async (itemId: string, itemTitle?: string): Promise<boolean> => {
+      if (!currentUserId) return false;
+      hydratedFavIdsRef.current.add(itemId);
+      const res = await clientApi(`/me/favorites/items/${encodeURIComponent(itemId)}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        toast.error(res.error || 'Không thể bỏ khỏi danh sách yêu thích.');
+        return false;
+      }
+      setFavState((prev) => {
+        const next = new Set(prev.ownerId === currentUserId ? prev.ids : []);
+        next.delete(itemId);
+        return { ownerId: currentUserId, ids: next };
+      });
+      toast.success(itemTitle ? `Đã bỏ yêu thích “${itemTitle}”` : 'Đã bỏ khỏi yêu thích');
+      return true;
+    },
+    [currentUserId]
+  );
+
+  const toggleFavorite = useCallback(
+    async (itemId: string, itemTitle?: string): Promise<boolean> => {
+      if (!currentUserId) {
+        const nextUrl = encodeURIComponent(pathname || '/');
+        toast.info('Vui lòng đăng nhập để lưu sản phẩm yêu thích.', {
+          action: {
+            label: 'Đăng nhập',
+            onClick: () => router.push(`/login?returnTo=${nextUrl}`),
+          },
+        });
+        return false;
+      }
+      const currentlyFav = favoritedItemIds.has(itemId);
+      hydratedFavIdsRef.current.add(itemId);
+      if (currentlyFav) {
+        await removeFavorite(itemId, itemTitle);
+        return false;
+      }
+
+      const res = await clientApi(`/me/favorites/items/${encodeURIComponent(itemId)}`, {
+        method: 'PUT',
+      });
+      if (!res.ok) {
+        toast.error(res.error || 'Không thể lưu vào danh sách yêu thích.');
+        return false;
+      }
+      setFavState((prev) => {
+        const next = new Set(prev.ownerId === currentUserId ? prev.ids : []);
+        next.add(itemId);
+        return { ownerId: currentUserId, ids: next };
+      });
+      toast.success(itemTitle ? `Đã thêm “${itemTitle}” vào yêu thích` : 'Đã thêm vào yêu thích');
+      return true;
+    },
+    [currentUserId, favoritedItemIds, pathname, removeFavorite, router]
+  );
 
   const selectAreaPreset = useCallback(
     (idOrLabel: string, customNotice?: string | null) => {
@@ -115,20 +247,35 @@ export function StorefrontProvider({
   const refreshSession = useCallback(async () => {
     setIsAuthLoading(true);
     try {
-      const res = await fetch('/api/session', { credentials: 'include', cache: 'no-store' });
-      const data = (await res.json().catch(() => ({ user: null }))) as { user: CovieMe | null };
-      if (data?.user) {
-        setUser(data.user);
+      const probe = async () => {
+        const res = await fetch('/api/session', { credentials: 'include', cache: 'no-store' });
+        const data = (await res.json().catch(() => ({ user: null }))) as {
+          user: CovieMe | null;
+          status?: string;
+        };
+        return { httpStatus: res.status, data };
+      };
+
+      let result = await probe();
+      if (!result.data?.user && result.data?.status === 'unauthenticated') {
+        const recovered = await refreshClientSession({ passive: true });
+        if (recovered) {
+          result = await probe();
+        }
+      }
+
+      if (result.data?.user) {
+        setUser(result.data.user);
         await Promise.all([refreshCarts(), refreshMerchants()]);
+      } else if (result.httpStatus === 503 || result.data?.status === 'unavailable') {
+        // Temporary backend outage: preserve existing session state instead of forcing fake logout.
       } else {
         setUser(null);
         setCarts([]);
         setMyMerchants([]);
       }
     } catch {
-      setUser(null);
-      setCarts([]);
-      setMyMerchants([]);
+      // Transient network interruption: keep current state intact.
     }
     setIsAuthLoading(false);
   }, [refreshCarts, refreshMerchants]);
@@ -159,31 +306,58 @@ export function StorefrontProvider({
 
   useEffect(() => {
     let active = true;
-    fetch('/api/session', { credentials: 'include', cache: 'no-store' })
-      .then((res) => res.json().catch(() => ({ user: null })))
-      .then(async (data: { user: CovieMe | null }) => {
+    const init = async () => {
+      try {
+        const probe = async () => {
+          const res = await fetch('/api/session', { credentials: 'include', cache: 'no-store' });
+          const data = (await res.json().catch(() => ({ user: null }))) as {
+            user: CovieMe | null;
+            status?: string;
+          };
+          return { httpStatus: res.status, data };
+        };
+        let result = await probe();
         if (!active) return;
-        if (data?.user) {
-          setUser(data.user);
+        if (!result.data?.user && result.data?.status === 'unauthenticated') {
+          const recovered = await refreshClientSession({ passive: true });
+          if (recovered && active) {
+            result = await probe();
+          }
+        }
+        if (!active) return;
+        if (result.data?.user) {
+          setUser(result.data.user);
           await Promise.all([refreshCarts(), refreshMerchants()]);
+        } else if (result.httpStatus === 503 || result.data?.status === 'unavailable') {
+          // Transient backend outage: do not clear client state.
         } else {
           setUser(null);
           setCarts([]);
           setMyMerchants([]);
         }
+      } catch {
+        // Keep existing state on network error.
+      } finally {
         if (active) setIsAuthLoading(false);
-      })
-      .catch(() => {
-        if (!active) return;
+      }
+    };
+    init();
+    const unsubscribe = subscribeAuthEvents((evt) => {
+      if (!active) return;
+      if (evt.type === 'logout') {
         setUser(null);
         setCarts([]);
         setMyMerchants([]);
-        setIsAuthLoading(false);
-      });
+        setIsCartOpen(false);
+      } else if (evt.type === 'login' || evt.type === 'refreshed') {
+        refreshSession();
+      }
+    });
     return () => {
       active = false;
+      unsubscribe();
     };
-  }, [refreshCarts, refreshMerchants]);
+  }, [refreshCarts, refreshMerchants, refreshSession]);
 
   const addToCart = useCallback(
     async (locationVariantId: string, quantity = 1, itemTitle?: string): Promise<boolean> => {
@@ -286,6 +460,7 @@ export function StorefrontProvider({
     setUser(null);
     setCarts([]);
     setMyMerchants([]);
+    broadcastAuthEvent('logout');
     toast.success('Đã đăng xuất');
     router.push('/');
     router.refresh();
@@ -320,6 +495,11 @@ export function StorefrontProvider({
       setAreaNotice,
       openCart: () => setIsCartOpen(true),
       closeCart: () => setIsCartOpen(false),
+      favoritedItemIds,
+      isItemFavorited,
+      ensureFavoriteHydrated,
+      toggleFavorite,
+      removeFavorite,
       refreshSession,
       refreshCarts,
       addToCart,
@@ -341,6 +521,11 @@ export function StorefrontProvider({
       areaNotice,
       selectAreaPreset,
       setSelectedArea,
+      favoritedItemIds,
+      isItemFavorited,
+      ensureFavoriteHydrated,
+      toggleFavorite,
+      removeFavorite,
       refreshSession,
       refreshCarts,
       addToCart,

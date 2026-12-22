@@ -28,6 +28,63 @@ interface InventoryRow {
   version: number;
 }
 
+type MovementType =
+  | 'STOCK_IN'
+  | 'STOCK_OUT'
+  | 'RESERVE'
+  | 'RELEASE_RESERVATION'
+  | 'SALE'
+  | 'ADJUSTMENT_IN'
+  | 'ADJUSTMENT_OUT';
+
+interface MovementRow {
+  id: string;
+  locationVariantId: string;
+  catalogItemId: string;
+  itemName: string;
+  variantId: string;
+  variantName: string;
+  locationId: string;
+  locationName: string;
+  movementType: MovementType;
+  quantity: number;
+  orderId?: string | null;
+  reasonCode?: string | null;
+  note?: string | null;
+  actorUserId?: string | null;
+  actorDisplayName: string;
+  createdAt: string;
+}
+
+interface MovementPage {
+  items: MovementRow[];
+  page: number;
+  size: number;
+  totalElements: number;
+  hasMore: boolean;
+  restrictedByAssignedLocations: boolean;
+}
+
+const MOVEMENT_META: Record<
+  MovementType,
+  { label: string; tone: 'green' | 'orange' | 'blue' | 'neutral' | 'purple' | 'red'; sign: '+' | '-' }
+> = {
+  STOCK_IN: { label: 'Nhập kho', tone: 'green', sign: '+' },
+  STOCK_OUT: { label: 'Xuất kho', tone: 'orange', sign: '-' },
+  RESERVE: { label: 'Giữ chỗ đơn hàng', tone: 'blue', sign: '-' },
+  RELEASE_RESERVATION: { label: 'Giải phóng giữ chỗ', tone: 'neutral', sign: '+' },
+  SALE: { label: 'Xuất bán', tone: 'purple', sign: '-' },
+  ADJUSTMENT_IN: { label: 'Điều chỉnh tăng', tone: 'green', sign: '+' },
+  ADJUSTMENT_OUT: { label: 'Điều chỉnh giảm', tone: 'red', sign: '-' },
+};
+
+const MOVEMENT_REASON_LABELS: Record<string, string> = {
+  MANUAL_ADJUSTMENT: 'Cập nhật thủ công',
+  SUPPLIER_IN: 'Nhập từ nhà cung cấp',
+  COUNT_ADJUST: 'Kiểm kê kho',
+  DAMAGED: 'Hư hỏng / hủy',
+};
+
 /**
  * Ported (L1/L2) from Mercur packages/vendor/src/pages/inventory/inventory-list-page.tsx
  * (MIT, commit fd2167a1a731ec1aadbbb39d68b760add6eda004) wired to MerchantInventoryController (S31–S36).
@@ -43,6 +100,17 @@ export default function SellerInventoryPage() {
   const [draftQty, setDraftQty] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
+
+  const [activeTab, setActiveTab] = useState<'balances' | 'movements'>('balances');
+  const [movements, setMovements] = useState<MovementRow[]>([]);
+  const [movementTotal, setMovementTotal] = useState(0);
+  const [movementPage, setMovementPage] = useState(0);
+  const [movementHasMore, setMovementHasMore] = useState(false);
+  const [movementLocationFilter, setMovementLocationFilter] = useState('ALL');
+  const [movementTypeFilter, setMovementTypeFilter] = useState<'ALL' | MovementType>('ALL');
+  const [movementLoading, setMovementLoading] = useState(false);
+  const [movementError, setMovementError] = useState<string | null>(null);
+  const [restrictedByLocation, setRestrictedByLocation] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,6 +142,47 @@ export default function SellerInventoryPage() {
     });
     return () => controller.abort();
   }, [activeMerchant.id, scopeVersion, refreshTick]);
+
+  useEffect(() => {
+    if (activeTab !== 'movements') return;
+    let active = true;
+    const controller = new AbortController();
+    const qs = new URLSearchParams({
+      page: String(movementPage),
+      size: '20',
+    });
+    if (movementLocationFilter !== 'ALL') qs.set('locationId', movementLocationFilter);
+    if (movementTypeFilter !== 'ALL') qs.set('movementType', movementTypeFilter);
+
+    sellerApi<MovementPage>(activeMerchant.id, `/inventory/movements?${qs.toString()}`, {
+      signal: controller.signal,
+    }).then((res) => {
+      if (!active || controller.signal.aborted) return;
+      if (!res.ok || !res.data) {
+        setMovementError(res.error || `Không thể tải lịch sử biến động (HTTP ${res.status})`);
+        setMovements([]);
+      } else {
+        setMovementError(null);
+        setMovements(res.data.items || []);
+        setMovementTotal(res.data.totalElements ?? 0);
+        setMovementHasMore(Boolean(res.data.hasMore));
+        setRestrictedByLocation(Boolean(res.data.restrictedByAssignedLocations));
+      }
+      setMovementLoading(false);
+    });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [
+    activeMerchant.id,
+    scopeVersion,
+    refreshTick,
+    activeTab,
+    movementPage,
+    movementLocationFilter,
+    movementTypeFilter,
+  ]);
 
   const locationOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -140,17 +249,62 @@ export default function SellerInventoryPage() {
             <button
               type="button"
               onClick={() => {
-                setLoading(true);
+                if (activeTab === 'movements') {
+                  setMovementLoading(true);
+                } else {
+                  setLoading(true);
+                }
                 setRefreshTick((t) => t + 1);
               }}
               className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] px-3 text-[12px] font-medium text-[var(--ms-fg-base)]"
             >
-              <ArrowPath className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <ArrowPath
+                className={`size-3.5 ${(activeTab === 'movements' ? movementLoading : loading) ? 'animate-spin' : ''}`}
+              />
               <span>Làm mới</span>
             </button>
           }
         />
 
+        <div
+          role="tablist"
+          aria-label="Chế độ xem tồn kho"
+          className="inline-flex w-fit items-center gap-1 rounded-lg border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'balances'}
+            data-testid="inventory-tab-balances"
+            onClick={() => setActiveTab('balances')}
+            className={`rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors ${
+              activeTab === 'balances'
+                ? 'bg-[var(--ms-brand)] text-white'
+                : 'text-[var(--ms-fg-subtle)] hover:bg-[var(--ms-bg-base-hover)] hover:text-[var(--ms-fg-base)]'
+            }`}
+          >
+            Tồn kho hiện tại
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'movements'}
+            data-testid="inventory-tab-movements"
+            onClick={() => {
+              setMovementLoading(true);
+              setActiveTab('movements');
+            }}
+            className={`rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors ${
+              activeTab === 'movements'
+                ? 'bg-[var(--ms-brand)] text-white'
+                : 'text-[var(--ms-fg-subtle)] hover:bg-[var(--ms-bg-base-hover)] hover:text-[var(--ms-fg-base)]'
+            }`}
+          >
+            Lịch sử biến động
+          </button>
+        </div>
+
+        {activeTab === 'balances' ? (
         <MercurContainer>
           <div className="flex flex-wrap items-center gap-2 border-b border-[var(--ms-border-base)] px-4 py-3">
             <div className="relative min-w-[200px] flex-1">
@@ -286,6 +440,175 @@ export default function SellerInventoryPage() {
             </div>
           )}
         </MercurContainer>
+        ) : (
+        <MercurContainer data-testid="inventory-movements-panel">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ms-border-base)] px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {locationOptions.length > 0 && (
+                <select
+                  aria-label="Lọc biến động theo chi nhánh"
+                  data-testid="movement-location-filter"
+                  value={movementLocationFilter}
+                  onChange={(e) => {
+                    setMovementLoading(true);
+                    setMovementPage(0);
+                    setMovementLocationFilter(e.target.value);
+                  }}
+                  className="h-8 rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] px-2.5 text-[12px] text-[var(--ms-fg-base)]"
+                >
+                  <option value="ALL">Tất cả chi nhánh được phân quyền</option>
+                  {locationOptions.map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              <select
+                aria-label="Lọc theo loại biến động"
+                data-testid="movement-type-filter"
+                value={movementTypeFilter}
+                onChange={(e) => {
+                  setMovementLoading(true);
+                  setMovementPage(0);
+                  setMovementTypeFilter(e.target.value as 'ALL' | MovementType);
+                }}
+                className="h-8 rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] px-2.5 text-[12px] text-[var(--ms-fg-base)]"
+              >
+                <option value="ALL">Tất cả loại biến động</option>
+                {(Object.keys(MOVEMENT_META) as MovementType[]).map((t) => (
+                  <option key={t} value={t}>
+                    {MOVEMENT_META[t].label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2 text-[12px] text-[var(--ms-fg-subtle)]">
+              {restrictedByLocation && (
+                <MercurBadge tone="blue">Phạm vi chi nhánh được giao</MercurBadge>
+              )}
+              <span>{movementTotal} lượt ghi nhận</span>
+            </div>
+          </div>
+
+          {movementError ? (
+            <div role="alert" className="p-8 text-center text-[13px] text-[var(--ms-fg-error)]">
+              {movementError}
+            </div>
+          ) : movementLoading ? (
+            <div className="p-10 text-center text-[13px] text-[var(--ms-fg-muted)]">
+              Đang tải lịch sử biến động tồn kho...
+            </div>
+          ) : movements.length === 0 ? (
+            <div className="p-10 text-center text-[13px] text-[var(--ms-fg-muted)]">
+              Chưa có biến động tồn kho nào phù hợp với bộ lọc.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-[13px]">
+                <thead>
+                  <tr className="border-b border-[var(--ms-border-base)] bg-[var(--ms-bg-subtle)] text-[11px] font-medium uppercase tracking-wide text-[var(--ms-fg-muted)]">
+                    <th className="px-5 py-2.5">Thời gian</th>
+                    <th className="px-4 py-2.5">Sản phẩm &amp; Chi nhánh</th>
+                    <th className="px-4 py-2.5">Loại biến động</th>
+                    <th className="px-4 py-2.5 text-right">Số lượng</th>
+                    <th className="px-4 py-2.5">Người thực hiện</th>
+                    <th className="px-5 py-2.5">Ghi chú / Đơn hàng</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--ms-border-base)]">
+                  {movements.map((m) => {
+                    const meta = MOVEMENT_META[m.movementType] ?? {
+                      label: 'Biến động kho',
+                      tone: 'neutral' as const,
+                      sign: '+' as const,
+                    };
+                    const reasonLabel = m.reasonCode
+                      ? MOVEMENT_REASON_LABELS[m.reasonCode] ?? 'Thao tác hệ thống'
+                      : null;
+                    return (
+                      <tr
+                        key={m.id}
+                        data-testid={`movement-row-${m.id}`}
+                        className="transition-colors hover:bg-[var(--ms-bg-base-hover)]"
+                      >
+                        <td className="whitespace-nowrap px-5 py-3 text-[12px] tabular-nums text-[var(--ms-fg-subtle)]">
+                          {new Date(m.createdAt).toLocaleString('vi-VN')}
+                        </td>
+                        <td className="px-4 py-3">
+                          <Link
+                            href={`/seller/catalog/${m.catalogItemId}`}
+                            className="font-medium text-[var(--ms-fg-base)] hover:text-[var(--ms-fg-interactive)] hover:underline"
+                          >
+                            {m.itemName}
+                          </Link>
+                          <p className="text-[11px] text-[var(--ms-fg-subtle)]">
+                            {m.variantName} · {m.locationName}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <MercurBadge tone={meta.tone}>{meta.label}</MercurBadge>
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono text-[12px] font-semibold tabular-nums text-[var(--ms-fg-base)]">
+                          {meta.sign}
+                          {m.quantity}
+                        </td>
+                        <td className="px-4 py-3 text-[12px] text-[var(--ms-fg-base)]">
+                          {m.actorDisplayName}
+                        </td>
+                        <td className="px-5 py-3 text-[12px] text-[var(--ms-fg-subtle)]">
+                          {m.note || reasonLabel || '—'}
+                          {m.orderId && (
+                            <span className="ml-2 inline-block">
+                              <Link
+                                href={`/seller/orders/${m.orderId}`}
+                                className="font-medium text-[var(--ms-fg-interactive)] hover:underline"
+                              >
+                                Xem đơn
+                              </Link>
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {(movementPage > 0 || movementHasMore) && (
+                <div className="flex items-center justify-between border-t border-[var(--ms-border-base)] px-5 py-3 text-[12px] text-[var(--ms-fg-subtle)]">
+                  <span>Trang {movementPage + 1}</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={movementPage === 0}
+                      onClick={() => {
+                        setMovementLoading(true);
+                        setMovementPage((p) => Math.max(0, p - 1));
+                      }}
+                      className="rounded border border-[var(--ms-border-base)] px-2.5 py-1 text-[12px] disabled:opacity-40"
+                    >
+                      Trang trước
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!movementHasMore}
+                      onClick={() => {
+                        setMovementLoading(true);
+                        setMovementPage((p) => p + 1);
+                      }}
+                      className="rounded border border-[var(--ms-border-base)] px-2.5 py-1 text-[12px] disabled:opacity-40"
+                    >
+                      Trang sau
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </MercurContainer>
+        )}
       </div>
     </SingleColumnPage>
   );

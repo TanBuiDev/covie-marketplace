@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { ChatReports } from '@/components/chat/reports';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
   IconRefresh,
@@ -302,6 +303,7 @@ export default function AdminModerationPage() {
           <IconRefresh className="size-4" /> Làm mới
         </Button>
       </PageHeader>
+      <ChatReports />
 
       {error && <AdminErrorBanner message={error} onRetry={() => void loadCases(true)} />}
 

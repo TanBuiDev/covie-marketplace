@@ -61,8 +61,12 @@ function GoogleMark() {
   );
 }
 
+import { safeReturnTo } from '@/lib/auth/return-to';
+
 interface GoogleAuthButtonProps {
   intent?: GoogleAuthIntent;
+  rememberMe?: boolean;
+  returnTo?: string;
   label?: string;
   variant?: 'primary' | 'secondary';
   testId?: string;
@@ -70,12 +74,15 @@ interface GoogleAuthButtonProps {
 
 export function GoogleAuthButton({
   intent = 'LOGIN',
+  rememberMe = false,
+  returnTo = '/',
   label = 'Tiếp tục với Google',
   variant = 'secondary',
   testId = 'google-auth-btn',
 }: GoogleAuthButtonProps) {
   const { status, retry } = useGoogleAuthConfigured();
-  const href = `/api/v1/auth/google/start?intent=${encodeURIComponent(intent)}`;
+  const safeDest = safeReturnTo(returnTo);
+  const href = `/api/v1/auth/google/start?intent=${encodeURIComponent(intent)}&rememberMe=${rememberMe ? 'true' : 'false'}&returnTo=${encodeURIComponent(safeDest)}`;
 
   const baseClass =
     variant === 'primary'

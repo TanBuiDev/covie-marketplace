@@ -59,8 +59,7 @@ export const UserDropdown = ({
           </div>
         ) : (
           <div className="p-1">
-            <NavigationItem href="/login">Login</NavigationItem>
-            <NavigationItem href="/register">Register</NavigationItem>
+            <NavigationItem href="/login">Đăng nhập / Đăng ký</NavigationItem>
           </div>
         )}
       </Dropdown>

@@ -1,0 +1,15 @@
+**
+!apps/web-mercur/
+!apps/web-mercur/**
+**/.env*
+**/.local
+**/node_modules
+**/.next
+**/.git
+**/*.log
+**/*.pem
+**/*.key
+**/*.tsbuildinfo
+**/.npmrc
+**/coverage
+**/test-results

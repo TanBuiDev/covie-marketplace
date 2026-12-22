@@ -1,14 +1,25 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { clientApi } from '@/lib/covie-api';
+import { broadcastAuthEvent } from '@/lib/auth/client-refresh';
+import { safeReturnTo } from '@/lib/auth/return-to';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 import { GoogleAuthButton, type GoogleAuthIntent } from './GoogleAuthButton';
+
+interface OnboardingTicketStatus {
+  valid: boolean;
+  purpose?: string | null;
+  emailMasked?: string | null;
+  expiresAt?: string | null;
+  rememberMe?: boolean;
+  returnTo?: string | null;
+}
 
 interface ActionPasswordFormProps {
   endpoint: '/auth/onboarding/set-password' | '/auth/password/reset-with-google';
@@ -38,7 +49,27 @@ export function ActionPasswordForm({
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [ticketStatus, setTicketStatus] = useState<OnboardingTicketStatus | null>(null);
   const errorBoxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/v1/auth/onboarding/status', {
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    })
+      .then((res) => (res.ok ? (res.json() as Promise<OnboardingTicketStatus>) : null))
+      .then((data) => {
+        if (active && data) setTicketStatus(data);
+      })
+      .catch(() => {
+        // non-fatal status probe
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const hasConfirm = confirmPassword.length > 0;
   const isMatch = hasConfirm && password.length > 0 && confirmPassword === password;
@@ -60,7 +91,7 @@ export function ActionPasswordForm({
     }
 
     setSubmitting(true);
-    const res = await clientApi(endpoint, {
+    const res = await clientApi<{ returnTo?: string | null }>(endpoint, {
       method: 'POST',
       body: { password },
     });
@@ -76,9 +107,11 @@ export function ActionPasswordForm({
       return;
     }
 
+    const nextPath = safeReturnTo(res.data?.returnTo ?? ticketStatus?.returnTo);
+    broadcastAuthEvent('login');
     await refreshSession();
     toast.success(successToast);
-    router.push('/');
+    router.push(nextPath);
     router.refresh();
   };
 
@@ -96,6 +129,21 @@ export function ActionPasswordForm({
           </span>
           <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[#252824]">{title}</h1>
           <p className="mt-1.5 text-[14px] leading-relaxed text-[#555C54]">{subtitle}</p>
+          {ticketStatus?.valid && ticketStatus.emailMasked && (
+            <p className="mt-2 inline-flex rounded-full bg-[#FAF8F4] px-3 py-1 text-[12px] font-medium text-[#252824]">
+              Email xác thực: {ticketStatus.emailMasked}
+              {ticketStatus.rememberMe ? ' · Ghi nhớ 30 ngày' : ''}
+            </p>
+          )}
+          {ticketStatus && !ticketStatus.valid && (
+            <p
+              role="status"
+              data-testid="action-ticket-missing"
+              className="mt-3 rounded-xl border border-[#E5C99B] bg-[#FDF6E9] px-3.5 py-2 text-[12px] font-medium text-[#7A4F0B]"
+            >
+              Chưa phát hiện phiên xác thực Google hợp lệ hoặc phiên đã hết hạn. Vui lòng xác thực Google bên dưới để nhận liên kết mới.
+            </p>
+          )}
         </div>
 
         {error && (

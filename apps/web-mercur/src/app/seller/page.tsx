@@ -26,6 +26,7 @@ import {
 import { formatVnd } from '@/lib/covie-api';
 import { getOrderStatusMeta, isTerminalOrderStatus } from '@/lib/order-status';
 import { useSeller } from '@/components/seller-core/seller-context';
+import { SellerWorkCenter } from '@/components/seller-core/work-center';
 import { normalizeSellerList, sellerApi } from '@/components/seller-core/seller-api';
 import {
   MercurBadge,
@@ -341,6 +342,8 @@ export default function SellerOverviewPage() {
             </>
           }
         />
+
+        <SellerWorkCenter key={activeMerchant.id + scopeVersion} merchant={activeMerchant.id} refreshTick={refreshTick} />
 
         {/* KPI Cards Row */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

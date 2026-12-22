@@ -28,7 +28,7 @@ export function Button({
     }`,
     tonal:
       "bg-action-secondary hover:bg-action-secondary-hover active:bg-action-secondary-pressed text-action-on-secondary",
-    text: "bg-primary dark:bg-primary hover:bg-action-secondary-hover active:bg-action-secondary-pressed text-primary",
+    text: "bg-transparent hover:bg-emerald-50 hover:text-emerald-900 active:bg-emerald-100 text-primary dark:text-emerald-200",
     destructive: `text-negative-on-primary bg-negative hover:bg-negative-hover active:bg-negative-pressed ${
       loading && "button-text-filled"
     }`,

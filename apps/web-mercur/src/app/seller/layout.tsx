@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Buildings, ArrowUpRightOnBox, ExclamationCircle } from '@medusajs/icons';
 import type { CovieMe, CovieMerchantSummary } from '@/lib/covie-api';
+import { ssrRefreshUrl } from '@/lib/auth/ssr-refresh';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { SellerProvider } from '@/components/seller-core/seller-context';
 import {
@@ -163,7 +164,8 @@ export default async function SellerRootLayout({ children }: { children: React.R
   const session = await getSellerSession();
 
   if (session.kind === 'unauthenticated') {
-    redirect('/login?next=/seller');
+    const requestedPath = (await headers()).get('x-covie-pathname') || '/seller';
+    redirect(ssrRefreshUrl(requestedPath.startsWith('/seller') ? requestedPath : '/seller'));
   }
 
   if (session.kind === 'error') {

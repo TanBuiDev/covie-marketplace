@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { ChatStart } from '@/components/chat/chat-links';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, ArrowRight, CheckCircle2, MessageSquare, Store, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -215,6 +216,7 @@ export default function BuyerNeedDetailPage() {
                   </span>
                 </div>
 
+                <ChatStart topic="NEED" subjectId={resp.id} />
                 {resp.note && (
                   <p className="mt-3 rounded-xl bg-[#FAF8F4] px-4 py-3 text-[14px] text-[#252824]">
                     “{resp.note}”

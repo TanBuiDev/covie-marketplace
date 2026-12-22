@@ -75,8 +75,10 @@ export const SELLER_ROUTE_PERMISSIONS: Record<
   MerchantCapabilityCode | MerchantCapabilityCode[]
 > = {
   '/seller': 'VIEW_MERCHANT',
+  '/seller/calendar':'VIEW_ORDERS',
   '/seller/orders': 'VIEW_ORDERS',
   '/seller/support': 'VIEW_ORDERS',
+  '/seller/messages': 'PROCESS_ORDERS',
   '/seller/needs': 'VIEW_NEEDS',
   '/seller/catalog': 'VIEW_MERCHANT',
   '/seller/catalog/new': 'MANAGE_CATALOG_STRUCTURE',

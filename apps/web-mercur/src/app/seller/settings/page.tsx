@@ -1,20 +1,24 @@
 'use client';
 
+import {ShowcaseEditor} from '@/components/seller-core/showcase-editor'
 import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
+
 import { ArrowPath } from '@medusajs/icons';
+import Link from 'next/link';
 import { toast } from 'sonner';
-import { formatMerchantRoleVi, formatMerchantStatusVi } from '@/lib/order-status';
-import { useSeller } from '@/components/seller-core/seller-context';
-import { sellerApi } from '@/components/seller-core/seller-api';
+
+import { ContactEditor, type Contact as MerchantContactRow } from '@/components/seller-core/contact-editor';
 import {
   MercurBadge,
   MercurContainer,
   MercurPageHeader,
   SectionRow,
   SingleColumnPage,
-  TwoColumnPage,
+  TwoColumnPage
 } from '@/components/seller-core/page-layouts';
+import { sellerApi } from '@/components/seller-core/seller-api';
+import { useSeller } from '@/components/seller-core/seller-context';
+import { formatMerchantRoleVi, formatMerchantStatusVi } from '@/lib/order-status';
 
 interface MerchantDetailPayload {
   id: string;
@@ -25,13 +29,6 @@ interface MerchantDetailPayload {
   version: number;
 }
 
-interface MerchantContactRow {
-  id: string;
-  type: string;
-  value: string;
-  label?: string;
-}
-
 /**
  * Ported (L1/L2) from Mercur packages/vendor/src/pages/settings/store/store-detail-page.tsx
  * (MIT, commit fd2167a1a731ec1aadbbb39d68b760add6eda004) — S65, S67, S70, S71.
@@ -39,6 +36,7 @@ interface MerchantContactRow {
 export default function SellerSettingsPage() {
   const { activeMerchant, scopeVersion, refreshMerchants, user } = useSeller();
   const [detail, setDetail] = useState<MerchantDetailPayload | null>(null);
+  const [contactError, setContactError] = useState(false);
   const [contacts, setContacts] = useState<MerchantContactRow[]>([]);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -50,7 +48,7 @@ export default function SellerSettingsPage() {
     const controller = new AbortController();
     Promise.all([
       sellerApi<MerchantDetailPayload>(activeMerchant.id, '', { signal: controller.signal }),
-      sellerApi<MerchantContactRow[]>(activeMerchant.id, '/contacts', { signal: controller.signal }),
+      sellerApi<MerchantContactRow[]>(activeMerchant.id, '/contacts', { signal: controller.signal })
     ]).then(([mRes, cRes]) => {
       if (controller.signal.aborted) return;
       if (mRes.ok && mRes.data) {
@@ -58,6 +56,7 @@ export default function SellerSettingsPage() {
         setName(mRes.data.name || '');
         setDescription(mRes.data.description || '');
       }
+      setContactError(!cRes.ok);
       setContacts(cRes.ok && Array.isArray(cRes.data) ? cRes.data : []);
       setLoading(false);
     });
@@ -71,7 +70,7 @@ export default function SellerSettingsPage() {
     const res = await sellerApi<MerchantDetailPayload>(activeMerchant.id, '', {
       method: 'PATCH',
       headers: { 'If-Match': `"v${detail.version}"` },
-      body: { name: name.trim(), description: description.trim() },
+      body: { name: name.trim(), description: description.trim() }
     });
     setSaving(false);
     if (!res.ok) {
@@ -80,21 +79,24 @@ export default function SellerSettingsPage() {
     }
     toast.success('Đã cập nhật hồ sơ cửa hàng.');
     await refreshMerchants();
-    setRefreshTick((t) => t + 1);
+    setRefreshTick(t => t + 1);
   };
 
   return (
     <SingleColumnPage>
-      <div data-testid="seller-settings-page" className="flex flex-col gap-y-3">
+      <div
+        data-testid="seller-settings-page"
+        className="flex flex-col gap-y-3"
+      >
         <MercurPageHeader
           title="Cài đặt cửa hàng"
-          subtitle="Quản lý tên hiển thị, mô tả thương hiệu, kênh liên hệ công khai và liên kết tài khoản bảo mật (S65, S67, S71)."
+          subtitle="Quản lý tên hiển thị, mô tả thương hiệu, kênh liên hệ công khai và liên kết tài khoản bảo mật."
           actions={
             <button
               type="button"
               onClick={() => {
                 setLoading(true);
-                setRefreshTick((t) => t + 1);
+                setRefreshTick(t => t + 1);
               }}
               className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] px-3 text-[12px] font-medium text-[var(--ms-fg-base)]"
             >
@@ -106,10 +108,11 @@ export default function SellerSettingsPage() {
 
         <TwoColumnPage>
           <TwoColumnPage.Main>
+            {detail?.id===activeMerchant.id&&!loading&&<MercurContainer><ShowcaseEditor key={detail.id} version={detail.version} id={detail.id} name={detail.name} onSaved={version=>setDetail({...detail,version})}/></MercurContainer>}
             <MercurContainer>
               <div className="border-b border-[var(--ms-border-base)] px-6 py-3.5">
                 <h2 className="text-[14px] font-semibold text-[var(--ms-fg-base)]">
-                  Hồ sơ cửa hàng (ETag If-Match)
+                  Hồ sơ cửa hàng
                 </h2>
               </div>
               {loading ? (
@@ -117,9 +120,15 @@ export default function SellerSettingsPage() {
                   Đang tải hồ sơ cửa hàng...
                 </p>
               ) : (
-                <form onSubmit={(e) => void handleSave(e)} className="space-y-4 p-6">
+                <form
+                  onSubmit={e => void handleSave(e)}
+                  className="space-y-4 p-6"
+                >
                   <div>
-                    <label htmlFor="store-name" className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]">
+                    <label
+                      htmlFor="store-name"
+                      className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]"
+                    >
                       Tên cửa hàng
                     </label>
                     <input
@@ -127,12 +136,15 @@ export default function SellerSettingsPage() {
                       required
                       maxLength={180}
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      onChange={e => setName(e.target.value)}
                       className="mt-1 h-9 w-full rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] px-3 text-[13px] text-[var(--ms-fg-base)]"
                     />
                   </div>
                   <div>
-                    <label htmlFor="store-desc" className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]">
+                    <label
+                      htmlFor="store-desc"
+                      className="block text-[12px] font-medium text-[var(--ms-fg-subtle)]"
+                    >
                       Giới thiệu cửa hàng
                     </label>
                     <textarea
@@ -140,7 +152,7 @@ export default function SellerSettingsPage() {
                       rows={4}
                       maxLength={5000}
                       value={description}
-                      onChange={(e) => setDescription(e.target.value)}
+                      onChange={e => setDescription(e.target.value)}
                       className="mt-1 w-full rounded-md border border-[var(--ms-border-strong)] bg-[var(--ms-bg-field)] p-3 text-[13px] text-[var(--ms-fg-base)]"
                     />
                   </div>
@@ -159,18 +171,19 @@ export default function SellerSettingsPage() {
             <MercurContainer>
               <div className="border-b border-[var(--ms-border-base)] px-6 py-3.5">
                 <h2 className="text-[14px] font-semibold text-[var(--ms-fg-base)]">
-                  Kênh liên hệ công khai ({contacts.length})
+                  Điện thoại, Zalo và Messenger ({contacts.length})
                 </h2>
               </div>
               <div className="divide-y divide-[var(--ms-border-base)]">
-                {contacts.length === 0 ? (
-                  <p className="p-6 text-[13px] text-[var(--ms-fg-muted)]">
-                    Chưa có kênh liên hệ bổ sung nào được đăng ký.
-                  </p>
+                {contactError ? (
+                  <p className="p-5">Không tải được liên hệ. Kiểm tra quyền quản lý cửa hàng.</p>
                 ) : (
-                  contacts.map((c) => (
-                    <SectionRow key={c.id} title={c.label || c.type} value={c.value} />
-                  ))
+                  <ContactEditor
+                    key={activeMerchant.id}
+                    merchant={activeMerchant.id}
+                    rows={contacts}
+                    refresh={() => setRefreshTick(t => t + 1)}
+                  />
                 )}
               </div>
             </MercurContainer>
@@ -184,18 +197,25 @@ export default function SellerSettingsPage() {
                 </h2>
               </div>
               <div className="divide-y divide-[var(--ms-border-base)]">
-                <SectionRow title="Slug" value={detail?.slug || activeMerchant.slug} />
+                <SectionRow
+                  title="Slug"
+                  value={detail?.slug || activeMerchant.slug}
+                />
                 <SectionRow
                   title="Trạng thái"
-                  value={
-                    (() => {
-                      const st = formatMerchantStatusVi(detail?.status || activeMerchant.status);
-                      return <MercurBadge tone={st.mercurTone}>{st.label}</MercurBadge>;
-                    })()
-                  }
+                  value={(() => {
+                    const st = formatMerchantStatusVi(detail?.status || activeMerchant.status);
+                    return <MercurBadge tone={st.mercurTone}>{st.label}</MercurBadge>;
+                  })()}
                 />
-                <SectionRow title="Tài khoản đăng nhập" value={user.email || '—'} />
-                <SectionRow title="Vai trò tại cửa hàng" value={formatMerchantRoleVi(activeMerchant.currentUserRole)} />
+                <SectionRow
+                  title="Tài khoản đăng nhập"
+                  value={user.email || '—'}
+                />
+                <SectionRow
+                  title="Vai trò tại cửa hàng"
+                  value={formatMerchantRoleVi(activeMerchant.currentUserRole)}
+                />
               </div>
               <div className="flex flex-wrap gap-2 border-t border-[var(--ms-border-base)] px-6 py-4 text-[12px]">
                 <Link

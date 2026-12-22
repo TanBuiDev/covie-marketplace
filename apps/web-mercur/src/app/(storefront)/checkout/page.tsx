@@ -1,6 +1,9 @@
 'use client';
 
-import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import {CheckoutOffers,Saved} from '@/components/deals/offers'
+import type {Saving} from '@/lib/deals'
+import {SlotPicker,stamp} from "@/components/appointments/booking"
+import React, { useCallback,Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -28,6 +31,7 @@ interface SavedAddress {
 interface CheckoutPreviewResponse {
   checkoutToken: string;
   expiresAt?: string;
+  promotion?:Saving;
   subtotal?: number;
   shippingFee?: number | null;
   total?: number | null;
@@ -58,20 +62,16 @@ function CheckoutInner() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentOption>('COD');
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string>('');
+  const [code,voucher]=useState('');
   const [preview, setPreview] = useState<CheckoutPreviewResponse | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [quoteExpired, setQuoteExpired] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [servicePref] = useState<{ preferredDate?: string; preferredSlot?: string } | null>(() => {
-    if (typeof window === 'undefined') return null;
-    try {
-      const raw = sessionStorage.getItem('covie_service_schedule_pref');
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  });
-
+  const [appointment,setAppointment]=useState({start:'',required:true})
+ const [refreshSlots,refresh]=useState(0)
+ const slotChange=useCallback((start:string,required:boolean)=>{
+ setAppointment(old=>old.start===start&&old.required===required?old:{start,required})
+ },[])
   // Guard against double-click submitting checkout commit twice
   const submittingRef = useRef(false);
 
@@ -81,6 +81,14 @@ function CheckoutInner() {
   );
 
   const isServiceCart = !isNeedCheckout && selectedCart?.cartType === 'SERVICE';
+  const needTime=isServiceCart&&appointment.required&&!appointment.start
+  const savedSlot=useMemo(()=>{
+    if(!isServiceCart||typeof window==='undefined')return undefined
+    try{
+     const pref=JSON.parse(sessionStorage.getItem('covie_service_schedule_pref')||'null')
+     return pref?.start&&Number.isFinite(Date.parse(pref.start))&&selectedCart?.items.some(i=>i.locationVariantId===pref.offer)?String(pref.start):undefined
+    }catch{return undefined}
+  },[isServiceCart,selectedCart])
   const effectiveFulfillment: FulfillmentOption = isServiceCart
     ? 'SERVICE'
     : fulfillmentMethod === 'SERVICE'
@@ -121,6 +129,7 @@ function CheckoutInner() {
       method: 'POST',
       body: {
         source,
+        voucherCode: !isNeedCheckout&&code?code:undefined,
         fulfillmentMethod: effectiveFulfillment,
         addressId: needsAddress ? selectedAddressId || undefined : undefined,
         paymentMethod,
@@ -156,7 +165,7 @@ function CheckoutInner() {
       headers: {
         'Idempotency-Key': `checkout-${preview.checkoutToken.slice(0, 48)}`,
       },
-      body: { checkoutToken: preview.checkoutToken },
+      body: { checkoutToken: preview.checkoutToken,appointmentStart:isServiceCart&&appointment.start?appointment.start:undefined },
     });
     setBusy(false);
     submittingRef.current = false;
@@ -164,7 +173,7 @@ function CheckoutInner() {
     if (!res.ok) {
       const msg = res.error || 'Đặt hàng thất bại. Vui lòng tính lại báo giá và thử lại.';
       if (res.status === 409 || res.status === 410 || res.status === 422) {
-        setQuoteExpired(true);
+        setQuoteExpired(true);refresh(i=>i+1);
         setPreview(null);
       }
       setPreviewError(msg);
@@ -172,6 +181,7 @@ function CheckoutInner() {
       return;
     }
 
+    if(isServiceCart){try{sessionStorage.removeItem('covie_service_schedule_pref')}catch{/* No stored preference. */}}
     await refreshCarts();
     const createdOrderId = res.data?.id || res.data?.orderId || res.data?.order?.id;
     toast.success('Đặt hàng thành công!');
@@ -231,7 +241,7 @@ function CheckoutInner() {
                       key={c.id}
                       type="button"
                       onClick={() => {
-                        setSelectedCartId(c.id);
+                        setSelectedCartId(c.id);voucher('');
                         setPreview(null);
                         setPreviewError(null);
                         setQuoteExpired(false);
@@ -263,7 +273,7 @@ function CheckoutInner() {
                   <Truck className="h-5 w-5 text-[#047857]" aria-hidden="true" />
                 )}
                 <span>
-                  2. {isServiceCart ? 'Địa chỉ & thời gian dự kiến' : 'Hình thức nhận hàng'}
+                  2. {isServiceCart ? 'Địa chỉ và giờ hẹn' : 'Hình thức nhận hàng'}
                 </span>
               </h2>
 
@@ -272,15 +282,7 @@ function CheckoutInner() {
                   <div className="rounded-xl border-2 border-[#047857] bg-[#E6F3EB]/50 px-4 py-3 text-[14px] font-semibold text-[#252824]">
                     Thực hiện dịch vụ tận nơi theo địa chỉ đã chọn
                   </div>
-                  {servicePref?.preferredDate && (
-                    <p className="rounded-xl bg-[#FAF8F4] px-3.5 py-2.5 text-[13px] text-[#555C54]">
-                      Khung giờ bạn ưu tiên:{' '}
-                      <strong className="text-[#252824]">
-                        {servicePref.preferredDate} ({servicePref.preferredSlot})
-                      </strong>{' '}
-                      — nhà cung cấp sẽ liên hệ xác nhận lịch ngay sau khi tiếp nhận đơn.
-                    </p>
-                  )}
+                  {selectedCart?.merchantLocationId&&<SlotPicker key={selectedCart.id} location={selectedCart.merchantLocationId} onChange={slotChange} initial={savedSlot} refresh={refreshSlots}/>}
                 </div>
               ) : (
                 <div
@@ -400,6 +402,7 @@ function CheckoutInner() {
               Kiểm tra tổng tiền và phí giao nhận theo khu vực trước khi xác nhận đặt đơn.
             </p>
 
+            {!isNeedCheckout&&selectedCart?.merchantLocationId&&<CheckoutOffers location={selectedCart.merchantLocationId} code={code} disabled={busy} choose={v=>{voucher(v);setPreview(null);setPreviewError(null);setQuoteExpired(false)}}/>}
             {previewError && (
               <div
                 role="alert"
@@ -428,7 +431,7 @@ function CheckoutInner() {
                 className="mt-5 space-y-2.5 rounded-2xl border border-[#DEDAD1] bg-white p-4 text-[14px]"
               >
                 <div className="flex justify-between text-[#555C54]">
-                  <span>Tiền hàng / dịch vụ</span>
+                  <span>{preview.promotion?.itemDiscount?'Tiền hàng sau giảm':'Tiền hàng / dịch vụ'}</span>
                   <span className="font-semibold tabular-nums text-[#252824]">
                     {formatVnd(preview.subtotal)}
                   </span>
@@ -436,13 +439,14 @@ function CheckoutInner() {
                 <div className="flex justify-between text-[#555C54]">
                   <span>Phí giao nhận</span>
                   <span className="font-semibold tabular-nums text-[#252824]">
-                    {preview.shippingFeePending || preview.shippingFee == null
+                    {preview.shippingFee==null&&effectiveFulfillment!=='SELLER_DELIVERY'?'Không áp dụng':preview.shippingFeePending || preview.shippingFee == null
                       ? 'Thỏa thuận với cửa hàng'
                       : formatVnd(preview.shippingFee)}
                   </span>
                 </div>
+                <Saved value={preview.promotion}/>
                 <div className="flex justify-between border-t border-[#DEDAD1] pt-3 text-[17px] font-bold text-[#252824]">
-                  <span>Tổng thanh toán</span>
+                  <span>{preview.total==null?'Tạm tính chưa gồm phí giao':'Tổng thanh toán'}</span>
                   <span className="tabular-nums text-[#252824]">
                     {formatVnd(preview.total ?? preview.knownTotal ?? preview.subtotal)}
                   </span>
@@ -450,10 +454,11 @@ function CheckoutInner() {
               </div>
             )}
 
-            <div className="mt-5 space-y-2.5">
+            {isServiceCart&&appointment.start&&<p className="mt-3 font-semibold text-emerald-800">Lịch hẹn · {stamp(appointment.start)}</p>}
+ <div className="mt-5 space-y-2.5">
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy||needTime}
                 onClick={handlePreview}
                 data-testid="checkout-preview-btn"
                 className="flex h-11 w-full items-center justify-center rounded-full border border-[#797F75] bg-white text-[14px] font-semibold text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] disabled:cursor-not-allowed disabled:border-[#DEDAD1] disabled:bg-[#EBE9E3] disabled:text-[#62685F]"
@@ -463,7 +468,7 @@ function CheckoutInner() {
 
               <button
                 type="button"
-                disabled={busy || !preview?.checkoutToken}
+                disabled={busy || needTime || !preview?.checkoutToken}
                 onClick={handleCommit}
                 data-testid="checkout-commit-btn"
                 className="covie-btn-primary flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#047857] text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-[#065F46] active:bg-[#064E3B] disabled:cursor-not-allowed disabled:bg-[#EBE9E3] disabled:text-[#62685F]"
