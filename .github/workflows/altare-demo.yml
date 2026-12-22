@@ -1,0 +1,48 @@
+name: Altare demo bundle
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Package demo API and Mercur
+        env:
+          COVIE_API_INTERNAL_URL: http://127.0.0.1:8081
+          COVIE_STANDALONE: 'true'
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          set -eu
+          test -f apps/api/src/main/resources/db/migration/future/V050__merchant_deals.sql
+          mkdir bundle
+          (cd apps/api && bash mvnw -B -Dtest=JobFailureEmailTest package)
+          cp apps/api/target/covie-api-0.1.0-SNAPSHOT.jar bundle/api.jar
+          npm install --global pnpm@11.27.1
+          cd apps/web-mercur
+          pnpm install --frozen-lockfile
+          pnpm typecheck
+          pnpm build
+          test -s .next/standalone/server.js
+          cp -r .next/static .next/standalone/.next/
+          cp -r public .next/standalone/
+          tar czf ../../bundle/web.tgz -C .next/standalone .
+          cd ../../bundle
+          sha256sum api.jar web.tgz > SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: demo-${{ github.sha }}
+          path: bundle/
+          retention-days: 2
