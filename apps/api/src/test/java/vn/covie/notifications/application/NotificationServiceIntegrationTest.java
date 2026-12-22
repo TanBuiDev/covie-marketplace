@@ -32,6 +32,49 @@ class NotificationServiceIntegrationTest extends PostgresIntegrationTest {
     @Autowired vn.covie.outbox.application.OutboxProcessor processor;
 
     @Test
+    @Transactional
+    void pushRespectsMutedTopicsAndRevocationAndRetiresExpiredDevices() throws Exception {
+        var sender = org.mockito.Mockito.mock(WebPushSender.class);
+        var endpoint = "https://fcm.googleapis.com/fcm/send/test-only";
+        org.mockito.Mockito.when(sender.publicKey()).thenReturn("test");
+        org.mockito.Mockito.when(sender.send(endpoint)).thenReturn(201,410);
+        var actor = org.mockito.Mockito.mock(vn.covie.auth.security.CurrentActorProvider.class);
+        var user = UUID.randomUUID();
+        var session = UUID.randomUUID();
+        users.saveAndFlush(UserEntity.active(user,"Push test",Instant.now()));
+        jdbc.update("""
+            insert into auth_sessions(id,user_id,token_family_id,created_at,last_used_at,expires_at)
+            values (?,?,gen_random_uuid(),now(),now(),now()+interval '1 day')
+            """,session,user);
+        org.mockito.Mockito.when(actor.currentActor()).thenReturn(new vn.covie.shared.security.CurrentActor(
+                user,java.util.Set.of(vn.covie.shared.security.SystemRole.USER),session));
+        var controller = new vn.covie.notifications.api.PushController(actor,jdbc,sender,
+                org.mockito.Mockito.mock(org.springframework.data.redis.core.StringRedisTemplate.class));
+        var worker = new PushDispatcher(jdbc,sender);
+        controller.register(new vn.covie.notifications.api.PushController.Subscription(endpoint));
+        assertThat(controller.settings().subscribed()).isTrue();
+        controller.preferences(new vn.covie.notifications.api.PushController.Preferences(java.util.Set.of(PushCategory.MESSAGE)));
+        service.createFromOutbox(null,user,NotificationType.CHAT_MESSAGE,"Chat","Chat","CHAT",UUID.randomUUID(),Map.of());
+        assertThat(jdbc.queryForObject("select count(*) from push_jobs where session_id=?",Integer.class,session)).isZero();
+        service.createFromOutbox(null,user,NotificationType.ORDER_NEW,"Order","New","ORDER",UUID.randomUUID(),Map.of());
+        worker.dispatch();
+        assertThat(controller.latest().getFirst().category()).isEqualTo(PushCategory.NEW_ORDER);
+        service.createFromOutbox(null,user,NotificationType.ORDER_FULFILLMENT_UPDATED,"Appointment","Soon","ORDER",
+                UUID.randomUUID(),Map.of("appointment",true));
+        jdbc.update("update auth_sessions set revoked_at=now(),revocation_reason='LOGOUT' where id=?",session);
+        worker.dispatch();
+        assertThat(controller.latest()).isEmpty();
+        org.mockito.Mockito.verify(sender,org.mockito.Mockito.times(1)).send(endpoint);
+        jdbc.update("update auth_sessions set revoked_at=null,revocation_reason=null where id=?",session);
+        worker.dispatch();
+        assertThat(controller.settings().subscribed()).isFalse();
+        assertThat(WebPushSender.supported("https://localhost:9000/test")).isFalse();
+        assertThat(WebPushSender.supported("https://fcm.googleapis.com.example.org/send")).isFalse();
+        assertThat(PushCategory.of(NotificationType.NEED_RESPONSE_RECEIVED,Map.of())).isEqualTo(PushCategory.QUOTE);
+        assertThat(PushCategory.of(NotificationType.ORDER_CONFIRMED,Map.of())).isEqualTo(PushCategory.ORDER_STATUS);
+    }
+
+    @Test
     void committedNeedExpirationDispatchesOnePrivateBuyerNotification() {
         UUID buyer = UUID.randomUUID(), category = UUID.randomUUID(), need = UUID.randomUUID();
         Instant now = Instant.now();

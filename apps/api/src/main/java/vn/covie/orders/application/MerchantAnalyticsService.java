@@ -1,5 +1,8 @@
 package vn.covie.orders.application;
 
+import java.io.IOException;
+import java.io.StringWriter;
+import java.io.Writer;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -36,7 +39,7 @@ public class MerchantAnalyticsService {
     public static final String METRIC_VERSION = "v1";
     public static final ZoneId DISPLAY_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final Set<Integer> ALLOWED_DAYS = Set.of(7, 30, 90);
-    private static final int MAX_CSV_ROWS = 10_000;
+    private static final int CSV_CHUNK_SIZE = 1_000;
 
     public static final Set<String> EXCLUDED_FROM_VALID_VALUE = Set.of(
             OrderStatus.EXPIRED.name(),
@@ -132,62 +135,141 @@ public class MerchantAnalyticsService {
         );
     }
 
+    public record CsvExportPlan(FilterSpec filter, long totalRows) {}
+
     @Transactional(readOnly = true)
-    public String exportCsv(UUID merchantId, int days, String statusParam) {
+    public CsvExportPlan prepareCsvExport(UUID merchantId, int days, String statusParam) {
         Set<UUID> restrictedLocations = access.readableOrderLocations(merchantId);
         FilterSpec filter = buildFilter(merchantId, restrictedLocations, days, statusParam);
 
-        StringBuilder sql = new StringBuilder("""
-                select
-                  o.order_code,
-                  o.status,
-                  o.order_type,
-                  o.subtotal,
-                  o.known_total,
-                  o.total_amount,
-                  o.shipping_fee_type,
-                  o.created_at
+        StringBuilder countSql = new StringBuilder("""
+                select count(*)
                 from orders o
                 where o.merchant_profile_id = ?
                   and o.created_at >= ?
                   and o.created_at < ?
                 """);
-        List<Object> params = new ArrayList<>();
-        params.add(filter.merchantId());
-        params.add(Timestamp.from(filter.fromUtc()));
-        params.add(Timestamp.from(filter.toExclusiveUtc()));
-        appendLocationAndStatusClauses(sql, params, filter);
-        sql.append(" order by o.created_at desc, o.id desc limit ").append(MAX_CSV_ROWS);
+        List<Object> countParams = new ArrayList<>();
+        countParams.add(filter.merchantId());
+        countParams.add(Timestamp.from(filter.fromUtc()));
+        countParams.add(Timestamp.from(filter.toExclusiveUtc()));
+        appendLocationAndStatusClauses(countSql, countParams, filter);
 
-        StringBuilder sb = new StringBuilder();
-        sb.append("order_code,status,order_type,subtotal_vnd,known_value_vnd,total_amount_vnd,shipping_fee_type,negotiated_shipping_pending,included_in_valid_value,created_at\n");
-
-        jdbc.query(sql.toString(), rs -> {
-            String orderCode = rs.getString("order_code");
-            String st = rs.getString("status");
-            String orderType = rs.getString("order_type");
-            long subtotal = rs.getLong("subtotal");
-            long knownTotal = rs.getLong("known_total");
-            Long totalAmount = rs.getObject("total_amount", Long.class);
-            String shippingType = rs.getString("shipping_fee_type");
-            boolean negotiatedPending = "NEGOTIATED".equals(shippingType) && totalAmount == null;
-            boolean included = !EXCLUDED_FROM_VALID_VALUE.contains(st);
-            Instant createdAt = rs.getTimestamp("created_at").toInstant();
-
-            sb.append(csvCell(orderCode)).append(',')
-                    .append(csvCell(st)).append(',')
-                    .append(csvCell(orderType)).append(',')
-                    .append(subtotal).append(',')
-                    .append(totalAmount != null ? totalAmount : knownTotal).append(',')
-                    .append(totalAmount == null ? "" : totalAmount).append(',')
-                    .append(csvCell(shippingType == null ? "" : shippingType)).append(',')
-                    .append(negotiatedPending).append(',')
-                    .append(included).append(',')
-                    .append(csvCell(createdAt.toString())).append('\n');
-        }, params.toArray());
-
-        return sb.toString();
+        Long total = jdbc.queryForObject(countSql.toString(), Long.class, countParams.toArray());
+        return new CsvExportPlan(filter, total == null ? 0L : total);
     }
+
+    @Transactional(readOnly = true)
+    public void writeCsvStream(CsvExportPlan plan, Writer out) throws IOException {
+        FilterSpec filter = plan.filter();
+        out.write("order_code,status,order_type,subtotal_vnd,known_value_vnd,total_amount_vnd,shipping_fee_type,negotiated_shipping_pending,included_in_valid_value,created_at\n");
+
+        Instant cursorCreatedAt = null;
+        UUID cursorId = null;
+        while (true) {
+            StringBuilder sql = new StringBuilder("""
+                    select
+                      o.id,
+                      o.order_code,
+                      o.status,
+                      o.order_type,
+                      o.subtotal,
+                      o.known_total,
+                      o.total_amount,
+                      o.shipping_fee_type,
+                      o.created_at
+                    from orders o
+                    where o.merchant_profile_id = ?
+                      and o.created_at >= ?
+                      and o.created_at < ?
+                    """);
+            List<Object> params = new ArrayList<>();
+            params.add(filter.merchantId());
+            params.add(Timestamp.from(filter.fromUtc()));
+            params.add(Timestamp.from(filter.toExclusiveUtc()));
+            appendLocationAndStatusClauses(sql, params, filter);
+            if (cursorCreatedAt != null && cursorId != null) {
+                sql.append(" and (o.created_at, o.id) < (?, ?)");
+                params.add(Timestamp.from(cursorCreatedAt));
+                params.add(cursorId);
+            }
+            sql.append(" order by o.created_at desc, o.id desc limit ?");
+            params.add(CSV_CHUNK_SIZE);
+
+            List<CsvChunkRow> chunk = jdbc.query(sql.toString(), (rs, rowNum) -> new CsvChunkRow(
+                    UUID.fromString(rs.getString("id")),
+                    rs.getString("order_code"),
+                    rs.getString("status"),
+                    rs.getString("order_type"),
+                    rs.getLong("subtotal"),
+                    rs.getLong("known_total"),
+                    rs.getObject("total_amount", Long.class),
+                    rs.getString("shipping_fee_type"),
+                    rs.getTimestamp("created_at").toInstant()
+            ), params.toArray());
+
+            if (chunk.isEmpty()) {
+                break;
+            }
+
+            for (CsvChunkRow row : chunk) {
+                boolean negotiatedPending = "NEGOTIATED".equals(row.shippingType()) && row.totalAmount() == null;
+                boolean included = !EXCLUDED_FROM_VALID_VALUE.contains(row.status());
+                out.write(csvCell(row.orderCode()));
+                out.write(',');
+                out.write(csvCell(row.status()));
+                out.write(',');
+                out.write(csvCell(row.orderType()));
+                out.write(',');
+                out.write(Long.toString(row.subtotal()));
+                out.write(',');
+                out.write(Long.toString(row.totalAmount() != null ? row.totalAmount() : row.knownTotal()));
+                out.write(',');
+                out.write(row.totalAmount() == null ? "" : Long.toString(row.totalAmount()));
+                out.write(',');
+                out.write(csvCell(row.shippingType() == null ? "" : row.shippingType()));
+                out.write(',');
+                out.write(Boolean.toString(negotiatedPending));
+                out.write(',');
+                out.write(Boolean.toString(included));
+                out.write(',');
+                out.write(csvCell(row.createdAt().toString()));
+                out.write('\n');
+            }
+            out.flush();
+
+            if (chunk.size() < CSV_CHUNK_SIZE) {
+                break;
+            }
+            CsvChunkRow last = chunk.getLast();
+            cursorCreatedAt = last.createdAt();
+            cursorId = last.id();
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public String exportCsv(UUID merchantId, int days, String statusParam) {
+        CsvExportPlan plan = prepareCsvExport(merchantId, days, statusParam);
+        StringWriter writer = new StringWriter();
+        try {
+            writeCsvStream(plan, writer);
+        } catch (IOException ex) {
+            throw new IllegalStateException("Failed to render CSV buffer", ex);
+        }
+        return writer.toString();
+    }
+
+    private record CsvChunkRow(
+            UUID id,
+            String orderCode,
+            String status,
+            String orderType,
+            long subtotal,
+            long knownTotal,
+            Long totalAmount,
+            String shippingType,
+            Instant createdAt
+    ) {}
 
     private FilterSpec buildFilter(UUID merchantId, Set<UUID> restrictedLocations, int days, String statusParam) {
         if (!ALLOWED_DAYS.contains(days)) {
@@ -424,22 +506,8 @@ public class MerchantAnalyticsService {
     }
 
     private SnapshotCounts querySnapshotCounts(UUID merchantId, Set<UUID> restrictedLocations) {
-        Long activeCatalog = jdbc.queryForObject(
-                """
-                select count(*) from catalog_items
-                where merchant_profile_id = ? and deleted_at is null and listing_status = 'ACTIVE'
-                """,
-                Long.class,
-                merchantId
-        );
-        Long totalCatalog = jdbc.queryForObject(
-                """
-                select count(*) from catalog_items
-                where merchant_profile_id = ? and deleted_at is null and listing_status <> 'ARCHIVED'
-                """,
-                Long.class,
-                merchantId
-        );
+        long activeCatalog = countCatalogItems(merchantId, restrictedLocations, "ci.listing_status = 'ACTIVE'");
+        long totalCatalog = countCatalogItems(merchantId, restrictedLocations, "ci.listing_status <> 'ARCHIVED'");
 
         StringBuilder locSql = new StringBuilder("""
                 select count(*) from merchant_locations ml
@@ -476,11 +544,33 @@ public class MerchantAnalyticsService {
         Long lowStock = jdbc.queryForObject(lowStockSql.toString(), Long.class, lowParams.toArray());
 
         return new SnapshotCounts(
-                activeCatalog == null ? 0L : activeCatalog,
-                totalCatalog == null ? 0L : totalCatalog,
+                activeCatalog,
+                totalCatalog,
                 activeLocations == null ? 0L : activeLocations,
                 lowStock == null ? 0L : lowStock
         );
+    }
+
+    private long countCatalogItems(UUID merchantId, Set<UUID> restrictedLocations, String statusPredicate) {
+        StringBuilder sql = new StringBuilder("""
+                select count(*) from catalog_items ci
+                where ci.merchant_profile_id = ? and ci.deleted_at is null and\s""").append(statusPredicate);
+        List<Object> params = new ArrayList<>();
+        params.add(merchantId);
+        if (!restrictedLocations.isEmpty()) {
+            sql.append("""
+                     and exists (
+                      select 1 from variants v
+                      join location_variants lv on lv.variant_id = v.id
+                      where v.catalog_item_id = ci.id
+                        and v.deleted_at is null
+                        and lv.deleted_at is null
+                    """);
+            appendLocationClause(sql, params, restrictedLocations, "lv");
+            sql.append(')');
+        }
+        Long count = jdbc.queryForObject(sql.toString(), Long.class, params.toArray());
+        return count == null ? 0L : count;
     }
 
     private static String csvCell(String raw) {

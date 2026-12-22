@@ -39,9 +39,20 @@ public class NeedMatchingService {
         NeedDiscoveryCursor after=cursors.decode(cursor); List<MerchantNeedMatchResponse> out=new ArrayList<>(); boolean hasMore=false;
         for(int rounds=0;rounds<5 && out.size()<limit;rounds++) {
             List<NeedMatchRow> rows=discovery.findCandidates(merchantId,allowed,requestedLocationId,clock.now(),after,batch);
-            if(rows.isEmpty()) break;
-            for(NeedMatchRow row:rows) { after=new NeedDiscoveryCursor(row.textRank(),row.distanceMeters(),row.needId(),row.merchantLocationId()); if(eligible(row)) { out.add(map(merchantId,row)); if(out.size()==limit) break; } }
+            if(rows.isEmpty()) {
+                hasMore = false;
+                break;
+            }
             hasMore=rows.size()==batch;
+            for (int i = 0; i < rows.size(); i++) {
+                NeedMatchRow row = rows.get(i);
+                after = new NeedDiscoveryCursor(row.textRank(), row.distanceMeters(), row.needId(), row.merchantLocationId());
+                if (eligible(row)) out.add(map(merchantId, row));
+                if (out.size() == limit) {
+                    hasMore = hasMore || i + 1 < rows.size();
+                    break;
+                }
+            }
             if(rows.size()<batch || out.size()==limit) break;
         }
         return new MerchantNeedCursorPage(List.copyOf(out),hasMore,hasMore&&after!=null?cursors.encode(after):null);

@@ -330,7 +330,22 @@ abstract class AuthAcceptanceSupport extends PostgresIntegrationTest {
 
     @BeforeEach
     void clearDatabase() {
-        jdbc.execute("truncate table audit_logs, auth_refresh_tokens, auth_action_tickets, auth_sessions, system_role_assignments, user_contact_methods, user_addresses, user_identities, users cascade");
+        for (int attempt = 1; ; attempt++) {
+            try {
+                jdbc.execute("truncate table audit_logs, auth_refresh_tokens, auth_action_tickets, auth_sessions, system_role_assignments, user_contact_methods, user_addresses, user_identities, users cascade");
+                return;
+            } catch (org.springframework.dao.PessimisticLockingFailureException ex) {
+                if (attempt >= 3) {
+                    throw ex;
+                }
+                try {
+                    Thread.sleep(200L * attempt);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw ex;
+                }
+            }
+        }
     }
 
     UserEntity activeUser(String name) {

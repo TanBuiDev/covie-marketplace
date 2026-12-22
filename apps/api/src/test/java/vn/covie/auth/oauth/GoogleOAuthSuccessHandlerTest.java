@@ -26,7 +26,8 @@ class GoogleOAuthSuccessHandlerTest {
     void writesOnlyActionCookieAndRedirectsNewGoogleUserToOnboarding() throws Exception {
         GoogleAuthService service = mock(GoogleAuthService.class);
         IssuedAuthActionTicket ticket = new IssuedAuthActionTicket("opaque-action", AuthActionPurpose.ONBOARDING, Instant.parse("2026-08-09T00:10:00Z"), null);
-        when(service.handleLogin(any(), any())).thenReturn(new GoogleAuthResult.Onboarding(ticket));
+        when(service.handleLogin(any(), any(), org.mockito.ArgumentMatchers.eq(false), org.mockito.ArgumentMatchers.eq("/")))
+                .thenReturn(new GoogleAuthResult.Onboarding(ticket));
         SecurityCookieService cookies = mock(SecurityCookieService.class);
         CsrfTokenLifecycleService csrf = mock(CsrfTokenLifecycleService.class);
         GoogleOAuthSuccessHandler handler = new GoogleOAuthSuccessHandler(service, cookies, csrf);

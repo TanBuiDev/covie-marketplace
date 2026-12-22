@@ -48,6 +48,11 @@ public class PublicMerchantCatalogService {
         return new PublicMerchantCatalogResponse(new CursorPageResponse<>(items, hasMore, nextCursor));
     }
 
+    public List<PublicMerchantCatalogItemResponse> selected(UUID merchantId, List<UUID> ids) {
+        merchants.requireVisible(merchantId);
+        return repository.selected(merchantId, ids).stream().map(this::response).toList();
+    }
+
     private PublicMerchantCatalogItemResponse response(PublicMerchantCatalogRepository.Row row) {
         PublicMediaResponse primaryMedia = row.primaryMediaId() == null ? null : new PublicMediaResponse(
                 row.primaryMediaId(), row.primaryMediaMimeType(), publicUrl(row.primaryMediaStorageKey()));

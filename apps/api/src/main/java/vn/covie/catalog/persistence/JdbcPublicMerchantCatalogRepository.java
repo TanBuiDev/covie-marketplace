@@ -80,9 +80,22 @@ public class JdbcPublicMerchantCatalogRepository implements PublicMerchantCatalo
 
     @Override
     public List<Row> findItems(UUID merchantId, PublicMerchantCatalogCursor cursor, int fetchLimit) {
+        return findItems(merchantId, cursor, fetchLimit, List.of());
+    }
+
+    @Override
+    public List<Row> selected(UUID merchantId, List<UUID> ids) {
+        return ids.isEmpty() ? List.of() : findItems(merchantId, null, ids.size(), ids);
+    }
+
+    private List<Row> findItems(UUID merchantId, PublicMerchantCatalogCursor cursor, int fetchLimit, List<UUID> ids) {
         MapSqlParameterSource parameters = visibilityParameters(merchantId)
                 .addValue("fetchLimit", fetchLimit);
         String cursorPredicate = "";
+        if (!ids.isEmpty()) {
+            parameters.addValue("selectedIds", ids);
+            cursorPredicate = "and public_item.item_id in (:selectedIds)";
+        }
         if (cursor != null) {
             cursorPredicate = "and (public_item.created_at, public_item.item_id) < (:cursorCreatedAt, :cursorItemId)";
             parameters.addValue("cursorCreatedAt", cursor.createdAt().atOffset(ZoneOffset.UTC), Types.TIMESTAMP_WITH_TIMEZONE)

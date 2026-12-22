@@ -36,6 +36,8 @@ import static vn.covie.shared.json.JsonValues.unwrap;
 
 @Service
 public class OrderReadService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private vn.covie.promotions.application.DealService deals;
     private final OrderRepository orders; private final OrderAccessPolicy access; private final OrderAllowedActionService actions;
     private final MerchantAccessPolicy merchantAccess; private final ProductFulfillmentRepository products; private final ServiceFulfillmentRepository services; private final OrderEventRepository events; private final OrderItemRepository items; private final OrderCancellationRequestRepository cancellations; private final OrderIssueRepository issues; private final vn.covie.shared.time.AppClock clock; private final ReputationReadService reputation; private final OrderReviewEligibilityService reviewEligibility;
     private final OrderCursorCodec cursors=new OrderCursorCodec();
@@ -93,7 +95,7 @@ public class OrderReadService {
                 order.getSourceType(),new vn.covie.orders.api.dto.OrderPartyResponse(order.getBuyerUserId(),null,null),
                 new vn.covie.orders.api.dto.OrderPartyResponse(null,order.getMerchantProfileId(),order.getMerchantLocationId()),
                 orderItems.stream().map(item->new vn.covie.orders.api.dto.OrderItemResponse(item.getId(),item.getCatalogItemId(),item.getVariantId(),item.getLocationVariantId(),item.getItemType(),item.getQuantity(),item.getUnitPrice(),item.getLineTotal(),item.getCurrencyCode(),unwrap(item.getItemSnapshot()),eligibility.get(item.getId()))).toList(),
-                new vn.covie.orders.api.dto.OrderPricingResponse(order.getSubtotal(),order.getShippingFeeType(),order.getShippingFee(),order.getKnownTotal(),order.getTotalAmount(),order.getCurrencyCode()),
+                new vn.covie.orders.api.dto.OrderPricingResponse(order.getSubtotal(),order.getShippingFeeType(),order.getShippingFee(),order.getKnownTotal(),order.getTotalAmount(),order.getCurrencyCode(),deals==null?null:deals.receipt(order.getId())),
                 fulfillment(product,service,actor),order.getPaymentMethod(),cancellation(order.getId()),issue(order.getId()),events==null?List.of():events(order.getId()),permitted,order.getCreatedAt(),order.getConfirmedAt(),order.getCompletedAt(),order.getClosedAt(),trust);
     }
     private vn.covie.orders.api.dto.OrderFulfillmentResponse fulfillment(ProductFulfillmentEntity product,vn.covie.orders.model.ServiceFulfillmentEntity service,OrderAccess actor){

@@ -190,6 +190,49 @@ class AdminPhase05IntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void chatProtectsParticipantsProposalsAndReportedHistory() throws Exception {
+        var buyer = createUser("Buyer", false);
+        var seller = createUser("Seller", false);
+        var other = createUser("Other", false);
+        var admin = createUser("Moderator", true);
+        var shop = createMerchantWithOwner(seller.id(), "Shop", createArea("Chat", "chat"));
+        String root = "/api/v1/chat/rooms";
+        var opened = http.perform(post(root).header("Authorization", buyer.bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("topic","STORE","subjectId",shop.merchantId()))))
+                .andExpect(status().isOk()).andReturn();
+        String room = root + "/" + json.readTree(opened.getResponse().getContentAsString()).get("id").asText();
+        String messages = room + "/messages";
+        String body = json.writeValueAsString(Map.of("requestId",UUID.randomUUID(),"kind","FEE","content","12000"));
+        for (int i=0; i<2; i++) {
+            http.perform(post(messages).header("Authorization", buyer.bearer())
+                    .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
+        }
+        http.perform(get(messages).header("Authorization",other.bearer())).andExpect(status().isNotFound());
+        var inbox = http.perform(get(root).param("merchantId",shop.merchantId().toString())
+                .header("Authorization",seller.bearer())).andExpect(status().isOk()).andReturn();
+        assertThat(json.readTree(inbox.getResponse().getContentAsString()).get(0).get("unread").asInt()).isOne();
+        var history = http.perform(get(messages).header("Authorization",seller.bearer())).andReturn();
+        long seq = json.readTree(history.getResponse().getContentAsString()).get(0).get("seq").asLong();
+        String accept = json.writeValueAsString(Map.of("requestId",UUID.randomUUID(),"kind","ACCEPT","proposal",seq));
+        http.perform(post(messages).header("Authorization",buyer.bearer()).contentType(MediaType.APPLICATION_JSON)
+                .content(accept)).andExpect(status().isConflict());
+        http.perform(post(messages).header("Authorization",seller.bearer()).contentType(MediaType.APPLICATION_JSON)
+                .content(accept)).andExpect(status().isOk());
+        http.perform(post(room+"/reports").header("Authorization",buyer.bearer())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"spam\"}")).andExpect(status().isOk());
+        String reports = "/api/v1/chat/reports";
+        http.perform(get(reports).header("Authorization",seller.bearer())).andExpect(status().isForbidden());
+        var result = http.perform(get(reports).header("Authorization",admin.bearer())).andReturn();
+        var report = json.readTree(result.getResponse().getContentAsString()).get(0);
+        http.perform(put(reports+"/"+report.get("id").asText()).header("Authorization",admin.bearer())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"decision\":\"FREEZE\",\"rationale\":\"spam\"}"))
+                .andExpect(status().isOk());
+        http.perform(post(messages).header("Authorization",seller.bearer()).contentType(MediaType.APPLICATION_JSON)
+                .content(body)).andExpect(status().isConflict());
+    }
+
+    @Test
     void fullCrossRoleComplaintLifecycleWithIsolationIdempotencyAndSeparateRefundFacts() throws Exception {
         Actor sysAdmin = createUser("Sys Admin", true);
         Actor supportStaff = createUser("CSKH Staff", false);

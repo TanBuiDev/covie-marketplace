@@ -14,6 +14,7 @@ import vn.covie.auth.application.GoogleAuthService;
 import vn.covie.auth.application.GoogleClaims;
 import vn.covie.auth.model.DeviceMetadata;
 import vn.covie.auth.security.CsrfTokenLifecycleService;
+import vn.covie.auth.security.SafeReturnTo;
 import vn.covie.auth.security.SecurityCookieService;
 
 @Component
@@ -31,15 +32,17 @@ public class GoogleOAuthSuccessHandler implements AuthenticationSuccessHandler {
         if (!(authentication.getPrincipal() instanceof OidcUser oidcUser)) throw new ServletException("OIDC user is required");
         GoogleClaims claims = new GoogleClaims(oidcUser.getSubject(), oidcUser.getEmail(), oidcUser.getClaim("email_verified"), oidcUser.getFullName());
         GoogleAuthIntent intent = intent(request);
+        boolean rememberMe = rememberMe(request);
+        String returnTo = returnTo(request);
         try {
             GoogleAuthResult result = intent == GoogleAuthIntent.PASSWORD_RESET
-                    ? googleAuth.handlePasswordReset(claims)
-                    : googleAuth.handleLogin(claims, DeviceMetadata.from(request));
+                    ? googleAuth.handlePasswordReset(claims, rememberMe, returnTo)
+                    : googleAuth.handleLogin(claims, DeviceMetadata.from(request), rememberMe, returnTo);
             csrf.invalidate(request, response);
             if (result instanceof GoogleAuthResult.ExistingUser existing) {
-                cookies.writeAccessCookie(response, existing.session().accessToken().value(), existing.session().accessToken().expiresAt());
-                cookies.writeRefreshCookie(response, existing.session().rawRefreshToken(), existing.session().refreshExpiresAt());
-                response.sendRedirect("/");
+                cookies.writeAccessCookie(response, existing.session().accessToken().value(), existing.session().accessToken().expiresAt(), existing.session().persistent());
+                cookies.writeRefreshCookie(response, existing.session().rawRefreshToken(), existing.session().refreshExpiresAt(), existing.session().persistent());
+                response.sendRedirect(returnTo);
             } else if (result instanceof GoogleAuthResult.Onboarding onboarding) {
                 cookies.writeActionTicketCookie(response, onboarding.ticket().rawToken(), onboarding.ticket().expiresAt());
                 response.sendRedirect("/onboarding/password");
@@ -59,6 +62,17 @@ public class GoogleOAuthSuccessHandler implements AuthenticationSuccessHandler {
         if (value instanceof String text) try { return GoogleAuthIntent.valueOf(text); } catch (IllegalArgumentException ignored) { }
         return GoogleAuthIntent.LOGIN;
     }
+
+    private boolean rememberMe(HttpServletRequest request) {
+        Object value = request.getSession(false) == null ? null : request.getSession(false).getAttribute(GoogleAuthController.SESSION_REMEMBER_ME);
+        return Boolean.TRUE.equals(value);
+    }
+
+    private String returnTo(HttpServletRequest request) {
+        Object value = request.getSession(false) == null ? null : request.getSession(false).getAttribute(GoogleAuthController.SESSION_RETURN_TO);
+        return SafeReturnTo.sanitize(value instanceof String text ? text : null);
+    }
+
     static void invalidateHandshakeSession(HttpServletRequest request) {
         if (request.getSession(false) != null) request.getSession(false).invalidate();
     }

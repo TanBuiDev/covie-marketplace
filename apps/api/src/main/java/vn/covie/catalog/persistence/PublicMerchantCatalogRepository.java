@@ -12,6 +12,8 @@ public interface PublicMerchantCatalogRepository {
 
     List<Row> findItems(UUID merchantId, PublicMerchantCatalogCursor cursor, int fetchLimit);
 
+    List<Row> selected(UUID merchantId, List<UUID> ids);
+
     record Row(
             UUID itemId,
             CatalogItemType itemType,

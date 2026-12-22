@@ -1,8 +1,10 @@
 package vn.covie.orders;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -11,14 +13,19 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.covie.auth.application.InitialSessionIssuer;
 import vn.covie.auth.model.DeviceMetadata;
 import vn.covie.orders.model.OrderStatus;
@@ -38,8 +45,68 @@ import vn.covie.users.persistence.UserRepository;
  */
 @AutoConfigureMockMvc
 @SpringBootTest
-@Transactional
 class MerchantAnalyticsIntegrationTest extends PostgresIntegrationTest {
+
+    @Autowired PlatformTransactionManager txManager;
+    private final List<UUID> createdUserIds = new ArrayList<>();
+    private final List<UUID> createdMerchantIds = new ArrayList<>();
+    private final List<UUID> createdCategoryIds = new ArrayList<>();
+    private final List<UUID> createdAreaIds = new ArrayList<>();
+
+    @AfterEach
+    void cleanupAnalyticsFixtures() {
+        new TransactionTemplate(txManager).executeWithoutResult(status -> {
+            for (UUID merchantId : createdMerchantIds) {
+                jdbc.update("delete from orders where merchant_profile_id = ?", merchantId);
+                jdbc.update("delete from location_variants where merchant_location_id in (select id from merchant_locations where merchant_profile_id = ?)", merchantId);
+                jdbc.update("delete from variants where catalog_item_id in (select id from catalog_items where merchant_profile_id = ?)", merchantId);
+                jdbc.update("delete from catalog_items where merchant_profile_id = ?", merchantId);
+                jdbc.update("delete from merchant_member_locations where membership_id in (select id from merchant_memberships where merchant_profile_id = ?)", merchantId);
+                jdbc.update("delete from merchant_memberships where merchant_profile_id = ?", merchantId);
+                jdbc.update("delete from merchant_locations where merchant_profile_id = ?", merchantId);
+                jdbc.update("delete from merchant_profiles where id = ?", merchantId);
+            }
+            for (UUID catId : createdCategoryIds) {
+                jdbc.update("delete from categories where id = ?", catId);
+            }
+            for (UUID areaId : createdAreaIds) {
+                jdbc.update("delete from location_areas where id = ?", areaId);
+            }
+            for (UUID userId : createdUserIds) {
+                jdbc.update("delete from auth_refresh_tokens where session_id in (select id from auth_sessions where user_id = ?)", userId);
+                jdbc.update("delete from auth_sessions where user_id = ?", userId);
+                jdbc.update("delete from users where id = ?", userId);
+            }
+        });
+        createdMerchantIds.clear();
+        createdCategoryIds.clear();
+        createdAreaIds.clear();
+        createdUserIds.clear();
+    }
+
+    private UUID createActiveCatalogOfferAtLocation(UUID merchantId, UUID locationId, UUID catId, String name) {
+        UUID itemId = UUID.randomUUID();
+        UUID varId = UUID.randomUUID();
+        UUID lvId = UUID.randomUUID();
+        Timestamp now = Timestamp.from(clock.now());
+        jdbc.update("""
+                INSERT INTO catalog_items (
+                  id, merchant_profile_id, item_type, listing_kind, primary_category_id,
+                  name, slug, description, listing_status, moderation_status, created_at, updated_at, version
+                ) VALUES (?, ?, 'PRODUCT', 'STANDARD', ?, ?, ?, 'Mo ta', 'ACTIVE', 'APPROVED', ?, ?, 0)
+                """, itemId, merchantId, catId, name, "an-item-" + itemId, now, now);
+        jdbc.update("""
+                INSERT INTO variants (id, catalog_item_id, variant_name, is_default, variant_status, sort_order, created_at, updated_at, version)
+                VALUES (?, ?, 'Mặc định', true, 'ACTIVE', 0, ?, ?, 0)
+                """, varId, itemId, now, now);
+        jdbc.update("""
+                INSERT INTO location_variants (
+                  id, merchant_location_id, variant_id, price, currency_code, is_available,
+                  inventory_mode, created_at, updated_at, version
+                ) VALUES (?, ?, ?, 50000, 'VND', true, 'UNTRACKED', ?, ?, 0)
+                """, lvId, locationId, varId, now, now);
+        return itemId;
+    }
     private static final ZoneId DISPLAY_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     @Autowired MockMvc http;
@@ -170,6 +237,18 @@ class MerchantAnalyticsIntegrationTest extends PostgresIntegrationTest {
         UUID locA1 = createLocation(merchantA, areaId, "Chi nhanh A1");
         UUID locA2 = createLocation(merchantA, areaId, "Chi nhanh A2");
         assignStaffToLocation(merchantA, staffA.id(), locA1);
+        createdUserIds.addAll(List.of(ownerA.id(), ownerB.id(), staffA.id(), buyer.id()));
+        createdAreaIds.add(areaId);
+        createdMerchantIds.addAll(List.of(merchantA, merchantB));
+
+        UUID catId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO categories (id, name, slug, catalog_type, status, sort_order, version)
+                VALUES (?, 'Rau cu', ?, 'PRODUCT', 'ACTIVE', 0, 0)
+                """, catId, "an-cat-" + catId);
+        createdCategoryIds.add(catId);
+        createActiveCatalogOfferAtLocation(merchantA, locA1, catId, "Item on A1");
+        createActiveCatalogOfferAtLocation(merchantA, locA2, catId, "Item only on A2");
 
         Instant now = clock.now();
         LocalDate todayLocal = now.atZone(DISPLAY_ZONE).toLocalDate();
@@ -274,11 +353,18 @@ class MerchantAnalyticsIntegrationTest extends PostgresIntegrationTest {
         assertThat(r90.get("validOrderValueVnd").asLong()).isEqualTo(expected7dValidValue + 2 * 215_000L + 315_000L);
         assertThat(r90.get("dailySeries")).hasSize(90);
 
-        // 4. Verify synchronized CSV export returns all 55 rows (>50 cap!)
-        String csv90 = http.perform(get("/api/v1/merchants/{id}/analytics/export.csv", merchantA)
+        // 4. Verify synchronized streaming CSV export returns all 55 rows (>50 cap!)
+        MvcResult csv90Async = http.perform(get("/api/v1/merchants/{id}/analytics/export.csv", merchantA)
                         .param("days", "90")
                         .header("Authorization", ownerA.bearer()))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+        String csv90 = http.perform(asyncDispatch(csv90Async))
                 .andExpect(status().isOk())
+                .andExpect(header().string("X-Export-Total-Rows", "55"))
+                .andExpect(header().string("X-Export-Returned-Rows", "55"))
+                .andExpect(header().string("X-Export-Has-More", "false"))
+                .andExpect(header().string("X-Export-Truncated", "false"))
                 .andReturn().getResponse().getContentAsString();
         String[] csvLines = csv90.trim().split("\n");
         assertThat(csvLines).hasSize(56); // 1 header + 55 data rows
@@ -303,7 +389,7 @@ class MerchantAnalyticsIntegrationTest extends PostgresIntegrationTest {
         assertThat(rEmptyB.get("validOrderValueVnd").asLong()).isEqualTo(0L);
         assertThat(rEmptyB.get("dailySeries")).hasSize(30);
 
-        // 7. Verify STAFF location scoping (staffA assigned ONLY to locA1 -> sees 50 orders, NOT locA2's 5 orders!)
+        // 7. Verify STAFF location scoping (staffA assigned ONLY to locA1 -> sees 50 orders & 1 catalog item, NOT locA2's!)
         JsonNode rStaff = json.readTree(http.perform(get("/api/v1/merchants/{id}/analytics/overview", merchantA)
                         .param("days", "90")
                         .header("Authorization", staffA.bearer()))
@@ -313,6 +399,9 @@ class MerchantAnalyticsIntegrationTest extends PostgresIntegrationTest {
         assertThat(rStaff.get("totalOrdersAllTime").asLong()).isEqualTo(50L);
         assertThat(rStaff.get("ordersInPeriod").asLong()).isEqualTo(50L);
         assertThat(rStaff.get("validOrderValueVnd").asLong()).isEqualTo(expected7dValidValue);
+        assertThat(rStaff.get("activeCatalogItemsCount").asLong()).isEqualTo(1L);
+        assertThat(rStaff.get("totalCatalogItemsCount").asLong()).isEqualTo(1L);
+        assertThat(r30.get("activeCatalogItemsCount").asLong()).isEqualTo(2L);
 
         // 8. Verify strict tenant & auth isolation + validation
         http.perform(get("/api/v1/merchants/{id}/analytics/overview", merchantA)
@@ -327,5 +416,72 @@ class MerchantAnalyticsIntegrationTest extends PostgresIntegrationTest {
                         .param("days", "15")
                         .header("Authorization", ownerA.bearer()))
                 .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void streamsOver10000OrdersWithoutSilentTruncation() throws Exception {
+        Actor owner = createUser("Owner 10k");
+        Actor buyer = createUser("Buyer 10k");
+        UUID areaId = createArea("10k");
+        UUID merchantId = createMerchant(owner.id(), "Shop 10k", "shop-10k-" + UUID.randomUUID().toString().substring(0, 6));
+        UUID locId = createLocation(merchantId, areaId, "Chi nhanh Chinh");
+        createdUserIds.addAll(List.of(owner.id(), buyer.id()));
+        createdAreaIds.add(areaId);
+        createdMerchantIds.add(merchantId);
+
+        int totalToSeed = 10_050;
+        Instant baseTs = clock.now().minusSeconds(3600);
+        String batchSql = """
+                insert into orders (
+                  id, order_code, order_type, buyer_user_id, merchant_profile_id, merchant_location_id,
+                  status, source_type, payment_method, subtotal, shipping_fee_type, shipping_fee,
+                  known_total, total_amount, currency_code, created_at, updated_at, version
+                ) values (
+                  ?, ?, 'PRODUCT', ?, ?, ?,
+                  'COMPLETED', 'MARKETPLACE', 'COD', 50000, 'FREE', 0,
+                  50000, 50000, 'VND', ?, ?, 0
+                )
+                """;
+        for (int start = 0; start < totalToSeed; start += 1000) {
+            int end = Math.min(totalToSeed, start + 1000);
+            int finalStart = start;
+            jdbc.batchUpdate(batchSql, new org.springframework.jdbc.core.BatchPreparedStatementSetter() {
+                @Override
+                public void setValues(java.sql.PreparedStatement ps, int i) throws java.sql.SQLException {
+                    int n = finalStart + i;
+                    Timestamp ts = Timestamp.from(baseTs.plusMillis(n));
+                    ps.setObject(1, UUID.randomUUID());
+                    ps.setString(2, "S10K-" + n);
+                    ps.setObject(3, buyer.id());
+                    ps.setObject(4, merchantId);
+                    ps.setObject(5, locId);
+                    ps.setTimestamp(6, ts);
+                    ps.setTimestamp(7, ts);
+                }
+
+                @Override
+                public int getBatchSize() {
+                    return end - finalStart;
+                }
+            });
+        }
+
+        MvcResult asyncRes = http.perform(get("/api/v1/merchants/{id}/analytics/export.csv", merchantId)
+                        .param("days", "30")
+                        .header("Authorization", owner.bearer()))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+        String csv = http.perform(asyncDispatch(asyncRes))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Export-Total-Rows", "10050"))
+                .andExpect(header().string("X-Export-Returned-Rows", "10050"))
+                .andExpect(header().string("X-Export-Has-More", "false"))
+                .andExpect(header().string("X-Export-Truncated", "false"))
+                .andReturn().getResponse().getContentAsString();
+
+        String[] lines = csv.trim().split("\n");
+        assertThat(lines).hasSize(10_051);
+        assertThat(lines[1]).startsWith("\"S10K-10049\",");
+        assertThat(lines[10_050]).startsWith("\"S10K-0\",");
     }
 }

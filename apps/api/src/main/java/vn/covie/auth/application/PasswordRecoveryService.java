@@ -48,7 +48,7 @@ public class PasswordRecoveryService {
             session.revoke(now, AuthSessionRevocationReason.PASSWORD_RESET);
         });
         email.updatePasswordHash(passwords.encode(newPassword)); ticket.consume(now);
-        IssuedSession issued=issuer.issue(ticket.getUserId(),new DeviceMetadata("Browser","Unknown"));
+        IssuedSession issued=issuer.issue(ticket.getUserId(),new DeviceMetadata("Browser","Unknown"),ticket.isRememberMe());
         audit.securityEvent(ticket.getUserId(),"PASSWORD_RESET","USER",ticket.getUserId(),requestId,Map.of());
         return issued;
     }

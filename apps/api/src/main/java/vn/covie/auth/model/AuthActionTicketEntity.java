@@ -6,8 +6,8 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.time.Instant;
 import java.sql.Types;
+import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 
@@ -23,17 +23,47 @@ public class AuthActionTicketEntity {
     @Column(name = "email_normalized", nullable = false) private String emailNormalized;
     @Column(name = "google_email_verified", nullable = false) private boolean googleEmailVerified;
     @Column(name = "display_name") private String displayName;
+    @Column(name = "remember_me", nullable = false) private boolean rememberMe;
+    @Column(name = "return_to") private String returnTo;
     @Column(name = "created_at", nullable = false) private Instant createdAt;
     @Column(name = "expires_at", nullable = false) private Instant expiresAt;
     @Column(name = "consumed_at") private Instant consumedAt;
+
     protected AuthActionTicketEntity() {}
+
     public static AuthActionTicketEntity create(UUID id, AuthActionPurpose purpose, String tokenHash, UUID userId, String googleSubject, String emailNormalized, boolean googleEmailVerified, String displayName, Instant now, Instant expiresAt) {
+        return create(id, purpose, tokenHash, userId, googleSubject, emailNormalized, googleEmailVerified, displayName, false, null, now, expiresAt);
+    }
+
+    public static AuthActionTicketEntity create(
+            UUID id,
+            AuthActionPurpose purpose,
+            String tokenHash,
+            UUID userId,
+            String googleSubject,
+            String emailNormalized,
+            boolean googleEmailVerified,
+            String displayName,
+            boolean rememberMe,
+            String returnTo,
+            Instant now,
+            Instant expiresAt) {
         AuthActionTicketEntity ticket = new AuthActionTicketEntity();
-        ticket.id = id; ticket.purpose = purpose; ticket.tokenHash = tokenHash; ticket.userId = userId;
-        ticket.googleSubject = googleSubject; ticket.emailNormalized = emailNormalized; ticket.googleEmailVerified = googleEmailVerified;
-        ticket.displayName = displayName; ticket.createdAt = now; ticket.expiresAt = expiresAt;
+        ticket.id = id;
+        ticket.purpose = purpose;
+        ticket.tokenHash = tokenHash;
+        ticket.userId = userId;
+        ticket.googleSubject = googleSubject;
+        ticket.emailNormalized = emailNormalized;
+        ticket.googleEmailVerified = googleEmailVerified;
+        ticket.displayName = displayName;
+        ticket.rememberMe = rememberMe;
+        ticket.returnTo = returnTo;
+        ticket.createdAt = now;
+        ticket.expiresAt = expiresAt;
         return ticket;
     }
+
     public void consume(Instant now) { consumedAt = now; }
     public UUID getId() { return id; }
     public AuthActionPurpose getPurpose() { return purpose; }
@@ -42,6 +72,8 @@ public class AuthActionTicketEntity {
     public String getEmailNormalized() { return emailNormalized; }
     public boolean isGoogleEmailVerified() { return googleEmailVerified; }
     public String getDisplayName() { return displayName; }
+    public boolean isRememberMe() { return rememberMe; }
+    public String getReturnTo() { return returnTo; }
     public Instant getExpiresAt() { return expiresAt; }
     public Instant getConsumedAt() { return consumedAt; }
 }

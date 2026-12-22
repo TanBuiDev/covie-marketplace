@@ -11,7 +11,7 @@ spring:
             client-secret: ${GOOGLE_OAUTH_CLIENT_SECRET:disabled-local-secret}
             authorization-grant-type: authorization_code
             scope: openid,profile,email
-            redirect-uri: ${GOOGLE_OAUTH_REDIRECT_URI:http://localhost:3000/api/v1/auth/google/callback/google}
+            redirect-uri: ${GOOGLE_OAUTH_REDIRECT_URI:http://localhost:3001/api/v1/auth/google/callback/google}
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/covie}
     username: ${DB_USERNAME:covie}
@@ -95,6 +95,7 @@ covie:
     issuer: ${COVIE_AUTH_ISSUER:https://covie.vn}
     access-token-ttl: PT15M
     refresh-token-ttl: P30D
+    session-refresh-token-ttl: PT24H
     action-ticket-ttl: PT10M
     jwt:
       key-id: ${COVIE_JWT_KEY_ID:covie-dev-1}

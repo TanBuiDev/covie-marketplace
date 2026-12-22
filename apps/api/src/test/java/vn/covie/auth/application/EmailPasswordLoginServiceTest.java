@@ -57,11 +57,11 @@ class EmailPasswordLoginServiceTest {
         when(passwords.matches("correct horse battery staple", "stored-hash")).thenReturn(true);
         when(users.findById(userId)).thenReturn(Optional.of(UserEntity.active(userId, "Minh", java.time.Instant.now())));
         InitialSessionIssuer issuer = mock(InitialSessionIssuer.class);
-        IssuedSession issued = new IssuedSession(UUID.randomUUID(), "refresh", java.time.Instant.now().plusSeconds(3600), null);
-        when(issuer.issue(eq(userId), any())).thenReturn(issued);
+        IssuedSession issued = new IssuedSession(UUID.randomUUID(), "refresh", java.time.Instant.now().plusSeconds(3600), null, false);
+        when(issuer.issue(eq(userId), any(), eq(false))).thenReturn(issued);
         EmailPasswordLoginService service = new EmailPasswordLoginService(identities, users, passwords, new EmailNormalizer(), issuer, mock(AuditLogWriter.class));
 
-        IssuedSession result = service.login("minh@example.com", "correct horse battery staple", new DeviceMetadata("Browser", "UA"), "req-success");
+        IssuedSession result = service.login("minh@example.com", "correct horse battery staple", new DeviceMetadata("Browser", "UA"), false, "req-success");
 
         assertThat(result).isSameAs(issued);
     }

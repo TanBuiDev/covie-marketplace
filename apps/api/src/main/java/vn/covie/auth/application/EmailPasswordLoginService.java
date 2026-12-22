@@ -45,6 +45,11 @@ public class EmailPasswordLoginService {
 
     @Transactional
     public IssuedSession login(String rawEmail, String rawPassword, DeviceMetadata device, String requestId) {
+        return login(rawEmail, rawPassword, device, false, requestId);
+    }
+
+    @Transactional
+    public IssuedSession login(String rawEmail, String rawPassword, DeviceMetadata device, boolean rememberMe, String requestId) {
         String email = emailNormalizer.normalize(rawEmail);
         if (rateLimiter != null && rateLimiter.enabled()) {
             rateLimiter.require(RateLimitGroup.AUTH_LOGIN_EMAIL, rateLimitFingerprints.email(email));
@@ -58,8 +63,8 @@ public class EmailPasswordLoginService {
         UserEntity user = users.findById(identity.getUserId()).orElseThrow(() -> invalidCredentials(requestId));
         if (!user.isActive()) throw new ApiException(ErrorCode.ACCOUNT_NOT_ACTIVE, HttpStatus.FORBIDDEN, "Account is not active");
         identity.markUsed(java.time.Instant.now());
-        IssuedSession issued = sessions.issue(user.getId(), device);
-        audit.securityEvent(user.getId(), "LOGIN_SUCCESS", "USER", user.getId(), requestId, Map.of());
+        IssuedSession issued = sessions.issue(user.getId(), device, rememberMe);
+        audit.securityEvent(user.getId(), "LOGIN_SUCCESS", "USER", user.getId(), requestId, Map.of("persistent", rememberMe));
         return issued;
     }
 

@@ -20,6 +20,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import vn.covie.auth.security.CurrentActorProvider;
 import vn.covie.catalog.model.CatalogItemType;
+import vn.covie.catalog.api.ShowcaseController;
+import vn.covie.promotions.application.DealService;
+import vn.covie.promotions.application.MerchantPromotionDraftService;
 import vn.covie.checkout.api.dto.CheckoutPreviewRequest;
 import vn.covie.checkout.application.CheckoutCommitService;
 import vn.covie.checkout.application.CheckoutPreviewService;
@@ -34,6 +37,7 @@ import vn.covie.shared.web.ApiException;
 import vn.covie.shared.web.ErrorCode;
 import vn.covie.support.PostgresIntegrationTest;
 
+@org.springframework.test.context.TestPropertySource(properties = "covie.growth.sandbox=true")
 class OrderSnapshotImmutabilityIntegrationTest extends PostgresIntegrationTest {
     @Autowired CheckoutPreviewService previews;
     @Autowired CheckoutCommitService commits;
@@ -42,6 +46,49 @@ class OrderSnapshotImmutabilityIntegrationTest extends PostgresIntegrationTest {
     @Autowired JdbcTemplate jdbc;
 
     @MockitoBean CurrentActorProvider actors;
+    @Autowired vn.covie.appointments.ServiceCalendar calendar;
+    @Autowired vn.covie.appointments.AppointmentService appointments;
+    @Autowired vn.covie.shared.time.AppClock clock;
+    @Autowired vn.covie.orders.application.OrderCommandService commands;
+
+    @Test
+    void serviceBookingCommitsAtomicallyAndChangesRequireAgreement() {
+        var f=seedFixture();
+        var date = configureMorning(f);
+        var slots = calendar.availability(f.locationId(),date).slots();
+        actAs(f.buyerId(), SystemRole.USER);
+        var request=new CheckoutPreviewRequest(CheckoutSourceType.DIRECT,null,
+                List.of(new CheckoutPreviewRequest.DirectItem(f.serviceOfferId(),1)),FulfillmentMethod.SERVICE,f.addressId(),PaymentMethod.COD);
+        var order=commits.commit(f.buyerId(),previews.preview(request).checkoutToken(),slots.getFirst().start()).id();
+        assertThat(calendar.availability(f.locationId(),date).slots().getFirst().remaining()).isZero();
+        String second=previews.preview(request).checkoutToken();
+        assertThatThrownBy(()->commits.commit(f.buyerId(),second,slots.getFirst().start())).isInstanceOf(ApiException.class);
+        assertThat(jdbc.queryForObject("select count(*) from orders where buyer_user_id=?",Integer.class,f.buyerId())).isOne();
+        actAs(f.merchantUserId(), SystemRole.USER);
+        appointments.change(order,new vn.covie.appointments.AppointmentService.Change("ASSIGN",null,f.merchantUserId(),0));
+        commands.confirm(order,UUID.randomUUID().toString());
+        actAs(f.buyerId(), SystemRole.USER);
+        var proposed=appointments.change(order,new vn.covie.appointments.AppointmentService.Change("PROPOSE",slots.getLast().start(),null,1));
+        assertThat(proposed.start()).isEqualTo(slots.getFirst().start());
+        assertThatThrownBy(()->appointments.change(order,new vn.covie.appointments.AppointmentService.Change("ACCEPT",null,null,2)))
+                .isInstanceOf(ApiException.class);
+        actAs(f.merchantUserId(), SystemRole.USER);
+        var moved=appointments.change(order,new vn.covie.appointments.AppointmentService.Change("ACCEPT",null,null,2));
+        assertThat(moved.start()).isEqualTo(slots.getLast().start());
+        assertThat(calendar.availability(f.locationId(),date).slots().getFirst().remaining()).isOne();
+        jdbc.update("update service_appointments set starts_at=? where order_id=?",Timestamp.from(clock.now().plusSeconds(300)),order);
+        // A concurrent scheduler can own the SKIP LOCKED row until its transaction commits.
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(5)).untilAsserted(() -> {
+            appointments.remind();
+            assertThat(jdbc.queryForObject("select count(*) from notifications where related_entity_id=? and user_id=? and title like 'Sắp đến%'",
+                    Integer.class,order,f.buyerId())).isOne();
+        });
+        appointments.remind();
+        assertThat(jdbc.queryForObject("select count(*) from notifications where related_entity_id=? and user_id=? and title like 'Sắp đến%'",
+                Integer.class,order,f.buyerId())).isOne();
+        commands.cancel(order,UUID.randomUUID().toString(),new vn.covie.orders.api.dto.CancelOrderRequest("SELLER_CANCELLED",null));
+        assertThat(calendar.availability(f.locationId(),date).slots().getLast().remaining()).isOne();
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"FIXED", "NEGOTIATED"})
@@ -270,6 +317,189 @@ class OrderSnapshotImmutabilityIntegrationTest extends PostgresIntegrationTest {
 
     private JsonNode json(Object value) {
         return mapper.valueToTree(value);
+    }
+
+    private java.time.LocalDate configureMorning(Fixture f) {
+        actAs(f.merchantUserId(), SystemRole.USER);
+        var date=clock.now().atZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate().plusDays(1);
+        var window=new vn.covie.merchants.api.dto.TimeIntervalRequest(java.time.LocalTime.of(9,0),java.time.LocalTime.NOON);
+        var days=java.util.stream.IntStream.rangeClosed(1,7).mapToObj(i->
+                new vn.covie.merchants.api.dto.DayScheduleRequest(i,vn.covie.merchants.model.OperationType.SHOP,false,List.of(window))).toList();
+        calendar.save(f.merchantId(),f.locationId(),new vn.covie.appointments.ServiceCalendar.Rules(60,1,0,days));
+        var slots=calendar.availability(f.locationId(),date).slots();
+        assertThat(slots).hasSize(3);
+        return date;
+    }
+
+    @Test
+    void twoCustomersCannotCommitTheLastSlotTogether() throws Exception {
+        var shop = seedFixture();
+        var other = seedFixture();
+        var day = configureMorning(shop);
+        var start = calendar.availability(shop.locationId(), day).slots().getFirst().start();
+        var identity = new ThreadLocal<CurrentActor>();
+        when(actors.currentActor()).thenAnswer(call -> identity.get());
+        var gate = new java.util.concurrent.CyclicBarrier(2);
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var tasks = List.of(shop, other).stream().map(customer -> pool.submit(() -> {
+                identity.set(new CurrentActor(customer.buyerId(), Set.of(SystemRole.USER), UUID.randomUUID()));
+                var request = new CheckoutPreviewRequest(CheckoutSourceType.DIRECT, null,
+                        List.of(new CheckoutPreviewRequest.DirectItem(shop.serviceOfferId(), 1)),
+                        FulfillmentMethod.SERVICE, customer.addressId(), PaymentMethod.COD);
+                String token = previews.preview(request).checkoutToken();
+                gate.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                try {
+                    commits.commit(customer.buyerId(), token, start);
+                    return true;
+                } catch (ApiException conflict) {
+                    assertThat(conflict.status()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(conflict.getMessage()).contains("Khung giờ");
+                    return false;
+                } finally {
+                    identity.remove();
+                }
+            })).toList();
+            assertThat(List.of(tasks.getFirst().get(), tasks.getLast().get())).containsExactlyInAnyOrder(true, false);
+        }
+        assertThat(jdbc.queryForObject("select count(*) from orders where merchant_location_id=?",
+                Integer.class, shop.locationId())).isOne();
+    }
+
+    @Autowired ShowcaseController storefront;
+
+    @Test
+    void showcaseFiltersUnavailableItemsAndProtectsMerchantEdits() throws Exception {
+        var f = seedFixture();
+        var other = seedFixture();
+        configureMorning(f);
+        var ids = List.of(f.productItemId());
+        var design = new ShowcaseController.Design("clay", ids,
+                List.of(new ShowcaseController.Shelf("Bộ sưu tập", ids)));
+        var edit = new ShowcaseController.Edit(design, null, null);
+        var invalid = new ShowcaseController.Design("jade", List.of(other.productItemId()), List.of());
+        assertThatThrownBy(() -> storefront.save(f.merchantId(), "\"v0\"",
+                new ShowcaseController.Edit(invalid, null, null))).isInstanceOf(ApiException.class);
+        storefront.save(f.merchantId(), "\"v0\"", edit);
+        assertThatThrownBy(() -> storefront.save(f.merchantId(), "\"v0\"", edit)).isInstanceOf(ApiException.class);
+        var thread = UUID.randomUUID();
+        jdbc.update("insert into chat_threads(id,buyer_id,merchant_id,topic,subject_id,subject) values(?,?,?,'STORE',?,'Hi')",
+                thread, f.buyerId(), f.merchantId(), f.merchantId());
+        jdbc.update("""
+                insert into chat_messages(thread_id,sender,seller,request_id,kind,content,created_at)
+                values(?,?,false,gen_random_uuid(),'TEXT','Hi',now()-interval '5 minutes'),
+                      (?,?,true,gen_random_uuid(),'TEXT','Hi',now())
+                """,thread,f.buyerId(),thread,f.merchantUserId());
+        var page = storefront.showcase(f.merchantId());
+        assertThat(page.design()).isEqualTo(design);
+        assertThat(page.hours()).hasSize(7);
+        assertThat(page.replies()).isEqualTo(new ShowcaseController.Replies(1,1,5L));
+        actAs(f.buyerId(), SystemRole.USER);
+        assertThatThrownBy(() -> storefront.editor(f.merchantId())).isInstanceOf(ApiException.class);
+        jdbc.update("update catalog_items set listing_status='PAUSED' where id=?",f.productItemId());
+        assertThat(storefront.showcase(f.merchantId()).design().collections()).isEmpty();
+        assertThat(storefront.showcase(f.merchantId()).design().featured()).isEmpty();
+    }
+
+    @Autowired vn.covie.chat.ChatController chat;
+
+    @Test
+    void chatWritesOnePrivateNoticeForRecipientEvenOnRetry() {
+        var f = seedFixture();
+        actAs(f.buyerId(), SystemRole.USER);
+        var thread = UUID.randomUUID();
+        jdbc.update("insert into chat_threads(id,buyer_id,merchant_id,location_id,topic,subject_id,subject) values(?,?,?,?,'STORE',?,'Hi')",
+                thread, f.buyerId(), f.merchantId(), f.locationId(), f.merchantId());
+        var request = new vn.covie.chat.ChatController.Send(UUID.randomUUID(),
+                vn.covie.chat.ChatController.Kind.TEXT, "Private example", null, null);
+        chat.send(thread,request);
+        chat.send(thread,request);
+        assertThat(jdbc.queryForList("select user_id from notifications where related_entity_id=? and notification_type='CHAT_MESSAGE'",
+                UUID.class,thread)).containsExactly(f.merchantUserId());
+        assertThat(jdbc.queryForObject("select payload::text from notifications where related_entity_id=?",String.class,thread))
+                .doesNotContain("Private example");
+    }
+
+    @Autowired DealService deals;
+    @Autowired MerchantPromotionDraftService drafts;
+
+    private UUID launch(Fixture f, DealService.Kind kind, List<UUID> items) {
+        actAs(f.merchantUserId(), SystemRole.USER);
+        var draft = drafts.create(f.merchantId(), new MerchantPromotionDraftService.PromotionDraftRequest(
+                "TEST-"+kind,"Test offer",null,"PERCENT",10L,10000L,null,null,null));
+        var id = deals.launch(f.merchantId(),new DealService.Launch(draft.id(),draft.version(),kind,
+                null,clock.now().plusSeconds(7200),2,items));
+        actAs(f.buyerId(), SystemRole.USER);
+        return id;
+    }
+
+    @Test
+    void merchantDiscountsAreScopedRecheckedAndRecorded() {
+        var f = seedFixture();
+        var other = seedFixture();
+        var voucher = launch(f,DealService.Kind.VOUCHER,List.of());
+        var one = List.of(new CheckoutPreviewRequest.DirectItem(f.productOfferId(),1));
+        var request = new CheckoutPreviewRequest(null, CheckoutSourceType.DIRECT,null,null,null,one,
+                FulfillmentMethod.PICKUP,null,PaymentMethod.COD,"test-voucher");
+        var price = previews.preview(request);
+        assertThat(price.total()).isEqualTo(9000L);
+        assertThat(price.promotion().originalSubtotal()).isEqualTo(10000L);
+        var id = commits.commit(f.buyerId(),price.checkoutToken()).id();
+        assertThat(reads.detail(id).pricing().promotion()).isEqualTo(price.promotion());
+        var stale = previews.preview(request);
+        actAs(other.merchantUserId(),SystemRole.USER);
+        assertThatThrownBy(()->deals.stop(f.merchantId(),voucher)).isInstanceOf(ApiException.class);
+        actAs(f.merchantUserId(),SystemRole.USER);
+        assertThat(deals.dashboard(f.merchantId()).reports().getFirst().orders()).isOne();
+        deals.stop(f.merchantId(),voucher);
+        actAs(f.buyerId(),SystemRole.USER);
+        assertThatThrownBy(()->commits.commit(f.buyerId(),stale.checkoutToken())).isInstanceOf(ApiException.class);
+        assertThat(reads.detail(id).pricing().subtotal()).isEqualTo(9000L);
+        assertThat(deals.feed(f.merchantId()).offers()).isEmpty();
+        launch(f,DealService.Kind.RETURNING,List.of());
+        var cart = new CheckoutPreviewRequest(CheckoutSourceType.DIRECT,null,one,FulfillmentMethod.PICKUP,null,PaymentMethod.COD);
+        assertThat(previews.preview(cart).promotion()).isNull();
+        jdbc.update("update orders set status='COMPLETED',completed_at=now(),closed_at=now() where id=?",id);
+        assertThat(previews.preview(cart).promotion().kind()).isEqualTo(DealService.Kind.RETURNING);
+        actAs(f.merchantUserId(),SystemRole.USER);
+        var report = deals.dashboard(f.merchantId()).reports().getFirst();
+        assertThat(report.revenue()).isEqualTo(9000L);
+        assertThat(report.saved()).isEqualTo(1000L);
+    }
+
+    @Test
+    void bestAutomaticDiscountAndNegotiatedShippingRemainConsistent() {
+        var f = seedFixture();
+        var extra = insertItem(f.merchantId(),f.locationId(),CatalogItemType.PRODUCT,
+                "Extra","Extra variant","EXTRA",5000L,10,Timestamp.from(clock.now()));
+        var one = new CheckoutPreviewRequest.DirectItem(f.productOfferId(),1);
+        var both = new CheckoutPreviewRequest(CheckoutSourceType.DIRECT,null,
+                List.of(one,new CheckoutPreviewRequest.DirectItem(extra.offerId(),1)),FulfillmentMethod.PICKUP,null,PaymentMethod.COD);
+        var delivery = new CheckoutPreviewRequest(CheckoutSourceType.DIRECT,null,
+                List.of(one),FulfillmentMethod.SELLER_DELIVERY,f.addressId(),PaymentMethod.COD);
+        launch(f,DealService.Kind.COMBO,List.of(f.productItemId(),extra.itemId()));
+        assertThat(previews.preview(delivery).promotion()).isNull();
+        assertThat(previews.preview(both).total()).isEqualTo(13500L);
+        launch(f,DealService.Kind.BULK,List.of(f.productItemId()));
+        assertThat(previews.preview(new CheckoutPreviewRequest(CheckoutSourceType.DIRECT,null,
+                List.of(new CheckoutPreviewRequest.DirectItem(f.productOfferId(),3)),FulfillmentMethod.PICKUP,null,
+                PaymentMethod.COD)).total()).isEqualTo(27000L);
+        launch(f,DealService.Kind.SHIPPING,List.of());
+        launch(f,DealService.Kind.SALE,List.of());
+        jdbc.update("delete from shipping_rules where shipping_policy_id=?",f.shippingPolicyId());
+        jdbc.update("update shipping_policies set mode='FIXED',base_fee=5000,rule_match_mode=null where id=?",f.shippingPolicyId());
+        var free = previews.preview(delivery);
+        assertThat(free.shippingFee()).isZero();
+        assertThat(free.promotion().shippingDiscount()).isEqualTo(5000L);
+        assertThat(reads.detail(commits.commit(f.buyerId(),free.checkoutToken()).id()).pricing().totalAmount()).isEqualTo(10000L);
+        jdbc.update("update shipping_policies set mode='NEGOTIATED',base_fee=null where id=?",f.shippingPolicyId());
+        var pending = previews.preview(delivery);
+        assertThat(pending.total()).isNull();
+        assertThat(pending.shippingFee()).isNull();
+        assertThat(pending.knownTotal()).isEqualTo(9000L);
+        assertThat(deals.feed(f.merchantId()).offers()).hasSize(4);
+        assertThat(deals.forLocation(f.locationId()).offers()).hasSize(4);
+        assertThat(deals.forLocation(UUID.randomUUID()).offers()).isEmpty();
+        assertThat(reads.detail(commits.commit(f.buyerId(),pending.checkoutToken()).id()).pricing().totalAmount()).isNull();
     }
 
     private Fixture seedFixture() {

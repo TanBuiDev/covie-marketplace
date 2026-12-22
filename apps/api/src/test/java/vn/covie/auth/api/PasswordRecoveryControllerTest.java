@@ -41,8 +41,8 @@ class PasswordRecoveryControllerTest {
         var result = controller.resetPasswordWithGoogle("reset-ticket", new ResetPasswordWithGoogleRequest("correct horse battery staple"), request, response);
 
         assertThat(result.getBody().sessionId()).isEqualTo(issued.sessionId());
-        verify(cookies).writeAccessCookie(response, "new-access", issued.accessToken().expiresAt());
-        verify(cookies).writeRefreshCookie(response, "new-refresh", issued.refreshExpiresAt());
+        verify(cookies).writeAccessCookie(response, "new-access", issued.accessToken().expiresAt(), true);
+        verify(cookies).writeRefreshCookie(response, "new-refresh", issued.refreshExpiresAt(), true);
         verify(cookies).clearActionTicketCookie(response);
         verify(csrf).invalidate(request, response);
     }

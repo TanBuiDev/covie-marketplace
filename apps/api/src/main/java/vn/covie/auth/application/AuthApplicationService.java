@@ -9,10 +9,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.covie.audit.AuditLogWriter;
+import vn.covie.auth.api.dto.OnboardingStatusResponse;
 import vn.covie.auth.model.AuthActionPurpose;
 import vn.covie.auth.model.AuthActionTicketEntity;
 import vn.covie.auth.model.DeviceMetadata;
 import vn.covie.auth.persistence.AuthActionTicketRepository;
+import vn.covie.auth.security.SafeReturnTo;
 import vn.covie.auth.token.TokenFingerprint;
 import vn.covie.shared.id.UuidV7Generator;
 import vn.covie.shared.security.SystemRole;
@@ -61,12 +63,45 @@ public class AuthApplicationService {
             identities.saveAndFlush(UserIdentityEntity.email(ids.generate(), userId, ticket.getEmailNormalized(), passwords.encode(rawPassword), now));
             roles.save(vn.covie.users.model.SystemRoleAssignmentEntity.assign(ids.generate(), userId, SystemRole.USER, now));
             ticket.consume(now);
-            IssuedSession issued = sessions.issue(userId, new DeviceMetadata("Browser", "Unknown"));
-            audit.securityEvent(userId, "ONBOARDING_COMPLETED", "USER", userId, requestId, Map.of());
+            IssuedSession issued = sessions.issue(userId, new DeviceMetadata("Browser", "Unknown"), ticket.isRememberMe());
+            audit.securityEvent(userId, "ONBOARDING_COMPLETED", "USER", userId, requestId, Map.of("persistent", ticket.isRememberMe()));
             return issued;
         } catch (DataIntegrityViolationException exception) {
             throw conflict();
         }
+    }
+
+    @Transactional(readOnly = true)
+    public OnboardingStatusResponse onboardingStatus(String rawTicket) {
+        if (rawTicket == null || rawTicket.isBlank()) {
+            return OnboardingStatusResponse.invalid();
+        }
+        Instant now = clock.now();
+        return tickets.findByTokenHash(fingerprints.sha256Hex(rawTicket))
+                .filter(ticket -> ticket.getConsumedAt() == null && ticket.getExpiresAt().isAfter(now))
+                .map(ticket -> new OnboardingStatusResponse(
+                        true,
+                        ticket.getPurpose(),
+                        maskEmail(ticket.getEmailNormalized()),
+                        ticket.getExpiresAt(),
+                        ticket.isRememberMe(),
+                        SafeReturnTo.sanitize(ticket.getReturnTo())))
+                .orElseGet(OnboardingStatusResponse::invalid);
+    }
+
+    @Transactional(readOnly = true)
+    public String ticketReturnTo(String rawTicket) {
+        if (rawTicket == null || rawTicket.isBlank()) return "/";
+        return tickets.findByTokenHash(fingerprints.sha256Hex(rawTicket))
+                .map(ticket -> SafeReturnTo.sanitize(ticket.getReturnTo()))
+                .orElse("/");
+    }
+
+    private static String maskEmail(String email) {
+        if (email == null || email.isBlank()) return "";
+        int at = email.indexOf('@');
+        if (at <= 1) return "***" + (at >= 0 ? email.substring(at) : "");
+        return email.charAt(0) + "***" + email.substring(at);
     }
 
     private void validateOnboarding(AuthActionTicketEntity ticket, Instant now) {

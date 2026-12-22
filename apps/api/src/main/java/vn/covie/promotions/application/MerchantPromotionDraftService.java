@@ -24,7 +24,7 @@ import vn.covie.shared.web.RequestIdAccessor;
 /**
  * Merchant-funded promotion drafts (POL-04):
  * - Funding source is strictly MERCHANT_ONLY and platformBudgetVnd is strictly 0.
- * - Draft-only: checkout code application & bulk marketing broadcasts remain DEFERRED per POL-04.
+ * - Drafts never apply directly. DealService manages independent DEV_ONLY releases.
  * - Strict merchant isolation via MerchantAccessPolicy (other merchants receive 404).
  */
 @Service

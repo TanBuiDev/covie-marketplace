@@ -52,7 +52,7 @@ class MigrationLineageIntegrationTest {
                 assertThat(snapshot(jdbc, columns)).as(stage + " old rows").isEqualTo(before);
                 assertThat(jdbc.queryForList("select * from flyway_schema_history where installed_rank <= ? order by installed_rank", history.size()))
                         .as(stage + " original history").isEqualTo(history);
-                assertThat(flyway.info().current().getVersion().toString()).isEqualTo("042");
+                assertThat(flyway.info().current().getVersion().toString()).isEqualTo("050");
                 assertThat(jdbc.queryForObject("select count(*) from support_faqs", Integer.class)).isGreaterThanOrEqualTo(3);
                 assertThat(jdbc.queryForObject("select count(*) from storefront_cms_blocks", Integer.class)).isGreaterThanOrEqualTo(4);
                 assertThat(jdbc.queryForObject("select count(*) from categories where id::text like 'c0000000-0000-0000-0000-000000000%'", Integer.class)).isEqualTo(22);

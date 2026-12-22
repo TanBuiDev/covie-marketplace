@@ -43,15 +43,26 @@ public class InitialSessionIssuer {
 
     @Transactional
     public IssuedSession issue(UUID userId, DeviceMetadata device) {
+        return issue(userId, device, true);
+    }
+
+    @Transactional
+    public IssuedSession issue(UUID userId, DeviceMetadata device, boolean persistent) {
         Instant now = clock.now();
-        Instant sessionExpiresAt = now.plus(properties.refreshTokenTtl());
+        Instant sessionExpiresAt = now.plus(persistent
+                ? properties.refreshTokenTtl()
+                : properties.effectiveSessionRefreshTokenTtl());
         UUID sessionId = ids.generate();
-        AuthSessionEntity session = AuthSessionEntity.create(sessionId, userId, UUID.randomUUID(), device, now, sessionExpiresAt);
+        AuthSessionEntity session = AuthSessionEntity.create(
+                sessionId, userId, UUID.randomUUID(), device, now, sessionExpiresAt, persistent);
         sessions.save(session);
         String rawRefreshToken = tokens.generate256BitToken();
-        refreshTokens.save(AuthRefreshTokenEntity.create(ids.generate(), sessionId, fingerprints.sha256Hex(rawRefreshToken), sessionExpiresAt, now));
-        Set<SystemRole> roles = roleAssignments.findAllByUserId(userId).stream().map(assignment -> assignment.getRole()).collect(Collectors.toUnmodifiableSet());
+        refreshTokens.save(AuthRefreshTokenEntity.create(
+                ids.generate(), sessionId, fingerprints.sha256Hex(rawRefreshToken), sessionExpiresAt, now));
+        Set<SystemRole> roles = roleAssignments.findAllByUserId(userId).stream()
+                .map(assignment -> assignment.getRole())
+                .collect(Collectors.toUnmodifiableSet());
         IssuedAccessToken accessToken = jwtTokens.issueAccessToken(userId, sessionId, roles);
-        return new IssuedSession(sessionId, rawRefreshToken, sessionExpiresAt, accessToken);
+        return new IssuedSession(sessionId, rawRefreshToken, sessionExpiresAt, accessToken, persistent);
     }
 }

@@ -11,6 +11,9 @@ import org.springframework.stereotype.Service;
 public class CheckoutComparisonService {
     public List<CheckoutChange> compare(CheckoutComparableSnapshot accepted, CheckoutComparableSnapshot current) {
         List<CheckoutChange> changes = new ArrayList<>();
+        if (!java.util.Objects.equals(accepted.promotion(),current.promotion())) {
+            changes.add(change(CheckoutChangeType.PRICE_CHANGED));
+        }
         if (!java.util.Objects.equals(accepted.sourceCartVersion(), current.sourceCartVersion())) {
             changes.add(change(CheckoutChangeType.CART_CHANGED));
         }

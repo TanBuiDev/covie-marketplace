@@ -20,7 +20,20 @@ public record CheckoutPreviewRequest(
         List<DirectItem> items,
         FulfillmentMethod fulfillmentMethod,
         UUID addressId,
+        PaymentMethod paymentMethod, String voucherCode) {
+    public CheckoutPreviewRequest(
+        Source source,
+        CheckoutSourceType sourceType,
+        UUID cartId,
+        UUID needRequestId,
+        UUID needResponseItemId,
+        List<DirectItem> items,
+        FulfillmentMethod fulfillmentMethod,
+        UUID addressId,
         PaymentMethod paymentMethod) {
+        this(source, sourceType, cartId, needRequestId, needResponseItemId, items, fulfillmentMethod, addressId, paymentMethod, null);
+    }
+
 
     public CheckoutPreviewRequest {
         if (source != null) {

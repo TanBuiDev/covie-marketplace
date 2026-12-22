@@ -42,8 +42,8 @@ class AuthOnboardingControllerTest {
         var result = controller.setOnboardingPassword("action", new SetOnboardingPasswordRequest("correct horse battery staple"), request, response);
 
         assertThat(result.getBody().sessionId()).isEqualTo(sessionId);
-        verify(cookies).writeAccessCookie(response, "raw-access", issued.accessToken().expiresAt());
-        verify(cookies).writeRefreshCookie(response, "raw-refresh", issued.refreshExpiresAt());
+        verify(cookies).writeAccessCookie(response, "raw-access", issued.accessToken().expiresAt(), true);
+        verify(cookies).writeRefreshCookie(response, "raw-refresh", issued.refreshExpiresAt(), true);
         verify(cookies).clearActionTicketCookie(response);
         verify(csrf).invalidate(request, response);
     }

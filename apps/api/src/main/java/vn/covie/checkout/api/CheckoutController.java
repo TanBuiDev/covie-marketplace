@@ -51,7 +51,9 @@ public class CheckoutController {
             @Valid @RequestBody CheckoutCommitRequest request) {
         var actor = actors.currentActor();
         OrderCreatedResponse result = idempotency.execute(actor.userId(), "CHECKOUT_COMMIT", key, request, 201,
-                OrderCreatedResponse.class, () -> commits.commit(actor.userId(), request.checkoutToken()));
+                OrderCreatedResponse.class, () -> request.appointmentStart()==null
+                    ? commits.commit(actor.userId(), request.checkoutToken())
+                    : commits.commit(actor.userId(), request.checkoutToken(), request.appointmentStart()));
         return ResponseEntity.created(URI.create("/api/v1/orders/" + result.id())).body(result);
     }
 }

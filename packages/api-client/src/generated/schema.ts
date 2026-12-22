@@ -171,7 +171,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_30"];
+        get: operations["list_33"];
         put?: never;
         post?: never;
         delete?: never;
@@ -203,7 +203,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_29"];
+        get: operations["list_32"];
         put?: never;
         post?: never;
         delete?: never;
@@ -315,7 +315,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["preview_1"];
+        get: operations["preview_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -555,7 +555,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_28"];
+        get: operations["list_31"];
         put?: never;
         post?: never;
         delete?: never;
@@ -779,7 +779,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_27"];
+        get: operations["list_30"];
         put?: never;
         post?: never;
         delete?: never;
@@ -971,7 +971,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_26"];
+        get: operations["list_29"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1003,7 +1003,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_25"];
+        get: operations["list_28"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1147,7 +1147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_24"];
+        get: operations["list_27"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1179,7 +1179,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["history"];
+        get: operations["history_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1195,7 +1195,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_23"];
+        get: operations["list_26"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1275,7 +1275,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_22"];
+        get: operations["list_25"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1435,7 +1435,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_21"];
+        get: operations["list_24"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1551,7 +1551,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["start"];
+        get: operations["start_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1567,7 +1567,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status"];
+        get: operations["status_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1630,6 +1630,23 @@ export interface paths {
          * @description Browser mutations use X-CSRF-Token. Browser auth cookies are HttpOnly.
          */
         post: operations["setOnboardingPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/onboarding/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect onboarding or recovery ticket state without consuming it */
+        get: operations["onboardingStatus"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1740,6 +1757,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["offers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/items": {
         parameters: {
             query?: never;
@@ -1748,6 +1781,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["discover_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/items/{id}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["suggestions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1788,6 +1837,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/items/{itemId}/images/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["catalogImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/items/{itemId}/reviews": {
         parameters: {
             query?: never;
@@ -1796,6 +1861,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/locations/{location}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["slots"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1820,6 +1901,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/merchants/{merchantId}/branding/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["branding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/merchants/{merchantId}/follow-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get real follower count and current actor following status for a visible merchant */
+        get: operations["summary_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/merchants/{merchantId}/items": {
         parameters: {
             query?: never;
@@ -1828,6 +1942,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["merchantItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/merchants/{merchantId}/showcase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["showcase"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/nearby": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["nearby"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/recent-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["recentItems"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1875,7 +2037,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_20"];
+        get: operations["list_23"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1894,6 +2056,150 @@ export interface paths {
         get: operations["detail_7"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["decide"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["inbox"];
+        put?: never;
+        post: operations["start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/rooms/{id}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["block"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/rooms/{id}/images/{seq}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/rooms/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history"];
+        put?: never;
+        post: operations["send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/rooms/{id}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["products"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/rooms/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["read_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/rooms/{id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["report"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2045,7 +2351,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_19"];
+        get: operations["list_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2063,7 +2369,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["add_1"];
+        post: operations["add_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2158,7 +2464,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["save"];
+        put: operations["save_1"];
         post?: never;
         delete: operations["unsave"];
         options?: never;
@@ -2210,6 +2516,110 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/favorites/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List authenticated user's favorited catalog items */
+        get: operations["list_21"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/favorites/items/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check favorite status for up to 100 catalog items in one batch */
+        post: operations["status_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/favorites/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add a product/service to favorites (idempotent) */
+        put: operations["add"];
+        post?: never;
+        /** Remove a product/service from favorites (idempotent) */
+        delete: operations["remove_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/follows/merchants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List authenticated user's followed merchant stores */
+        get: operations["list_20"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/follows/merchants/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check follow status for up to 100 merchants in one batch */
+        post: operations["status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/follows/merchants/{merchantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Follow a visible merchant store (idempotent) */
+        put: operations["follow"];
+        post?: never;
+        /** Unfollow a merchant store (idempotent) */
+        delete: operations["unfollow"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2302,7 +2712,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["inbox"];
+        get: operations["inbox_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2350,7 +2760,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_18"];
+        get: operations["list_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2369,6 +2779,86 @@ export interface paths {
         get: operations["eligibility"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push/device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["register"];
+        post?: never;
+        delete: operations["remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["latest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["preferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["testDevice"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2415,7 +2905,7 @@ export interface paths {
             cookie?: never;
         };
         /** List active sessions */
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2459,6 +2949,54 @@ export interface paths {
          * @description Browser mutations use X-CSRF-Token.
          */
         delete: operations["revoke_3"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/shopping/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["followedFeed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/shopping/watches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["watches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/shopping/watches/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["readWatch"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2834,6 +3372,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/merchants/{merchantId}/branding/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preview_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/merchants/{merchantId}/catalog-items": {
         parameters: {
             query?: never;
@@ -2844,6 +3398,70 @@ export interface paths {
         get: operations["list_5"];
         put?: never;
         post: operations["create_7"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchantId}/catalog-items/bulk-edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["bulkEdit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchantId}/catalog-items/import/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmMultipart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchantId}/catalog-items/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewMultipart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchantId}/catalog-items/import/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["downloadTemplate"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2892,6 +3510,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchantId}/catalog-items/{itemId}/images/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sellerImage"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3010,6 +3644,38 @@ export interface paths {
         patch: operations["update_8"];
         trace?: never;
     };
+    "/api/v1/merchants/{merchantId}/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["campaigns"];
+        put?: never;
+        post: operations["launchDeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchantId}/deals/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["stopDeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/merchants/{merchantId}/inventory": {
         parameters: {
             query?: never;
@@ -3017,7 +3683,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3036,6 +3702,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["bulkSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchantId}/inventory/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMovements"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3211,7 +3893,7 @@ export interface paths {
         };
         get: operations["active"];
         put?: never;
-        post: operations["add"];
+        post: operations["add_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3305,7 +3987,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3362,6 +4044,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/merchants/{merchantId}/showcase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["editor"];
+        put: operations["save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/merchants/{merchantId}/support-cases": {
         parameters: {
             query?: never;
@@ -3369,7 +4067,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3404,6 +4102,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["respond"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchantId}/work-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_14"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant}/locations/{location}/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant}/locations/{location}/appointments/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rules"];
+        put: operations["saveRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchant}/locations/{location}/appointments/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["employees"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3744,6 +4506,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{order}/appointment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["appointment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["change"];
         trace?: never;
     };
     "/api/v1/reports": {
@@ -4397,6 +5175,12 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        Alert: {
+            /** @enum {string} */
+            category?: "NEW_ORDER" | "MESSAGE" | "QUOTE" | "ORDER_STATUS" | "APPOINTMENT";
+            /** Format: uuid */
+            id?: string;
+        };
         AssignAdminGroupsRequest: {
             groups: ("SYSTEM_ADMIN" | "MODERATION" | "FINANCE" | "SUPPORT")[];
             reason?: string;
@@ -4441,6 +5225,8 @@ export interface components {
         AuthSessionResponse: {
             /** Format: date-time */
             expiresAt?: string;
+            persistent?: boolean;
+            returnTo?: string;
             /** Format: uuid */
             sessionId?: string;
         };
@@ -4455,6 +5241,16 @@ export interface components {
             id?: string;
             /** Format: date-time */
             lastUsedAt?: string;
+            persistent?: boolean;
+        };
+        Availability: {
+            /** Format: int32 */
+            capacity?: number;
+            configured?: boolean;
+            /** Format: int32 */
+            minutes?: number;
+            slots?: components["schemas"]["Slot"][];
+            timezone?: string;
         };
         BarcodeReferenceResponse: {
             attributionNotice?: string;
@@ -4471,6 +5267,34 @@ export interface components {
             quantity?: string;
             source?: string;
             sourceRecordUrl?: string;
+        };
+        BatchFavoriteStatusRequest: {
+            itemIds: string[];
+        };
+        BatchFollowStatusRequest: {
+            merchantIds: string[];
+        };
+        Booking: {
+            code?: string;
+            customer?: string;
+            /** Format: date-time */
+            end?: string;
+            /** Format: uuid */
+            locationId?: string;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: date-time */
+            proposed?: string;
+            proposedBy?: string;
+            service?: string;
+            staff?: string;
+            /** Format: uuid */
+            staffId?: string;
+            /** Format: date-time */
+            start?: string;
+            status?: string;
+            /** Format: int64 */
+            version?: number;
         };
         BulkModerationItemResult: {
             /** Format: uuid */
@@ -4584,6 +5408,59 @@ export interface components {
             /** Format: date-time */
             resolvedAt?: string;
             status?: string;
+        };
+        CatalogBulkEditItemResult: {
+            error?: string;
+            /** Format: uuid */
+            itemId?: string;
+            /** Format: int64 */
+            newVersion?: number;
+            ok?: boolean;
+        };
+        CatalogBulkEditRequest: {
+            action?: string;
+            /** Format: uuid */
+            categoryId?: string;
+            itemIds: string[];
+        };
+        CatalogBulkEditResponse: {
+            /** Format: int32 */
+            failedCount?: number;
+            results?: components["schemas"]["CatalogBulkEditItemResult"][];
+            /** Format: int32 */
+            succeededCount?: number;
+            /** Format: int32 */
+            totalRequested?: number;
+        };
+        CatalogBulkImportConfirmResponse: {
+            /** Format: int32 */
+            createdCount?: number;
+            /** Format: int32 */
+            failedCount?: number;
+            rowResults?: components["schemas"]["CatalogBulkImportRowResult"][];
+            /** Format: int32 */
+            totalRows?: number;
+        };
+        CatalogBulkImportPreviewResponse: {
+            /** Format: int32 */
+            invalidRows?: number;
+            rows?: components["schemas"]["CatalogBulkImportRowResult"][];
+            /** Format: int32 */
+            totalRows?: number;
+            /** Format: int32 */
+            validRows?: number;
+        };
+        CatalogBulkImportRequest: {
+            csvContent: string;
+        };
+        CatalogBulkImportRowResult: {
+            /** Format: uuid */
+            createdItemId?: string;
+            error?: string;
+            name?: string;
+            /** Format: int32 */
+            rowNumber?: number;
+            valid?: boolean;
         };
         CatalogDiscoveryResponse: {
             page?: components["schemas"]["CursorPageResponseCatalogItemSummaryResponse"];
@@ -4785,7 +5662,18 @@ export interface components {
             /** Format: int32 */
             sortOrder?: number;
         };
+        Change: {
+            action?: string;
+            /** Format: uuid */
+            staffId?: string;
+            /** Format: date-time */
+            start?: string;
+            /** Format: int64 */
+            version?: number;
+        };
         CheckoutCommitRequest: {
+            /** Format: date-time */
+            appointmentStart?: string;
             checkoutToken: string;
         };
         CheckoutPreviewRequest: {
@@ -4805,6 +5693,7 @@ export interface components {
             source?: components["schemas"]["Source"];
             /** @enum {string} */
             sourceType?: "CART" | "DIRECT" | "NEED_REQUEST";
+            voucherCode?: string;
         };
         CheckoutPreviewResponse: {
             checkoutToken?: string;
@@ -4817,6 +5706,7 @@ export interface components {
             knownTotal?: number;
             /** Format: uuid */
             merchantLocationId?: string;
+            promotion?: components["schemas"]["Saving"];
             /** Format: int64 */
             shippingFee?: number;
             /** Format: int64 */
@@ -5070,6 +5960,11 @@ export interface components {
             /** Format: int64 */
             validOrdersCount?: number;
         };
+        Dashboard: {
+            deals?: components["schemas"]["Deal"][];
+            enabled?: boolean;
+            reports?: components["schemas"]["Report"][];
+        };
         Day: {
             /** Format: int64 */
             clicks?: number;
@@ -5087,6 +5982,30 @@ export interface components {
             intervals: components["schemas"]["TimeIntervalRequest"][];
             /** @enum {string} */
             operationType: "SHOP" | "DELIVERY" | "PICKUP";
+        };
+        Deal: {
+            code?: string;
+            discountType?: string;
+            /** Format: int64 */
+            discountValue?: number;
+            /** Format: date-time */
+            endsAt?: string;
+            /** Format: uuid */
+            id?: string;
+            itemIds?: string[];
+            /** @enum {string} */
+            kind?: "VOUCHER" | "SALE" | "COMBO" | "BULK" | "SHIPPING" | "RETURNING";
+            /** Format: uuid */
+            merchantId?: string;
+            merchantName?: string;
+            /** Format: int32 */
+            minQuantity?: number;
+            /** Format: int64 */
+            minimum?: number;
+            /** Format: date-time */
+            startsAt?: string;
+            state?: string;
+            title?: string;
         };
         DeliveryCoverageResponse: {
             areaEnabled?: boolean;
@@ -5115,6 +6034,11 @@ export interface components {
             radiusMeters?: number;
             /** @enum {string} */
             status?: "ACTIVE" | "INACTIVE";
+        };
+        Design: {
+            collections?: components["schemas"]["Shelf"][];
+            featured?: string[];
+            theme?: string;
         };
         DirectItem: {
             /** Format: uuid */
@@ -5145,6 +6069,17 @@ export interface components {
             /** Format: int64 */
             totalAmountVnd?: number;
         };
+        Edit: {
+            /** Format: uuid */
+            cover?: string;
+            design?: components["schemas"]["Design"];
+            /** Format: uuid */
+            logo?: string;
+        };
+        Editor: {
+            design?: components["schemas"]["Design"];
+            profile?: components["schemas"]["MerchantManagementResponse"];
+        };
         Eligibility: {
             canSell?: boolean;
             enforced?: boolean;
@@ -5156,12 +6091,63 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
+            rememberMe?: boolean;
+        };
+        Employee: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+        };
+        FavoriteItemSummaryResponse: {
+            available?: boolean;
+            currencyCode?: string;
+            /** Format: date-time */
+            favoritedAt?: string;
+            /** Format: uuid */
+            itemId?: string;
+            /** @enum {string} */
+            itemType?: "PRODUCT" | "SERVICE";
+            /** @enum {string} */
+            listingKind?: "STANDARD" | "RESALE";
+            /** Format: uuid */
+            merchantId?: string;
+            merchantName?: string;
+            merchantSlug?: string;
+            name?: string;
+            /** Format: int64 */
+            priceFromVnd?: number;
+            primaryImageUrl?: string;
+            slug?: string;
+        };
+        FavoriteStatusResponse: {
+            favoritedItemIds?: string[];
+        };
+        Feed: {
+            enabled?: boolean;
+            offers?: components["schemas"]["Offer"][];
         };
         FixedGroupDefinition: {
             allowedCapabilities?: string[];
             code?: string;
             nameVi?: string;
             scopeVi?: string;
+        };
+        FollowStatusResponse: {
+            followedMerchantIds?: string[];
+        };
+        FollowedMerchantSummaryResponse: {
+            /** Format: int64 */
+            activeLocationsCount?: number;
+            description?: string;
+            /** Format: date-time */
+            followedAt?: string;
+            /** Format: int64 */
+            followerCount?: number;
+            logoUrl?: string;
+            /** Format: uuid */
+            merchantId?: string;
+            name?: string;
+            slug?: string;
         };
         GoogleAuthStatusResponse: {
             configured?: boolean;
@@ -5233,6 +6219,45 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        InventoryMovementHistoryItemResponse: {
+            actorDisplayName?: string;
+            /** Format: uuid */
+            actorUserId?: string;
+            /** Format: uuid */
+            catalogItemId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            itemName?: string;
+            /** Format: uuid */
+            locationId?: string;
+            locationName?: string;
+            /** Format: uuid */
+            locationVariantId?: string;
+            /** @enum {string} */
+            movementType?: "STOCK_IN" | "STOCK_OUT" | "RESERVE" | "RELEASE_RESERVATION" | "SALE" | "ADJUSTMENT_IN" | "ADJUSTMENT_OUT";
+            note?: string;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: int64 */
+            quantity?: number;
+            reasonCode?: string;
+            /** Format: uuid */
+            variantId?: string;
+            variantName?: string;
+        };
+        InventoryMovementHistoryPageResponse: {
+            hasMore?: boolean;
+            items?: components["schemas"]["InventoryMovementHistoryItemResponse"][];
+            /** Format: int32 */
+            page?: number;
+            restrictedByAssignedLocations?: boolean;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+        };
         Invoice: {
             allowedActions?: string[];
             /** Format: int64 */
@@ -5264,6 +6289,21 @@ export interface components {
         };
         IssueRequest: {
             reasonText: string;
+        };
+        Launch: {
+            /** Format: uuid */
+            draftId?: string;
+            /** Format: date-time */
+            endsAt?: string;
+            itemIds?: string[];
+            /** @enum {string} */
+            kind?: "VOUCHER" | "SALE" | "COMBO" | "BULK" | "SHIPPING" | "RETURNING";
+            /** Format: int32 */
+            minQuantity?: number;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: int64 */
+            version?: number;
         };
         LegacyBillingShadowPreview: {
             /** Format: int32 */
@@ -5461,6 +6501,13 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        MerchantFollowSummaryResponse: {
+            /** Format: int64 */
+            followerCount?: number;
+            following?: boolean;
+            /** Format: uuid */
+            merchantId?: string;
+        };
         MerchantHoursResponse: {
             days?: components["schemas"]["DayScheduleRequest"][];
             /** Format: uuid */
@@ -5576,6 +6623,20 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        Message: {
+            content?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** @enum {string} */
+            kind?: "TEXT" | "PRODUCT" | "IMAGE" | "FEE" | "TIME" | "ACCEPT" | "DECLINE";
+            /** Format: uuid */
+            productId?: string;
+            /** Format: int64 */
+            proposal?: number;
+            seller?: boolean;
+            /** Format: int64 */
+            seq?: number;
+        };
         ModerationActionRequest: {
             note?: string;
             reasonCode?: string;
@@ -5640,6 +6701,32 @@ export interface components {
             systemAdmin?: boolean;
             /** Format: uuid */
             userId?: string;
+        };
+        NearbyHit: {
+            address?: string;
+            branch?: string;
+            /** Format: uuid */
+            branchId?: string;
+            delivers?: boolean;
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            imageId?: string;
+            kind?: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lng?: number;
+            merchant?: string;
+            /** Format: uuid */
+            merchantId?: string;
+            /** Format: int64 */
+            meters?: number;
+            name?: string;
+            open?: boolean;
+            /** Format: int64 */
+            price?: number;
+            suggestion?: boolean;
         };
         Need: {
             /** Format: uuid */
@@ -5788,6 +6875,8 @@ export interface components {
         NotificationPageResponse: {
             items?: components["schemas"]["NotificationResponse"][];
             nextCursor?: string;
+            /** Format: int64 */
+            unreadCount?: number;
         };
         NotificationResponse: {
             /** Format: date-time */
@@ -5799,7 +6888,13 @@ export interface components {
             id?: string;
             read?: boolean;
             /** @enum {string} */
-            type?: "ORDER_NEW" | "ORDER_CONFIRMED" | "ORDER_REJECTED" | "ORDER_EXPIRED" | "ORDER_CANCELLED" | "ORDER_CANCELLATION_REQUESTED" | "ORDER_CANCELLATION_RESPONDED" | "ORDER_FULFILLMENT_UPDATED" | "ORDER_ISSUE_REPORTED" | "ORDER_COMPLETED" | "ORDER_CLOSED_WITH_ISSUE" | "NEED_MATCH_AVAILABLE" | "NEED_RESPONSE_RECEIVED" | "NEED_RESPONSE_UPDATED" | "NEED_RESPONSE_WITHDRAWN" | "NEED_FULFILLED" | "NEED_EXPIRED" | "REVIEW_RECEIVED" | "MODERATION_UPDATED" | "ACCOUNT_SUSPENDED" | "ACCOUNT_RESTORED" | "MERCHANT_SUSPENDED" | "MERCHANT_RESTORED" | "BILLING_PAYMENT_RECEIVED" | "BILLING_RENEWAL_REMINDER" | "BILLING_SUBSCRIPTION_EXPIRED";
+            type?: "CHAT_MESSAGE" | "ORDER_NEW" | "ORDER_CONFIRMED" | "ORDER_REJECTED" | "ORDER_EXPIRED" | "ORDER_CANCELLED" | "ORDER_CANCELLATION_REQUESTED" | "ORDER_CANCELLATION_RESPONDED" | "ORDER_FULFILLMENT_UPDATED" | "ORDER_ISSUE_REPORTED" | "ORDER_COMPLETED" | "ORDER_CLOSED_WITH_ISSUE" | "NEED_MATCH_AVAILABLE" | "NEED_RESPONSE_RECEIVED" | "NEED_RESPONSE_UPDATED" | "NEED_RESPONSE_WITHDRAWN" | "NEED_FULFILLED" | "NEED_EXPIRED" | "REVIEW_RECEIVED" | "MODERATION_UPDATED" | "ACCOUNT_SUSPENDED" | "ACCOUNT_RESTORED" | "MERCHANT_SUSPENDED" | "MERCHANT_RESTORED" | "BILLING_PAYMENT_RECEIVED" | "BILLING_RENEWAL_REMINDER" | "BILLING_SUBSCRIPTION_EXPIRED";
+        };
+        Offer: {
+            deal?: components["schemas"]["Deal"];
+            products?: {
+                [key: string]: string;
+            };
         };
         Onboarding: {
             enforcementEnabled?: boolean;
@@ -5811,6 +6906,16 @@ export interface components {
             /** Format: int32 */
             trialDays?: number;
         };
+        OnboardingStatusResponse: {
+            emailMasked?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** @enum {string} */
+            purpose?: "ONBOARDING" | "PASSWORD_RESET";
+            rememberMe?: boolean;
+            returnTo?: string;
+            valid?: boolean;
+        };
         OpenSupportCaseRequest: {
             category?: string;
             description?: string;
@@ -5819,6 +6924,10 @@ export interface components {
             orderId?: string;
             requestedRemedy?: string;
             subject?: string;
+        };
+        Opened: {
+            /** Format: uuid */
+            id?: string;
         };
         OperationalOrderRow: {
             /** Format: date-time */
@@ -6051,6 +7160,7 @@ export interface components {
             currency?: string;
             /** Format: int64 */
             knownTotal?: number;
+            promotion?: components["schemas"]["Saving"];
             /** Format: int64 */
             shippingFee?: number;
             /** @enum {string} */
@@ -6179,6 +7289,26 @@ export interface components {
             sort?: components["schemas"]["SortObject"];
             unpaged?: boolean;
         };
+        PagedFavoritesResponse: {
+            hasMore?: boolean;
+            items?: components["schemas"]["FavoriteItemSummaryResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+        };
+        PagedFollowsResponse: {
+            hasMore?: boolean;
+            items?: components["schemas"]["FollowedMerchantSummaryResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+        };
         PatchSystemSettingRequest: {
             /** Format: uuid */
             scopeId?: string;
@@ -6250,6 +7380,9 @@ export interface components {
             /** Format: int64 */
             referencingMerchants?: number;
         };
+        Preferences: {
+            muted?: ("NEW_ORDER" | "MESSAGE" | "QUOTE" | "ORDER_STATUS" | "APPOINTMENT")[];
+        };
         Preview: {
             /** Format: date-time */
             createdBefore?: string;
@@ -6280,6 +7413,11 @@ export interface components {
             proposed?: components["schemas"]["PriceChange"];
             /** Format: int64 */
             referencingMerchants?: number;
+        };
+        Product: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
         };
         PromotionDraftRequest: {
             code?: string;
@@ -6472,9 +7610,16 @@ export interface components {
             /** Format: int64 */
             reviewCount?: number;
         };
+        Reason: {
+            reason?: string;
+        };
         ReasonRequest: {
             note?: string;
             reasonCode: string;
+        };
+        Receipt: {
+            /** Format: int64 */
+            seq?: number;
         };
         RecentOrderSummary: {
             /** Format: date-time */
@@ -6509,8 +7654,30 @@ export interface components {
             locationVariantIds: string[];
             note?: string;
         };
+        Replies: {
+            /** Format: int64 */
+            averageMinutes?: number;
+            /** Format: int64 */
+            conversations?: number;
+            /** Format: int64 */
+            replied?: number;
+        };
         ReplySupportCaseRequest: {
             body?: string;
+        };
+        Report: {
+            /** Format: int64 */
+            cancelled?: number;
+            /** Format: int64 */
+            completed?: number;
+            /** Format: uuid */
+            dealId?: string;
+            /** Format: int64 */
+            orders?: number;
+            /** Format: int64 */
+            revenue?: number;
+            /** Format: int64 */
+            saved?: number;
         };
         ReportCreatedResponse: {
             /** Format: uuid */
@@ -6570,6 +7737,11 @@ export interface components {
             attribution?: string;
             attributionUrl?: string;
         };
+        Review: {
+            /** @enum {string} */
+            decision?: "FREEZE" | "DISMISS";
+            rationale?: string;
+        };
         ReviewEligibilityResponse: {
             eligible?: boolean;
             /** Format: uuid */
@@ -6608,9 +7780,75 @@ export interface components {
         RoleAssignment: {
             role?: string;
         };
+        Room: {
+            blocked?: boolean;
+            blockedByMe?: boolean;
+            frozen?: boolean;
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            merchantId?: string;
+            name?: string;
+            preview?: string;
+            subject?: string;
+            /** Format: int64 */
+            unread?: number;
+            /** Format: date-time */
+            updated?: string;
+        };
+        Rules: {
+            /** Format: int32 */
+            capacity?: number;
+            days?: components["schemas"]["DayScheduleRequest"][];
+            /** Format: int32 */
+            minutes?: number;
+            /** Format: int64 */
+            version?: number;
+        };
+        Saving: {
+            code?: string;
+            /** Format: uuid */
+            dealId?: string;
+            /** Format: int64 */
+            itemDiscount?: number;
+            /** @enum {string} */
+            kind?: "VOUCHER" | "SALE" | "COMBO" | "BULK" | "SHIPPING" | "RETURNING";
+            /** Format: int64 */
+            originalFee?: number;
+            /** Format: int64 */
+            originalSubtotal?: number;
+            /** Format: int64 */
+            shippingDiscount?: number;
+            title?: string;
+        };
         SellerRespondRequest: {
             body?: string;
             proposedRemedy?: string;
+        };
+        SellerWorkItem: {
+            action?: string;
+            /** Format: int64 */
+            available?: number;
+            detail?: string;
+            /** Format: uuid */
+            id?: string;
+            location?: string;
+            /** Format: uuid */
+            locationId?: string;
+            /** Format: date-time */
+            since?: string;
+            title?: string;
+        };
+        Send: {
+            content?: string;
+            /** @enum {string} */
+            kind?: "TEXT" | "PRODUCT" | "IMAGE" | "FEE" | "TIME" | "ACCEPT" | "DECLINE";
+            /** Format: uuid */
+            productId?: string;
+            /** Format: int64 */
+            proposal?: number;
+            /** Format: uuid */
+            requestId?: string;
         };
         SeoConfigResponse: {
             canonicalBaseUrl?: string;
@@ -6633,6 +7871,24 @@ export interface components {
             reasonCode?: string;
             /** Format: int64 */
             stockOnHand?: number;
+        };
+        Settings: {
+            muted?: ("NEW_ORDER" | "MESSAGE" | "QUOTE" | "ORDER_STATUS" | "APPOINTMENT")[];
+            publicKey?: string;
+            subscribed?: boolean;
+        };
+        Shelf: {
+            items?: string[];
+            title?: string;
+        };
+        Shift: {
+            closes?: string;
+            /** Format: uuid */
+            location?: string;
+            opens?: string;
+            todayOverride?: boolean;
+            /** Format: int32 */
+            weekday?: number;
         };
         ShippingPolicyResponse: {
             /** Format: int64 */
@@ -6676,6 +7932,42 @@ export interface components {
             priority?: number;
             /** Format: int64 */
             thresholdValue?: number;
+        };
+        ShopRef: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            slug?: string;
+        };
+        ShoppingCard: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            imageId?: string;
+            inStock?: boolean;
+            listingKind?: string;
+            merchant?: components["schemas"]["ShopRef"];
+            name?: string;
+            priceFrom?: components["schemas"]["Money"];
+            reason?: string;
+            slug?: string;
+            type?: string;
+        };
+        Showcase: {
+            design?: components["schemas"]["Design"];
+            hours?: components["schemas"]["Shift"][];
+            items?: components["schemas"]["PublicMerchantCatalogItemResponse"][];
+            replies?: components["schemas"]["Replies"];
+        };
+        Slot: {
+            /** Format: date-time */
+            end?: string;
+            /** Format: int32 */
+            remaining?: number;
+            /** Format: date-time */
+            start?: string;
         };
         SocialActivityEntry: {
             /** Format: date-time */
@@ -6757,6 +8049,12 @@ export interface components {
             /** Format: int64 */
             timeout?: number;
         };
+        Start: {
+            /** Format: uuid */
+            subjectId?: string;
+            /** @enum {string} */
+            topic?: "STORE" | "PRODUCT" | "ORDER" | "NEED";
+        };
         StatusBreakdownItem: {
             /** Format: int64 */
             count?: number;
@@ -6772,20 +8070,9 @@ export interface components {
             quantity?: number;
             reasonCode?: string;
         };
+        StreamingResponseBody: unknown;
         Subscription: {
-            cancelAtPeriodEnd?: boolean;
-            currentOwnerUserIds?: string[];
-            /** Format: date-time */
-            graceUntil?: string;
-            /** Format: uuid */
-            merchantId?: string;
-            merchantName?: string;
-            /** Format: date-time */
-            periodEnd?: string;
-            /** Format: date-time */
-            periodStart?: string;
-            planCode?: string;
-            status?: string;
+            endpoint?: string;
         };
         SubscriptionState: {
             cancelAtPeriodEnd?: boolean;
@@ -7175,6 +8462,21 @@ export interface components {
             /** Format: date-time */
             startsAt?: string;
         };
+        Watch: {
+            /** Format: uuid */
+            id?: string;
+            inStock?: boolean;
+            name?: string;
+            /** Format: int64 */
+            previousPrice?: number;
+            /** Format: int64 */
+            price?: number;
+            /** Format: date-time */
+            priceChangedAt?: string;
+            /** Format: date-time */
+            restockedAt?: string;
+            unread?: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -7495,7 +8797,7 @@ export interface operations {
             };
         };
     };
-    list_30: {
+    list_33: {
         parameters: {
             query?: never;
             header?: never;
@@ -7561,7 +8863,7 @@ export interface operations {
             };
         };
     };
-    list_29: {
+    list_32: {
         parameters: {
             query?: {
                 status?: string;
@@ -7734,7 +9036,7 @@ export interface operations {
             };
         };
     };
-    preview_1: {
+    preview_2: {
         parameters: {
             query: {
                 createdBefore: string;
@@ -8172,7 +9474,7 @@ export interface operations {
             };
         };
     };
-    list_28: {
+    list_31: {
         parameters: {
             query?: {
                 page?: number;
@@ -8685,7 +9987,7 @@ export interface operations {
             };
         };
     };
-    list_27: {
+    list_30: {
         parameters: {
             query?: {
                 page?: number;
@@ -8999,7 +10301,7 @@ export interface operations {
             };
         };
     };
-    list_26: {
+    list_29: {
         parameters: {
             query?: {
                 page?: number;
@@ -9053,7 +10355,7 @@ export interface operations {
             };
         };
     };
-    list_25: {
+    list_28: {
         parameters: {
             query?: {
                 page?: number;
@@ -9285,7 +10587,7 @@ export interface operations {
             };
         };
     };
-    list_24: {
+    list_27: {
         parameters: {
             query?: never;
             header?: never;
@@ -9359,7 +10661,7 @@ export interface operations {
             };
         };
     };
-    history: {
+    history_1: {
         parameters: {
             query: {
                 scopeType: "GLOBAL" | "LOCATION_AREA" | "CATEGORY" | "MERCHANT";
@@ -9386,7 +10688,7 @@ export interface operations {
             };
         };
     };
-    list_23: {
+    list_26: {
         parameters: {
             query?: {
                 page?: number;
@@ -9510,7 +10812,7 @@ export interface operations {
             };
         };
     };
-    list_22: {
+    list_25: {
         parameters: {
             query?: {
                 status?: string;
@@ -9847,7 +11149,7 @@ export interface operations {
             };
         };
     };
-    list_21: {
+    list_24: {
         parameters: {
             query?: {
                 page?: number;
@@ -10014,10 +11316,12 @@ export interface operations {
             };
         };
     };
-    start: {
+    start_1: {
         parameters: {
             query?: {
                 intent?: "LOGIN" | "PASSWORD_RESET";
+                rememberMe?: boolean;
+                returnTo?: string;
             };
             header?: never;
             path?: never;
@@ -10034,7 +11338,7 @@ export interface operations {
             };
         };
     };
-    status: {
+    status_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -10120,6 +11424,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AuthSessionResponse"];
+                };
+            };
+        };
+    };
+    onboardingStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                covie_auth_action?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OnboardingStatusResponse"];
                 };
             };
         };
@@ -10260,6 +11586,29 @@ export interface operations {
             };
         };
     };
+    offers: {
+        parameters: {
+            query?: {
+                merchantId?: string;
+                locationId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Feed"];
+                };
+            };
+        };
+    };
     discover_1: {
         parameters: {
             query?: {
@@ -10294,6 +11643,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CatalogDiscoveryResponse"];
+                };
+            };
+        };
+    };
+    suggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShoppingCard"][];
                 };
             };
         };
@@ -10350,6 +11721,29 @@ export interface operations {
             };
         };
     };
+    catalogImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: string;
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     catalog: {
         parameters: {
             query?: {
@@ -10371,6 +11765,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReviewPageResponse"];
+                };
+            };
+        };
+    };
+    slots: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path: {
+                location: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Availability"];
                 };
             };
         };
@@ -10397,6 +11815,51 @@ export interface operations {
             };
         };
     };
+    branding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    summary_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MerchantFollowSummaryResponse"];
+                };
+            };
+        };
+    };
     merchantItems: {
         parameters: {
             query?: {
@@ -10418,6 +11881,79 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicMerchantCatalogResponse"];
+                };
+            };
+        };
+    };
+    showcase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Showcase"];
+                };
+            };
+        };
+    };
+    nearby: {
+        parameters: {
+            query?: {
+                lat?: number;
+                lng?: number;
+                addressId?: string;
+                q?: string;
+                radiusMeters?: number;
+                openNow?: boolean;
+                delivery?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NearbyHit"][];
+                };
+            };
+        };
+    };
+    recentItems: {
+        parameters: {
+            query: {
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShoppingCard"][];
                 };
             };
         };
@@ -10470,7 +12006,7 @@ export interface operations {
             };
         };
     };
-    list_20: {
+    list_23: {
         parameters: {
             query?: {
                 parentId?: string;
@@ -10512,6 +12048,265 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["CategoryDetail"];
                 };
+            };
+        };
+    };
+    reports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Report"][];
+                };
+            };
+        };
+    };
+    decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Review"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    inbox: {
+        parameters: {
+            query?: {
+                merchantId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Room"][];
+                };
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query?: {
+                merchantId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Start"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Opened"];
+                };
+            };
+        };
+    };
+    block: {
+        parameters: {
+            query: {
+                blocked: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    image: {
+        parameters: {
+            query?: {
+                reportId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+                seq: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+        };
+    };
+    history: {
+        parameters: {
+            query?: {
+                reportId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Message"][];
+                };
+            };
+        };
+    };
+    send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Send"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Receipt"];
+                };
+            };
+        };
+    };
+    products: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Product"][];
+                };
+            };
+        };
+    };
+    read_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Receipt"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -10786,7 +12581,7 @@ export interface operations {
             };
         };
     };
-    list_19: {
+    list_22: {
         parameters: {
             query?: never;
             header?: never;
@@ -10806,7 +12601,7 @@ export interface operations {
             };
         };
     };
-    add_1: {
+    add_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -10995,7 +12790,7 @@ export interface operations {
             };
         };
     };
-    save: {
+    save_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -11146,6 +12941,184 @@ export interface operations {
                 content: {
                     "text/event-stream": components["schemas"]["SseEmitter"];
                 };
+            };
+        };
+    };
+    list_21: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedFavoritesResponse"];
+                };
+            };
+        };
+    };
+    status_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchFavoriteStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FavoriteStatusResponse"];
+                };
+            };
+        };
+    };
+    add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FavoriteStatusResponse"];
+                };
+            };
+        };
+    };
+    remove_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_20: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedFollowsResponse"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchFollowStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FollowStatusResponse"];
+                };
+            };
+        };
+    };
+    follow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MerchantFollowSummaryResponse"];
+                };
+            };
+        };
+    };
+    unfollow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -11314,7 +13287,7 @@ export interface operations {
             };
         };
     };
-    inbox: {
+    inbox_1: {
         parameters: {
             query?: {
                 limit?: number;
@@ -11375,7 +13348,7 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
         parameters: {
             query?: {
                 limit?: number;
@@ -11417,6 +13390,132 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ComplaintEligibilityResponse"];
                 };
+            };
+        };
+    };
+    settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Settings"];
+                };
+            };
+        };
+    };
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Subscription"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Settings"];
+                };
+            };
+        };
+    };
+    remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Settings"];
+                };
+            };
+        };
+    };
+    latest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Alert"][];
+                };
+            };
+        };
+    };
+    preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Preferences"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Settings"];
+                };
+            };
+        };
+    };
+    testDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -11466,7 +13565,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -11517,6 +13616,68 @@ export interface operations {
         responses: {
             /** @description No Content */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    followedFeed: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShoppingCard"][];
+                };
+            };
+        };
+    };
+    watches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Watch"][];
+                };
+            };
+        };
+    };
+    readWatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12025,8 +14186,8 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/csv; charset=UTF-8": string;
-                    "text/csv;charset=UTF-8": string;
+                    "text/csv; charset=UTF-8": components["schemas"]["StreamingResponseBody"];
+                    "text/csv;charset=UTF-8": components["schemas"]["StreamingResponseBody"];
                 };
             };
         };
@@ -12265,6 +14426,29 @@ export interface operations {
             };
         };
     };
+    preview_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     list_5: {
         parameters: {
             query?: never;
@@ -12311,6 +14495,115 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CatalogItemManagementResponse"];
+                };
+            };
+        };
+    };
+    bulkEdit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogBulkEditRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CatalogBulkEditResponse"];
+                };
+            };
+        };
+    };
+    confirmMultipart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogBulkImportRequest"];
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CatalogBulkImportConfirmResponse"];
+                };
+            };
+        };
+    };
+    previewMultipart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogBulkImportRequest"];
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CatalogBulkImportPreviewResponse"];
+                };
+            };
+        };
+    };
+    downloadTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv; charset=UTF-8": string;
+                    "text/csv;charset=UTF-8": string;
                 };
             };
         };
@@ -12409,6 +14702,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    sellerImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+                itemId: string;
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
             };
         };
     };
@@ -12661,7 +14978,76 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    campaigns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dashboard"];
+                };
+            };
+        };
+    };
+    launchDeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Launch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    stopDeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -12707,6 +15093,36 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BulkSetStockResult"];
+                };
+            };
+        };
+    };
+    listMovements: {
+        parameters: {
+            query?: {
+                locationId?: string;
+                locationVariantId?: string;
+                movementType?: "STOCK_IN" | "STOCK_OUT" | "RESERVE" | "RELEASE_RESERVATION" | "SALE" | "ADJUSTMENT_IN" | "ADJUSTMENT_OUT";
+                from?: string;
+                to?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InventoryMovementHistoryPageResponse"];
                 };
             };
         };
@@ -13200,7 +15616,7 @@ export interface operations {
             };
         };
     };
-    add: {
+    add_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -13381,7 +15797,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: {
                 limit?: number;
@@ -13528,7 +15944,57 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    editor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Editor"];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Edit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Editor"];
+                };
+            };
+        };
+    };
+    list_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -13598,6 +16064,127 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupportCaseDetailResponse"];
+                };
+            };
+        };
+    };
+    list_14: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SellerWorkItem"][];
+                };
+            };
+        };
+    };
+    calendar: {
+        parameters: {
+            query: {
+                date: string;
+                days?: number;
+            };
+            header?: never;
+            path: {
+                merchant: string;
+                location: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Booking"][];
+                };
+            };
+        };
+    };
+    rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant: string;
+                location: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Rules"];
+                };
+            };
+        };
+    };
+    saveRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant: string;
+                location: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Rules"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Rules"];
+                };
+            };
+        };
+    };
+    employees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merchant: string;
+                location: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Employee"][];
                 };
             };
         };
@@ -14120,6 +16707,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OrderCommandResult"];
+                };
+            };
+        };
+    };
+    appointment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Booking"];
+                };
+            };
+        };
+    };
+    change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Change"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Booking"];
                 };
             };
         };

@@ -18,11 +18,29 @@ class SecurityCookieServiceTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         Instant expiry = Instant.now().plus(Duration.ofDays(30));
 
-        cookies.writeRefreshCookie(response, "opaque-refresh", expiry);
+        cookies.writeAccessCookie(response, "opaque-access", expiry, true);
+        cookies.writeRefreshCookie(response, "opaque-refresh", expiry, true);
         cookies.writeActionTicketCookie(response, "opaque-ticket", expiry);
 
         assertThat(response.getHeaders("Set-Cookie"))
-                .allSatisfy(value -> assertThat(value).contains("HttpOnly", "SameSite=Lax", "Path=/api/v1/auth"));
+                .filteredOn(value -> value.startsWith("covie_rt=") || value.startsWith("covie_auth_action="))
+                .allSatisfy(value -> assertThat(value).contains("HttpOnly", "SameSite=Lax", "Path=/api/v1/auth", "Max-Age="));
+    }
+
+    @Test
+    void omitsMaxAgeWhenSessionIsNotPersistent() {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        Instant expiry = Instant.now().plus(Duration.ofHours(24));
+
+        cookies.writeAccessCookie(response, "opaque-access", expiry, false);
+        cookies.writeRefreshCookie(response, "opaque-refresh", expiry, false);
+
+        assertThat(response.getHeaders("Set-Cookie"))
+                .hasSize(2)
+                .allSatisfy(value -> assertThat(value)
+                        .contains("HttpOnly", "SameSite=Lax")
+                        .doesNotContain("Max-Age=")
+                        .doesNotContain("Expires="));
     }
 
     @Test

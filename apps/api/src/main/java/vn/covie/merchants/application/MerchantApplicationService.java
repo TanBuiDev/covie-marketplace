@@ -149,6 +149,12 @@ public class MerchantApplicationService {
 
     @Transactional
     public MerchantManagementResponse update(UUID merchantId, String ifMatch, UpdateMerchantRequest request) {
+        return updateProfile(merchantId, ifMatch, request, false, false);
+    }
+
+    @Transactional
+    public MerchantManagementResponse updateProfile(UUID merchantId, String ifMatch, UpdateMerchantRequest request,
+            boolean clearLogo, boolean clearCover) {
         access.require(merchantId, MerchantCapability.EDIT_PROFILE);
         MerchantProfileEntity merchant = profile(merchantId);
         VersionPrecondition.require(VersionPrecondition.parseRequired(ifMatch), merchant.getVersion());
@@ -159,7 +165,7 @@ public class MerchantApplicationService {
         if (request.coverMediaId() != null) media.requireMerchantCover(request.coverMediaId(), actor.userId());
         merchant.update(request.name() == null ? merchant.getName() : requiredName(request.name()),
                 request.description() == null ? merchant.getDescription() : cleanNullable(request.description()),
-                logoMediaId, coverMediaId, clock.now());
+                clearLogo ? null : logoMediaId, clearCover ? null : coverMediaId, clock.now());
         return management(merchants.saveAndFlush(merchant));
     }
 

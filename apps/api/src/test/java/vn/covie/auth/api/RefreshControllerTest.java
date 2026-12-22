@@ -37,8 +37,8 @@ class RefreshControllerTest {
 
         controller.refresh("old-refresh", request, response);
 
-        verify(cookies).writeAccessCookie(response, "new-access", issued.accessToken().expiresAt());
-        verify(cookies).writeRefreshCookie(response, "new-refresh", issued.refreshExpiresAt());
+        verify(cookies).writeAccessCookie(response, "new-access", issued.accessToken().expiresAt(), true);
+        verify(cookies).writeRefreshCookie(response, "new-refresh", issued.refreshExpiresAt(), true);
         verify(csrf).invalidate(request, response);
     }
 }

@@ -35,12 +35,12 @@ public class MerchantAnalyticsController {
     }
 
     @GetMapping(value = "/export.csv", produces = "text/csv; charset=UTF-8")
-    public ResponseEntity<byte[]> exportCsv(
+    public ResponseEntity<org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody> exportCsv(
             @PathVariable UUID merchantId,
             @RequestParam(defaultValue = "30") int days,
             @RequestParam(required = false) String status
     ) {
-        String csv = analytics.exportCsv(merchantId, days, status);
+        MerchantAnalyticsService.CsvExportPlan plan = analytics.prepareCsvExport(merchantId, days, status);
         HttpHeaders headers = new HttpHeaders();
         headers.set(HttpHeaders.CACHE_CONTROL, "private, no-store");
         headers.setContentType(new MediaType("text", "csv", StandardCharsets.UTF_8));
@@ -49,8 +49,24 @@ public class MerchantAnalyticsController {
                         .filename("covie-merchant-analytics-" + days + "d.csv")
                         .build()
         );
+        String totalStr = Long.toString(plan.totalRows());
+        headers.set("X-Export-Total-Rows", totalStr);
+        headers.set("X-Export-Returned-Rows", totalStr);
+        headers.set("X-Export-Has-More", "false");
+        headers.set("X-Export-Truncated", "false");
+        headers.set(
+                HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS,
+                "X-Export-Total-Rows, X-Export-Returned-Rows, X-Export-Has-More, X-Export-Truncated, Content-Disposition"
+        );
+
+        org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody body = outputStream -> {
+            try (java.io.Writer writer = new java.io.OutputStreamWriter(outputStream, StandardCharsets.UTF_8)) {
+                analytics.writeCsvStream(plan, writer);
+                writer.flush();
+            }
+        };
         return ResponseEntity.ok()
                 .headers(headers)
-                .body(csv.getBytes(StandardCharsets.UTF_8));
+                .body(body);
     }
 }

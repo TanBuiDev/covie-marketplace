@@ -17,13 +17,20 @@ import vn.covie.shared.web.ErrorCode;
 @Component
 public final class CurrentActorProvider {
     public CurrentActor currentActor() {
+        return optionalActor().orElseThrow(() ->
+                new ApiException(ErrorCode.AUTHENTICATION_REQUIRED, HttpStatus.UNAUTHORIZED, "Authentication required."));
+    }
+
+    public Optional<CurrentActor> optionalActor() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !(authentication.getPrincipal() instanceof Jwt jwt)) throw new ApiException(ErrorCode.AUTHENTICATION_REQUIRED, HttpStatus.UNAUTHORIZED, "Authentication required.");
+        if (authentication == null || !(authentication.getPrincipal() instanceof Jwt jwt)) {
+            return Optional.empty();
+        }
         Set<SystemRole> roles = Optional.ofNullable(jwt.getClaimAsStringList("roles"))
                 .orElseGet(java.util.List::of)
                 .stream()
                 .map(SystemRole::valueOf)
                 .collect(Collectors.toUnmodifiableSet());
-        return new CurrentActor(UUID.fromString(jwt.getSubject()), roles, UUID.fromString(jwt.getClaimAsString("sessionId")));
+        return Optional.of(new CurrentActor(UUID.fromString(jwt.getSubject()), roles, UUID.fromString(jwt.getClaimAsString("sessionId"))));
     }
 }

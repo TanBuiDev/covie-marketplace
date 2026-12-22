@@ -48,7 +48,7 @@ public class RefreshRotationTransaction {
         token.replaceWith(successor.id(), now); session.markUsed(now);
         Set<SystemRole> assigned = roles.findAllByUserId(session.getUserId()).stream().map(value -> value.getRole()).collect(Collectors.toUnmodifiableSet());
         IssuedAccessToken access = jwt.issueAccessToken(session.getUserId(), session.getId(), assigned);
-        return new RefreshRotationOutcome.Rotated(new IssuedSession(session.getId(), successor.rawToken(), successor.expiresAt(), access));
+        return new RefreshRotationOutcome.Rotated(new IssuedSession(session.getId(), successor.rawToken(), successor.expiresAt(), access, session.isPersistent()));
     }
     private NewRefresh createSuccessor(AuthSessionEntity session, Instant now) {
         UUID id = ids.generate(); String raw = generator.generate256BitToken();

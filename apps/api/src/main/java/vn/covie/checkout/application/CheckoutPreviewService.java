@@ -45,6 +45,8 @@ import vn.covie.users.persistence.UserAddressRepository;
 
 @Service
 public class CheckoutPreviewService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private vn.covie.promotions.application.DealService deals;
     private final CurrentActorProvider actors; private final CheckoutCandidateResolverRegistry candidates;
     private final LocationVariantRepository offers; private final MerchantLocationRepository locations;
     private final InventoryBalanceRepository balances; private final ShippingPolicyRepository policies;
@@ -75,7 +77,7 @@ public class CheckoutPreviewService {
                 revalidated.checkout().candidate().sourceCartVersion(),mapper.valueToTree(request),mapper.valueToTree(revalidated.comparableSnapshot()));
         RevalidatedCheckout checkout=revalidated.checkout();
         return new CheckoutPreviewResponse(stored.checkoutToken(),stored.expiresAt(),checkout.candidate().merchantLocationId(),
-                checkout.subtotal(),revalidated.shippingFee(),revalidated.total(),revalidated.knownTotal(),checkout.currency(),checkout.fulfillmentMethod());
+                checkout.subtotal(),revalidated.shippingFee(),revalidated.total(),revalidated.knownTotal(),checkout.currency(),checkout.fulfillmentMethod(),revalidated.comparableSnapshot().promotion());
     }
 
     public void lockSourceForCommit(UUID user, CheckoutPreviewRequest request) { candidates.lockSourceForCommit(user, request); }
@@ -110,11 +112,24 @@ public class CheckoutPreviewService {
         }
         ShippingEvaluation evaluation=null;Long fee=0L;Long total=subtotal;long knownTotal=subtotal;JsonNode shippingPolicySnapshot=null;
         if(request.fulfillmentMethod()==FulfillmentMethod.SERVICE){fee=null;}else if(request.fulfillmentMethod()==FulfillmentMethod.SELLER_DELIVERY){var policy=policies.findFirstByMerchantLocationIdAndPolicyStatus(location.getId(),ShippingPolicyStatus.ACTIVE).orElseThrow(()->error(ErrorCode.CHECKOUT_LOCATION_UNAVAILABLE,"Shipping policy unavailable."));var policyRules=rules.findByShippingPolicyIdOrderByPriority(policy.getId());evaluation=shipping.evaluate(policy,policyRules,subtotal,coverageEvaluation.distanceMeters());shippingPolicySnapshot=shippingSnapshots.snapshot(policy,policyRules,evaluation);fee=evaluation.shippingFeeMinor();total=evaluation.totalMinor();knownTotal=evaluation.knownTotalMinor();}
+        // Evaluate eligibility and shipping thresholds against the original item prices.
+        var promotion=deals==null?null:deals.quote(candidate,revalidatedItems,subtotal,fee,request.voucherCode());
+        if(promotion!=null){
+            subtotal-=promotion.itemDiscount();
+            knownTotal-=promotion.saved();
+            if(total!=null)total-=promotion.saved();
+            if(fee!=null)fee-=promotion.shippingDiscount();
+            if(evaluation!=null){
+                var mode=promotion.shippingDiscount()>0?vn.covie.shipping.model.ShippingMode.FREE:evaluation.mode();
+                evaluation=new ShippingEvaluation(mode,subtotal,fee,total,knownTotal,evaluation.currency(),
+                        evaluation.distanceMeters(),evaluation.matchedRuleIds(),evaluation.policySnapshot());
+            }
+        }
         var activeMerchantContacts=merchantContacts.findAllByMerchantProfileIdAndStatusOrderByCreatedAtAscIdAsc(candidate.merchantProfileId(),ContactStatus.ACTIVE).stream().filter(contact->contact.isPublicContact()&&(contact.getMerchantLocationId()==null||contact.getMerchantLocationId().equals(location.getId()))).toList();
         FulfillmentSnapshots fulfillment=new FulfillmentSnapshots(request.addressId(),coverageEvaluation==null?null:Math.toIntExact(coverageEvaluation.distanceMeters()),snapshots.location(location),snapshots.address(buyerAddress),snapshots.buyerContact(buyerAddress),snapshots.merchantContact(activeMerchantContacts),shippingPolicySnapshot);
         OrderSourceAttribution attribution=sourceAttribution(candidate);
         RevalidatedCheckout checkout=new RevalidatedCheckout(candidate,request.fulfillmentMethod(),request.paymentMethod(),List.copyOf(revalidatedItems),subtotal,location.getCurrencyCode(),evaluation,fulfillment,attribution);
-        CheckoutComparableSnapshot comparable=new CheckoutComparableSnapshot(candidate.sourceType(),location.getId(),candidate.sourceCartVersion(),request.fulfillmentMethod(),request.addressId(),buyerAddress==null?null:buyerAddress.getVersion(),subtotal,fee,total,knownTotal,location.getMinimumDeliveryOrder(),location.getCurrencyCode(),comparableItems);
+        CheckoutComparableSnapshot comparable=new CheckoutComparableSnapshot(candidate.sourceType(),location.getId(),candidate.sourceCartVersion(),request.fulfillmentMethod(),request.addressId(),buyerAddress==null?null:buyerAddress.getVersion(),subtotal,fee,total,knownTotal,location.getMinimumDeliveryOrder(),location.getCurrencyCode(),comparableItems,promotion);
         return new CheckoutRevalidation(checkout,comparable,fee,total,knownTotal,evaluation,Set.copyOf(trackedOfferIds));
     }
 

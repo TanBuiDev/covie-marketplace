@@ -18,3 +18,7 @@ covie:
 logging:
   level:
     vn.covie: INFO
+
+# Local VAPID signing key provisioned by scripts/prepare-dev-push.mjs.
+covie.push.key-file: ${COVIE_PUSH_KEY_FILE:../../infra/secrets/dev/push.jwk}
+covie.push.subject: ${COVIE_PUSH_SUBJECT:mailto:dev@covie.local}
