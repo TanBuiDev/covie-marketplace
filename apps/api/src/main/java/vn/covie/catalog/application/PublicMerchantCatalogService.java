@@ -1,6 +1,5 @@
 package vn.covie.catalog.application;
 
-import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -11,7 +10,7 @@ import vn.covie.catalog.api.dto.publicview.PublicMerchantCatalogCursor;
 import vn.covie.catalog.api.dto.publicview.PublicMerchantCatalogItemResponse;
 import vn.covie.catalog.api.dto.publicview.PublicMerchantCatalogResponse;
 import vn.covie.catalog.persistence.PublicMerchantCatalogRepository;
-import vn.covie.media.storage.StorageProperties;
+import vn.covie.media.application.MediaUrlResolver;
 import vn.covie.shared.money.Money;
 import vn.covie.shared.web.ApiException;
 import vn.covie.shared.web.ErrorCode;
@@ -23,14 +22,14 @@ public class PublicMerchantCatalogService {
 
     private final PublicMerchantViewService merchants;
     private final PublicMerchantCatalogRepository repository;
-    private final StorageProperties storage;
+    private final MediaUrlResolver urls;
     private final PublicMerchantCatalogCursorCodec cursors = new PublicMerchantCatalogCursorCodec();
 
     public PublicMerchantCatalogService(PublicMerchantViewService merchants,
-            PublicMerchantCatalogRepository repository, StorageProperties storage) {
+            PublicMerchantCatalogRepository repository, MediaUrlResolver urls) {
         this.merchants = merchants;
         this.repository = repository;
-        this.storage = storage;
+        this.urls = urls;
     }
 
     public PublicMerchantCatalogResponse list(UUID merchantId, Integer requestedLimit, String encodedCursor) {
@@ -55,14 +54,9 @@ public class PublicMerchantCatalogService {
 
     private PublicMerchantCatalogItemResponse response(PublicMerchantCatalogRepository.Row row) {
         PublicMediaResponse primaryMedia = row.primaryMediaId() == null ? null : new PublicMediaResponse(
-                row.primaryMediaId(), row.primaryMediaMimeType(), publicUrl(row.primaryMediaStorageKey()));
+                row.primaryMediaId(), row.primaryMediaMimeType(), urls.publicCatalogImage(row.itemId(), row.primaryMediaId(), row.primaryMediaStorageKey()));
         return new PublicMerchantCatalogItemResponse(row.itemId(), row.itemType(), row.listingKind(), row.name(),
                 row.slug(), primaryMedia, new Money(row.price(), row.currencyCode()));
-    }
-
-    private URI publicUrl(String key) {
-        String base = storage.publicBaseUrl().toString().replaceAll("/+$", "");
-        return URI.create(base + "/" + key);
     }
 
     private static PublicMerchantCatalogCursor cursorOf(PublicMerchantCatalogRepository.Row row) {

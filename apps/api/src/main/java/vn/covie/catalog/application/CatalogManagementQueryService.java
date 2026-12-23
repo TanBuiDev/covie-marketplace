@@ -181,7 +181,7 @@ public class CatalogManagementQueryService {
                                 association.getMediaAsset().getId(), association.getMediaAsset().getMimeType(),
                                 association.getMediaAsset().getMediaStatus(),
                                 association.getMediaAsset().getMediaStatus() == MediaStatus.READY
-                                        ? mediaUrls.publicUrl(association.getMediaAsset()) : null,
+                                        ? mediaUrls.merchantItemMedia(merchantId, itemId, association.getMediaAsset()) : null,
                                 association.getSortOrder(), association.isPrimary(),vn.covie.media.api.dto.CatalogVideoMetadata.from(association.getMediaAsset())))
                         .toList(),
                 optionGroupResponses, variantResponses, offerResponses,item.getSocialCaption(),moderationReason(merchantAccess,item));

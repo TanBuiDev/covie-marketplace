@@ -2,7 +2,7 @@
 import json
 import os
 from pathlib import Path
-import shutil
+import altare_space as space
 import subprocess
 import sys
 import time
@@ -32,8 +32,34 @@ def redis():
     except (OSError, subprocess.SubprocessError):
         return False
 
+def cgroup_resources(base=Path("/sys/fs/cgroup")):
+    """Kernel counters since sandbox start, not a daily peak or a load test."""
+    def count(name, field=None):
+        try:
+            value = (base / name).read_text()
+            if field:
+                value = dict(line.split() for line in value.splitlines())[field]
+            value = int(value)
+            return value if value >= 0 else None
+        except (OSError, KeyError, ValueError):
+            return None
+    return {"memory_bytes": count("memory.current"), "memory_limit_bytes": count("memory.max"),
+            "memory_peak_bytes": count("memory.peak"), "oom_kills": count("memory.events", "oom_kill"),
+            "cpu_usage_usec": count("cpu.stat", "usage_usec"), "cpu_periods": count("cpu.stat", "nr_periods"),
+            "cpu_throttled_periods": count("cpu.stat", "nr_throttled")}
+
+
 def inspect():
-    free = shutil.disk_usage(ROOT).free // (1024**2)
+    resource = space.inspect(ROOT)
+    physical = resource["physical_free_bytes"]
+    free = None if physical is None else physical // space.MIB
+    hold = space.decide(resource, space.PRE_FLOOR)
+    resource["release_floor_status"] = hold or "ok"
+    # Only expose private monitor counters. A healthy MinIO process does not prove PUT capacity.
+    resource["storage_write_capacity"] = "not_verified"
+    resource["cgroup"] = cgroup_resources()
+    cap, available = resource["app_limit_bytes"], resource["app_free_bytes"]
+    resource["quota_warning_80pct"] = (available * 5 <= cap) if cap is not None else None
     checks = {
         "supervisor": command("./ctl","status","api","db","redis","store","edge","webv2","demo-update"),
         "postgres": command("pg_isready","-q","-h","127.0.0.1","-p","5433","-d","covie_demo"),
@@ -43,9 +69,9 @@ def inspect():
         "web": web("http://127.0.0.1:3002/sw.js"),
         "public": web("https://covie.tanbui.io.vn/api/v1/health"),
         "origin_valid_30d": command("openssl","x509","-checkend","2592000","-noout","-in","secrets/origin.crt"),
-        "release_space": free >= 1024,
+        "release_space": hold is None,
     }
-    return {"time":int(time.time()),"free_mib":free,"failed":[k for k,v in checks.items() if not v]}
+    return {"time":int(time.time()),"free_mib":free,"resources":resource,"failed":[k for k,v in checks.items() if not v]}
 
 if __name__ == "__main__":
     os.umask(0o077)

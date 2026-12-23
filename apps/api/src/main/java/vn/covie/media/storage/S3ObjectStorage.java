@@ -28,17 +28,28 @@ public class S3ObjectStorage implements ObjectStorage {
     private final StorageProperties properties;
     private final S3Client s3;
     private final S3Presigner presigner;
+    private final CatalogU3Storage u3;
 
     public S3ObjectStorage(StorageProperties properties, S3Client s3, S3Presigner presigner) {
+        this(properties, s3, presigner, CatalogU3Storage.unconfigured());
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public S3ObjectStorage(StorageProperties properties, S3Client s3, S3Presigner presigner, CatalogU3Storage u3) {
+        this.u3 = u3;
         this.properties = properties;
         this.s3 = s3;
         this.presigner = presigner;
     }
 
+    private String bucket(String key) { return CatalogU3Storage.isCatalogKey(key) ? u3.bucket() : properties.bucket(); }
+    private S3Client client(String key) { return CatalogU3Storage.isCatalogKey(key) ? u3.client() : s3; }
+    private S3Presigner signer(String key) { return CatalogU3Storage.isCatalogKey(key) ? u3.signer() : presigner; }
+
     @Override
     public PresignedUpload presignPut(String key, String contentType, long contentLength, Duration ttl) {
         PutObjectRequest objectRequest = PutObjectRequest.builder()
-                .bucket(properties.bucket())
+                .bucket(bucket(key))
                 .key(key)
                 .contentType(contentType)
                 .contentLength(contentLength)
@@ -48,8 +59,14 @@ public class S3ObjectStorage implements ObjectStorage {
                 .signatureDuration(ttl)
                 .putObjectRequest(objectRequest)
                 .build();
-        PresignedPutObjectRequest signed = presigner.presignPutObject(signRequest);
+        PresignedPutObjectRequest signed = signer(key).presignPutObject(signRequest);
 
+        // Browsers supply Content-Length themselves. It must still be signed, binding this PUT to the
+        // reserved byte count; otherwise callers could exceed the budget before completion checks it.
+        if (CatalogU3Storage.isCatalogKey(key) && signed.signedHeaders().entrySet().stream().noneMatch(h ->
+                h.getKey().equalsIgnoreCase("content-length") && h.getValue().equals(java.util.List.of(Long.toString(contentLength))))) {
+            throw new IllegalStateException("Private catalog upload did not sign its reserved content length.");
+        }
         return new PresignedUpload(
                 URI.create(signed.url().toString()),
                 signed.httpRequest().method().name(),
@@ -59,8 +76,8 @@ public class S3ObjectStorage implements ObjectStorage {
 
     @Override
     public StoredObjectMetadata head(String key) {
-        HeadObjectResponse object = s3.headObject(HeadObjectRequest.builder()
-                .bucket(properties.bucket())
+        HeadObjectResponse object = client(key).headObject(HeadObjectRequest.builder()
+                .bucket(bucket(key))
                 .key(key)
                 .build());
         return new StoredObjectMetadata(object.contentType(), object.contentLength());
@@ -72,17 +89,17 @@ public class S3ObjectStorage implements ObjectStorage {
             throw new IllegalArgumentException("maxBytes must be positive");
         }
         GetObjectRequest request = GetObjectRequest.builder()
-                .bucket(properties.bucket())
+                .bucket(bucket(key))
                 .key(key)
                 .range("bytes=0-" + (maxBytes - 1))
                 .build();
-        return s3.getObjectAsBytes(request).asByteArray();
+        return client(key).getObjectAsBytes(request).asByteArray();
     }
 
     @Override
     public java.io.InputStream openRange(String key, long first, long last, long totalBytes) {
         if (first < 0 || last < first || last >= totalBytes) throw new IllegalArgumentException("Invalid object range.");
-        var object = s3.getObject(GetObjectRequest.builder().bucket(properties.bucket()).key(key)
+        var object = client(key).getObject(GetObjectRequest.builder().bucket(bucket(key)).key(key)
                 .range("bytes=" + first + "-" + last).build());
         String expectedRange = "bytes " + first + "-" + last + "/" + totalBytes;
         if (!Long.valueOf(last - first + 1).equals(object.response().contentLength())
@@ -113,9 +130,9 @@ public class S3ObjectStorage implements ObjectStorage {
         ResponseInputStream<GetObjectResponse> object = null;
         boolean created = false;
         try {
-            var request = GetObjectRequest.builder().bucket(properties.bucket()).key(key);
+            var request = GetObjectRequest.builder().bucket(bucket(key)).key(key);
             if (deadline != null) request.overrideConfiguration(config -> config.apiCallTimeout(deadline.timeout).apiCallAttemptTimeout(deadline.timeout));
-            object = s3.getObject(request.build());
+            object = client(key).getObject(request.build());
             if (deadline != null) {
                 deadline.stream.set(object);
                 deadline.requireActive();
@@ -176,8 +193,8 @@ public class S3ObjectStorage implements ObjectStorage {
 
     @Override
     public void deleteIfExists(String key) {
-        s3.deleteObject(DeleteObjectRequest.builder()
-                .bucket(properties.bucket())
+        client(key).deleteObject(DeleteObjectRequest.builder()
+                .bucket(bucket(key))
                 .key(key)
                 .build());
     }
@@ -185,7 +202,7 @@ public class S3ObjectStorage implements ObjectStorage {
     @Override
     public void deleteIfExists(String key, Duration timeout) {
         if (timeout == null || timeout.isNegative() || timeout.isZero()) throw new IllegalArgumentException("timeout must be positive");
-        s3.deleteObject(DeleteObjectRequest.builder().bucket(properties.bucket()).key(key)
+        client(key).deleteObject(DeleteObjectRequest.builder().bucket(bucket(key)).key(key)
                 .overrideConfiguration(config -> config.apiCallTimeout(timeout).apiCallAttemptTimeout(timeout)).build());
     }
 

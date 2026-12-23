@@ -1,15 +1,17 @@
 [CmdletBinding()]
 param([switch]$Start)
 $ErrorActionPreference = 'Stop'
+$knownHosts = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../.local/dev/altare-known-hosts') -ErrorAction Stop).Path.Replace('\', '/')
+$pinOption = 'UserKnownHostsFile="' + $knownHosts + '"'
 $key = Join-Path $HOME '.ssh/covie_altare'
 if (-not (Test-Path -LiteralPath $key -PathType Leaf)) { throw 'Missing Altare SSH identity.' }
 $remote = 'cd /opt/covie && ./ctl status'
 if ($Start) {
     $remote = 'cd /opt/covie && flock -w 15 -o .startup.lock ./start || exit 1; for i in $(seq 1 75); do if ./ctl status >/dev/null && curl -fsS -o /dev/null --max-time 3 http://127.0.0.1:8081/api/v1/health 2>/dev/null; then ./ctl status; exit $?; fi; sleep 2; done; ./ctl status; exit 1'
 }
-& ssh.exe -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=12 -i $key -p 25819 root@us-pdx04.altare.global $remote
+& ssh.exe -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o $pinOption -o UpdateHostKeys=no -o ConnectTimeout=12 -i $key -p 26892 root@us-dal03.altare.global $remote
 if ($LASTEXITCODE -ne 0) { throw 'Check Altare power state, SSH and Supervisor.' }
-$snapshot = & ssh.exe -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=12 -i $key -p 25819 root@us-pdx04.altare.global 'cat /opt/covie/logs/health.json'
+$snapshot = & ssh.exe -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o $pinOption -o UpdateHostKeys=no -o ConnectTimeout=12 -i $key -p 26892 root@us-dal03.altare.global 'cat /opt/covie/logs/health.json'
 if ($LASTEXITCODE -eq 0 -and $snapshot) {
     $health = $snapshot | ConvertFrom-Json
     Write-Output "Disk free on Altare host: $($health.free_mib) MiB"

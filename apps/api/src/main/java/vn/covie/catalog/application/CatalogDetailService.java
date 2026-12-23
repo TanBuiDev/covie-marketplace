@@ -172,7 +172,7 @@ public class CatalogDetailService {
         return assets.stream()
                 .filter(asset -> asset.getMediaStatus() == MediaStatus.READY)
                 .filter(mediaUrls::includeCatalogMedia)
-                .map(asset -> new PublicMediaResponse(asset.getId(), asset.getMimeType(), mediaUrls.publicUrl(asset),vn.covie.media.api.dto.CatalogVideoMetadata.from(asset)))
+                .map(asset -> new PublicMediaResponse(asset.getId(), asset.getMimeType(), mediaUrls.publicItemMedia(itemId, asset),vn.covie.media.api.dto.CatalogVideoMetadata.from(asset)))
                 .toList();
     }
 

@@ -15,6 +15,7 @@ import vn.covie.media.api.dto.MediaUploadResponse;
 import vn.covie.media.model.MediaAssetEntity;
 import vn.covie.media.model.MediaStatus;
 import vn.covie.media.persistence.MediaAssetRepository;
+import vn.covie.media.storage.CatalogU3Storage;
 import vn.covie.media.storage.ObjectStorage;
 import vn.covie.media.storage.PresignedUpload;
 import vn.covie.media.storage.StorageProperties;
@@ -33,6 +34,7 @@ public class MediaUploadService {
     private final CurrentActorProvider actors;
     private final MediaAssetRepository repository;
     private final ObjectStorage storage;
+    private final CatalogU3Storage catalogU3;
     private final StorageProperties properties;
     private final MediaMagicSniffer magic;
     private final MediaUrlResolver urls;
@@ -47,7 +49,8 @@ public class MediaUploadService {
     public MediaUploadService(CurrentActorProvider actors, MediaAssetRepository repository, ObjectStorage storage,
             StorageProperties properties, MediaMagicSniffer magic, MediaUrlResolver urls, IdempotencyExecutor idempotency,
             UuidV7Generator ids, AppClock clock, AuditLogWriter audit, RequestIdAccessor requestIds,
-            vn.covie.users.persistence.UserRepository users, CatalogVideoUploadPolicy videos) {
+            vn.covie.users.persistence.UserRepository users, CatalogVideoUploadPolicy videos, CatalogU3Storage catalogU3) {
+        this.catalogU3 = catalogU3;
         this.actors = actors; this.repository = repository; this.storage = storage; this.properties = properties;
         this.magic = magic; this.urls = urls; this.idempotency = idempotency; this.ids = ids; this.clock = clock;
         this.audit = audit; this.requestIds = requestIds;
@@ -55,7 +58,7 @@ public class MediaUploadService {
         this.videos = videos;
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.transaction.annotation.Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public MediaUploadResponse createUpload(CreateMediaUploadRequest request) {
         CurrentActor actor = actors.currentActor();
         boolean catalogVideo = request.purpose() == vn.covie.media.model.MediaPurpose.CATALOG_VIDEO;
@@ -72,7 +75,14 @@ public class MediaUploadService {
                 HttpStatus.TOO_MANY_REQUESTS, "Media upload limit reached.");
         UUID mediaId = ids.generate();
         Instant now = clock.now();
-        String key = "users/%s/%s.%s".formatted(actor.userId(), mediaId, extension(contentType));
+        String key = catalogU3.newKey(request.purpose(), "users/%s/%s.%s".formatted(actor.userId(), mediaId, extension(contentType)));
+        if (CatalogU3Storage.isCatalogKey(key)) {
+            repository.lockCatalogU3Reservation();
+            if (repository.catalogU3ReservedBytes() > 8_000_000_000L - request.fileSize()) {
+                throw new ApiException(ErrorCode.MEDIA_UPLOAD_LIMIT_REACHED, HttpStatus.INSUFFICIENT_STORAGE,
+                        "Catalog image storage budget reached.");
+            }
+        }
         PresignedUpload signed = storage.presignPut(key, contentType, request.fileSize(), properties.uploadUrlTtl());
         repository.saveAndFlush(MediaAssetEntity.pending(mediaId, actor.userId(), key, request.purpose(), contentType,
                 request.fileSize(), signed.expiresAt(), now));
@@ -129,6 +139,13 @@ public class MediaUploadService {
                     && magic.matches(asset.getMimeType(), storage.readPrefix(asset.getStorageKey(), asset.getMimeType().startsWith("video/") ? 4096 : 32));
         } catch (RuntimeException exception) {
             if (asset.getPurpose() == vn.covie.media.model.MediaPurpose.CATALOG_VIDEO) throw CatalogVideoUploadPolicy.unavailable();
+            if (CatalogU3Storage.isCatalogKey(asset.getStorageKey())
+                    && !(exception instanceof software.amazon.awssdk.services.s3.model.S3Exception s3
+                            && s3.statusCode() == 404)) {
+                // No conclusive evidence of bad bytes: leave the pending object intact and make completion retryable.
+                throw new ApiException(ErrorCode.MEDIA_UPLOAD_VERIFICATION_FAILED, HttpStatus.SERVICE_UNAVAILABLE,
+                        "Catalog image verification is temporarily unavailable.");
+            }
             return false;
         }
     }

@@ -83,7 +83,7 @@ public class SocialActivityReadService {
         if (!mediaIds.isEmpty()) assets.findAllByIdInAndMediaStatusAndPurposeAndDeletedAtIsNull(mediaIds,MediaStatus.READY,MediaPurpose.CATALOG_IMAGE)
                 .forEach(asset -> media.put(asset.getId(),asset));
         var entries=page.stream().map(row -> new SocialActivityEntry(row.itemId(),row.name(),row.merchant(),
-                media.containsKey(row.mediaId())?urls.publicUrl(media.get(row.mediaId())):null,row.at(),row.commentId(),row.comment(),true)).toList();
+                media.containsKey(row.mediaId())?urls.publicItemMedia(row.itemId(),media.get(row.mediaId())):null,row.at(),row.commentId(),row.comment(),true)).toList();
         String next=more?encode(new ActivityCursor(1,actor,type,page.getLast().at(),page.getLast().id())):null;
         return new SocialActivityPage(entries,next);
     }

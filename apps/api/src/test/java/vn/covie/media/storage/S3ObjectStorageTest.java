@@ -140,6 +140,39 @@ class S3ObjectStorageTest {
     }
 
     @Test
+    void nineCatalogFixturesRemainReadableWithSameIdsWhenRoutingMovesAndNewWritesArePaused() throws Exception {
+        String separateBucket = "private-catalog-fixture";
+        s3.createBucket(CreateBucketRequest.builder().bucket(separateBucket).build());
+        var properties = new StorageProperties(BUCKET, "us-east-1", null, null, true, Duration.ofMinutes(5), 1048576, 4);
+        var writing = new CatalogU3Storage(separateBucket, s3, presigner, true);
+        var reading = new CatalogU3Storage(separateBucket, s3, presigner, false);
+        var store = new S3ObjectStorage(properties, s3, presigner, writing);
+        var afterPause = new S3ObjectStorage(properties, s3, presigner, reading);
+        for (int i = 1; i <= 9; i++) {
+            var id = new java.util.UUID(0, i);
+            String legacy = "users/test/" + id + ".png";
+            String transferred = writing.newKey(vn.covie.media.model.MediaPurpose.CATALOG_IMAGE, legacy);
+            byte[] bytes = PNG.clone();
+            bytes[bytes.length - 1] ^= (byte) i;
+            s3.putObject(PutObjectRequest.builder().bucket(BUCKET).key(legacy).contentType("image/png").build(), RequestBody.fromBytes(bytes));
+            var upload = store.presignPut(transferred, "image/png", bytes.length, Duration.ofSeconds(90));
+            assertThat(upload.url().getPath()).startsWith("/" + separateBucket + "/");
+            var put = HttpRequest.newBuilder(upload.url()).PUT(HttpRequest.BodyPublishers.ofByteArray(bytes));
+            upload.requiredHeaders().forEach(put::header);
+            var http = HttpClient.newHttpClient();
+            assertThat(http.send(put.build(), HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
+            assertThat(http.send(put.build(), HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(412);
+            for (String key : new String[]{legacy, transferred}) {
+                assertThat(afterPause.head(key)).isEqualTo(new StoredObjectMetadata("image/png", bytes.length));
+                try (var input = afterPause.openRange(key, 0, bytes.length - 1, bytes.length)) {
+                    assertThat(input.readAllBytes()).containsExactly(bytes);
+                }
+            }
+            assertThat(reading.newKey(vn.covie.media.model.MediaPurpose.CATALOG_IMAGE, legacy)).isEqualTo(legacy);
+        }
+    }
+
+    @Test
     void splitEndpointsReadFromPrivateMinioButSignOnlyThePublicHttpsOrigin() {
         URI publicOrigin = URI.create("https://upload.example.test");
         URI privateOrigin = URI.create("http://127.0.0.1:" + MINIO.getMappedPort(9000));

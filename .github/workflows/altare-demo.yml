@@ -51,6 +51,15 @@ jobs:
           name: demo-${{ github.sha }}
           path: bundle/
           retention-days: 2
+      # Operator bootstrap is a separate artifact, never part of the app updater's
+      # 3-asset release contract. Installing it is opt-in maintenance, not auto-run.
+      - name: Build reviewed host controls
+        run: python3 -B infra/scripts/altare-controls.py pack host-controls --revision "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: demo-controls-${{ github.sha }}
+          path: host-controls/
+          retention-days: 7
   publish:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

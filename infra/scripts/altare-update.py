@@ -4,7 +4,7 @@ import hashlib
 import json
 import os
 import re
-import shutil
+import altare_space as space
 import subprocess
 import sys
 import tempfile
@@ -30,7 +30,7 @@ def verified_run(rev):
                 and runs[0]["event"] == "push" and runs[0]["conclusion"] == "success")
 
 
-def download(rev, folder):
+def release_assets(rev):
     tag = "demo-" + rev
     release = fetch("/releases/tags/" + tag)
     if (release["draft"] or not release["prerelease"] or release["tag_name"] != tag
@@ -43,6 +43,13 @@ def download(rev, folder):
         asset = assets[name]
         if not 0 < asset["size"] <= limit or asset["uploader"]["login"] != "github-actions[bot]":
             raise ValueError("invalid asset")
+    return assets
+
+
+def download(rev, folder, assets):
+    tag = "demo-" + rev
+    for name, limit in FILES.items():
+        asset = assets[name]
         url = f"https://github.com/{REPO}/releases/download/{tag}/{name}"
         file = folder / name
         with urllib.request.urlopen(url, timeout=90) as response, file.open("xb") as out:
@@ -77,14 +84,24 @@ def update():
         return "review previous attempt " + rev
     if not verified_run(rev):
         return "waiting for CI " + rev
-    if shutil.disk_usage(ROOT).free < 1024 ** 3:
-        return "waiting for 1 GiB free space " + rev
+    reason = space.decide(space.inspect(ROOT), space.PRE_FLOOR)
+    if reason:
+        return "waiting: " + reason + " " + rev
+    assets = release_assets(rev)
+    packed = sum(a["size"] for a in assets.values())
+    # Preserve the old 1-GiB floor and leave at least 768 MiB after all downloads.
+    reason = space.decide(space.inspect(ROOT), space.download_headroom(packed))
+    if reason:
+        return "waiting: " + reason + " " + rev
     print("Downloading", rev, flush=True)
     with tempfile.TemporaryDirectory(dir=releases) as temp:
         folder = Path(temp)
-        download(rev, folder)
-        if shutil.disk_usage(ROOT).free < 768 * 1024 ** 2:
-            return "space dropped during download"
+        download(rev, folder, assets)
+        # Check exact expanded web + Java rollback size while the temp directory can
+        # still be cleaned up. The installer repeats under lock for manual and CI use.
+        reason, _ = space.activation(ROOT, folder)
+        if reason:
+            return "waiting after download: " + reason + " " + rev
         if (ROOT / "pause-updates").exists() or fetch("/commits/main")["sha"] != rev or not verified_run(rev):
             return "superseded or paused"
         folder.rename(target)
@@ -100,7 +117,13 @@ if __name__ == "__main__":
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         while True:
             try:
-                print(time.strftime("%FT%TZ", time.gmtime()), update(), flush=True)
+                status = update()
+                print(time.strftime("%FT%TZ", time.gmtime()), status, flush=True)
+                # Explicit, single-use operator plan only; never prune on deployment.
+                if re.fullmatch(r"current [a-f0-9]{40}", status) and os.path.lexists(ROOT / "retention-request.json"):
+                    subprocess.run([sys.executable, str(ROOT / "release-retention.py"), "--consume-request",
+                                    "--update-lock-fd", str(lock.fileno())], cwd=ROOT,
+                                   pass_fds=(lock.fileno(),), check=True)
             except Exception as error:
                 # Redirect targets can contain signed URLs. Never log exception messages.
                 print("Update failed", type(error).__name__, getattr(error, "code", ""), flush=True)

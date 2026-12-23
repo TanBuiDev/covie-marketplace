@@ -80,7 +80,7 @@ public class CatalogSocialPreviewService {
             var media=mediaById.get(row.mediaId());
             if (media==null) continue;
             var gallery=galleries.computeIfAbsent(row.itemId(),ignored -> new ArrayList<>());
-            gallery.add(new SocialItemPreview.Media(media.getId(),media.getMimeType(),urls.publicUrl(media),row.sortOrder(),
+            gallery.add(new SocialItemPreview.Media(media.getId(),media.getMimeType(),urls.publicItemMedia(row.itemId(),media),row.sortOrder(),
                     urls.catalogVideoEnabled() ? row.primary() : gallery.isEmpty(),vn.covie.media.api.dto.CatalogVideoMetadata.from(media)));
         }
         Map<UUID,SocialItemPreview> result=new LinkedHashMap<>();

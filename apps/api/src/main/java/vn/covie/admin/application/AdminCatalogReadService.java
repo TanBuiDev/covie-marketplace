@@ -25,6 +25,7 @@ import vn.covie.catalog.api.dto.publicview.PublicMediaResponse;
 import vn.covie.catalog.model.*;
 import vn.covie.media.application.MediaUrlResolver;
 import vn.covie.media.model.MediaStatus;
+import vn.covie.media.model.MediaAssetEntity;
 import vn.covie.media.persistence.MediaAssetRepository;
 import vn.covie.moderation.api.dto.ModerationCaseSummaryResponse;
 import vn.covie.moderation.model.*;
@@ -87,8 +88,8 @@ public class AdminCatalogReadService {
             default -> " order by i.updated_at desc,i.id desc";
         };
         List<ItemRow> rows = jdbc.query(SELECT + FROM + where + order + " limit :limit offset :offset",params,this::row);
-        Map<UUID,PublicMediaResponse> covers = publicMedia(rows.stream().map(ItemRow::coverId).filter(java.util.Objects::nonNull).toList());
-        return new AdminPageResponse<>(rows.stream().map(entry -> entry.item().withPrimaryMedia(covers.get(entry.coverId()))).toList(),total,page,size);
+        Map<UUID,MediaAssetEntity> covers = readyMedia(rows.stream().map(ItemRow::coverId).filter(java.util.Objects::nonNull).toList());
+        return new AdminPageResponse<>(rows.stream().map(entry -> entry.item().withPrimaryMedia(adminMedia(entry.item().id(), covers.get(entry.coverId())))).toList(),total,page,size);
     }
 
     @Transactional(readOnly=true)
@@ -106,7 +107,9 @@ public class AdminCatalogReadService {
                           then 0 when cm.is_primary then 0 else 1 end,cm.sort_order,a.id
             """,params.addValue("video",urls.catalogVideoEnabled()),(rs,index) -> new AdminCatalogItemDetailResponse.Media(rs.getObject("id",UUID.class),
                     rs.getString("mime_type"),rs.getString("media_status"),rs.getInt("sort_order"),rs.getBoolean("is_primary"),null,null));
-        Map<UUID,PublicMediaResponse> resolved = publicMedia(mediaRows.stream().filter(media -> "READY".equals(media.status())).map(AdminCatalogItemDetailResponse.Media::id).toList());
+        Map<UUID,PublicMediaResponse> resolved = new LinkedHashMap<>();
+        readyMedia(mediaRows.stream().filter(media -> "READY".equals(media.status())).map(AdminCatalogItemDetailResponse.Media::id).toList())
+                .forEach((id, asset) -> resolved.put(id, adminMedia(itemId, asset)));
         var media = mediaRows.stream().map(entry -> new AdminCatalogItemDetailResponse.Media(entry.id(),entry.contentType(),
                 entry.status(),entry.sortOrder(),entry.cover(),resolved.containsKey(entry.id()) ? resolved.get(entry.id()).url() : null,
                 resolved.containsKey(entry.id()) ? resolved.get(entry.id()).video() : null)).toList();
@@ -164,10 +167,15 @@ public class AdminCatalogReadService {
         catch (Exception exception) { throw new IllegalArgumentException("Case cursor cannot be encoded.",exception); }
     }
 
-    private Map<UUID,PublicMediaResponse> publicMedia(List<UUID> mediaIds) {
-        Map<UUID,PublicMediaResponse> result = new LinkedHashMap<>();
+    private PublicMediaResponse adminMedia(UUID itemId, MediaAssetEntity asset) {
+        return asset == null ? null : new PublicMediaResponse(asset.getId(), asset.getMimeType(),
+                urls.adminItemMedia(itemId, asset), vn.covie.media.api.dto.CatalogVideoMetadata.from(asset));
+    }
+
+    private Map<UUID,MediaAssetEntity> readyMedia(List<UUID> mediaIds) {
+        Map<UUID,MediaAssetEntity> result = new LinkedHashMap<>();
         if (!mediaIds.isEmpty()) for (var asset : assets.findAllById(mediaIds)) {
-            if (asset.getMediaStatus() == MediaStatus.READY && urls.includeCatalogMedia(asset)) result.put(asset.getId(),new PublicMediaResponse(asset.getId(),asset.getMimeType(),urls.publicUrl(asset),vn.covie.media.api.dto.CatalogVideoMetadata.from(asset)));
+            if (asset.getMediaStatus() == MediaStatus.READY && urls.includeCatalogMedia(asset)) result.put(asset.getId(),asset);
         }
         return result;
     }

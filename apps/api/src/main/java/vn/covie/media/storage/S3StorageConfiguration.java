@@ -14,6 +14,15 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 public class S3StorageConfiguration {
 
     @Bean
+    CatalogU3Storage catalogU3Storage(
+            @org.springframework.beans.factory.annotation.Value("${COVIE_U3_BUCKET:}") String bucket,
+            @org.springframework.beans.factory.annotation.Value("${COVIE_U3_ACCESS_KEY_ID:}") String access,
+            @org.springframework.beans.factory.annotation.Value("${COVIE_U3_SECRET_ACCESS_KEY:}") String secret,
+            @org.springframework.beans.factory.annotation.Value("${COVIE_U3_NEW_CATALOG_UPLOADS:false}") boolean newUploads) {
+        return CatalogU3Storage.configure(bucket, access, secret, newUploads);
+    }
+
+    @Bean
     S3Configuration s3Configuration(StorageProperties properties) {
         return S3Configuration.builder()
                 .pathStyleAccessEnabled(properties.forcePathStyle())

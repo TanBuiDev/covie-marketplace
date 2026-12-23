@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import vn.covie.catalog.application.CatalogDetailService;
 import vn.covie.catalog.application.CatalogManagementQueryService;
+import vn.covie.media.model.MediaAssetEntity;
 import vn.covie.media.model.MediaPurpose;
 import vn.covie.media.model.MediaStatus;
 import vn.covie.media.persistence.MediaAssetRepository;
@@ -53,7 +54,11 @@ public class CatalogImageController {
 
     static ResponseEntity<byte[]> readImage(MediaAssetRepository assets, ObjectStorage storage,
             UUID imageId, MediaPurpose purpose) throws IOException {
-        var asset = assets.findById(imageId).orElse(null);
+        return readImage(assets.findById(imageId).orElse(null), storage, purpose);
+    }
+
+    static ResponseEntity<byte[]> readImage(MediaAssetEntity asset, ObjectStorage storage,
+            MediaPurpose purpose) throws IOException {
         if (asset == null || asset.getPurpose() != purpose || asset.getDeletedAt() != null
                 || asset.getMediaStatus() != MediaStatus.READY || asset.getSizeBytes() < 1
                 || asset.getSizeBytes() > 10 * 1024 * 1024

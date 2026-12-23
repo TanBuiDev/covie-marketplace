@@ -1,0 +1,5 @@
+# Explicit opt-in only. Base compose never mounts the U3 map.
+services:
+  nginx:
+    volumes:
+      - ../docker/u3-csp/global.map:/etc/nginx/covie-u3-csp/global.map:ro

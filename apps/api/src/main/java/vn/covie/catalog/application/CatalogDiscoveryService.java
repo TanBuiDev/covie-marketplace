@@ -1,6 +1,5 @@
 package vn.covie.catalog.application;
 
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -17,7 +16,7 @@ import vn.covie.catalog.api.dto.publicview.ResolvedMerchantLocationResponse;
 import vn.covie.catalog.persistence.CatalogDiscoveryRepository;
 import vn.covie.location.application.LocationContext;
 import vn.covie.location.application.LocationContextResolver;
-import vn.covie.media.storage.StorageProperties;
+import vn.covie.media.application.MediaUrlResolver;
 import vn.covie.shared.money.Money;
 import vn.covie.shared.time.AppClock;
 import vn.covie.shared.web.ApiException;
@@ -35,14 +34,14 @@ public class CatalogDiscoveryService {
     private final LocationContextResolver contexts;
     private final CatalogCursorCodec cursors;
     private final AppClock clock;
-    private final StorageProperties storage;
+    private final MediaUrlResolver urls;
 
     public CatalogDiscoveryService(CatalogDiscoveryRepository repository, LocationContextResolver contexts,
-            AppClock clock, StorageProperties storage) {
+            AppClock clock, MediaUrlResolver urls) {
         this.repository = repository;
         this.contexts = contexts;
         this.clock = clock;
-        this.storage = storage;
+        this.urls = urls;
         this.cursors = new CatalogCursorCodec();
     }
 
@@ -84,17 +83,12 @@ public class CatalogDiscoveryService {
 
     private CatalogItemSummaryResponse summary(CatalogDiscoveryRepository.Row row, LocationContext context) {
         PublicMediaResponse primaryMedia = row.primaryMediaId() == null ? null : new PublicMediaResponse(row.primaryMediaId(),
-                row.primaryMediaMimeType(), publicUrl(row.primaryMediaStorageKey()));
+                row.primaryMediaMimeType(), urls.publicCatalogImage(row.itemId(), row.primaryMediaId(), row.primaryMediaStorageKey()));
         return new CatalogItemSummaryResponse(row.itemId(), row.itemType(), row.listingKind(), row.name(), row.slug(), primaryMedia,
                 new PublicMerchantSummary(row.merchantId(), row.merchantName(), row.merchantSlug()),
                 new ResolvedMerchantLocationResponse(row.locationId(), row.locationName(), row.addressText(),
                         (double) row.distanceMeters(), context.source()),
                 new Money(row.minPrice(), row.currencyCode()));
-    }
-
-    private URI publicUrl(String key) {
-        String base = storage.publicBaseUrl().toString().replaceAll("/+$", "");
-        return URI.create(base + "/" + key);
     }
 
     private static CatalogCursor cursorOf(CatalogDiscoveryRepository.Row row, CatalogSort sort) {

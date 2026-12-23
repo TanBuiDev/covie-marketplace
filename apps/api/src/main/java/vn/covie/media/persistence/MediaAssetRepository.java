@@ -12,6 +12,15 @@ import vn.covie.media.model.MediaAssetEntity;
 import vn.covie.media.model.MediaStatus;
 
 public interface MediaAssetRepository extends JpaRepository<MediaAssetEntity, UUID> {
+    // Lock and SUM must be separate statements: at READ COMMITTED the second sees the prior writer's commit.
+    @Query(value = "select 1 from pg_advisory_xact_lock(847221708651)", nativeQuery = true)
+    int lockCatalogU3Reservation();
+
+    // Do not release capacity automatically: expired/failed uploads can leave stored objects.
+    @Query(value = "select least(coalesce(sum(size_bytes), 0), 8000000000)::bigint from media_assets "
+            + "where storage_key like 'u3-catalog/%'", nativeQuery = true)
+    long catalogU3ReservedBytes();
+
     @Query(value="select exists(select 1 from catalog_item_media where media_asset_id=:id)",nativeQuery=true)
     boolean hasCatalogReference(@org.springframework.data.repository.query.Param("id") UUID id);
     @Query(value = """

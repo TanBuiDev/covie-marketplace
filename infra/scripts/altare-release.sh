@@ -12,6 +12,8 @@ test -f "$dir/api.jar"
 test ! -e "$dir/prior.jar"
 test -f secrets/google
 (cd "$dir" && sha256sum --check SHA256SUMS)
+# Both direct/manual releases and the polling updater pass this gate before extraction/switch.
+python3 ./altare_space.py "$dir"
 python3 - "$jar" "$dir/api.jar" <<'PY'
 import sys, zipfile, hashlib
 def migrations(path):
