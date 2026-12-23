@@ -1,5 +1,6 @@
 package vn.covie.media.storage;
 
+import java.net.URI;
 import java.time.Duration;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -28,11 +29,16 @@ public final class ProductionStorageValidator implements ApplicationRunner {
                 && StringUtils.hasText(p.publicBaseUrl().getHost()), "covie.storage.public-base-url");
         require(p.uploadUrlTtl() != null && !p.uploadUrlTtl().isNegative() && !p.uploadUrlTtl().isZero() && p.uploadUrlTtl().compareTo(Duration.ofMinutes(10)) <= 0, "covie.storage.upload-url-ttl");
         require(p.maxImageBytes() > 0 && p.maxImageBytes() <= 10L * 1024 * 1024, "covie.storage.max-image-bytes");
-        if (p.endpoint() != null) {
-            String host = p.endpoint().getHost();
-            require("https".equalsIgnoreCase(p.endpoint().getScheme()), "covie.storage.endpoint");
-            require(host != null && !host.equalsIgnoreCase("localhost") && !host.equals("127.0.0.1")
-                    && !ipv6Loopback(host), "covie.storage.endpoint");
+        validateEndpoint(p.endpoint(), "covie.storage.endpoint");
+        validateEndpoint(p.internalEndpoint(), "covie.storage.internal-endpoint");
+    }
+
+    private static void validateEndpoint(URI endpoint, String name) {
+        if (endpoint != null) {
+            String host = endpoint.getHost();
+            require("https".equalsIgnoreCase(endpoint.getScheme()), name);
+            require(host != null && !host.equalsIgnoreCase("localhost") && !host.matches("127(?:\\.[0-9]+){3}")
+                    && !ipv6Loopback(host), name);
         }
     }
 

@@ -140,6 +140,31 @@ class S3ObjectStorageTest {
     }
 
     @Test
+    void splitEndpointsReadFromPrivateMinioButSignOnlyThePublicHttpsOrigin() {
+        URI publicOrigin = URI.create("https://upload.example.test");
+        URI privateOrigin = URI.create("http://127.0.0.1:" + MINIO.getMappedPort(9000));
+        var props = new StorageProperties(BUCKET, "us-east-1", publicOrigin, publicOrigin.resolve("/" + BUCKET),
+                true, Duration.ofMinutes(5), 10_485_760, 20, privateOrigin);
+        var config = new S3StorageConfiguration().s3Configuration(props);
+        var creds = StaticCredentialsProvider.create(AwsBasicCredentials.create("test-access-key", "test-secret-key"));
+        String key = "users/demo-owner/split-endpoint.png";
+        s3.putObject(PutObjectRequest.builder().bucket(BUCKET).key(key).contentType("image/png").build(),
+                RequestBody.fromBytes(PNG));
+        try (var client = S3StorageConfiguration.clientBuilder(props, config).credentialsProvider(creds).build();
+             var signer = S3StorageConfiguration.presignerBuilder(props, config).credentialsProvider(creds).build()) {
+            var split = new S3ObjectStorage(props, client, signer);
+            assertThat(split.head(key)).isEqualTo(new StoredObjectMetadata("image/png", PNG.length));
+            assertThat(split.readPrefix(key, 8)).containsExactly(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A);
+            PresignedUpload put = split.presignPut(key, "image/png", PNG.length, Duration.ofMinutes(2));
+            assertThat(put.url().getScheme()).isEqualTo("https");
+            assertThat(put.url().getAuthority()).isEqualTo(publicOrigin.getAuthority());
+            assertThat(put.url().getPath()).isEqualTo("/" + BUCKET + "/" + key);
+            assertThat(put.method()).isEqualTo("PUT");
+            assertThat(put.requiredHeaders()).isEqualTo(Map.of("Content-Type", "image/png", "If-None-Match", "*"));
+        }
+    }
+
+    @Test
     void presignedPutStoresImageWithInspectableMetadataAndPrefix() throws Exception {
         String key = "users/9b78180e-3c09-4054-a3b5-0e50dc114026/upload.png";
 

@@ -32,6 +32,8 @@ The Windows watch task was removed at the owner's request. Do not reinstall it. 
 
 Install infra/scripts/altare-monitor.py as /opt/covie/monitor.py and altare-monitor.ini under services/demo-monitor.ini. For least-privilege media access, run infra/scripts/altare-media-user.py with minio-py 7.2.20 inside the demo. It creates a dedicated identity limited to GetObject, PutObject and DeleteObject on covie-media/* and checks a disposable object. The API wrapper must source secrets/media-api instead of exporting the MinIO administrator credentials. Never publish either file.
 
+The API's optional nonsecret `COVIE_STORAGE_INTERNAL_ENDPOINT` selects its authenticated S3 client for HEAD, range reads, downloads and cleanup. On this same-host **demo** use `http://127.0.0.1:9000` only after confirming it is the private MinIO listener; keep `COVIE_STORAGE_ENDPOINT=https://covie.tanbui.io.vn` for browser presigned uploads. Leave the bucket private and use the same restricted media identity on both routes. No alternate route is tried on a denied request. Unset the override to restore the original single-endpoint behavior. The hardened `prod` profile requires non-loopback HTTPS endpoints.
+
 ### Seller subscription and notification email
 
 Only the merchant owner can request a quote and see invoices. Subscription.paymentEnabled is the backend gate. Demo payment creation, release approval and reconciliation stay disabled. Never trust status or cancellation parameters returned by a browser. Read the matching authenticated invoice. No real payment is required for a quote.

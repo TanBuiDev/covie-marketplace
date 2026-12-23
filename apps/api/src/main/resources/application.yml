@@ -111,6 +111,7 @@ covie:
     bucket: ${COVIE_STORAGE_BUCKET:covie-media}
     region: ${COVIE_STORAGE_REGION:us-east-1}
     endpoint: ${COVIE_STORAGE_ENDPOINT:}
+    internal-endpoint: ${COVIE_STORAGE_INTERNAL_ENDPOINT:}
     public-base-url: ${COVIE_MEDIA_PUBLIC_BASE_URL:}
     force-path-style: ${COVIE_STORAGE_FORCE_PATH_STYLE:false}
     upload-url-ttl: 10m
