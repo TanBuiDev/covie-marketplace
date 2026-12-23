@@ -3,7 +3,7 @@
 import {CheckoutOffers,Saved} from '@/components/deals/offers'
 import type {Saving} from '@/lib/deals'
 import {SlotPicker,stamp} from "@/components/appointments/booking"
-import React, { useCallback,Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback,Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -63,7 +63,7 @@ function CheckoutInner() {
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string>('');
   const [code,voucher]=useState('');
-  const [preview, setPreview] = useState<CheckoutPreviewResponse | null>(null);
+  const [quote, setQuote] = useState<{ key: string; data: CheckoutPreviewResponse } | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [quoteExpired, setQuoteExpired] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -113,6 +113,26 @@ function CheckoutInner() {
   const needsAddress =
     effectiveFulfillment === 'SELLER_DELIVERY' || effectiveFulfillment === 'SERVICE';
 
+  const previewBody = {
+    source: isNeedCheckout
+      ? { type: 'NEED_REQUEST', needRequestId, needResponseItemId }
+      : { type: 'CART', cartId: selectedCart?.id },
+    voucherCode: !isNeedCheckout && code ? code : undefined,
+    fulfillmentMethod: effectiveFulfillment,
+    addressId: needsAddress ? selectedAddressId || undefined : undefined,
+    paymentMethod,
+  };
+  // Only the quote for the currently displayed order may enable its commit button.
+  const quoteKey = JSON.stringify([
+    user?.id ?? user?.userId, isNeedCheckout ? null : selectedCart?.version,
+    previewBody, isServiceCart ? appointment.start : null,
+  ]);
+  const quoteVersion = useRef(0);
+  useLayoutEffect(() => {
+    quoteVersion.current += 1;
+  }, [quoteKey]);
+  const preview = quote?.key === quoteKey ? quote.data : null;
+
   const handlePreview = async () => {
     if (!isNeedCheckout && !selectedCart) return;
     if (submittingRef.current) return;
@@ -121,22 +141,15 @@ function CheckoutInner() {
     setQuoteExpired(false);
     setBusy(true);
 
-    const source = isNeedCheckout
-      ? { type: 'NEED_REQUEST', needRequestId, needResponseItemId }
-      : { type: 'CART', cartId: selectedCart!.id };
-
+    const version = quoteVersion.current;
+    setQuote(null);
     const res = await clientApi<CheckoutPreviewResponse>('/checkouts/preview', {
       method: 'POST',
-      body: {
-        source,
-        voucherCode: !isNeedCheckout&&code?code:undefined,
-        fulfillmentMethod: effectiveFulfillment,
-        addressId: needsAddress ? selectedAddressId || undefined : undefined,
-        paymentMethod,
-      },
+      body: previewBody,
     });
     setBusy(false);
     submittingRef.current = false;
+    if (version !== quoteVersion.current) return;
 
     if (!res.ok || !res.data) {
       const msg =
@@ -146,7 +159,7 @@ function CheckoutInner() {
       toast.error(msg);
       return;
     }
-    setPreview(res.data);
+    setQuote({ key: quoteKey, data: res.data });
     toast.success('Đã xác nhận báo giá đơn hàng.');
   };
 
@@ -174,7 +187,7 @@ function CheckoutInner() {
       const msg = res.error || 'Đặt hàng thất bại. Vui lòng tính lại báo giá và thử lại.';
       if (res.status === 409 || res.status === 410 || res.status === 422) {
         setQuoteExpired(true);refresh(i=>i+1);
-        setPreview(null);
+        setQuote(null);
       }
       setPreviewError(msg);
       toast.error(msg);
@@ -242,7 +255,7 @@ function CheckoutInner() {
                       type="button"
                       onClick={() => {
                         setSelectedCartId(c.id);voucher('');
-                        setPreview(null);
+                        setQuote(null);
                         setPreviewError(null);
                         setQuoteExpired(false);
                       }}
@@ -301,7 +314,7 @@ function CheckoutInner() {
                       aria-checked={effectiveFulfillment === opt.id}
                       onClick={() => {
                         setFulfillmentMethod(opt.id as FulfillmentOption);
-                        setPreview(null);
+                        setQuote(null);
                         setPreviewError(null);
                         setQuoteExpired(false);
                       }}
@@ -334,7 +347,7 @@ function CheckoutInner() {
                       value={selectedAddressId}
                       onChange={(e) => {
                         setSelectedAddressId(e.target.value);
-                        setPreview(null);
+                        setQuote(null);
                       }}
                       className="h-11 w-full rounded-xl border border-[#797F75] bg-white px-3.5 text-[14px] text-[#252824] focus:border-[#047857] focus:outline-none"
                     >
@@ -379,7 +392,7 @@ function CheckoutInner() {
                     aria-checked={paymentMethod === opt.id}
                     onClick={() => {
                       setPaymentMethod(opt.id as PaymentOption);
-                      setPreview(null);
+                      setQuote(null);
                       setPreviewError(null);
                     }}
                     className={`min-h-[48px] rounded-xl px-4 py-3 text-left text-[14px] transition-colors duration-150 ${
@@ -402,7 +415,7 @@ function CheckoutInner() {
               Kiểm tra tổng tiền và phí giao nhận theo khu vực trước khi xác nhận đặt đơn.
             </p>
 
-            {!isNeedCheckout&&selectedCart?.merchantLocationId&&<CheckoutOffers location={selectedCart.merchantLocationId} code={code} disabled={busy} choose={v=>{voucher(v);setPreview(null);setPreviewError(null);setQuoteExpired(false)}}/>}
+            {!isNeedCheckout&&selectedCart?.merchantLocationId&&<CheckoutOffers location={selectedCart.merchantLocationId} code={code} disabled={busy} choose={v=>{voucher(v);setQuote(null);setPreviewError(null);setQuoteExpired(false)}}/>}
             {previewError && (
               <div
                 role="alert"

@@ -1,4 +1,5 @@
 import {ShoppingResume} from '@/components/buyer/shopping'
+import { homeCardImageProps } from '@/lib/home-card-images';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
@@ -274,7 +275,7 @@ export default async function HomePage() {
               className="group relative flex aspect-[4/4.4] w-full flex-col justify-end overflow-hidden rounded-[22px] border border-[#DEDAD1] bg-[#252824] p-7 text-white"
             >
               <img
-                src={card.image}
+                {...homeCardImageProps(card.image, '(min-width: 1520px) 472px, (min-width: 768px) 32vw, calc(100vw - 32px)')}
                 alt=""
                 aria-hidden="true"
                 className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.025]"
@@ -330,6 +331,7 @@ export default async function HomePage() {
               <EnterpriseProductCard
                 key={item.id}
                 item={item}
+                imageSizes="(min-width: 1520px) 349px, (min-width: 1024px) 24vw, (min-width: 640px) 48vw, calc(100vw - 32px)"
                 rating={ratingsByItemId[item.id]}
               />
             ))}

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Apple, ChevronLeft, ChevronRight, PawPrint, ShoppingBag } from 'lucide-react';
+import { homeCardImageProps } from '@/lib/home-card-images';
 import { CovieCategory, resolveCategoryVisual } from '@/lib/covie-api';
 
 interface CategoryCarouselProps {
@@ -111,7 +112,7 @@ export function CategoryCarousel({ title, categories }: CategoryCarouselProps) {
               {visual.type === 'photo' ? (
                 <div className="mb-2.5 aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DEDAD1]/80 bg-[#F1EEE8]">
                   <img
-                    src={visual.src}
+                    {...homeCardImageProps(visual.src, '(min-width: 640px) 216px, 186px')}
                     alt=""
                     aria-hidden="true"
                     className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"

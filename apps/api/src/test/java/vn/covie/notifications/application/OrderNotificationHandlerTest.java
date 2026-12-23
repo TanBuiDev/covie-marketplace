@@ -43,6 +43,48 @@ class OrderNotificationHandlerTest {
         assertThat(signals.stream().filter(signal -> signal.eventName().equals("order.updated"))).hasSize(expected.size());
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "ORDER_CONFIRMED,CONFIRMED,CONFIRMED",
+            "ORDER_CREATED,,PENDING_CONFIRMATION",
+            "ORDER_FULFILLMENT_UPDATED,,",
+            "ORDER_FULFILLMENT_UPDATED,FUTURE_STATUS,"
+    })
+    void delayedEventKeepsHistoricalInboxStatusAndCurrentLiveSignal(
+            String eventType, String eventStatus, String expectedInboxStatus) {
+        var orders = mock(OrderRepository.class);
+        var recipients = mock(MerchantNotificationRecipientResolver.class);
+        var notifications = mock(NotificationService.class);
+        UUID eventId = UUID.randomUUID(), orderId = UUID.randomUUID(), buyer = UUID.randomUUID();
+        UUID merchant = UUID.randomUUID(), location = UUID.randomUUID(), seller = UUID.randomUUID();
+        var order = mock(OrderEntity.class);
+        when(order.getId()).thenReturn(orderId);
+        when(order.getBuyerUserId()).thenReturn(buyer);
+        when(order.getOrderCode()).thenReturn("CV-DELAYED");
+        when(order.getMerchantProfileId()).thenReturn(merchant);
+        when(order.getMerchantLocationId()).thenReturn(location);
+        when(order.getStatus()).thenReturn(OrderStatus.COMPLETED);
+        when(orders.findById(orderId)).thenReturn(Optional.of(order));
+        when(recipients.processorsForLocation(merchant, location)).thenReturn(Set.of(seller));
+        when(notifications.createFromOutbox(eq(eventId), any(), any(), anyString(), anyString(),
+                eq("ORDER"), eq(orderId), anyMap())).thenReturn(new NotificationCreationResult(UUID.randomUUID(), true));
+        var payload = JsonNodeFactory.instance.objectNode();
+        if (eventStatus != null) payload.put("status", eventStatus);
+
+        var signals = new OrderNotificationHandler(orders, recipients, notifications).handle(
+                new OutboxEventContext(eventId, eventType, "ORDER", orderId, payload, Instant.now()));
+
+        UUID expectedUser = eventType.equals("ORDER_CREATED") ? seller : buyer;
+        verify(notifications).createFromOutbox(eq(eventId), eq(expectedUser), any(), anyString(), anyString(),
+                eq("ORDER"), eq(orderId), argThat(data -> expectedInboxStatus == null
+                        ? !data.containsKey("status") : expectedInboxStatus.equals(data.get("status"))));
+        assertThat(signals).filteredOn(signal -> signal.eventName().equals("order.updated")).singleElement()
+                .satisfies(signal -> {
+                    assertThat(signal.userId()).isEqualTo(expectedUser);
+                    assertThat(signal.data()).containsEntry("status", "COMPLETED");
+                });
+    }
+
     static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> routingCases() {
         return java.util.stream.Stream.of(
                 routing("ORDER_CREATED", OrderStatus.PENDING_CONFIRMATION, NotificationType.ORDER_NEW, "merchant"),

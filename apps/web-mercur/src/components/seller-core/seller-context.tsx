@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { clientApi, type CovieMe, type CovieMerchantSummary } from '@/lib/covie-api';
+import { useConfirmedLogout } from '@/components/auth/useConfirmedLogout';
 import { COVIE_THEME_KEY } from '@/components/brand/ThemeToggleButton';
 import {
   canReachSellerRoute,
@@ -231,20 +232,11 @@ export function SellerProvider({
     }
   }, []);
 
-  const logout = React.useCallback(async () => {
-    try {
-      await clientApi('/auth/logout', { method: 'POST' });
-    } catch {
-      // continue to redirect
-    } finally {
-      if (typeof document !== 'undefined') {
-        document.cookie = `${COVIE_SELLER_MERCHANT_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
-      }
-      restoreStorefrontThemeOnDom();
-      router.push('/login');
-      router.refresh();
-    }
-  }, [router]);
+  const clearSellerUi = React.useCallback(() => {
+    document.cookie = `${COVIE_SELLER_MERCHANT_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
+    restoreStorefrontThemeOnDom();
+  }, []);
+  const { logout, guard } = useConfirmedLogout('/login', clearSellerUi);
 
   const value = React.useMemo<SellerContextValue>(
     () => ({
@@ -284,6 +276,7 @@ export function SellerProvider({
     ]
   );
 
+  if (guard) return guard;
   return <SellerContext.Provider value={value}>{children}</SellerContext.Provider>;
 }
 

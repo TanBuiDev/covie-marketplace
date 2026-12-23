@@ -78,6 +78,13 @@ const MOVEMENT_META: Record<
   ADJUSTMENT_OUT: { label: 'Điều chỉnh giảm', tone: 'red', sign: '-' },
 };
 
+// Clearing a number input is not an instruction to erase stock. Do not round large input values before they reach the API.
+function parseStockQuantity(raw: string): number | null {
+  if (raw.trim() === '') return null;
+  const value = Number(raw);
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
 const MOVEMENT_REASON_LABELS: Record<string, string> = {
   MANUAL_ADJUSTMENT: 'Cập nhật thủ công',
   SUPPLIER_IN: 'Nhập từ nhà cung cấp',
@@ -209,9 +216,8 @@ export default function SellerInventoryPage() {
   }, [rows, query, locationFilter, lowOnly]);
 
   const handleSetStock = async (row: InventoryRow) => {
-    const raw = draftQty[row.locationVariantId];
-    const nextQty = Number(raw ?? row.stockOnHand ?? 0);
-    if (!Number.isInteger(nextQty) || nextQty < 0) {
+    const nextQty = parseStockQuantity(draftQty[row.locationVariantId] ?? String(row.stockOnHand ?? ''));
+    if (nextQty === null) {
       toast.error('Số lượng tồn kho phải là số nguyên ≥ 0.');
       return;
     }
@@ -370,6 +376,8 @@ export default function SellerInventoryPage() {
                 <tbody className="divide-y divide-[var(--ms-border-base)]">
                   {filtered.map((row) => {
                     const isTracked = row.mode === 'TRACKED';
+                    const draft = draftQty[row.locationVariantId] ?? String(row.stockOnHand ?? '');
+                    const invalidDraft = parseStockQuantity(draft) === null;
                     const isLow = isTracked && (row.availableQuantity ?? 0) <= 5;
                     return (
                       <tr
@@ -408,9 +416,10 @@ export default function SellerInventoryPage() {
                                 type="number"
                                 min={0}
                                 aria-label={`Đặt tồn kho cho ${row.itemName}`}
-                                value={
-                                  draftQty[row.locationVariantId] ?? String(row.stockOnHand ?? 0)
-                                }
+                                value={draft}
+                                step={1}
+                                max={Number.MAX_SAFE_INTEGER}
+                                aria-invalid={invalidDraft}
                                 onChange={(e) =>
                                   setDraftQty((prev) => ({
                                     ...prev,
@@ -421,7 +430,7 @@ export default function SellerInventoryPage() {
                               />
                               <button
                                 type="button"
-                                disabled={busyId === row.locationVariantId}
+                                disabled={busyId === row.locationVariantId || invalidDraft}
                                 onClick={() => void handleSetStock(row)}
                                 className="inline-flex h-7 items-center rounded bg-[var(--ms-brand)] px-2.5 text-[11px] font-medium text-white hover:bg-[var(--ms-brand-hover)] disabled:opacity-50"
                               >

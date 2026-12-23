@@ -13,18 +13,21 @@ import {
   ItemRatingSummary,
   resolveItemImage,
 } from '@/lib/covie-api';
+import { homeCardImageProps } from '@/lib/home-card-images';
 import { useStorefront } from './StorefrontContext';
 
 interface EnterpriseProductCardProps {
   item: CovieCatalogItem;
   rating?: ItemRatingSummary;
   hideMerchantName?: boolean;
+  imageSizes?: string;
 }
 
 export function EnterpriseProductCard({
   item,
   rating,
   hideMerchantName = false,
+  imageSizes,
 }: EnterpriseProductCardProps) {
   const router = useRouter();
   const { addToCart, activeArea, isItemFavorited, ensureFavoriteHydrated, toggleFavorite } =
@@ -119,7 +122,7 @@ export function EnterpriseProductCard({
       >
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F1EEE8]">
           <img
-            src={imgSrc}
+            {...homeCardImageProps(imgSrc, imageSizes)}
             alt=""
             aria-hidden="true"
             className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"

@@ -2,9 +2,10 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { IconShieldLock, IconArrowLeft } from '@tabler/icons-react';
 import { clientApi, type CovieMe } from '@/lib/covie-api';
+import { useConfirmedLogout } from '@/components/auth/useConfirmedLogout';
 import { COVIE_THEME_KEY } from '@/components/brand/ThemeToggleButton';
 import { canAccessAdminPath, hasAnyAdminGroup } from './nav-config';
 import { TooltipProvider } from './ui/tooltip';
@@ -96,7 +97,6 @@ export function OrbynAdminShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || '/admin';
-  const router = useRouter();
   const isDark = React.useSyncExternalStore(
     subscribeAdminTheme,
     getAdminThemeSnapshot,
@@ -144,17 +144,8 @@ export function OrbynAdminShell({
     }
   }, []);
 
-  const handleLogout = React.useCallback(async () => {
-    try {
-      await clientApi('/auth/logout', { method: 'POST' });
-    } catch {
-      // still redirect to clear client state
-    } finally {
-      restoreStorefrontThemeOnDom();
-      router.push('/login');
-      router.refresh();
-    }
-  }, [router]);
+  const { logout: handleLogout, guard } = useConfirmedLogout('/login', restoreStorefrontThemeOnDom);
+  if (guard) return guard;
 
   return (
     <div

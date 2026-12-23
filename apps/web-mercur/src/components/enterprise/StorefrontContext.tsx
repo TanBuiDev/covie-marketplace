@@ -2,10 +2,10 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { useConfirmedLogout } from '@/components/auth/useConfirmedLogout';
 import { toast } from 'sonner';
 import { clientApi, CovieCart, CovieMe, CovieMerchantSummary } from '@/lib/covie-api';
 import {
-  broadcastAuthEvent,
   refreshClientSession,
   subscribeAuthEvents,
 } from '@/lib/auth/client-refresh';
@@ -455,16 +455,7 @@ export function StorefrontProvider({
     [refreshCarts]
   );
 
-  const logout = useCallback(async () => {
-    await clientApi('/auth/logout', { method: 'POST' });
-    setUser(null);
-    setCarts([]);
-    setMyMerchants([]);
-    broadcastAuthEvent('logout');
-    toast.success('Đã đăng xuất');
-    router.push('/');
-    router.refresh();
-  }, [router]);
+  const { logout, guard } = useConfirmedLogout('/');
 
   const isAdmin = useMemo(() => {
     const roles = user?.globalRoles || user?.roles || [];
@@ -535,6 +526,7 @@ export function StorefrontProvider({
     ]
   );
 
+  if (guard) return guard;
   return <StorefrontContext.Provider value={value}>{children}</StorefrontContext.Provider>;
 }
 
