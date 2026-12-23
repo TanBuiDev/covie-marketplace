@@ -7579,6 +7579,11 @@ export interface components {
             /** Format: int32 */
             preparationTimeMinutes?: number;
             price?: components["schemas"]["Money"];
+            /**
+             * Format: int64
+             * @description Available units for tracked inventory; null for untracked products and services.
+             */
+            stockQuantity?: number | null;
         };
         PublicOptionGroupResponse: {
             /** Format: uuid */

@@ -55,6 +55,7 @@ public class CatalogDetailService {
     private final CatalogItemRepository items;
     private final VariantRepository variants;
     private final LocationVariantRepository offers;
+    private final vn.covie.inventory.persistence.InventoryBalanceRepository inventoryBalances;
     private final MerchantLocationRepository locations;
     private final CatalogItemMediaRepository itemMedia;
     private final OptionGroupRepository optionGroups;
@@ -71,12 +72,14 @@ public class CatalogDetailService {
 
     public CatalogDetailService(CatalogItemRepository items, VariantRepository variants,
             LocationVariantRepository offers, MerchantLocationRepository locations,
+            vn.covie.inventory.persistence.InventoryBalanceRepository inventoryBalances,
             CatalogItemMediaRepository itemMedia, OptionGroupRepository optionGroups,
             OptionValueRepository optionValues, VariantOptionValueRepository variantOptions,
             LocationContextResolver contexts, PublicMerchantViewService merchantViews, MediaUrlResolver mediaUrls) {
         this.items = items;
         this.variants = variants;
         this.offers = offers;
+        this.inventoryBalances = inventoryBalances;
         this.locations = locations;
         this.itemMedia = itemMedia;
         this.optionGroups = optionGroups;
@@ -198,6 +201,15 @@ public class CatalogDetailService {
                 offersAtResolvedLocation.put(offer.getVariantId(), offer);
             }
         }
+        var trackedOfferIds = offersAtResolvedLocation.values().stream()
+                .filter(offer -> offer.getInventoryMode() == vn.covie.catalog.model.InventoryMode.TRACKED)
+                .map(LocationVariantEntity::getId).toList();
+        Map<UUID, Long> availableStock = new HashMap<>();
+        if (!trackedOfferIds.isEmpty()) {
+            for (var balance : inventoryBalances.findAllById(trackedOfferIds)) {
+                availableStock.put(balance.getLocationVariantId(), Math.max(0L, balance.availableQuantity()));
+            }
+        }
         Map<UUID, List<UUID>> optionValuesByVariant = new HashMap<>();
         if (!activeVariants.isEmpty()) {
             for (var association : variantOptions.findAllByIdVariantIdIn(
@@ -208,8 +220,10 @@ public class CatalogDetailService {
         }
         return activeVariants.stream().map(variant -> {
             LocationVariantEntity offer = offersAtResolvedLocation.get(variant.getId());
+            Long stock = offer != null && offer.getInventoryMode() == vn.covie.catalog.model.InventoryMode.TRACKED
+                    ? availableStock.getOrDefault(offer.getId(), 0L) : null;
             PublicOfferResponse publicOffer = offer == null ? null : new PublicOfferResponse(offer.getId(),
-                    offer.isAvailable(), new Money(offer.getPrice(), offer.getCurrencyCode()), offer.getPreparationTimeMinutes());
+                    offer.isAvailable() && (stock == null || stock > 0), new Money(offer.getPrice(), offer.getCurrencyCode()), offer.getPreparationTimeMinutes(), stock);
             List<UUID> optionValueIds = optionValuesByVariant.getOrDefault(variant.getId(), List.of());
             return new PublicVariantResponse(variant.getId(), variant.getVariantName(), variant.isDefaultVariant(),
                     optionValueIds, publicOffer);

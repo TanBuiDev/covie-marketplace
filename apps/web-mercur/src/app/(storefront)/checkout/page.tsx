@@ -413,6 +413,7 @@ function CheckoutInner() {
             <h2 className="text-[18px] font-bold text-[#252824]">Xác nhận thanh toán</h2>
             <p className="mt-1 text-[13px] text-[#555C54]">
               Kiểm tra tổng tiền và phí giao nhận theo khu vực trước khi xác nhận đặt đơn.
+              Đây là bản trải nghiệm; không chuyển tiền hoặc nhận hàng thật.
             </p>
 
             {!isNeedCheckout&&selectedCart?.merchantLocationId&&<CheckoutOffers location={selectedCart.merchantLocationId} code={code} disabled={busy} choose={v=>{voucher(v);setQuote(null);setPreviewError(null);setQuoteExpired(false)}}/>}

@@ -117,6 +117,9 @@ export function ProductDetailClient({
           .filter(Boolean)
       : [primaryImg];
 
+  const maxQuantity = selectedVariant?.offer?.stockQuantity ?? 99;
+  const effectiveQuantity = Math.min(quantity, Math.max(0, maxQuantity));
+
   const activePrice = selectedVariant?.offer?.price?.amount ?? null;
   const prepMinutes = selectedVariant?.offer?.preparationTimeMinutes;
   const dist = formatDistance(item.resolvedLocation?.distanceMeters);
@@ -128,9 +131,9 @@ export function ProductDetailClient({
 
   const handleAddPrimary = async () => {
     const locVarId = selectedVariant?.offer?.locationVariantId;
-    if (!locVarId) return;
+    if (!locVarId || !selectedVariant?.offer?.available || (!isService && effectiveQuantity < 1)) return;
     const label = selectedVariant?.name ? `${item.name} (${selectedVariant.name})` : item.name;
-    const ok = await addToCart(locVarId, isService ? 1 : quantity, label);
+    const ok = await addToCart(locVarId, isService ? 1 : effectiveQuantity, label);
     if (ok) {
       if(isService){
        try{sessionStorage.setItem('covie_service_schedule_pref',JSON.stringify({offer:locVarId,start}))}catch{/* Pick again at checkout when storage is disabled. */}
@@ -375,9 +378,10 @@ export function ProductDetailClient({
             <div className="mt-5 flex items-center gap-3">
               {!isService && (
                 <QuantityInput
-                  quantity={quantity}
+                  key={selectedVariant?.id}
+                  quantity={effectiveQuantity}
                   min={1}
-                  max={selectedVariant?.offer?.stockQuantity ?? 99}
+                  max={maxQuantity}
                   disabled={!selectedVariant?.offer?.available || isMutatingCart}
                   onChange={setQuantity}
                   itemLabel={item.name}
@@ -386,7 +390,7 @@ export function ProductDetailClient({
 
               <button
                 type="button"
-                disabled={isMutatingCart || !selectedVariant?.offer?.available || (isService && required&&!start)}
+                disabled={isMutatingCart || !selectedVariant?.offer?.available || (!isService && effectiveQuantity < 1) || (isService && required&&!start)}
                 onClick={handleAddPrimary}
                 data-testid="pdp-add-to-cart"
                 className={`covie-btn-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#EBE9E3] disabled:text-[#62685F] ${

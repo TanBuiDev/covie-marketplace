@@ -147,6 +147,34 @@ class CatalogDetailServiceIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void exposesAuthoritativeTrackedStockWithoutHidingOutOfStockDetailOrRestrictingUntrackedOffer() {
+        Fixture fixture = publicFixture();
+        var original = details.get(fixture.itemId(), null, null, null, null).variants().getFirst().offer();
+        assertThat(original.stockQuantity()).isNull();
+        assertThat(original.available()).isTrue();
+
+        jdbc.update("update location_variants set inventory_mode = 'TRACKED' where id = ?", fixture.offerId());
+        entityManager.clear();
+        var missing = details.get(fixture.itemId(), null, null, null, null).variants().getFirst().offer();
+        assertThat(missing.stockQuantity()).isZero();
+        assertThat(missing.available()).isFalse();
+        assertThat(missing.price()).isEqualTo(original.price());
+
+        jdbc.update("insert into inventory_balances(location_variant_id,stock_on_hand,reserved_quantity,updated_at,version) values (?,5,5,now(),0)", fixture.offerId());
+        entityManager.clear();
+        var exhausted = details.get(fixture.itemId(), fixture.locationId(), null, null, null).variants().getFirst().offer();
+        assertThat(exhausted.stockQuantity()).isZero();
+        assertThat(exhausted.available()).isFalse();
+        assertThat(exhausted.locationVariantId()).isEqualTo(fixture.offerId());
+
+        jdbc.update("update inventory_balances set reserved_quantity=3 where location_variant_id=?", fixture.offerId());
+        entityManager.clear();
+        var available = details.get(fixture.itemId(), fixture.locationId(), null, null, null).variants().getFirst().offer();
+        assertThat(available.stockQuantity()).isEqualTo(2L);
+        assertThat(available.available()).isTrue();
+    }
+
+    @Test
     void exposesOnlyReadyCatalogMediaUsingTheConfiguredPublicUrl() {
         Fixture fixture = publicFixture();
         UUID ownerId = UUID.randomUUID();

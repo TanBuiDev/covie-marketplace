@@ -58,7 +58,7 @@ export interface CovieVariantOffer {
   available: boolean;
   price: CovieMoney;
   preparationTimeMinutes?: number;
-  stockQuantity?: number;
+  stockQuantity?: number | null;
 }
 
 export interface CovieVariant {
