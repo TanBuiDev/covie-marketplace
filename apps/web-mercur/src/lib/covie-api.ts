@@ -303,10 +303,15 @@ export async function fetchRatingsForItems(
 export async function fetchCatalogItemsForCategory(
   category: CovieCategory,
   query: Omit<DiscoverQuery, 'categoryId'> = {}
-): Promise<{ items: CovieCatalogItem[]; hasMore: boolean }> {
+): Promise<CatalogItemsPage> {
   const targetIds = [category.id, ...(category.children?.map((c) => c.id) || [])];
+  if (targetIds.length === 1) {
+    return fetchCatalogItems({ ...query, categoryId: category.id });
+  }
+  // Each child uses its own cursor scope. Never reuse a parent's cursor in a
+  // different category; leaf pages expose the normal cursor pagination.
   const batches = await Promise.all(
-    targetIds.map((catId) => fetchCatalogItems({ ...query, categoryId: catId }))
+    targetIds.map((catId) => fetchCatalogItems({ ...query, cursor: undefined, limit: 50, categoryId: catId }))
   );
   const seen = new Set<string>();
   const merged: CovieCatalogItem[] = [];
@@ -320,7 +325,7 @@ export async function fetchCatalogItemsForCategory(
       }
     }
   }
-  return { items: merged, hasMore };
+  return { items: merged, hasMore, nextCursor: null, unavailable: batches.some(b => b.unavailable) };
 }
 
 export function completionRatePercent(bps?: number | null): number | null {
@@ -459,16 +464,22 @@ export function getShortCategoryNavLabel(slug: string, fullName: string): string
 // ---------------------------------------------------------------------------
 // Server-side Public Catalog & Taxonomy Fetchers
 // ---------------------------------------------------------------------------
-async function serverGet<T>(path: string): Promise<T | null> {
+async function serverGet<T>(path: string, retryTransient = false): Promise<T | null> {
   try {
     const res = await fetch(`${INTERNAL_API}/api/v1${path}`, {
       cache: 'no-store',
       headers: { Accept: 'application/json' },
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      // Never amplify validation/permission/rate-limit errors.
+      if (retryTransient && res.status >= 500) {
+        return serverGet<T>(path, false);
+      }
+      return null;
+    }
     return (await res.json()) as T;
   } catch {
-    return null;
+    return retryTransient ? serverGet<T>(path, false) : null;
   }
 }
 
@@ -513,18 +524,24 @@ export interface DiscoverQuery {
   lat?: number;
   lng?: number;
   radiusMeters?: number;
+  cursor?: string;
 }
 
-export async function fetchCatalogItems(query: DiscoverQuery = {}): Promise<{
+export interface CatalogItemsPage {
   items: CovieCatalogItem[];
   hasMore: boolean;
-}> {
+  nextCursor: string | null;
+  unavailable: boolean;
+}
+
+export async function fetchCatalogItems(query: DiscoverQuery = {}): Promise<CatalogItemsPage> {
   const params = new URLSearchParams();
   params.set('lat', String(query.lat ?? DEFAULT_LOCATION.lat));
   params.set('lng', String(query.lng ?? DEFAULT_LOCATION.lng));
   params.set('radiusMeters', String(Math.min(50000, query.radiusMeters ?? DEFAULT_LOCATION.radiusMeters)));
   params.set('limit', String(query.limit ?? 24));
   if (query.q) params.set('q', query.q);
+  if (query.cursor) params.set('cursor', query.cursor);
   if (query.type) params.set('type', query.type);
   if (query.listingKind) params.set('listingKind', query.listingKind);
   if (query.categoryId) params.set('categoryId', query.categoryId);
@@ -534,12 +551,15 @@ export async function fetchCatalogItems(query: DiscoverQuery = {}): Promise<{
   if (query.pickup) params.set('pickup', 'true');
   if (query.openNow) params.set('openNow', 'true');
 
-  const data = await serverGet<{ page?: { items?: CovieCatalogItem[]; hasMore?: boolean } }>(
-    `/catalog/items?${params.toString()}`
-  );
+  const path = `/catalog/items?${params.toString()}`;
+  // A first-page temporary server/transport failure gets exactly one retry.
+  // Empty, permission, validation and rate-limit responses never expand scope.
+  const data = await serverGet<{ page?: { items?: CovieCatalogItem[]; hasMore?: boolean; nextCursor?: string } }>(path, !query.cursor);
   return {
     items: data?.page?.items || [],
     hasMore: Boolean(data?.page?.hasMore),
+    nextCursor: data?.page?.nextCursor || null,
+    unavailable: !data?.page,
   };
 }
 

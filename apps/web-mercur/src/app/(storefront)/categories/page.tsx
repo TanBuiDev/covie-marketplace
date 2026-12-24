@@ -7,6 +7,7 @@ import {
   getCanonicalRootCategories,
 } from '@/lib/covie-api';
 import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
+import { isPublicBrowseScope } from '@/lib/covie-areas';
 import { CatalogListingClient } from '@/components/enterprise/CatalogListingClient';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,7 @@ export default async function CategoriesPage({
   };
 
   const q = pick('q');
+  const cursor = pick('cursor');
   const type = pick('type') as DiscoverQuery['type'] | undefined;
   const listingKind = pick('listingKind') as DiscoverQuery['listingKind'] | undefined;
   const sort = pick('sort') as DiscoverQuery['sort'] | undefined;
@@ -39,12 +41,13 @@ export default async function CategoriesPage({
   const [allCategories, catalogRes] = await Promise.all([
     fetchCategoriesWithChildren(),
     priceInvalid
-      ? Promise.resolve({ items: [], hasMore: false })
+      ? Promise.resolve({ items: [], hasMore: false, nextCursor: null, unavailable: false })
       : fetchCatalogItems({
           q,
           type,
           listingKind,
-          sort,
+          sort: sort || (isPublicBrowseScope(activeArea) && !q ? 'NEWEST' : undefined),
+          cursor,
           minPrice: parsedMin,
           maxPrice: parsedMax,
           pickup: pickup || undefined,
@@ -76,6 +79,9 @@ export default async function CategoriesPage({
       <CatalogListingClient
         heading={heading}
         items={catalogRes.items}
+        nextCursor={catalogRes.nextCursor}
+        hasMore={catalogRes.hasMore}
+        unavailable={catalogRes.unavailable}
         ratingsByItemId={ratingsByItemId}
         categories={categories}
         priceRangeError={

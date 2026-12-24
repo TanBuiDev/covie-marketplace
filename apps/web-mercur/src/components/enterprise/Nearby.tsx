@@ -8,7 +8,7 @@ import Link from 'next/link';
 
 import { Button } from '@/components/atoms/Button/Button';
 import { clientApi, formatVnd } from '@/lib/covie-api';
-import { COVIE_AREA_PRESETS } from '@/lib/covie-areas';
+import { COVIE_DISCOVERY_AREA_PRESETS, ALL_PUBLIC_COVIE_AREA, PUBLIC_BROWSE_RADIUS_METERS, NEARBY_RADIUS_METERS, isPublicBrowseScope } from '@/lib/covie-areas';
 import { hitUrl, labels, searchHistory, type Hit, type Point } from '@/lib/nearby';
 
 import { useStorefront } from './StorefrontContext';
@@ -26,11 +26,11 @@ function distance(m: number) {
 }
 
 export function Nearby({ initial, locate }: { initial: string; locate: boolean }) {
-  const { user, activeArea, isAuthLoading } = useStorefront();
+  const { user, activeArea, isAuthLoading, selectAreaPreset } = useStorefront();
   const owner = user?.id || user?.userId;
   const [query, setQuery] = useState(initial);
   const [typing, compose] = useState(false);
-  const [radius, setRadius] = useState(20000);
+  const [radius, setRadius] = useState(() => isPublicBrowseScope(activeArea) ? PUBLIC_BROWSE_RADIUS_METERS : NEARBY_RADIUS_METERS);
   const [open, toggleOpen] = useState(false);
   const [delivery, toggleDelivery] = useState(false);
   const [kind, choose] = useState('ALL');
@@ -158,10 +158,10 @@ export function Nearby({ initial, locate }: { initial: string; locate: boolean }
     >
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="covie-type-section">Khám phá quanh bạn</h1>
+          <h1 className="covie-type-section">{origin.source === ALL_PUBLIC_COVIE_AREA.id ? 'Khám phá TP.HCM' : 'Khám phá quanh bạn'}</h1>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-stone-600">
             <MapPin size={16} />
-            {origin.label} · Khoảng cách đường thẳng
+            {origin.label} · {origin.source === ALL_PUBLIC_COVIE_AREA.id ? 'Bán kính từ trung tâm TP.HCM, không dùng vị trí của bạn' : 'Khoảng cách đường thẳng'}
           </p>
         </div>
         <Button
@@ -269,7 +269,7 @@ export function Nearby({ initial, locate }: { initial: string; locate: boolean }
             onChange={e => {
               const value = e.target.value;
               const addr = addresses.find(a => a.id === value);
-              const area = COVIE_AREA_PRESETS.find(a => a.id === value);
+              const area = COVIE_DISCOVERY_AREA_PRESETS.find(a => a.id === value);
               gps.current++;
               setBusy(false);
               warn('');
@@ -282,7 +282,10 @@ export function Nearby({ initial, locate }: { initial: string; locate: boolean }
                   addressId: addr.id,
                   source: addr.id
                 });
-              if (area) move({ ...area, source: area.id });
+              if (area) {
+                move({ ...area, source: area.id });
+                setRadius(isPublicBrowseScope(area) ? PUBLIC_BROWSE_RADIUS_METERS : NEARBY_RADIUS_METERS);
+              }
             }}
           >
             {['pin', 'gps'].includes(origin.source) && <option value={origin.source}>{origin.label}</option>}
@@ -294,7 +297,7 @@ export function Nearby({ initial, locate }: { initial: string; locate: boolean }
                 {a.label} · {a.addressText}
               </option>
             ))}
-            {COVIE_AREA_PRESETS.filter(a => a.inCoverage || a.id === origin.source).map(a => (
+            {COVIE_DISCOVERY_AREA_PRESETS.filter(a => a.inCoverage || a.id === origin.source).map(a => (
               <option
                 key={a.id}
                 value={a.id}
@@ -420,7 +423,7 @@ export function Nearby({ initial, locate }: { initial: string; locate: boolean }
               {!list.length && (
                 <div className="rounded-xl border border-stone-200 bg-white p-6">
                   <h2 className="text-lg font-semibold">Chưa có kết quả phù hợp</h2>
-                  <p className="my-2 text-sm text-stone-600">Thử tăng bán kính hoặc bỏ bớt bộ lọc.</p>
+                  <p className="my-2 text-sm text-stone-600">Thử tăng bán kính hoặc bỏ bớt bộ lọc. Bạn cũng có thể xem danh mục công khai toàn TP.HCM.</p>
                   <Button
                     variant="tonal"
                     onClick={() => {
@@ -431,6 +434,25 @@ export function Nearby({ initial, locate }: { initial: string; locate: boolean }
                     }}
                   >
                     Tìm trong 50 km và đặt lại bộ lọc
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="text"
+                    onClick={() => {
+                      gps.current++;
+                      setBusy(false);
+                      warn('');
+                      pick(undefined);
+                      move({ ...ALL_PUBLIC_COVIE_AREA, source: ALL_PUBLIC_COVIE_AREA.id });
+                      selectAreaPreset(ALL_PUBLIC_COVIE_AREA.id);
+                      setRadius(PUBLIC_BROWSE_RADIUS_METERS);
+                      toggleOpen(false);
+                      toggleDelivery(false);
+                      choose('ALL');
+                    }}
+                    data-testid="nearby-reset-area"
+                  >
+                    Về mọi khu vực tại TP.HCM
                   </Button>
                 </div>
               )}

@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire, Module } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const require=createRequire(import.meta.url);
+function load(name){
+ const u=new URL('../../src/lib/'+name,import.meta.url),f=fileURLToPath(u);
+ const ts=require('typescript'),{outputText}=ts.transpileModule(readFileSync(u,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},fileName:f});
+ const m=new Module(f);m.filename=f;m.paths=Module._nodeModulePaths(fileURLToPath(new URL('.',u)));m.require=(id)=>{if(id==='@/lib/auth/client-refresh')return {refreshClientSession:()=>{throw Error('Public discovery cannot refresh auth')}}; return Module.prototype.require.call(m,id)};m._compile(outputText,f);return m.exports;
+}
+const scope=load('covie-areas.ts'),{fetchCatalogItems,fetchCatalogItemsForCategory}=load('covie-api.ts');
+test('guest or unknown cookie uses public HCM browse scope, never a false GPS/address',()=>{
+ for(const value of [undefined,null,'','unknown-area','all-public-hcm']){
+  const area=scope.resolveAreaPreset(value);assert.equal(area.id,'all-public-hcm');assert(scope.isPublicBrowseScope(area));
+ }
+ assert.equal(scope.PUBLIC_BROWSE_RADIUS_METERS,50000);assert(!scope.COVIE_AREA_PRESETS.some(scope.isPublicBrowseScope));
+ const explicit=scope.resolveAreaPreset('vinhomes-grand-park');assert(!scope.isPublicBrowseScope(explicit));assert.equal(explicit.lng,106.8286);
+ const outside=scope.resolveAreaPreset('other-out-of-coverage');assert(!outside.inCoverage);assert(scope.areaFallbackNotice(outside));assert.equal(scope.areaFallbackNotice(explicit),null);
+});
+test('public catalogue GET cursor, temporary-only retry, leaf category and invalid cursor isolation',async t=>{
+ const original=globalThis.fetch;t.after(()=>{globalThis.fetch=original});let calls=[],responses=[];
+ globalThis.fetch=async (url,opts)=>{calls.push({u:new URL(url),opts});const r=responses.shift();return new Response(JSON.stringify(r.body||{}),{status:r.status})};
+ const result={page:{items:[{id:'public-1'}],hasMore:true,nextCursor:'opaque-token'}};
+ responses=[{status:200,body:result}];let page=await fetchCatalogItems({limit:30,sort:'NEWEST',cursor:'first'});
+ assert.equal(page.nextCursor,'opaque-token');assert.equal(page.items.length,1);assert.equal(calls.length,1);assert.equal(calls[0].u.searchParams.get('cursor'),'first');assert.equal(calls[0].u.searchParams.get('radiusMeters'),'50000');assert.equal(calls[0].opts.method,undefined);
+ calls=[];responses=[{status:200,body:{page:{items:[],hasMore:false}}}];page=await fetchCatalogItems();assert.equal(page.items.length,0);assert.equal(page.unavailable,false);assert.equal(calls.length,1);
+ for(const status of [403,422,429]){calls=[];responses=[{status}];page=await fetchCatalogItems();assert(page.unavailable);assert.equal(calls.length,1)}
+ calls=[];responses=[{status:503},{status:200,body:result}];page=await fetchCatalogItems();assert.equal(calls.length,2);assert(!page.unavailable);
+ calls=[];responses=[{status:422}];page=await fetchCatalogItems({cursor:'stale'});assert.equal(calls.length,1);assert(page.unavailable);
+ calls=[];responses=[{status:200,body:result}];await fetchCatalogItemsForCategory({id:'cat',children:[]},{cursor:'leaf'});assert.equal(calls[0].u.searchParams.get('categoryId'),'cat');assert.equal(calls[0].u.searchParams.get('cursor'),'leaf');
+ calls=[];responses=[{status:200,body:result},{status:200,body:result}];page=await fetchCatalogItemsForCategory({id:'parent',children:[{id:'child'}]},{cursor:'not-for-child'});assert.equal(calls.length,2);assert(calls.every(c=>!c.u.searchParams.has('cursor')));assert.equal(page.items.length,1);
+});

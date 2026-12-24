@@ -10,6 +10,7 @@ import {
   getCanonicalRootCategories,
 } from '@/lib/covie-api';
 import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
+import { isPublicBrowseScope } from '@/lib/covie-areas';
 import { CatalogListingClient } from '@/components/enterprise/CatalogListingClient';
 
 export const dynamic = 'force-dynamic';
@@ -68,6 +69,7 @@ export default async function CategorySlugPage({
   }
 
   const q = pick('q');
+  const cursor = pick('cursor');
   const type = pick('type') as DiscoverQuery['type'] | undefined;
   const listingKind = pick('listingKind') as DiscoverQuery['listingKind'] | undefined;
   const sort = pick('sort') as DiscoverQuery['sort'] | undefined;
@@ -83,12 +85,13 @@ export default async function CategorySlugPage({
   const activeArea = await getActiveAreaFromCookies();
   // Strictly fetch items belonging to this category (or its own valid child subcategories) — ZERO cross-category leakage
   const catalogRes = priceInvalid
-    ? { items: [], hasMore: false }
+    ? { items: [], hasMore: false, nextCursor: null, unavailable: false }
     : await fetchCatalogItemsForCategory(matched, {
         q,
         type,
         listingKind,
-        sort,
+        sort: sort || (isPublicBrowseScope(activeArea) && !q ? 'NEWEST' : undefined),
+        cursor,
         minPrice: parsedMin,
         maxPrice: parsedMax,
         pickup: pickup || undefined,
@@ -108,6 +111,9 @@ export default async function CategorySlugPage({
         breadcrumbLabel={matched.name}
         activeCategorySlug={slug}
         items={catalogRes.items}
+        nextCursor={catalogRes.nextCursor}
+        hasMore={catalogRes.hasMore}
+        unavailable={catalogRes.unavailable}
         ratingsByItemId={ratingsByItemId}
         categories={canonicalCategories}
         priceRangeError={

@@ -19,10 +19,13 @@ import {
 } from '@/lib/covie-api';
 import { AccessibleDialog } from './AccessibleDialog';
 import { EnterpriseProductCard } from './EnterpriseProductCard';
+import { CatalogScopeReset } from './CatalogScopeReset';
+import { useStorefront } from './StorefrontContext';
+import { discoveryAreaLabel, isPublicBrowseScope } from '@/lib/covie-areas';
 
 const SORT_OPTIONS: Array<{ key: string; label: string }> = [
   { key: 'RELEVANCE', label: 'Phù hợp nhất' },
-  { key: 'DISTANCE', label: 'Gần bạn nhất' },
+  { key: 'DISTANCE', label: 'Gần tâm khu vực nhất' },
   { key: 'PRICE_ASC', label: 'Giá thấp đến cao' },
   { key: 'PRICE_DESC', label: 'Giá cao đến thấp' },
   { key: 'NEWEST', label: 'Mới nhất' },
@@ -32,6 +35,9 @@ interface CatalogListingClientProps {
   heading: string;
   breadcrumbLabel?: string;
   items: CovieCatalogItem[];
+  nextCursor?: string | null;
+  hasMore?: boolean;
+  unavailable?: boolean;
   ratingsByItemId: Record<string, ItemRatingSummary>;
   categories: CovieCategory[];
   activeCategorySlug?: string;
@@ -52,6 +58,9 @@ export function CatalogListingClient({
   heading,
   breadcrumbLabel,
   items,
+  nextCursor,
+  hasMore,
+  unavailable,
   ratingsByItemId,
   categories,
   activeCategorySlug,
@@ -60,6 +69,8 @@ export function CatalogListingClient({
 }: CatalogListingClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { activeArea } = useStorefront();
+  const publicScope = isPublicBrowseScope(activeArea);
   const popularScrollRef = useRef<HTMLDivElement>(null);
   const sortTriggerRef = useRef<HTMLButtonElement>(null);
   const sortMenuRef = useRef<HTMLDivElement>(null);
@@ -89,7 +100,7 @@ export function CatalogListingClient({
     setFilterDrawerOpen(true);
   };
 
-  const currentSort = initialFilters.sort || 'RELEVANCE';
+  const currentSort = initialFilters.sort || (initialFilters.q ? 'RELEVANCE' : publicScope ? 'NEWEST' : 'DISTANCE');
   const currentSortLabel =
     SORT_OPTIONS.find((s) => s.key === currentSort)?.label || 'Phù hợp nhất';
   const basePath = activeCategorySlug ? `/categories/${activeCategorySlug}` : '/categories';
@@ -200,6 +211,7 @@ export function CatalogListingClient({
   const pushParams = useCallback(
     (overrides: Record<string, string | null | undefined>) => {
       const next = new URLSearchParams(searchParams.toString());
+      next.delete('cursor');
       for (const [k, v] of Object.entries(overrides)) {
         if (v === null || v === undefined || v === '') {
           next.delete(k);
@@ -238,6 +250,12 @@ export function CatalogListingClient({
       openNow: openNowOnly ? 'true' : null,
     });
     setFilterDrawerOpen(false);
+  };
+
+  const paginatedHref = (cursor: string | null) => {
+    const next = new URLSearchParams(searchParams.toString());
+    if (cursor) next.set('cursor', cursor); else next.delete('cursor');
+    return basePath + (next.size ? '?' + next.toString() : '');
   };
 
   const resetAllFilters = () => {
@@ -409,6 +427,10 @@ export function CatalogListingClient({
         </section>
       )}
 
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DEDAD1] bg-[#FAF8F4] px-4 py-3 text-[13px] text-[#555C54]" data-testid="plp-discovery-scope">
+        <span>{publicScope ? 'Danh mục công khai TP.HCM · Không cần vị trí' : `Phạm vi khám phá: ${discoveryAreaLabel(activeArea)}`}</span>
+        <CatalogScopeReset />
+      </div>
       {/* Clean Pill Filter & Sort Toolbar */}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
@@ -553,16 +575,18 @@ export function CatalogListingClient({
       ) : (
         <div className="mt-8 rounded-[22px] bg-[#F1EEE8]/65 px-6 py-16 text-center" data-testid="plp-empty-state">
           <h3 className="text-[20px] font-bold text-[#252824]">
-            {activeChips.length > 0
+            {unavailable ? 'Tạm thời chưa tải được danh mục' : activeChips.length > 0
               ? `Không có kết quả khớp bộ lọc trong ${heading}`
               : `Hiện chưa có mặt hàng mở bán trong ${heading}`}
           </h3>
           <p className="mx-auto mt-2 max-w-md text-[14px] leading-6 text-[#555C54]">
-            {activeChips.length > 0
-              ? 'Thử xóa bớt điều kiện giá hoặc loại sản phẩm để xem thêm lựa chọn gần bạn.'
+            {unavailable ? 'Hãy thử lại hoặc về trang đầu của danh mục.' : activeChips.length > 0
+              ? 'Thử xóa bớt điều kiện giá hoặc loại sản phẩm để xem thêm lựa chọn.'
               : 'Danh mục này chưa có gian hàng mở bán trong khu vực hiện tại. Bạn có thể xem toàn bộ mặt hàng khả dụng.'}
           </p>
           <div className="mt-6 flex flex-col items-center justify-center gap-3">
+            <CatalogScopeReset />
+            {unavailable && <Link href={paginatedHref(null)} onClick={() => router.refresh()} className="font-semibold text-[#047857]">Thử lại từ trang đầu</Link>}
             {activeChips.length > 0 ? (
               <button
                 type="button"
@@ -588,6 +612,14 @@ export function CatalogListingClient({
           </div>
         </div>
       )}
+
+      {(nextCursor || searchParams.has('cursor')) && (
+        <nav aria-label="Phân trang danh mục" className="mt-8 flex flex-wrap justify-center gap-3">
+          {searchParams.has('cursor') && <Link data-testid="catalog-first-page" href={paginatedHref(null)} className="rounded-full border border-[#DEDAD1] px-5 py-3 font-semibold text-[#252824]">Về trang đầu</Link>}
+          {nextCursor && <Link data-testid="catalog-next-page" href={paginatedHref(nextCursor)} className="rounded-full bg-[#047857] px-5 py-3 font-semibold text-white">Xem trang tiếp theo <ChevronRight className="inline h-4 w-4" aria-hidden="true" /></Link>}
+        </nav>
+      )}
+      {hasMore && !nextCursor && <p className="mt-5 text-center text-[13px] text-[#555C54]">Chọn danh mục con để xem thêm mặt hàng trong từng nhóm.</p>}
 
       {/* Accessible Slide-over Filter Drawer */}
       <AccessibleDialog

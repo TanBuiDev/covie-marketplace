@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack -p 3001",
     "build": "next build",
     "start": "next start -p 3001",
-    "test": "pnpm qa:admin:audit && pnpm qa:seller:audit",
+    "test": "pnpm qa:admin:audit && pnpm qa:seller:audit && node --test scripts/qa/catalog-public-scope.test.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "qa:admin:audit": "node scripts/qa/audit-admin-inventory.mjs",

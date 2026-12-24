@@ -1,5 +1,7 @@
 'use client';
 
+import { isPublicBrowseScope } from '@/lib/covie-areas';
+
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -55,7 +57,7 @@ export function EnterpriseProductCard({
   };
 
   const imgSrc = resolveItemImage(item);
-  const dist = formatDistance(item.resolvedLocation?.distanceMeters);
+  const dist = isPublicBrowseScope(activeArea) ? null : formatDistance(item.resolvedLocation?.distanceMeters);
   const isService = item.type === 'SERVICE';
   const isResale = item.listingKind === 'RESALE';
 

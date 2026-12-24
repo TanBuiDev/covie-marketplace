@@ -1,5 +1,7 @@
 'use client';
 
+import { isPublicBrowseScope } from '@/lib/covie-areas';
+
 import {SlotPicker} from "@/components/appointments/booking"
 import React, { useCallback,useEffect, useId, useMemo, useState } from 'react';
 
@@ -70,6 +72,7 @@ export function ProductDetailClient({
 }: ProductDetailClientProps) {
   const {
     addToCart,
+    activeArea,
     isMutatingCart,
     cartError,
     isItemFavorited,
@@ -140,7 +143,7 @@ export function ProductDetailClient({
 
   const activePrice = selectedVariant?.offer?.price?.amount ?? null;
   const prepMinutes = selectedVariant?.offer?.preparationTimeMinutes;
-  const dist = formatDistance(item.resolvedLocation?.distanceMeters);
+  const dist = isPublicBrowseScope(activeArea) ? null : formatDistance(item.resolvedLocation?.distanceMeters);
   const compRate = completionRatePercent(item.merchant.reputation?.completionRateBasisPoints);
 
   const sameShopItems = relatedItems.filter(r => r.reason === 'SHOP');

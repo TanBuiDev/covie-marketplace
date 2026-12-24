@@ -22,6 +22,8 @@ import {
   resolveCategoryVisual,
 } from '@/lib/covie-api';
 import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
+import { discoveryAreaLabel, isPublicBrowseScope } from '@/lib/covie-areas';
+import { CatalogScopeReset } from '@/components/enterprise/CatalogScopeReset';
 import { CategoryCarousel } from '@/components/enterprise/CategoryCarousel';
 import { EnterpriseProductCard } from '@/components/enterprise/EnterpriseProductCard';
 import { FloatingHeroVisual } from '@/components/enterprise/FloatingHeroVisual';
@@ -64,7 +66,7 @@ export default async function HomePage() {
   const activeArea = await getActiveAreaFromCookies();
   const [allCategories, catalogRes, publicCms] = await Promise.all([
     fetchCategoriesWithChildren(),
-    fetchCatalogItems({ limit: 12, lat: activeArea.lat, lng: activeArea.lng }),
+    fetchCatalogItems({ limit: 12, lat: activeArea.lat, lng: activeArea.lng, sort: isPublicBrowseScope(activeArea) ? 'NEWEST' : undefined }),
     fetchPublicStorefrontCms(),
   ]);
 
@@ -201,7 +203,7 @@ export default async function HomePage() {
               className="mb-2.5 inline-flex max-w-[calc(100%-52px)] items-center gap-1.5 rounded-full border border-[#C3E2CB] bg-[#E6F3EB] px-3 py-1 text-[12px] font-medium text-[#065F46] sm:max-w-full lg:mb-3"
             >
               <MapPin className="h-3.5 w-3.5 shrink-0 text-[#047857]" aria-hidden="true" />
-              <span className="truncate">Đang khám phá quanh {activeArea.label}</span>
+              <span className="truncate">{isPublicBrowseScope(activeArea) ? 'Khám phá danh mục công khai TP.HCM' : `Đang khám phá: ${discoveryAreaLabel(activeArea)}`}</span>
             </div>
             <h1 className="covie-type-hero text-[#252824]" data-testid="cms-hero-title">
               {heroBlock?.title || 'Sản phẩm & dịch vụ tin cậy, đúng giá khu vực.'}
@@ -314,7 +316,7 @@ export default async function HomePage() {
               data-testid="cms-home-collection-subtitle"
             >
               {collectionBlock?.subtitle ||
-                'Mặt hàng và gói dịch vụ đang mở bán trực tiếp trong khu vực của bạn.'}
+                (isPublicBrowseScope(activeArea) ? 'Sản phẩm và dịch vụ công khai tại TP.HCM. Bạn có thể chọn khu vực nếu muốn.' : 'Mặt hàng và gói dịch vụ trong phạm vi khám phá đã chọn.')}
             </p>
           </div>
           <Link
@@ -323,7 +325,7 @@ export default async function HomePage() {
             className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#047857] transition-colors duration-150 hover:text-[#065F46]"
           >
             <span>
-              {collectionBlock?.ctaLabel || 'Xem tất cả'} ({visibleCollectionItems.length})
+              {collectionBlock?.ctaLabel || 'Xem tất cả'}
             </span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
@@ -341,8 +343,12 @@ export default async function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-2xl border border-[#DEDAD1] bg-white p-10 text-center text-[14px] text-[#555C54]">
-            Chưa tìm thấy mặt hàng trong bán kính hiện tại.
+          <div className="space-y-4 rounded-2xl border border-[#DEDAD1] bg-white p-10 text-center text-[14px] text-[#555C54]">
+            <p>{catalogRes.unavailable ? 'Tạm thời chưa tải được danh mục. Hãy thử lại.' : 'Chưa tìm thấy mặt hàng trong phạm vi khám phá hiện tại.'}</p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <CatalogScopeReset />
+              <Link href="/categories" className="inline-flex min-h-10 items-center rounded-full bg-[#047857] px-4 font-semibold text-white">Xem danh mục sản phẩm</Link>
+            </div>
           </div>
         )}
       </section>

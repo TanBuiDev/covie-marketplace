@@ -12,6 +12,8 @@ import {
 import {
   COVIE_AREA_COOKIE,
   CovieAreaPreset,
+  areaFallbackNotice,
+  isPublicBrowseScope,
   resolveAreaPreset,
 } from '@/lib/covie-areas';
 
@@ -68,7 +70,7 @@ export function StorefrontProvider({
   const [activeArea, setActiveArea] = useState<CovieAreaPreset>(() =>
     resolveAreaPreset(initialAreaId)
   );
-  const [areaNotice, setAreaNotice] = useState<string | null>(null);
+  const [areaNotice, setAreaNotice] = useState<string | null>(() => areaFallbackNotice(resolveAreaPreset(initialAreaId)));
 
   // Guard against rapid double-click creating duplicate mutations
   const mutatingRef = useRef(false);
@@ -200,18 +202,20 @@ export function StorefrontProvider({
       const preset = resolveAreaPreset(idOrLabel);
       setActiveArea(preset);
       if (typeof document !== 'undefined') {
-        document.cookie = `${COVIE_AREA_COOKIE}=${encodeURIComponent(preset.id)}; path=/; max-age=2592000; SameSite=Lax`;
+        // Clearing the filter restores the anonymous public catalogue; do not
+        // persist a false geographic location or a stale scoped cursor.
+        document.cookie = isPublicBrowseScope(preset)
+          ? `${COVIE_AREA_COOKIE}=; path=/; max-age=0; SameSite=Lax`
+          : `${COVIE_AREA_COOKIE}=${encodeURIComponent(preset.id)}; path=/; max-age=2592000; SameSite=Lax`;
       }
-      if (customNotice !== undefined) {
-        setAreaNotice(customNotice);
-      } else if (!preset.inCoverage) {
-        setAreaNotice(
-          'Khu vực này hiện chưa có cửa hàng phủ sóng. Đang hiển thị gợi ý gần nhất tại TP. Hồ Chí Minh.'
-        );
+      setAreaNotice(customNotice !== undefined ? customNotice : areaFallbackNotice(preset));
+      const url = new URL(window.location.href);
+      if (url.pathname.startsWith('/categories') && url.searchParams.has('cursor')) {
+        url.searchParams.delete('cursor');
+        router.replace(url.pathname + url.search);
       } else {
-        setAreaNotice(null);
+        router.refresh();
       }
-      router.refresh();
     },
     [router]
   );

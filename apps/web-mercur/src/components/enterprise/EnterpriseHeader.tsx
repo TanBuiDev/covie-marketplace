@@ -37,7 +37,7 @@ import {
   getShortCategoryNavLabel,
   resolveCategoryVisual
 } from '@/lib/covie-api';
-import { COVIE_AREA_PRESETS } from '@/lib/covie-areas';
+import { COVIE_DISCOVERY_AREA_PRESETS, PUBLIC_BROWSE_RADIUS_METERS, NEARBY_RADIUS_METERS, isPublicBrowseScope } from '@/lib/covie-areas';
 import { hitUrl, labels, searchHistory, type Hit } from '@/lib/nearby';
 
 import { AccessibleDialog } from './AccessibleDialog';
@@ -273,7 +273,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
           q: trimmed,
           lat: String(activeArea.lat),
           lng: String(activeArea.lng),
-          radiusMeters: '20000',
+          radiusMeters: String(isPublicBrowseScope(activeArea) ? PUBLIC_BROWSE_RADIUS_METERS : NEARBY_RADIUS_METERS),
           limit: '3'
         });
         const res = await fetch(`/api/v1/catalog/nearby?${sp.toString()}`, {
@@ -297,7 +297,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
         setSearchLoading(false);
       }
     },
-    [activeArea.lat, activeArea.lng]
+    [activeArea]
   );
 
   useEffect(() => {
@@ -408,7 +408,8 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
       return;
     }
     const trimmed = query.trim();
-    router.push(trimmed ? '/nearby?q=' + encodeURIComponent(trimmed) : '/nearby');
+    const path = isPublicBrowseScope(activeArea) ? '/categories' : '/nearby';
+    router.push(trimmed ? path + '?q=' + encodeURIComponent(trimmed) : path);
   };
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -697,7 +698,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                         className="h-4 w-4 animate-spin text-[#047857]"
                         aria-hidden="true"
                       />
-                      <span>Đang tìm quanh {activeArea.shortLabel}...</span>
+                      <span>{isPublicBrowseScope(activeArea) ? 'Đang tìm trong danh mục công khai TP.HCM...' : `Đang tìm quanh ${activeArea.shortLabel}...`}</span>
                     </div>
                   ) : searchError ? (
                     <div className="flex items-center justify-between gap-3 px-4 py-4 text-[13px] text-[#942F28]">
@@ -717,14 +718,14 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                   ) : searchResults.length === 0 ? (
                     <div className="px-4 py-4 text-[14px] text-[#555C54]">
                       Không tìm thấy kết quả cho <strong className="text-[#252824]">“{query.trim()}”</strong>{' '}
-                      quanh {activeArea.shortLabel}.
+                      {isPublicBrowseScope(activeArea) ? 'trong danh mục công khai TP.HCM.' : `quanh ${activeArea.shortLabel}.`}
                     </div>
                   ) : (
                     <div>
                       <div className="border-b border-[#DEDAD1] px-4 py-2 text-[12px] font-semibold text-[#555C54]">
                         {searchResults[0]?.suggestion
                           ? 'Có phải bạn muốn tìm?'
-                          : 'Gợi ý gần ' + activeArea.shortLabel}
+                          : isPublicBrowseScope(activeArea) ? 'Gợi ý công khai tại TP.HCM' : 'Gợi ý gần ' + activeArea.shortLabel}
                       </div>
                       <ul>
                         {searchResults.map((item, idx) => (
@@ -870,6 +871,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                   <div className="px-3 py-1.5 text-[12px] font-semibold text-[#555C54]">
                     Chọn khu vực khám phá
                   </div>
+                  <p className="px-3 pb-2 text-xs text-[#555C54]">Mặc định xem danh mục công khai TP.HCM, không cần vị trí.</p>
                   <button
                     type="button"
                     onClick={handleGeolocate}
@@ -883,7 +885,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                     <span>Dùng vị trí hiện tại của tôi</span>
                   </button>
                   <div className="my-1 h-px bg-[#DEDAD1]" />
-                  {COVIE_AREA_PRESETS.map(preset => {
+                  {COVIE_DISCOVERY_AREA_PRESETS.map(preset => {
                     const isSelected = activeArea.id === preset.id;
                     return (
                       <button
