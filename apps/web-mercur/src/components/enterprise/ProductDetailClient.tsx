@@ -40,12 +40,20 @@ import {
   ShoppingCard
 } from '@/lib/covie-api';
 
+import { exampleVariantStock, isShowcaseStockItem } from '@/lib/catalog-example-availability';
+import { CatalogExampleReviews } from './CatalogExampleReviews';
+import type { CatalogExampleReview } from '@/lib/catalog-example-reviews';
 import { EnterpriseProductCard } from './EnterpriseProductCard';
 import { useStorefront } from './StorefrontContext';
 
+import type { CatalogDescriptionFacts } from '@/lib/covie/catalog-description-facts';
+import { CatalogDescriptionDetails } from './CatalogDescriptionDetails';
+
 interface ProductDetailClientProps {
+  descriptionFacts?: CatalogDescriptionFacts;
   item: CovieItemDetail;
   reviews: { items: CovieReview[]; averageRating: number; reviewCount: number };
+  exampleReviews?: readonly CatalogExampleReview[];
   relatedItems: ShoppingCard[];
   ratingsByItemId: Record<string, ItemRatingSummary>;
   initialVariantId?: string;
@@ -53,7 +61,9 @@ interface ProductDetailClientProps {
 
 export function ProductDetailClient({
   item,
+  descriptionFacts,
   reviews,
+  exampleReviews = [],
   relatedItems,
   ratingsByItemId,
   initialVariantId
@@ -66,6 +76,7 @@ export function ProductDetailClient({
     ensureFavoriteHydrated,
     toggleFavorite
   } = useStorefront();
+  const sampleAverage = exampleReviews.length ? (exampleReviews.reduce((sum, row) => sum + row.score, 0) / exampleReviews.length).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : null;
   const variantGroupLabelId = useId();
   const [justAddedPrimary, setJustAddedPrimary] = useState(false);
   const [togglingFav, setTogglingFav] = useState(false);
@@ -82,6 +93,11 @@ export function ProductDetailClient({
   const isService = item.type === 'SERVICE';
   const isResale = item.listingKind === 'RESALE';
 
+  const sample = !isService && isShowcaseStockItem(item.id);
+  const canInspect = useCallback((variant: CovieItemDetail['variants'][number]) =>
+    sample ? variant.offer != null && exampleVariantStock(item.id, variant.id) != null : Boolean(variant.offer?.available),
+    [sample, item.id]);
+
   // Sort variants ascending by available price so starting selection matches card "Giá từ"
   const orderedVariants = useMemo(() => {
     return item.variants.slice().sort((a, b) => {
@@ -94,11 +110,11 @@ export function ProductDetailClient({
 
   const initialVariant = useMemo(() => {
     if (initialVariantId) {
-      const matched = orderedVariants.find(v => v.id === initialVariantId && v.offer?.available);
+      const matched = orderedVariants.find(v => v.id === initialVariantId && canInspect(v));
       if (matched) return matched;
     }
-    return orderedVariants.find(v => v.offer?.available) || orderedVariants[0] || null;
-  }, [initialVariantId, orderedVariants]);
+    return orderedVariants.find(canInspect) || orderedVariants[0] || null;
+  }, [initialVariantId, orderedVariants, canInspect]);
 
   const [selectedVariantId, setSelectedVariantId] = useState<string>(initialVariant?.id || '');
   const [quantity, setQuantity] = useState(1);
@@ -117,7 +133,8 @@ export function ProductDetailClient({
           .filter(Boolean)
       : [primaryImg];
 
-  const maxQuantity = selectedVariant?.offer?.stockQuantity ?? 99;
+  const exampleStock = sample && selectedVariant?.offer ? exampleVariantStock(item.id, selectedVariant.id) : null;
+  const maxQuantity = sample ? exampleStock ?? 0 : selectedVariant?.offer?.available ? selectedVariant.offer.stockQuantity ?? 99 : 0;
   const effectiveQuantity = Math.min(quantity, Math.max(0, maxQuantity));
 
   const activePrice = selectedVariant?.offer?.price?.amount ?? null;
@@ -131,7 +148,7 @@ export function ProductDetailClient({
 
   const handleAddPrimary = async () => {
     const locVarId = selectedVariant?.offer?.locationVariantId;
-    if (!locVarId || !selectedVariant?.offer?.available || (!isService && effectiveQuantity < 1)) return;
+    if (sample || !locVarId || !selectedVariant?.offer?.available || (!isService && effectiveQuantity < 1)) return;
     const label = selectedVariant?.name ? `${item.name} (${selectedVariant.name})` : item.name;
     const ok = await addToCart(locVarId, isService ? 1 : effectiveQuantity, label);
     if (ok) {
@@ -144,7 +161,7 @@ export function ProductDetailClient({
   };
 
   const handleVariantKeyDown = (e: React.KeyboardEvent, idx: number) => {
-    const availableIndices = orderedVariants.map((v, i) => (v.offer?.available ? i : -1)).filter(i => i >= 0);
+    const availableIndices = orderedVariants.map((v, i) => (canInspect(v) ? i : -1)).filter(i => i >= 0);
     if (availableIndices.length <= 1) return;
     const curPos = availableIndices.indexOf(idx);
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
@@ -162,9 +179,10 @@ export function ProductDetailClient({
     ? 'Dịch vụ theo gói'
     : isResale
       ? 'Đồ thanh lý chọn lọc'
-      : 'Hàng mới / Chuẩn từ cửa hàng';
+      : 'Sản phẩm';
 
-  const variantGroupHeading = isService ? 'Chọn gói dịch vụ' : 'Chọn phiên bản';
+  const optionName = item.options?.length === 1 ? item.options[0].name.trim() : '';
+  const variantGroupHeading = isService ? 'Chọn gói dịch vụ' : optionName ? `Chọn ${optionName.toLocaleLowerCase('vi')}` : 'Chọn phiên bản';
 
   return (
     <main
@@ -231,7 +249,8 @@ export function ProductDetailClient({
               >
                 {listingModeLabel}
               </span>
-              {selectedVariant?.offer && (
+              {sample && <span data-testid="pdp-example-stock" className="rounded-md bg-[#F1EEE8] px-2 py-0.5 text-[11px] font-semibold text-[#555C54]">{exampleStock == null ? 'Không nhận đơn' : `Số lượng minh họa: ${exampleStock}`}</span>}
+              {!sample && selectedVariant?.offer && (
                 <span
                   className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
                     selectedVariant.offer.available
@@ -239,7 +258,9 @@ export function ProductDetailClient({
                       : 'bg-[#FCEBE7] text-[#942F28]'
                   }`}
                 >
-                  {selectedVariant.offer.available
+                  {selectedVariant.offer.available && !isService && selectedVariant.offer.stockQuantity != null
+                    ? `Còn ${selectedVariant.offer.stockQuantity} tại chi nhánh`
+                    : selectedVariant.offer.available
                     ? isResale
                       ? 'Còn hàng'
                       : 'Sẵn sàng tại chi nhánh'
@@ -279,8 +300,13 @@ export function ProductDetailClient({
                     ({reviews.reviewCount} đánh giá)
                   </a>
                 </>
+              ) : sampleAverage !== null ? (
+                <span className="text-[#555C54]">Điểm mẫu: {sampleAverage}/5</span>
               ) : (
-                <span className="text-[#555C54]">Chưa có đánh giá</span>
+                <span className="text-[#555C54]">Chưa có đánh giá từ người mua</span>
+              )}
+              {exampleReviews.length > 0 && (
+                <a href="#sample-reviews" className="text-[#3C5744] underline decoration-[#BBC8BD] underline-offset-2">Xem {exampleReviews.length} đánh giá mẫu</a>
               )}
             </div>
 
@@ -308,7 +334,7 @@ export function ProductDetailClient({
                 >
                   {orderedVariants.map((variant, idx) => {
                     const isSelected = variant.id === selectedVariant?.id;
-                    const isAvail = Boolean(variant.offer?.available);
+                    const isAvail = canInspect(variant);
                     const showPopularBadge = orderedVariants.length > 1 && variant.defaultVariant;
                     return (
                       <button
@@ -330,7 +356,7 @@ export function ProductDetailClient({
                           <span>{variant.name}</span>
                           {showPopularBadge && (
                             <span className="rounded-full bg-[#E6F3EB] px-2 py-0.5 text-[11px] font-semibold text-[#047857]">
-                              Phổ biến
+                              Mặc định
                             </span>
                           )}
                         </span>
@@ -382,13 +408,18 @@ export function ProductDetailClient({
                   quantity={effectiveQuantity}
                   min={1}
                   max={maxQuantity}
-                  disabled={!selectedVariant?.offer?.available || isMutatingCart}
+                  disabled={sample ? maxQuantity < 1 : !selectedVariant?.offer?.available || isMutatingCart}
                   onChange={setQuantity}
                   itemLabel={item.name}
                 />
               )}
 
-              <button
+              {sample ? (
+                <div className="flex min-h-12 flex-1 flex-col justify-center rounded-xl bg-[#F1EEE8] px-4 py-2 text-[13px] text-[#555C54]" data-testid="pdp-example-total" aria-live="polite">
+                  {activePrice != null && effectiveQuantity > 0 && <strong className="text-[#252824]">Tạm tính: {formatVnd(activePrice * effectiveQuantity)}</strong>}
+                  <span>Chỉ xem trước · Không nhận đơn</span>
+                </div>
+              ) : <button
                 type="button"
                 disabled={isMutatingCart || !selectedVariant?.offer?.available || (!isService && effectiveQuantity < 1) || (isService && required&&!start)}
                 onClick={handleAddPrimary}
@@ -425,7 +456,7 @@ export function ProductDetailClient({
                           ? 'Thêm dịch vụ vào giỏ'
                           : 'Thêm vào giỏ'}
                 </span>
-              </button>
+              </button>}
 
               <button
                 type="button"
@@ -621,10 +652,12 @@ export function ProductDetailClient({
                   item.resolvedLocation?.name || 'TP. Hồ Chí Minh'
                 }.`}
             </p>
-            <p className="mt-2.5 text-[14px] leading-relaxed text-[#555C54]">
-              Mọi đơn hàng và gói dịch vụ trên CoVie đều hiển thị rõ đơn giá, cửa hàng thực hiện và quyền bảo
-              vệ người mua trước khi bạn xác nhận.
-            </p>
+            {descriptionFacts ? <CatalogDescriptionDetails facts={descriptionFacts} /> : (
+              <p className="mt-2.5 text-[14px] leading-relaxed text-[#555C54]">
+                Mọi đơn hàng và gói dịch vụ trên CoVie đều hiển thị rõ đơn giá, cửa hàng thực hiện và quyền bảo
+                vệ người mua trước khi bạn xác nhận.
+              </p>
+            )}
           </section>
 
           <section className="mt-8 divide-y divide-[#E5E7EB] border-y border-[#DEDAD1]">
@@ -929,6 +962,7 @@ export function ProductDetailClient({
             )}
           </div>
         </div>
+        <CatalogExampleReviews rows={exampleReviews} />
       </section>
 
       {/* Deduplicated Discovery Suggestions (never repeats items already shown in Same-Shop section) */}

@@ -13,6 +13,8 @@ import {
   ItemRatingSummary,
   resolveItemImage,
 } from '@/lib/covie-api';
+import { isShowcaseStockItem } from '@/lib/catalog-example-availability';
+import exampleScores from '@/lib/catalog-example-review-scores.json';
 import { homeCardImageProps } from '@/lib/home-card-images';
 import { useStorefront } from './StorefrontContext';
 
@@ -56,8 +58,14 @@ export function EnterpriseProductCard({
   const isService = item.type === 'SERVICE';
   const isResale = item.listingKind === 'RESALE';
 
-  // Single concise badge highlighting the primary purchase-decision attribute
-  const badgeLabel = isResale ? 'Thanh lý' : isService ? 'Dịch vụ' : 'Xác minh';
+  // Do not turn listingKind into an unsupported certification claim.
+  const badgeLabel = isResale ? 'Thanh lý' : isService ? 'Dịch vụ' : null;
+  const sample = isShowcaseStockItem(item.id);
+  const inStock = 'inStock' in item && typeof item.inStock === 'boolean' ? item.inStock : undefined;
+  const exampleScore = rating?.reviewCount === 0 && Object.hasOwn(exampleScores, item.id)
+    ? (exampleScores as Record<string, number>)[item.id] : null;
+  const openDetail = isService || sample || inStock === undefined;
+  const detailLabel = isService ? 'Chọn gói' : 'Xem sản phẩm';
   const badgeClass = isService
     ? 'bg-white/95 text-[#065F46] border border-[#DEDAD1]/80'
     : isResale
@@ -67,7 +75,7 @@ export function EnterpriseProductCard({
   const handleQuickAdd = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (adding) return;
+    if (adding || openDetail || !inStock) return;
     setAdding(true);
     const detailRes = await clientApi<CovieItemDetail>(
       `/catalog/items/${encodeURIComponent(item.id)}?lat=${activeArea.lat}&lng=${activeArea.lng}`
@@ -127,11 +135,11 @@ export function EnterpriseProductCard({
             aria-hidden="true"
             className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
           />
-          <span
+          {badgeLabel && <span
             className={`absolute left-3 top-3 inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-semibold shadow-[0_1px_3px_rgba(37,40,36,0.1)] backdrop-blur-xs ${badgeClass}`}
           >
             {badgeLabel}
-          </span>
+          </span>}
           <button
             type="button"
             onClick={handleToggleFavorite}
@@ -162,7 +170,7 @@ export function EnterpriseProductCard({
             {fulfillmentLine}
           </p>
 
-          <div className="mt-1.5 flex items-center justify-between gap-2 text-[13px] leading-5 text-[#555C54]">
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[13px] leading-5 text-[#555C54]">
             <span className="truncate">{secondaryMeta}</span>
             {rating !== undefined && (
               <span
@@ -177,8 +185,12 @@ export function EnterpriseProductCard({
                     </span>
                     <span className="text-[#555C54]">({rating.reviewCount})</span>
                   </>
+                ) : exampleScore != null ? (
+                  <span data-testid="card-example-rating" className="text-[#555C54]" title="Điểm minh họa, không phải nhận xét của người mua">
+                    {exampleScore.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/5 · Đánh giá mẫu
+                  </span>
                 ) : (
-                  <span className="text-[#555C54]">Chưa có đánh giá</span>
+                  <span className="text-[#555C54]">Chưa có đánh giá từ người mua</span>
                 )}
               </span>
             )}
@@ -195,22 +207,22 @@ export function EnterpriseProductCard({
           </span>
         </div>
 
-        {isService ? (
+        {openDetail ? (
           <Link
             href={`/products/${item.id}`}
-            aria-label={`Chọn gói ${item.name}`}
-            data-testid="card-choose-package"
+            aria-label={`${detailLabel}: ${item.name}`}
+            data-testid={isService ? 'card-choose-package' : 'card-view-product'}
             className="inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#86C9A5] bg-[#E6F3EB] px-3.5 text-[13px] font-semibold text-[#065F46] transition-colors duration-150 hover:border-[#047857] hover:bg-[#047857] hover:text-white"
           >
-            <span>Chọn gói</span>
+            <span>{detailLabel}</span>
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           </Link>
         ) : (
           <button
             type="button"
-            disabled={adding}
+            disabled={adding || !inStock}
             onClick={handleQuickAdd}
-            aria-label={`Thêm ${item.name} vào giỏ`}
+            aria-label={inStock ? `Thêm ${item.name} vào giỏ` : `${item.name}: Tạm hết hàng`}
             data-testid="card-add-to-cart"
             className={`inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#EBE9E3] disabled:text-[#62685F] ${
               justAdded
@@ -226,7 +238,7 @@ export function EnterpriseProductCard({
             ) : (
               <>
                 <ShoppingCart className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>{adding ? 'Đang thêm...' : 'Thêm giỏ'}</span>
+                <span>{!inStock ? 'Tạm hết hàng' : adding ? 'Đang thêm...' : 'Thêm giỏ'}</span>
               </>
             )}
           </button>

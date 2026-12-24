@@ -1,0 +1,1142 @@
+{
+  "items": [
+    {
+      "id": "01a2a378-90b0-741d-9245-1f6c4c81be99",
+      "name": "Kem sữa chua túi",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "566232933e1e491b9b99b858ec531f9383bc3a08344a738e6947ec58ea4f649b",
+      "specifications": [
+        {
+          "label": "Dạng bán",
+          "value": "Kem sữa chua túi"
+        },
+        {
+          "label": "Quy cách",
+          "value": "25 túi hoặc 50 túi"
+        }
+      ]
+    },
+    {
+      "id": "01a2a378-afa3-7f57-a6a2-95189d9ec4a1",
+      "name": "Nho ngón tay",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "3bdda028b24f39ac469d08669139d348bb8435c46eb23b53ff333cc66133f0fd",
+      "specifications": [
+        {
+          "label": "Loại quả",
+          "value": "Nho ngón tay"
+        },
+        {
+          "label": "Dáng quả",
+          "value": "Thuôn dài"
+        },
+        {
+          "label": "Quy cách",
+          "value": "1 kg hoặc 2 kg"
+        }
+      ]
+    },
+    {
+      "id": "01a2a378-ec97-7e95-8f58-ac7dd4bc968d",
+      "name": "Bún trộn tương",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "f4a0ed95a47ce3568c1ccda547cced5698323acd5a831726a2750894d2861d6d",
+      "specifications": [
+        {
+          "label": "Món",
+          "value": "Bún trộn tương"
+        },
+        {
+          "label": "Phần ăn",
+          "value": "Thanh đạm hoặc đầy đủ"
+        }
+      ]
+    },
+    {
+      "id": "01a2a3fd-b49c-72b4-ad92-b1d1e7fa7298",
+      "name": "Bắp nếp tươi",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "de1600f9c5f2eb864c3789a85826d0ec51d9a18241258a12d9383c8a3010d9ac",
+      "specifications": [
+        {
+          "label": "Dạng bán",
+          "value": "Nguyên trái"
+        },
+        {
+          "label": "Đơn vị tính",
+          "value": "1 trái"
+        }
+      ]
+    },
+    {
+      "id": "01a2a3ff-d441-7f6b-aa1d-348f01e19c52",
+      "name": "Viên chiên phần nhỏ hoặc lớn",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "f744ef92ba3479bbca023376cfc553d1f63227afe65db81b7a67349288cff5da",
+      "specifications": [
+        {
+          "label": "Món",
+          "value": "Viên chiên"
+        },
+        {
+          "label": "Cỡ phần",
+          "value": "Nhỏ hoặc lớn"
+        }
+      ]
+    },
+    {
+      "id": "01a2a3ff-f778-7ecd-b9c6-8d30cc388f61",
+      "name": "Tủ bếp trên và dưới thanh lý",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "80f0dc93046285010ce1c2ffc669a0edc15ba92f968fd9c62996b34ce9dbde31",
+      "specifications": [
+        {
+          "label": "Thành phần",
+          "value": "Tủ trên và tủ dưới"
+        },
+        {
+          "label": "Tình trạng",
+          "value": "Thanh lý"
+        },
+        {
+          "label": "Chi tiết",
+          "value": "Mặt bếp đã khoét"
+        }
+      ]
+    },
+    {
+      "id": "01a2a400-3ee6-79ff-9de2-93580dfc8a99",
+      "name": "Nồi cơm điện cao tần Sharp",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "bd868e0e527ec971a21ebc4d1ce3f01534bc606ff95b3176b2d6395847e18c43",
+      "specifications": [
+        {
+          "label": "Thương hiệu",
+          "value": "Sharp"
+        },
+        {
+          "label": "Dòng nồi",
+          "value": "Cao tần"
+        },
+        {
+          "label": "Quy cách",
+          "value": "1 chiếc"
+        }
+      ]
+    },
+    {
+      "id": "01a2a400-5c8c-7a66-9046-742d79b30506",
+      "name": "Máy lạnh Hitachi Inverter 1 HP thanh lý",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "41312cb1b4dfbfe4aa068a65186f7c5c86b262a7580c953c1c2904e1ba6587db",
+      "specifications": [
+        {
+          "label": "Thương hiệu",
+          "value": "Hitachi"
+        },
+        {
+          "label": "Công suất",
+          "value": "1 HP"
+        },
+        {
+          "label": "Bộ máy",
+          "value": "Dàn nóng và dàn lạnh"
+        }
+      ]
+    },
+    {
+      "id": "01a2a400-a451-7148-9a4e-c028b0882daf",
+      "name": "Ghế xoay văn phòng lưng lưới thanh lý",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "4f738a851e2fc095cc02cb9b22d7b93900ad1d1a9f3ad7202c50c8a7482926d3",
+      "specifications": [
+        {
+          "label": "Màu sắc",
+          "value": "Đen"
+        },
+        {
+          "label": "Kiểu lưng",
+          "value": "Lưng lưới"
+        },
+        {
+          "label": "Tình trạng",
+          "value": "Thanh lý"
+        }
+      ]
+    },
+    {
+      "id": "01a2a400-cd75-7a49-bea4-04d2557906b2",
+      "name": "Ổi lê tươi",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "1d6ddfb04d0ce7d3193221bba8bac5fbecbabccd9cf6513c567bbcd4084cc05f",
+      "specifications": [
+        {
+          "label": "Loại quả",
+          "value": "Ổi lê"
+        },
+        {
+          "label": "Quy cách",
+          "value": "Túi 3 kg"
+        }
+      ]
+    },
+    {
+      "id": "01a2a400-f18a-71d6-aac9-2df4e709a5d1",
+      "name": "Xoài xanh ăn vặt",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "8732c921d56e5b777f7ead8664c4af74161d44c016449746a35bc71b307a2a90",
+      "specifications": [
+        {
+          "label": "Phần 3 kg",
+          "value": "Xoài đeo, xoài keo"
+        },
+        {
+          "label": "Phần 2 kg",
+          "value": "Xoài non"
+        }
+      ]
+    },
+    {
+      "id": "01a2a401-0cfd-7259-8965-8689f47025df",
+      "name": "Mực khô cào",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "2f1735c3a9d4b988cebcb205df273e38b005b3398f1da760e9b0978a0a87aa5c",
+      "specifications": [
+        {
+          "label": "Dạng sản phẩm",
+          "value": "Mực khô nguyên con"
+        },
+        {
+          "label": "Cỡ tham khảo",
+          "value": "40–45 con/kg"
+        },
+        {
+          "label": "Khối lượng",
+          "value": "1 kg"
+        }
+      ]
+    },
+    {
+      "id": "01a2a401-3382-7425-ba92-4895c0b084fd",
+      "name": "Hạt macca và hạnh nhân rang",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "44c3c53ee60e465c87a1162487440ca6fdb5d767ce7b826a98c5a1f58ef8014c",
+      "specifications": [
+        {
+          "label": "Macca",
+          "value": "500 g"
+        },
+        {
+          "label": "Hạnh nhân",
+          "value": "400 g"
+        }
+      ]
+    },
+    {
+      "id": "01a2a401-5d37-7905-9003-ded824d366b1",
+      "name": "Heo quay da giòn kèm bánh hỏi",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "e1e365e69b61c5a7a14829777b9fee633d3c5ec6c6cbb14c46e10453aae77594",
+      "specifications": [
+        {
+          "label": "Món chính",
+          "value": "Heo quay da giòn"
+        },
+        {
+          "label": "Món kèm",
+          "value": "Bánh hỏi"
+        },
+        {
+          "label": "Quy cách",
+          "value": "500 g hoặc 1 kg"
+        }
+      ]
+    },
+    {
+      "id": "01a2a401-87c8-7955-9e6a-caf4f74e7ad8",
+      "name": "Ghế sofa băng hai chỗ màu xám",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "3a48c259f761969ad34afccfa6f498d2a8613630846129fd2de398c0d45a398f",
+      "specifications": [
+        {
+          "label": "Kiểu ghế",
+          "value": "Sofa băng hai chỗ"
+        },
+        {
+          "label": "Bề mặt",
+          "value": "Vải màu xám"
+        },
+        {
+          "label": "Tình trạng",
+          "value": "Thanh lý"
+        }
+      ]
+    },
+    {
+      "id": "01a2a401-c91b-7a48-acb6-28f84a004d41",
+      "name": "Tôm càng cỡ 10–11 con/kg",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "007ba40687c2d6ffb826b92c6f84ce650d5b66188fa42d381093146b436b4461",
+      "specifications": [
+        {
+          "label": "Cỡ tham khảo",
+          "value": "10–11 con/kg"
+        },
+        {
+          "label": "Quy cách",
+          "value": "1 kg"
+        }
+      ]
+    },
+    {
+      "id": "01a2a401-eda8-74ff-9972-cd6130b83d60",
+      "name": "Thơm mật nguyên trái",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "c26345605c3cc3a930ab57dd107235a4f9b1c69175f2dfb8d3913bbe5e8b216c",
+      "specifications": [
+        {
+          "label": "Quy cách",
+          "value": "2 trái"
+        },
+        {
+          "label": "Khối lượng tham khảo",
+          "value": "1,1–1,2 kg/trái"
+        },
+        {
+          "label": "Sơ chế",
+          "value": "Chưa gọt vỏ"
+        }
+      ]
+    },
+    {
+      "id": "01a2a402-2b13-76eb-b307-98f85034f049",
+      "name": "Cơm gà kiểu Quảng Ngãi",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "63cb30ac93fd10da39197092ff36fa44eae2d7a23320d74b34e337e5b6c97a62",
+      "specifications": [
+        {
+          "label": "Món ăn kèm",
+          "value": "Rau, nước chấm"
+        },
+        {
+          "label": "Lựa chọn",
+          "value": "Gà quay hoặc đùi gà góc tư chặt"
+        }
+      ]
+    },
+    {
+      "id": "01a2a402-453e-74a1-9b4c-31579b05e3c6",
+      "name": "Cua gạch Cà Mau",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "f7c88400e17b43efd0349658b8f1b3010d4ee65e508a1ca8364c3662055bc6ed",
+      "specifications": [
+        {
+          "label": "Đơn vị tính",
+          "value": "1 kg"
+        },
+        {
+          "label": "Cỡ vừa",
+          "value": "Khoảng 3 con/kg"
+        },
+        {
+          "label": "Cỡ lớn",
+          "value": "Khoảng 1–2 con/kg"
+        }
+      ]
+    },
+    {
+      "id": "01a2a402-59f3-73c7-8fdb-02d46e636637",
+      "name": "Võng xếp màu xanh",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "21286812f27c8e2782e9da685029e51bcc82a927cf3d1d2775fdb557b381e75f",
+      "specifications": [
+        {
+          "label": "Thành phần",
+          "value": "Võng dây và khung xếp"
+        },
+        {
+          "label": "Màu võng",
+          "value": "Xanh"
+        },
+        {
+          "label": "Tình trạng",
+          "value": "Đã qua sử dụng"
+        }
+      ]
+    },
+    {
+      "id": "01a2a402-7bb0-7297-8a32-f09a7858db6c",
+      "name": "Máy nấu sữa hạt Kangaroo",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "dcb86be5941419a312e3670bc1d1b41d457db0ca9e02006705cd42cf8ca9256b",
+      "specifications": [
+        {
+          "label": "Thương hiệu",
+          "value": "Kangaroo"
+        },
+        {
+          "label": "Màu thân máy",
+          "value": "Kem"
+        },
+        {
+          "label": "Chi tiết",
+          "value": "Cối trong suốt có vạch dung tích"
+        }
+      ]
+    },
+    {
+      "id": "01a2a402-95e3-756f-8110-23f30a8e3ec6",
+      "name": "Bàn phím Logitech K380 màu hồng",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "c870279d2cd8b3d447b7f449e575ff1704312bd1df3705ad48efb3a2eb4d0a8e",
+      "specifications": [
+        {
+          "label": "Mẫu",
+          "value": "Logitech K380"
+        },
+        {
+          "label": "Màu sắc",
+          "value": "Hồng"
+        },
+        {
+          "label": "Bố cục",
+          "value": "Không có cụm phím số riêng"
+        }
+      ]
+    },
+    {
+      "id": "01a2a436-e41c-71f2-adbb-a9c7317614e7",
+      "name": "Nệm 140 × 200 cm, dày 22 cm",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "283a30b6175d560b0d2372fb092ac82fa95403f4f71f879221895e8c4033566d",
+      "specifications": [
+        {
+          "label": "Chiều rộng × dài",
+          "value": "140 × 200 cm"
+        },
+        {
+          "label": "Độ dày",
+          "value": "22 cm"
+        },
+        {
+          "label": "Mặt nệm",
+          "value": "Màu trắng, chần ô"
+        }
+      ]
+    },
+    {
+      "id": "01a2a436-f958-7642-bea7-666b79bda179",
+      "name": "Bàn làm việc mặt kính khung kim loại",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "1daa4d99e33b54cf3f71ac50d2dfe2393de486056ecf2c430aafa750674210ac",
+      "specifications": [
+        {
+          "label": "Mặt bàn",
+          "value": "Kính"
+        },
+        {
+          "label": "Khung",
+          "value": "Kim loại tông đồng"
+        },
+        {
+          "label": "Kích thước",
+          "value": "Ngang 1,2 m, cao 80 cm"
+        }
+      ]
+    },
+    {
+      "id": "01a2a437-0e75-7426-bba0-2f508c13cc49",
+      "name": "Hồ cá kính kèm phụ kiện",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "2a86e4f74847c1b38679d279b048bdedac3864068b9c1da2b9858b654babe742",
+      "specifications": [
+        {
+          "label": "Thân hồ",
+          "value": "Kính"
+        },
+        {
+          "label": "Bộ sản phẩm",
+          "value": "Hồ, phông nền và phụ kiện"
+        },
+        {
+          "label": "Tình trạng",
+          "value": "Thanh lý"
+        }
+      ]
+    },
+    {
+      "id": "01a2a437-299f-7441-8afd-76e8c421af5a",
+      "name": "Cơm heo chiên giòn kèm salad",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "23c339856aadd52397814bccf48af97ef73adeca9e8099caabf24c2ea47cce57",
+      "specifications": [
+        {
+          "label": "Món chính",
+          "value": "Heo chiên giòn"
+        },
+        {
+          "label": "Món kèm",
+          "value": "Salad mè rang, sốt chua ngọt"
+        },
+        {
+          "label": "Lựa chọn",
+          "value": "Thường hoặc trứng phủ"
+        }
+      ]
+    },
+    {
+      "id": "01a2a437-41db-71ac-b7a4-8ca5bbd316e7",
+      "name": "Cơm trứng chiên hành",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "59148aa857dc1b76a3c5e3017f545ed4107776646d08a8f00e86008199a63039",
+      "specifications": [
+        {
+          "label": "Món chính",
+          "value": "Trứng chiên hành"
+        },
+        {
+          "label": "Món kèm",
+          "value": "Cơm trắng và rau"
+        },
+        {
+          "label": "Quy cách",
+          "value": "1 suất"
+        }
+      ]
+    },
+    {
+      "id": "01a2a437-6682-7f2d-b295-4ba8eb381394",
+      "name": "Kệ sách gỗ nhiều tầng",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "f54d4c3f8b66384f78d3dac356841ff3c5002093da70f064376d37b357b7f037",
+      "specifications": [
+        {
+          "label": "Kích thước",
+          "value": "Dài 120 × cao 120 × sâu 30 cm"
+        },
+        {
+          "label": "Chất liệu",
+          "value": "Gỗ"
+        },
+        {
+          "label": "Tình trạng",
+          "value": "Đã qua sử dụng"
+        }
+      ]
+    },
+    {
+      "id": "01a2a437-9186-719b-a83b-af675fbce467",
+      "name": "Bánh cuộn quế",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "531fab6909156e4ff3fc2c2d690c9183ff6cd49658b894d181601bc74edce7f9",
+      "specifications": [
+        {
+          "label": "Dạng bánh",
+          "value": "Cuộn quế nướng"
+        },
+        {
+          "label": "Lựa chọn",
+          "value": "Thường hoặc thêm kem phô mai"
+        },
+        {
+          "label": "Quy cách",
+          "value": "1 chiếc"
+        }
+      ]
+    },
+    {
+      "id": "01a2a437-a8c0-7664-8867-a7bc896f4052",
+      "name": "Bánh chuối vị nguyên bản",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "690c553331ca0724d8f729ff8ae7de02318237e7aa72a0d9d4dd267095c6ee76",
+      "specifications": [
+        {
+          "label": "Dạng bánh",
+          "value": "Bánh chuối nướng nguyên ổ"
+        },
+        {
+          "label": "Thành phần nổi bật",
+          "value": "Óc chó, sô-cô-la"
+        },
+        {
+          "label": "Khối lượng tham khảo",
+          "value": "500 g/ổ"
+        }
+      ]
+    },
+    {
+      "id": "01a2a437-cd3b-782b-bad7-1933c9a380a2",
+      "name": "Bánh cam mini phủ mè",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "b349a5fecf61c11e563d960abaded7d44d6cf64286f7971b8d084946d6f8f02f",
+      "specifications": [
+        {
+          "label": "Đặc điểm",
+          "value": "Vỏ phủ mè"
+        },
+        {
+          "label": "Quy cách",
+          "value": "10 bánh mini/phần"
+        }
+      ]
+    },
+    {
+      "id": "01a2a437-e4dc-7c87-909a-fb802c611ea1",
+      "name": "Bánh crêpe ngàn lớp và Phú Sĩ",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "ce4b88de3560caaa2e856bc8194fe9ab621f4966fb27b917fd6119bd1182f7e6",
+      "specifications": [
+        {
+          "label": "Dòng bánh",
+          "value": "Crêpe với kem và sầu riêng"
+        },
+        {
+          "label": "Kiểu bánh",
+          "value": "Ngàn lớp hoặc Phú Sĩ"
+        },
+        {
+          "label": "Kích cỡ",
+          "value": "Size 16"
+        }
+      ]
+    },
+    {
+      "id": "01a2a437-fa69-7e7b-a390-83fb6d57df3e",
+      "name": "Bánh dày nhân đậu xanh",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "48cfa09ccad413e7f2a44dbf57c45b4afff47146131dd85f1e439866795d2ab9",
+      "specifications": [
+        {
+          "label": "Nhân",
+          "value": "Đậu xanh"
+        },
+        {
+          "label": "Lớp áo",
+          "value": "Đậu vàng"
+        },
+        {
+          "label": "Quy cách",
+          "value": "1 chục (10 bánh)"
+        }
+      ]
+    },
+    {
+      "id": "01a2a438-1daa-7480-af7e-6c1eb9ac5558",
+      "name": "Bánh cuốn chấm mắm cá cơm",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "2ae4726fb08a48a98e6a8fde3dd519ecd916fa6fd7dc8e18d76adf5295b17216",
+      "specifications": [
+        {
+          "label": "Nước chấm",
+          "value": "Mắm cá cơm"
+        },
+        {
+          "label": "Món kèm",
+          "value": "Rau"
+        },
+        {
+          "label": "Đơn vị tính",
+          "value": "1 cuốn"
+        }
+      ]
+    },
+    {
+      "id": "01a2a438-4344-748b-b7f8-d099421a265c",
+      "name": "Bánh hỏi tay Bình Định",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "983194eefdaefdf9d40d8ce57c6ab9644303756f2576a86ce176a7eda0178825",
+      "specifications": [
+        {
+          "label": "Khối lượng bánh",
+          "value": "1 kg"
+        },
+        {
+          "label": "Món kèm",
+          "value": "Dầu hẹ, hành phi, đậu phộng, nước mắm"
+        }
+      ]
+    },
+    {
+      "id": "01a2a438-58b6-73da-bb2e-ee5d421dc514",
+      "name": "Panna cotta trái cây",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "ce892aaf6ee49af125077e62b205cfc216c8a09ebccc7c097c6376901040ceca",
+      "specifications": [
+        {
+          "label": "Dòng món",
+          "value": "Tráng miệng"
+        },
+        {
+          "label": "Món kèm",
+          "value": "Trái cây tươi"
+        },
+        {
+          "label": "Quy cách",
+          "value": "1 hũ"
+        }
+      ]
+    },
+    {
+      "id": "01a2a438-6c39-7f9e-a332-cf51fd3e4159",
+      "name": "Chè vú sữa Ruby",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "b134d3ade25255abf0d7eaa9a5b44c5b7f0716cbdfdf1489f103b273b8277ef5",
+      "specifications": [
+        {
+          "label": "Nguyên liệu nổi bật",
+          "value": "Vú sữa Ruby"
+        },
+        {
+          "label": "Quy cách",
+          "value": "1 ly kèm topping"
+        }
+      ]
+    },
+    {
+      "id": "01a2a438-7f24-732b-8476-f56663dff006",
+      "name": "Chè bắp cốt dừa",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "9e4d81f7858c1587dc2d04553f9c00bd1cef4e7cff06b278681fa2a59542bf0a",
+      "specifications": [
+        {
+          "label": "Phần nhỏ",
+          "value": "1 ly"
+        },
+        {
+          "label": "Phần hộp",
+          "value": "500 g chè và 200 g cốt dừa riêng"
+        }
+      ]
+    },
+    {
+      "id": "01a2a438-93eb-7593-b7c1-7873f9cbee76",
+      "name": "Xôi gấc và xôi đậu phộng",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "56ed5fef7a92b13f9c21df54e903aa3f8d3197891db16f459820609e3b326987",
+      "specifications": [
+        {
+          "label": "Lựa chọn",
+          "value": "Xôi gấc hoặc xôi đậu phộng"
+        },
+        {
+          "label": "Đơn vị tính",
+          "value": "1 phần theo vị"
+        }
+      ]
+    },
+    {
+      "id": "01a2a438-a6cf-729a-9d06-cefc03a22c37",
+      "name": "Tôm sú tươi cỡ lớn",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "e73e482f499bcee664b730bb8301b1aadcf4872db61bf4444dff75cb495fccad",
+      "specifications": [
+        {
+          "label": "Cỡ tham khảo",
+          "value": "20–22 con/kg"
+        },
+        {
+          "label": "Quy cách",
+          "value": "1 kg"
+        },
+        {
+          "label": "Dạng bán",
+          "value": "Nguyên con"
+        }
+      ]
+    },
+    {
+      "id": "01a2a438-bbdc-747b-b797-e339835e61cd",
+      "name": "Sầu riêng Black Thorn",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "f94b1a92a39410ecb9cab7533b9a0e84658d24feb90077c44c9fc9c0b9152378",
+      "specifications": [
+        {
+          "label": "Giống",
+          "value": "Black Thorn"
+        },
+        {
+          "label": "Dạng bán",
+          "value": "Nguyên quả"
+        },
+        {
+          "label": "Đơn vị tính",
+          "value": "1 quả"
+        }
+      ]
+    },
+    {
+      "id": "01a2a438-d13a-793e-9caf-acae856450ce",
+      "name": "Cam sành Vĩnh Long",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "caf4fbb5f875e4757edc1c90a300e928e32eb0b35f07b0baf0d41af79fbeb175",
+      "specifications": [
+        {
+          "label": "Loại quả",
+          "value": "Cam sành"
+        },
+        {
+          "label": "Cỡ tham khảo",
+          "value": "5–7 trái/kg"
+        },
+        {
+          "label": "Quy cách",
+          "value": "1 kg"
+        }
+      ]
+    },
+    {
+      "id": "01a2a438-e455-7768-83f7-5a33aad20d0f",
+      "name": "Vú sữa lò rèn",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "ddee095ec500e296da39b7798238c5895bef11d2ae2f42898a61fe0c86a3242f",
+      "specifications": [
+        {
+          "label": "Giống",
+          "value": "Vú sữa lò rèn"
+        },
+        {
+          "label": "Dạng bán",
+          "value": "Nguyên quả"
+        },
+        {
+          "label": "Khối lượng",
+          "value": "3 kg"
+        }
+      ]
+    },
+    {
+      "id": "01a2a439-114c-7d50-a1b3-feb1911e99b1",
+      "name": "Cơm phần cá, gà hoặc bò",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "d6031044800195593ce6274ddbf357692ab9fbb47839e85401b2037954b0f750",
+      "specifications": [
+        {
+          "label": "Nhóm cá",
+          "value": "Cá hồi, cá ngừ, cá saba"
+        },
+        {
+          "label": "Nhóm thịt",
+          "value": "Bò xào, gà sốt, chả ức gà"
+        },
+        {
+          "label": "Đơn vị tính",
+          "value": "1 phần"
+        }
+      ]
+    },
+    {
+      "id": "01a2a474-591b-74eb-a17a-c9ee894e8445",
+      "name": "Mít Thái tươi",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "e4b853ed9a153c282a9bc85b62784770e1fbfb22863105cf131e7dd9c953da84",
+      "specifications": [
+        {
+          "label": "Giống",
+          "value": "Mít Thái"
+        },
+        {
+          "label": "Quy cách",
+          "value": "1 kg hoặc 2 kg"
+        }
+      ]
+    },
+    {
+      "id": "01a2a474-6ee7-7a11-a2f0-26c3a85f40c9",
+      "name": "Nước ép trái cây 1 lít",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "a3936875c51c481b777509e8d4de3fcabdfad0cbc61fd5ec288f7e5a8a381eca",
+      "specifications": [
+        {
+          "label": "Thể tích",
+          "value": "1 lít"
+        },
+        {
+          "label": "Số lựa chọn",
+          "value": "8 vị"
+        }
+      ]
+    },
+    {
+      "id": "01a2a489-9332-7544-a105-90ffd2f64904",
+      "name": "Áo dài tay Uniqlo màu trắng ngà",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "469789edb90b0c1f4578659f90d998ffa9ec43ff7a0cf44c07619c9188e04ff3",
+      "specifications": [
+        {
+          "label": "Thương hiệu",
+          "value": "Uniqlo"
+        },
+        {
+          "label": "Màu sắc",
+          "value": "Trắng ngà"
+        },
+        {
+          "label": "Kiểu dáng",
+          "value": "Cổ tròn, dài tay"
+        },
+        {
+          "label": "Kích cỡ",
+          "value": "L"
+        }
+      ]
+    },
+    {
+      "id": "01a2a489-a862-7124-9f09-914408ad7b88",
+      "name": "Máy lạnh Daikin Inverter 2 HP",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "4a92dfb49b238ddef4f933d49ce7d80bae3390f81811741874dc41e9ead5af2b",
+      "specifications": [
+        {
+          "label": "Thương hiệu",
+          "value": "Daikin"
+        },
+        {
+          "label": "Công suất",
+          "value": "2 HP (17.700 BTU)"
+        },
+        {
+          "label": "Bộ máy",
+          "value": "Dàn lạnh và dàn nóng"
+        },
+        {
+          "label": "Tình trạng",
+          "value": "Đã qua sử dụng"
+        }
+      ]
+    },
+    {
+      "id": "01a2a489-bb52-7897-9fe1-6fed98f379ca",
+      "name": "Táo mật Mông Tự",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "29562ba5a71131223ba644857f18ae606dfd12c5f2b1600c58f00d279caf9d94",
+      "specifications": [
+        {
+          "label": "Loại quả",
+          "value": "Táo mật Mông Tự"
+        },
+        {
+          "label": "Dạng bán",
+          "value": "Nguyên quả"
+        },
+        {
+          "label": "Khối lượng",
+          "value": "2 kg hoặc 3 kg"
+        }
+      ]
+    },
+    {
+      "id": "01a2a489-ea3f-7609-98c3-3e1e5f3d6337",
+      "name": "Chả thủ và ram tôm đất",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "c4ad0ed020e6fff98e9031def0a353fb343145f4c25dedb452fb2f756bc35c2b",
+      "specifications": [
+        {
+          "label": "Chả thủ",
+          "value": "500 g"
+        },
+        {
+          "label": "Ram tôm đất",
+          "value": "Cỡ lớn, 500 g"
+        }
+      ]
+    },
+    {
+      "id": "01a2a48a-0797-7935-a2bd-90153c8daede",
+      "name": "Trái cây gọt sẵn mix tùy ý",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "528fed8f02147a1510fa921127978072b75d5a208b88e7900d56bf1319a1878a",
+      "specifications": [
+        {
+          "label": "Khay 500 g",
+          "value": "Mắm ruốc, muối ớt"
+        },
+        {
+          "label": "Hộp 1 kg",
+          "value": "Mắm đường, mắm ruốc, muối ớt"
+        }
+      ]
+    },
+    {
+      "id": "01a2a48a-3b77-7f6f-ae0c-b2fa6f255a44",
+      "name": "Thịt bò tươi phi lê, nạm và dẻ sườn",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "c281e4373ed75e1815bfc87b30e78cf36a30198e724697644273cbaab273b2fb",
+      "specifications": [
+        {
+          "label": "Dây phi lê",
+          "value": "1,35 kg"
+        },
+        {
+          "label": "Nạm",
+          "value": "900 g"
+        },
+        {
+          "label": "Dẻ sườn",
+          "value": "1 kg"
+        }
+      ]
+    },
+    {
+      "id": "01a2a48a-5648-7b24-bbae-fda962e0b220",
+      "name": "Hạt điều rang muối còn vỏ lụa",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "f391377ad5f757ecbbb153d2c4dd41a37b4ab7de49802a5a998ccbe63f687ff2",
+      "specifications": [
+        {
+          "label": "Cách chế biến",
+          "value": "Rang muối"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Còn vỏ lụa"
+        },
+        {
+          "label": "Quy cách",
+          "value": "Túi 500 g hoặc 1 kg"
+        }
+      ]
+    },
+    {
+      "id": "01a2a48a-6d2b-70ef-b2ba-ffc3bca9f1b7",
+      "name": "Tré gói rơm Bình Định",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "35acddcac7e12a295d0febc62cc2228bc01eb131adce73f2705f522710b2a740",
+      "specifications": [
+        {
+          "label": "Dạng gói",
+          "value": "Cây gói rơm"
+        },
+        {
+          "label": "Quy cách",
+          "value": "3 cây/phần"
+        }
+      ]
+    },
+    {
+      "id": "66666666-6666-4666-8666-666666666661",
+      "name": "Rau củ theo mùa",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "fdea5689e0699dd6b5b6893804631d8a7dc1aa557921000cb15fd982506cb89c",
+      "specifications": [
+        {
+          "label": "Loại",
+          "value": "Rau củ theo mùa"
+        },
+        {
+          "label": "Quy cách",
+          "value": "Gói 1 kg"
+        }
+      ]
+    },
+    {
+      "id": "66666666-6666-4666-8666-666666666663",
+      "name": "Kệ gỗ thanh lý",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "3061e8f676b4cb642e4eea90591ddb8c91f6710024749844a28514d88c54f655",
+      "specifications": [
+        {
+          "label": "Chất liệu",
+          "value": "Gỗ"
+        },
+        {
+          "label": "Tình trạng",
+          "value": "Đã qua sử dụng"
+        },
+        {
+          "label": "Quy cách",
+          "value": "1 chiếc"
+        }
+      ]
+    },
+    {
+      "id": "66666666-6666-4666-8666-666666666664",
+      "name": "Trái cây địa phương",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "e62c107905724b5c38d1ebfce7f30f4a76464265a235254017fbd80cac0dd3c1",
+      "specifications": [
+        {
+          "label": "Nhóm hàng",
+          "value": "Trái cây địa phương"
+        },
+        {
+          "label": "Đặc điểm",
+          "value": "Nông sản theo mùa"
+        }
+      ]
+    },
+    {
+      "id": "66666666-6666-4666-8666-666666666667",
+      "name": "Mật ong địa phương",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "d6d851d6382aa44a6c542b298c5b0032d5534c8258e8ad08c0097c32de6b84d3",
+      "specifications": [
+        {
+          "label": "Dạng sản phẩm",
+          "value": "Mật ong đóng chai"
+        },
+        {
+          "label": "Nguồn hàng",
+          "value": "Hộ địa phương"
+        }
+      ]
+    }
+  ]
+}

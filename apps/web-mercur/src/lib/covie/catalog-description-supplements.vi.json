@@ -1,0 +1,59 @@
+{
+  "label": "Thông tin minh họa",
+  "items": [
+    {
+      "id": "66666666-6666-4666-8666-666666666662",
+      "merchantId": "33333333-3333-4333-8333-333333333334",
+      "itemType": "SERVICE",
+      "name": "Sửa khóa tận nơi",
+      "expectedSellerDescription": "Dịch vụ sửa khóa tại địa chỉ của bạn.",
+      "description": "Dịch vụ sửa khóa tại địa chỉ của bạn. Để chọn đúng gói, bạn có thể mô tả loại khóa, số lượng và tình trạng cần xử lý. Phạm vi công việc nên được thống nhất trước khi hẹn thợ.",
+      "specifications": [
+        {
+          "label": "Dịch vụ",
+          "value": "Sửa khóa"
+        },
+        {
+          "label": "Địa điểm thực hiện",
+          "value": "Tận nơi"
+        }
+      ]
+    },
+    {
+      "id": "66666666-6666-4666-8666-666666666665",
+      "merchantId": "33333333-3333-4333-8333-333333333336",
+      "itemType": "PRODUCT",
+      "name": "Gạo hữu cơ",
+      "expectedSellerDescription": "Gạo địa phương đóng gói.",
+      "description": "Gạo địa phương đóng gói, tiện lấy lượng vừa đủ để nấu cho từng bữa cơm. Khi chọn gạo cho cả gia đình, bạn có thể đối chiếu thông tin trên bao bì theo khẩu vị và nhu cầu sử dụng.",
+      "specifications": [
+        {
+          "label": "Dạng sản phẩm",
+          "value": "Gạo đóng gói"
+        },
+        {
+          "label": "Nguồn hàng",
+          "value": "Địa phương"
+        }
+      ]
+    },
+    {
+      "id": "66666666-6666-4666-8666-666666666666",
+      "merchantId": "33333333-3333-4333-8333-333333333336",
+      "itemType": "SERVICE",
+      "name": "Vệ sinh nhà cửa",
+      "expectedSellerDescription": "Dịch vụ vệ sinh theo giờ.",
+      "description": "Dịch vụ vệ sinh nhà cửa tính theo thời gian. Gói tiêu chuẩn dành cho nhu cầu dọn nhà; nên xác định trước các khu vực cần làm để sắp xếp thứ tự ưu tiên trong buổi vệ sinh.",
+      "specifications": [
+        {
+          "label": "Dịch vụ",
+          "value": "Vệ sinh nhà cửa theo giờ"
+        },
+        {
+          "label": "Quy cách",
+          "value": "Gói tiêu chuẩn"
+        }
+      ]
+    }
+  ]
+}

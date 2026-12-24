@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getCatalogDescriptionFacts } from '@/lib/covie/catalog-description-facts';
 import { notFound } from 'next/navigation';
 import {
   fetchCatalogItemDetail,
@@ -6,6 +7,7 @@ import {
   fetchItemReviews,
   fetchRatingsForItems,
 } from '@/lib/covie-api';
+import { getCatalogExampleReviews } from '@/lib/catalog-example-reviews';
 import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { ProductDetailClient } from '@/components/enterprise/ProductDetailClient';
 
@@ -56,7 +58,9 @@ export default async function ProductDetailPage({
   return (
     <ProductDetailClient
       item={item}
+      descriptionFacts={getCatalogDescriptionFacts(item)}
       reviews={reviews}
+      exampleReviews={getCatalogExampleReviews(item.id)}
       relatedItems={relatedRes}
       ratingsByItemId={ratingsByItemId}
       initialVariantId={variantParam}

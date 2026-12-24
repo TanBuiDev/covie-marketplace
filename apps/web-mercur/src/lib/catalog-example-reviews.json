@@ -1,0 +1,438 @@
+{
+  "schemaVersion": 1,
+  "origin": "COVIE_ILLUSTRATIVE",
+  "items": {
+    "01a2a3fd-b49c-72b4-ad92-b1d1e7fa7298": [
+      {
+        "persona": "Bên Thềm",
+        "score": 4,
+        "comment": "Tính theo trái nên nhà ít người cũng dễ chọn số lượng cho một nồi bắp luộc."
+      }
+    ],
+    "01a2a3ff-d441-7f6b-aa1d-348f01e19c52": [
+      {
+        "persona": "Bên Thềm",
+        "score": 4,
+        "comment": "Phần nhỏ hợp cho một người ăn vặt. Nếu có thêm số viên ước tính ở mỗi phần thì dễ chia cho cả nhóm hơn."
+      }
+    ],
+    "01a2a3ff-f778-7ecd-b9c6-8d30cc388f61": [
+      {
+        "persona": "Mái Hiên",
+        "score": 3,
+        "comment": "Có cả tủ trên và tủ dưới. Mình sẽ đối chiếu chiều dài hai mảng tường trước khi tính chuyện chở cả bộ về."
+      }
+    ],
+    "01a2a400-3ee6-79ff-9de2-93580dfc8a99": [
+      {
+        "persona": "Bếp Nhỏ",
+        "score": 4,
+        "comment": "Dáng nồi gọn cho góc bếp. Mình muốn nhìn rõ lòng nồi và thông số trên tem máy trước khi chọn."
+      }
+    ],
+    "01a2a400-5c8c-7a66-9046-742d79b30506": [
+      {
+        "persona": "Bếp Nhỏ",
+        "score": 3,
+        "comment": "Mốc 1 HP giúp thu hẹp lựa chọn. Với máy thanh lý, mình còn muốn biết tình trạng dàn nóng và phần ống đi kèm."
+      }
+    ],
+    "01a2a400-a451-7148-9a4e-c028b0882daf": [
+      {
+        "persona": "Bếp Nhỏ",
+        "score": 4,
+        "comment": "Lưng lưới đúng kiểu mình đang tìm. Điều mình muốn kiểm tra thêm là độ cao mặt ghế so với chiếc bàn ở nhà."
+      }
+    ],
+    "01a2a400-cd75-7a49-bea4-04d2557906b2": [
+      {
+        "persona": "Bên Thềm",
+        "score": 4,
+        "comment": "Túi 3 kg hợp mua chung hơn mua lẻ. Nếu chia dùng trong tuần thì mình muốn chọn quả có độ chín khác nhau."
+      }
+    ],
+    "01a2a400-f18a-71d6-aac9-2df4e709a5d1": [
+      {
+        "persona": "Ô Cửa",
+        "score": 4,
+        "comment": "Mình thích là ba lựa chọn ghi rõ loại xoài và số ký; túi xoài non không cùng khối lượng với hai túi còn lại."
+      }
+    ],
+    "01a2a401-0cfd-7259-8965-8689f47025df": [
+      {
+        "persona": "Lá Xanh",
+        "score": 3,
+        "comment": "Quy cách một ký khá nhiều cho căn bếp nhỏ. Một ảnh đặt cạnh vật quen thuộc sẽ giúp dễ hình dung kích cỡ con mực."
+      }
+    ],
+    "01a2a401-3382-7425-ba92-4895c0b084fd": [
+      {
+        "persona": "Mái Hiên",
+        "score": 4,
+        "comment": "Macca 500 g và hạnh nhân 400 g được ghi riêng nên mình không nhầm trọng lượng khi so hai loại."
+      }
+    ],
+    "01a2a401-5d37-7905-9003-ded824d366b1": [
+      {
+        "persona": "Mái Hiên",
+        "score": 4,
+        "comment": "Có hai phần 500 g và 1 kg, dễ cân nhắc theo số người. Mình muốn biết thêm lượng bánh hỏi đi cùng mỗi phần."
+      }
+    ],
+    "01a2a401-87c8-7955-9e6a-caf4f74e7ad8": [
+      {
+        "persona": "Mái Hiên",
+        "score": 4,
+        "comment": "Băng hai chỗ màu xám dễ hình dung trong phòng khách nhỏ. Mình vẫn cần đo bề rộng cửa trước khi sắp chỗ."
+      }
+    ],
+    "01a2a401-c91b-7a48-acb6-28f84a004d41": [
+      {
+        "persona": "Gió Mát",
+        "score": 5,
+        "comment": "Ghi khoảng 10–11 con mỗi ký hữu ích hơn chỉ gọi là cỡ lớn, nhất là lúc tính số phần ăn."
+      }
+    ],
+    "01a2a401-eda8-74ff-9972-cd6130b83d60": [
+      {
+        "persona": "Mái Hiên",
+        "score": 4,
+        "comment": "Quy cách hai trái rõ ràng. Nhà ít người có thể chọn cách dùng một trái cho món nấu, một trái để ăn."
+      }
+    ],
+    "01a2a402-2b13-76eb-b307-98f85034f049": [
+      {
+        "persona": "Mái Hiên",
+        "score": 4,
+        "comment": "Tách gà quay và đùi góc tư chặt khiến phần lựa chọn dễ hiểu hơn; mình muốn thấy hình riêng cho từng phần."
+      }
+    ],
+    "01a2a402-453e-74a1-9b4c-31579b05e3c6": [
+      {
+        "persona": "Lá Xanh",
+        "score": 5,
+        "comment": "Nhìn số con mỗi ký, mình biết ngay nên chọn cỡ nào: cỡ vừa cho nhiều phần nhỏ, cỡ lớn cho phần ăn riêng."
+      },
+      {
+        "persona": "Ô Cửa",
+        "score": 4,
+        "comment": "Hai cỡ đều tính theo ký nên dễ so giá. Nếu có ảnh hai cỡ đặt cạnh nhau thì càng dễ chọn."
+      }
+    ],
+    "01a2a402-59f3-73c7-8fdb-02d46e636637": [
+      {
+        "persona": "Ô Cửa",
+        "score": 4,
+        "comment": "Kiểu võng xếp hợp góc nghỉ nhỏ; mình sẽ chừa khoảng trống hai đầu khung thay vì chỉ đo phần vải."
+      }
+    ],
+    "01a2a402-7bb0-7297-8a32-f09a7858db6c": [
+      {
+        "persona": "Mái Hiên",
+        "score": 4,
+        "comment": "Mình đang tìm máy làm sữa hạt cho bữa sáng. Chi tiết muốn xem kỹ nhất là phần cối và cách tháo vệ sinh."
+      }
+    ],
+    "01a2a402-95e3-756f-8110-23f30a8e3ec6": [
+      {
+        "persona": "Bếp Nhỏ",
+        "score": 4,
+        "comment": "Màu hồng và bố cục phím nhìn rõ. Mình sẽ xem thêm mặt phím ở ảnh cận để chọn cho đúng thói quen gõ."
+      }
+    ],
+    "01a2a436-e41c-71f2-adbb-a9c7317614e7": [
+      {
+        "persona": "Nắng Sớm",
+        "score": 5,
+        "comment": "Có đủ ba số đo 140 × 200 × 22 cm nên mình đối chiếu được cả khung giường lẫn độ sâu ga bọc."
+      }
+    ],
+    "01a2a436-f958-7642-bea7-666b79bda179": [
+      {
+        "persona": "Gió Mát",
+        "score": 4,
+        "comment": "Mình chú ý phần mặt kính và khung kim loại. Nếu có thêm số đo chiều sâu thì dễ tính chỗ cho màn hình."
+      }
+    ],
+    "01a2a437-0e75-7426-bba0-2f508c13cc49": [
+      {
+        "persona": "Lá Xanh",
+        "score": 3,
+        "comment": "Hồ kính đi kèm phụ kiện là điểm đáng chú ý; mình muốn có danh sách từng món trước khi bố trí góc nuôi."
+      }
+    ],
+    "01a2a437-299f-7441-8afd-76e8c421af5a": [
+      {
+        "persona": "Bên Thềm",
+        "score": 4,
+        "comment": "Có thể phân biệt phần thường với phần thêm trứng phủ. Mình muốn biết salad được để riêng hay chung trong hộp."
+      }
+    ],
+    "01a2a437-41db-71ac-b7a4-8ca5bbd316e7": [
+      {
+        "persona": "Mái Hiên",
+        "score": 4,
+        "comment": "Một suất cơm trứng hành dễ chọn cho bữa trưa gọn. Nếu ghi thêm số trứng trong suất thì càng dễ cân nhắc."
+      }
+    ],
+    "01a2a437-6682-7f2d-b295-4ba8eb381394": [
+      {
+        "persona": "Lá Xanh",
+        "score": 4,
+        "comment": "Kệ nhiều tầng hợp xếp sách theo nhóm. Chiều cao từng ngăn sẽ quan trọng nếu muốn để vừa khổ sách lớn."
+      }
+    ],
+    "01a2a437-9186-719b-a83b-af675fbce467": [
+      {
+        "persona": "Lá Xanh",
+        "score": 5,
+        "comment": "Từng chiếc có lựa chọn thường hoặc thêm kem phô mai; người thích vị quế đơn giản vẫn có phần riêng."
+      }
+    ],
+    "01a2a437-a8c0-7664-8867-a7bc896f4052": [
+      {
+        "persona": "Gió Mát",
+        "score": 4,
+        "comment": "Ổ khoảng 500 g tiện tính chia lát cho vài bữa. Mình muốn biết cách bảo quản sau khi cắt."
+      }
+    ],
+    "01a2a437-cd3b-782b-bad7-1933c9a380a2": [
+      {
+        "persona": "Gió Mát",
+        "score": 5,
+        "comment": "Ghi rõ mười bánh mini một phần nên dễ chia đều khi đặt lên bàn trà."
+      }
+    ],
+    "01a2a437-e4dc-7c87-909a-fb802c611ea1": [
+      {
+        "persona": "Ô Cửa",
+        "score": 4,
+        "comment": "Hai kiểu bánh cùng size 16 khiến việc chọn chủ yếu nằm ở loại bánh. Mình thích có ảnh mặt cắt để so lớp bánh."
+      }
+    ],
+    "01a2a437-fa69-7e7b-a390-83fb6d57df3e": [
+      {
+        "persona": "Gió Mát",
+        "score": 4,
+        "comment": "Một chục ghi luôn là mười chiếc, không phải đoán số bánh. Mình sẽ chọn phần này cho bữa sáng của nhóm nhỏ."
+      }
+    ],
+    "01a2a438-1daa-7480-af7e-6c1eb9ac5558": [
+      {
+        "persona": "Ô Cửa",
+        "score": 4,
+        "comment": "Cách ghi theo từng cuốn giúp dễ tính khẩu phần. Nước chấm mắm cá cơm là chi tiết mình chú ý trước khi chọn."
+      }
+    ],
+    "01a2a438-4344-748b-b7f8-d099421a265c": [
+      {
+        "persona": "Bên Thềm",
+        "score": 4,
+        "comment": "Quy cách một ký hợp chuẩn bị mâm ăn chung hơn là mua một suất cá nhân; mình muốn xem hướng dẫn dùng trong ngày."
+      }
+    ],
+    "01a2a438-58b6-73da-bb2e-ee5d421dc514": [
+      {
+        "persona": "Nắng Sớm",
+        "score": 4,
+        "comment": "Một hũ kèm trái cây dễ tính phần tráng miệng cho từng người. Mình muốn biết loại trái cây có thể thay đổi theo ngày không."
+      }
+    ],
+    "01a2a438-6c39-7f9e-a332-cf51fd3e4159": [
+      {
+        "persona": "Bên Thềm",
+        "score": 4,
+        "comment": "Mình thích kiểu chè vú sữa dùng theo ly. Nếu liệt kê rõ các món topping thì việc chọn theo khẩu vị sẽ dễ hơn."
+      }
+    ],
+    "01a2a438-7f24-732b-8476-f56663dff006": [
+      {
+        "persona": "Lá Xanh",
+        "score": 5,
+        "comment": "Phân biệt ly ăn riêng với hộp 500 g có 200 g nước cốt dừa riêng rất hữu ích khi chuẩn bị phần cho cả nhà."
+      }
+    ],
+    "01a2a438-93eb-7593-b7c1-7873f9cbee76": [
+      {
+        "persona": "Bên Thềm",
+        "score": 4,
+        "comment": "Chọn xôi gấc hoặc xôi đậu phộng ngay ở phần quy cách giúp những người có khẩu vị khác nhau không gọi nhầm."
+      }
+    ],
+    "01a2a438-a6cf-729a-9d06-cefc03a22c37": [
+      {
+        "persona": "Lá Xanh",
+        "score": 4,
+        "comment": "Tôm sú bán theo ký tiện tính cho món nướng. Mình muốn biết khoảng bao nhiêu con mỗi ký để chia phần sát hơn."
+      }
+    ],
+    "01a2a438-bbdc-747b-b797-e339835e61cd": [
+      {
+        "persona": "Bếp Nhỏ",
+        "score": 3,
+        "comment": "Giá theo nguyên quả, nên khối lượng ước tính của từng quả sẽ hữu ích hơn khi so với mua cơm sầu riêng tách sẵn."
+      }
+    ],
+    "01a2a438-d13a-793e-9caf-acae856450ce": [
+      {
+        "persona": "Ô Cửa",
+        "score": 4,
+        "comment": "Quy cách một ký vừa để cân nhắc mua ăn hoặc vắt nước. Có thêm hình cắt đôi quả sẽ giúp dễ lựa hơn."
+      }
+    ],
+    "01a2a438-e455-7768-83f7-5a33aad20d0f": [
+      {
+        "persona": "Mái Hiên",
+        "score": 4,
+        "comment": "Phần vú sữa 3 kg hợp chia cho gia đình; mình quan tâm cách xếp quả để khi đem về không bị cấn."
+      }
+    ],
+    "01a2a439-114c-7d50-a1b3-feb1911e99b1": [
+      {
+        "persona": "Bếp Nhỏ",
+        "score": 4,
+        "comment": "Có thể chọn riêng cá, bò hoặc gà, nhất là các vị sốt ghi bên cạnh từng loại cá. Nhìn tên đã bớt nhầm món."
+      }
+    ],
+    "01a2a474-591b-74eb-a17a-c9ee894e8445": [
+      {
+        "persona": "Gió Mát",
+        "score": 5,
+        "comment": "Hai mức một và hai ký đơn giản, dễ so cho nhà ít người và cho buổi họp mặt."
+      }
+    ],
+    "01a2a474-6ee7-7a11-a2f0-26c3a85f40c9": [
+      {
+        "persona": "Gió Mát",
+        "score": 4,
+        "comment": "Các vị dùng chung dung tích một lít nên mình so được theo khẩu vị, không phải đổi qua lại giữa chai lớn và nhỏ."
+      }
+    ],
+    "01a2a489-9332-7544-a105-90ffd2f64904": [
+      {
+        "persona": "Gió Mát",
+        "score": 4,
+        "comment": "Áo dài tay trắng ngà, size L là thông tin mình cần trước tiên. Mình sẽ đối chiếu thêm ngang vai và dài tay với áo ở nhà."
+      }
+    ],
+    "01a2a489-a862-7124-9f09-914408ad7b88": [
+      {
+        "persona": "Bếp Nhỏ",
+        "score": 4,
+        "comment": "Mình đang so các máy 2 HP. Có thêm số đo dàn lạnh và ảnh tem máy sẽ tiện tính chỗ lắp."
+      }
+    ],
+    "01a2a489-bb52-7897-9fe1-6fed98f379ca": [
+      {
+        "persona": "Lá Xanh",
+        "score": 4,
+        "comment": "Hai lựa chọn hai ký và ba ký giúp mình cân nhắc lượng trái cây cần dùng thay vì mặc định lấy túi lớn."
+      }
+    ],
+    "01a2a489-ea3f-7609-98c3-3e1e5f3d6337": [
+      {
+        "persona": "Nắng Sớm",
+        "score": 4,
+        "comment": "Cả chả thủ và ram tôm đất đều ghi 500 g, nhưng là hai món riêng. Cách ghi từng lựa chọn tránh hiểu là một phần phối cả hai."
+      }
+    ],
+    "01a2a48a-0797-7935-a2bd-90153c8daede": [
+      {
+        "persona": "Ô Cửa",
+        "score": 4,
+        "comment": "Khay 500 g và hộp một ký phục vụ hai nhu cầu khác nhau. Mình thích biết trước những loại quả có thể chọn trong phần mix."
+      }
+    ],
+    "01a2a48a-3b77-7f6f-ae0c-b2fa6f255a44": [
+      {
+        "persona": "Ô Cửa",
+        "score": 5,
+        "comment": "Từng phần thịt có trọng lượng riêng, từ nạm 900 g đến dây phi lê 1,35 kg. Thông tin này giúp mình tính thực đơn cụ thể hơn."
+      }
+    ],
+    "01a2a48a-5648-7b24-bbae-fda962e0b220": [
+      {
+        "persona": "Gió Mát",
+        "score": 4,
+        "comment": "Có túi nửa ký lẫn một ký, lại ghi rõ còn vỏ lụa. Mình dễ chọn hơn khi so với loại hạt đã bóc."
+      }
+    ],
+    "01a2a48a-6d2b-70ef-b2ba-ffc3bca9f1b7": [
+      {
+        "persona": "Bên Thềm",
+        "score": 4,
+        "comment": "Ba cây một phần hợp để chia thành nhiều lần dùng. Mình muốn thấy thêm hướng dẫn bảo quản sau khi mở lớp gói."
+      }
+    ],
+    "01a2a378-ec97-7e95-8f58-ac7dd4bc968d": [
+      {
+        "persona": "Bên Thềm",
+        "score": 4,
+        "comment": "Lựa chọn thanh đạm và đầy đủ rõ hơn chỉ ghi phần nhỏ hoặc lớn; mình muốn biết các món ăn kèm ở mỗi phần."
+      }
+    ],
+    "01a2a378-90b0-741d-9245-1f6c4c81be99": [
+      {
+        "persona": "Nắng Sớm",
+        "score": 5,
+        "comment": "Có hai mức 25 túi và 50 túi. Cách chia này dễ tính số người khi chuẩn bị món tráng miệng cho một buổi đông khách."
+      }
+    ],
+    "01a2a378-afa3-7f57-a6a2-95189d9ec4a1": [
+      {
+        "persona": "Lá Xanh",
+        "score": 4,
+        "comment": "Phần một ký và hai ký dễ so theo nhu cầu dùng trong nhà. Mình sẽ xem thêm hình chùm nho để hình dung kích cỡ trái."
+      }
+    ],
+    "66666666-6666-4666-8666-666666666661": [
+      {
+        "persona": "Ô Cửa",
+        "score": 4,
+        "comment": "Mình muốn biết giỏ rau mùa này có những loại củ nào để khỏi trùng với thực đơn đã lên cho tuần."
+      }
+    ],
+    "66666666-6666-4666-8666-666666666662": [
+      {
+        "persona": "Gió Mát",
+        "score": 4,
+        "comment": "Với dịch vụ sửa khóa, điều mình cần rõ nhất là loại khóa nào có thể hỗ trợ và cách hẹn khung giờ; không chỉ nhìn giá đầu tiên."
+      }
+    ],
+    "66666666-6666-4666-8666-666666666663": [
+      {
+        "persona": "Nắng Sớm",
+        "score": 3,
+        "comment": "Mình chọn kệ cũ dựa vào kích thước và khoảng cách giữa các tầng. Ảnh góc cạnh sẽ giúp so với khoảng tường còn trống."
+      }
+    ],
+    "66666666-6666-4666-8666-666666666664": [
+      {
+        "persona": "Mái Hiên",
+        "score": 4,
+        "comment": "Khi chọn trái cây theo mùa, mình muốn xem thành phần từng phần trước để phối với các loại quả đã có ở nhà."
+      }
+    ],
+    "66666666-6666-4666-8666-666666666665": [
+      {
+        "persona": "Bếp Nhỏ",
+        "score": 4,
+        "comment": "Khi so gạo cho bữa cơm hằng ngày, mình muốn thấy khối lượng mỗi túi và gợi ý lượng nước khi nấu."
+      }
+    ],
+    "66666666-6666-4666-8666-666666666666": [
+      {
+        "persona": "Bên Thềm",
+        "score": 4,
+        "comment": "Mình sẽ dựa vào diện tích và những khu vực cần vệ sinh để chọn lịch. Danh mục công việc rõ hơn sẽ giúp hai bên thống nhất từ đầu."
+      }
+    ],
+    "66666666-6666-4666-8666-666666666667": [
+      {
+        "persona": "Lá Xanh",
+        "score": 4,
+        "comment": "Với mật ong, mình chú ý dung tích và kiểu nắp vì thường dùng từng ít một. Nếu có ảnh cạnh thì sẽ dễ hình dung kích cỡ chai hơn."
+      }
+    ]
+  }
+}

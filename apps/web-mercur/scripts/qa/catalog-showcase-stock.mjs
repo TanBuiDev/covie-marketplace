@@ -1,0 +1,52 @@
+// Local browser regression: synthetic fixture, disposable source copy, no real API, cart or checkout.
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFileSync,existsSync} from 'node:fs';
+import {createRequire} from 'node:module';
+const origin='http://127.0.0.1:34822';
+const id='01a2a402-453e-74a1-9b4c-31579b05e3c6';
+const small='01a2a402-4544-7106-9dc5-6ab602fa26c7',large='01a2a402-4545-73c6-a51d-74e0df7fc8a6';
+const make=(id,name,kind='STANDARD',type='PRODUCT')=>({id,name,slug:id,listingKind:kind,type,priceFrom:{amount:550000,currency:'VND'},merchant:{id:'shop-a',name:'QA Shop',slug:'qa'},description:'Local QA fixture',media:[],variants:[{id:small,name:'Cỡ vừa',offer:{locationVariantId:'offer-small',price:{amount:550000,currency:'VND'},available:false,stockQuantity:0}},{id:large,name:'Cỡ lớn',offer:{locationVariantId:'offer-large',price:{amount:590000,currency:'VND'},available:false,stockQuantity:0}}]});
+const preview=make(id,'Cua gạch Cà Mau'),ordinary=make('ordinary','Sản phẩm thường'),resale=make('resale','Ghế','RESALE'),service=make('service','Sửa đàn','STANDARD','SERVICE');
+const all=[preview,ordinary,resale,service], posts=[];
+function fixture(path){
+  if(path==='/api/v1/ui-showcase-fixture')return {name:'seller-catalog-showcase-local'};
+  if(path==='/api/v1/catalog/items')return {page:{items:all,hasMore:false}};
+  if(path.endsWith('/suggestions'))return [];
+  if(path.endsWith('/reviews'))return {items:[],rating:{averageRating:0,reviewCount:0}};
+  for(const it of all)if(path==='/api/v1/catalog/items/'+it.id)return it;
+  if(path.includes('categories')||path.includes('location-areas')||path.includes('/me/'))return [];
+  return {};
+}
+if(process.argv.includes('--fixture')){
+  const s=createServer((req,res)=>{ const p=new URL(req.url,origin).pathname; if(req.method!=='GET')posts.push(p);res.writeHead(req.method==='GET'?200:405,{'content-type':'application/json'});res.end(JSON.stringify(p==='/api/v1/test-writes'?posts:fixture(p)));});
+  s.listen(34821,'127.0.0.1',()=>console.log('isolated read-only fixture ready'));
+}else{
+  const expectStock=JSON.parse(readFileSync(new URL('../../src/lib/catalog-example-stock.json',import.meta.url),'utf8'))[id]; assert.ok(expectStock[small]>=2 && expectStock[large]>=2);
+  const {chromium,expect}=createRequire(new URL('../../../web/package.json',import.meta.url))('@playwright/test');
+  assert.deepEqual(await (await fetch(origin+'/api/v1/ui-showcase-fixture')).json(),{name:'seller-catalog-showcase-local'});
+  const p=process.env.CHROME_EXECUTABLE_PATH || [chromium.executablePath(),'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(existsSync);
+  const browser=await chromium.launch({headless:true,executablePath:p});
+  try{
+    const ctx=await browser.newContext({serviceWorkers:'block'});const page=await ctx.newPage();const writes=[];
+    await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();if(u.pathname.startsWith('/api/')&&r.request().method()!=='GET'){writes.push(u.pathname);return r.abort()}return r.continue()});
+    await page.goto(origin,{timeout:120000,waitUntil:'domcontentloaded'});
+    const card=page.getByTestId('enterprise-product-card').filter({hasText:'Cua gạch Cà Mau'}).first();
+    await expect(card).toBeVisible({timeout:120000});await expect(card.getByTestId('card-example-rating')).toContainText('/5 · Đánh giá mẫu');await expect(card.getByText('Xác minh',{exact:true})).toHaveCount(0);await expect(card.getByTestId('card-add-to-cart')).toHaveCount(0);
+    await card.getByRole('link',{name:'Xem sản phẩm: Cua gạch Cà Mau'}).click();
+    await expect(page.getByRole('heading',{name:'Cua gạch Cà Mau',exact:true})).toBeVisible({timeout:120000});
+    const badge=page.getByTestId('pdp-example-stock');await expect(badge).toContainText(String(expectStock[small]));
+    await expect(page.getByTestId('pdp-add-to-cart')).toHaveCount(0);
+    // Wait until client navigation + session hydration settle; do not interact with a stale SSR node.
+    await page.waitForLoadState('networkidle', {timeout: 30000});
+    await page.getByRole('radio',{name:/Cỡ lớn/}).click();await expect(badge).toContainText(String(expectStock[large]));
+    await expect(page.getByTestId('pdp-active-price')).toContainText('590.000');
+    const qty=page.getByRole('textbox',{name:/Số lượng Cua/});await expect(qty).toHaveValue('1');
+    await page.getByRole('button',{name:/Tăng số lượng/}).click();await expect(qty).toHaveValue('2');
+    await expect(page.getByTestId('pdp-example-total')).toContainText('1.180.000');await expect(page.getByTestId('pdp-example-total')).toContainText('Không nhận đơn');
+    await page.goto(origin+'/products/ordinary',{timeout:120000});await expect(page.getByTestId('pdp-example-total')).toHaveCount(0);await expect(page.getByTestId('pdp-add-to-cart')).toBeDisabled();await expect(page.getByTestId('pdp-add-to-cart')).toHaveText('Tạm hết hàng');
+    assert.deepEqual(writes,[]);assert.deepEqual(await (await fetch(origin+'/api/v1/test-writes')).json(),[]);
+    console.log('PASS storefront -> detail, truthful badge, price/quantity/total swap, no checkout writes, ordinary zero-stock preserved');
+    await ctx.close();
+  }finally{await browser.close()}
+}
