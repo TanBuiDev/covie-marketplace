@@ -51,11 +51,16 @@ test('seed includes all 61 allowlisted product/service IDs with 62 unique writte
 });
 test('crab detail discloses example authors and stars without customer verification or reputation', () => {
   const html = renderExampleReviews(fixture.items[crab]);
-  assert.match(html, /Nhận xét tham khảo/);
-  assert.match(html, /aria-describedby="catalog-experience-notice"/);
+  assert.match(html, /aria-describedby="catalog-data-disclosure"/);
+  assert.match(html, /aria-label="Thông tin về đánh giá"/);
+  assert.match(html, /aria-expanded="false"/);
+  assert.match(html, /hidden/);
+  const source = readFileSync(new URL('components/enterprise/CatalogExampleReviews.tsx', base), 'utf8');
+  assert.match(source, /không phải đánh giá của khách đã mua/);
+  assert.match(source, /createPortal/);
   for(const row of fixture.items[crab]) assert.ok(html.includes(row.persona));
   assert.equal((html.match(/trên 5 sao/g) || []).length, 2);
-  assert.doesNotMatch(html, /Đánh giá mẫu|Nhân vật mẫu:|\(mẫu\)|CoVie biên soạn/);
+  assert.doesNotMatch(html, /Đánh giá mẫu|Nhân vật mẫu:|\(mẫu\)|CoVie biên soạn|Nhận xét tham khảo/);
   assert.doesNotMatch(html, /Đã mua hàng|verifiedPurchase|aggregateRating|reviewCount/);
 });
 test('unknown items show no sample block', () => {
@@ -69,6 +74,7 @@ test('customer ledger remains separate; route looks up confirmed item ID, not a 
   const ui = readFileSync(new URL('components/enterprise/ProductDetailClient.tsx', base), 'utf8');
   assert.match(ui, /reviews\.averageRating\.toFixed\(1\)/);
   assert.match(ui, /rev\.verifiedPurchase/);
-  assert.match(ui, /href="#sample-reviews"/);
+  assert.match(ui, /href="#reviews"/);
+  assert.match(ui, /showExampleReviews = reviews\.reviewCount === 0 && reviews\.items\.length === 0/);
   assert.match(ui, /<CatalogExampleReviews rows=\{exampleReviews\}/);
 });

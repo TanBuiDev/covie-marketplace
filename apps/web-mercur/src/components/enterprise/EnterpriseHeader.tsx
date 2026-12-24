@@ -131,6 +131,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
   const [mobileExpandedId, setMobileExpandedId] = useState<string | null>(null);
   const [areaDropdownOpen, setAreaDropdownOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isAtPageTop, setIsAtPageTop] = useState(true);
 
   const isHomeRoute = pathname === '/';
 
@@ -506,7 +507,10 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
   }, [syncSlidingIndicator]);
 
   useEffect(() => {
-    const syncScroll = () => setIsScrolled(window.scrollY > 8);
+    const syncScroll = () => {
+      setIsScrolled(window.scrollY > 8);
+      setIsAtPageTop(window.scrollY <= 0);
+    };
     syncScroll();
     window.addEventListener('scroll', syncScroll, { passive: true });
     return () => window.removeEventListener('scroll', syncScroll);
@@ -516,10 +520,11 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
     menuPhase !== 'closed' || (isHomeRoute && !isScrolled && !searchOpen && !areaDropdownOpen);
 
   return (
-    <div className="sticky top-0 z-40 bg-[#FAF8F4]">
-      <div id="catalog-experience-notice" data-testid="catalog-experience-notice" className="flex min-h-8 items-center border-b border-[#DEDAD1] bg-[#E6F3EB] px-3 py-1 text-center text-[12px] font-medium leading-4 text-[#284A39] md:h-8 md:justify-center">
-        <p>Bản trải nghiệm · Tồn kho và nhận xét tham khảo có dữ liệu mô phỏng. Không thực hiện giao dịch thật.</p>
-      </div>
+    <>
+      {isHomeRoute && <div id="catalog-experience-notice" data-testid="catalog-experience-notice" aria-hidden={!isAtPageTop} className={`flex min-h-8 items-center border-b border-[#DEDAD1] bg-[#E6F3EB] px-3 py-1 text-center text-[12px] font-medium leading-4 text-[#284A39] md:h-8 md:justify-center ${isAtPageTop ? '' : 'invisible'}`}>
+        <p>Bản trải nghiệm · Tồn kho và đánh giá có dữ liệu mô phỏng. Không thực hiện giao dịch thật.</p>
+      </div>}
+      <div className="sticky top-0 z-40 bg-[#FAF8F4]">
       <header
         data-seamless-home={hideBottomBorder ? 'true' : 'false'}
         className={`border-b bg-[#FAF8F4] transition-[border-color] duration-200 motion-reduce:transition-none ${
@@ -1254,8 +1259,9 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
             aria-hidden="true"
             data-testid="enterprise-mega-menu-backdrop"
             data-state={menuPhase}
+            style={isHomeRoute && isAtPageTop ? { top: 145 } : undefined}
             onClick={() => beginCloseMenu(true)}
-            className="covie-megamenu-backdrop fixed inset-x-0 bottom-0 top-[145px] z-30 bg-[rgb(28_30_26/24%)] backdrop-blur-[3px]"
+            className="covie-megamenu-backdrop fixed inset-x-0 bottom-0 top-[113px] z-30 bg-[rgb(28_30_26/24%)] backdrop-blur-[3px]"
           />
         )}
       </header>
@@ -1427,6 +1433,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
           </Link>
         </nav>
       </AccessibleDialog>
-    </div>
+      </div>
+    </>
   );
 }

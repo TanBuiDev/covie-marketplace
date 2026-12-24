@@ -15,6 +15,7 @@ import {
 } from '@/lib/covie-api';
 import { isShowcaseStockItem } from '@/lib/catalog-example-availability';
 import exampleScores from '@/lib/catalog-example-review-scores.json';
+import { CatalogDataInfo } from './CatalogExampleReviews';
 import { homeCardImageProps } from '@/lib/home-card-images';
 import { useStorefront } from './StorefrontContext';
 
@@ -170,11 +171,14 @@ export function EnterpriseProductCard({
             {fulfillmentLine}
           </p>
 
+        </div>
+      </Link>
+      <div className="px-4">
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[13px] leading-5 text-[#555C54]">
             <span className="truncate">{secondaryMeta}</span>
             {rating !== undefined && (
               <span
-                className="inline-flex shrink-0 items-center gap-1 text-[12px]"
+                className="inline-flex max-w-full flex-wrap items-center gap-1 text-[12px]"
                 data-testid="card-rating"
               >
                 {rating.reviewCount > 0 ? (
@@ -186,10 +190,10 @@ export function EnterpriseProductCard({
                     <span className="text-[#555C54]">({rating.reviewCount})</span>
                   </>
                 ) : exampleScore != null ? (
-                  <span data-testid="card-example-rating" className="inline-flex items-center gap-1 text-[#555C54]" aria-describedby="catalog-experience-notice">
+                  <span data-testid="card-example-rating" className="inline-flex max-w-full flex-wrap items-center gap-1 text-[#555C54]" aria-describedby="catalog-data-disclosure">
                     <Star className="h-3.5 w-3.5 fill-[#D97706] text-[#D97706]" aria-hidden="true" />
                     <strong className="tabular-nums text-[#252824]">{exampleScore.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</strong>
-                    <span>· Tham khảo</span>
+                    <CatalogDataInfo kind="reviews" />
                   </span>
                 ) : (
                   <span className="text-[#555C54]">Chưa có đánh giá từ người mua</span>
@@ -197,8 +201,7 @@ export function EnterpriseProductCard({
               </span>
             )}
           </div>
-        </div>
-      </Link>
+      </div>
 
       {/* Aligned Price + Action Baseline */}
       <div className="mt-3.5 flex items-end justify-between gap-2 border-t border-[#DEDAD1]/80 px-4 py-3.5">
