@@ -1137,6 +1137,686 @@
           "value": "Hộ địa phương"
         }
       ]
+    },
+    {
+      "id": "01a2a860-0f37-7db7-bae0-4326cda650d9",
+      "name": "Cam kính thùng 15 kg",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "cc79b67e967cefcf31caeab399165cc89a6bd7ee9d6fd462a8c3420e2c2de39d",
+      "specifications": [
+        {
+          "label": "Khối lượng thùng",
+          "value": "15 kg"
+        },
+        {
+          "label": "Dạng bán",
+          "value": "Cam nguyên trái"
+        }
+      ]
+    },
+    {
+      "id": "01a2a860-3897-71f0-9ed2-c24db634c4af",
+      "name": "Việt quất Úc đóng hộp",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "2a1f4db006033b82545a17d391d9f9cdec11c2fcfe6c8ae954d43cdadc3e86b8",
+      "specifications": [
+        {
+          "label": "Quy cách",
+          "value": "Hộp"
+        },
+        {
+          "label": "Loại quả",
+          "value": "Việt quất Úc"
+        }
+      ]
+    },
+    {
+      "id": "01a2a860-5b10-78a7-a4b3-389ada85446d",
+      "name": "Bánh tráng mè đen Phan Rang",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "3d20f2ab209dbb42da5b82fb167ec609aa90dd808d818b38980f40873d081d26",
+      "specifications": [
+        {
+          "label": "Thành phần",
+          "value": "Bột gạo, mè đen"
+        },
+        {
+          "label": "Khối lượng",
+          "value": "Mỗi xấp hơn 2 kg"
+        }
+      ]
+    },
+    {
+      "id": "01a2a860-864c-75e3-b58a-f405dfc70d15",
+      "name": "Bánh mì bơ sữa lá dứa mè đen",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "f87cef4f7bd0077113145dfcd315a53183c01d8e25790e838ea1b3e50f71b02a",
+      "specifications": [
+        {
+          "label": "Quy cách",
+          "value": "20 bánh mini"
+        },
+        {
+          "label": "Hương vị",
+          "value": "Bơ sữa, lá dứa, mè đen"
+        }
+      ]
+    },
+    {
+      "id": "01a2a860-c1fb-7829-92a9-3959e020fe5f",
+      "name": "Bánh cua trứng muối phô mai",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "336ca2cde50fcc5e24942cf3b1877586b697c3818301d5c72124b3a852931c96",
+      "specifications": [
+        {
+          "label": "Số bánh trong hộp",
+          "value": "4"
+        },
+        {
+          "label": "Phần phủ",
+          "value": "Sốt dầu trứng và chà bông"
+        }
+      ]
+    },
+    {
+      "id": "01a2a860-e1dd-7561-b946-b5cc4c6002c2",
+      "name": "Chả giò hải sản xốt mayonnaise",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "5acb22c1f0cc56cd2a90cc6ec6e237a35d792fd11c3610c09333e4234f135c9f",
+      "specifications": [
+        {
+          "label": "Khối lượng",
+          "value": "630 g/hộp"
+        },
+        {
+          "label": "Trạng thái",
+          "value": "Chưa chiên"
+        }
+      ]
+    },
+    {
+      "id": "01a2a861-4715-7b64-8954-92c9d27aab43",
+      "name": "Bánh ít trần mini và bánh đúc cốt dừa tôm khô",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "9210d6b0b5ac59538e2153141a40d4434ae5fabe6f5aaf427d20412d8e7a9547",
+      "specifications": [
+        {
+          "label": "Lựa chọn",
+          "value": "Bánh ít trần, bánh đúc hoặc hộp kết hợp"
+        },
+        {
+          "label": "Đồ ăn kèm",
+          "value": "Đồ chua, mỡ hành, nước mắm ớt"
+        }
+      ]
+    },
+    {
+      "id": "01a2a861-6a80-7aff-9d29-2c4259fb2153",
+      "name": "Kệ gỗ khung liền nhiều tầng",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "bb5f368ede7b2dc9b9a2695c8df36caf3ff6f583d75c7f733ff3901ddd9eaa0f",
+      "specifications": [
+        {
+          "label": "Kết cấu",
+          "value": "Khung liền, không lắp ghép"
+        },
+        {
+          "label": "Bố trí",
+          "value": "Kệ mở nhiều tầng"
+        }
+      ]
+    },
+    {
+      "id": "01a2a861-84d8-7b7e-afc5-477f8cb10449",
+      "name": "Bộ bàn ghế bọc nâu 4 món",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "25cb4808bf0ef60b887047bbe98845770e494b7e20325208fb59b1ee0982d3d9",
+      "specifications": [
+        {
+          "label": "Cấu hình",
+          "value": "Một ghế băng, hai ghế đơn, một bàn"
+        },
+        {
+          "label": "Mặt bàn",
+          "value": "Kính"
+        }
+      ]
+    },
+    {
+      "id": "01a2a861-9d5c-7084-84c6-46d6f25d2b60",
+      "name": "Bộ bàn ghế xoay HANSCO Hàn Quốc",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "b68b48e3fb493a5836e8d6cb12cb4010fdf138ebf6724ca77d003558d25027c3",
+      "specifications": [
+        {
+          "label": "Kích thước bàn",
+          "value": "140 × 80 × 75 cm"
+        },
+        {
+          "label": "Kiểu ghế",
+          "value": "Ghế xoay bọc đệm"
+        }
+      ]
+    },
+    {
+      "id": "01a2a861-b7e0-7649-8576-c23071a81e9a",
+      "name": "Cặp đèn bàn trang trí hình boot cao gót",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "ac2ddd7132cd90f4308ef387ebafa29a3565f58e6e7ccc3d1fae64370d3d0134",
+      "specifications": [
+        {
+          "label": "Chiều cao đèn",
+          "value": "83 cm"
+        },
+        {
+          "label": "Quy cách",
+          "value": "Một cặp đèn"
+        }
+      ]
+    },
+    {
+      "id": "01a2a861-d26c-745f-a216-21bc9021a2d6",
+      "name": "Máy giặt LG Inverter 9 kg",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "0ed45336083b4e21d2c222dcb59dcb09b3df2691a41e5e372fb9ea6b51db94be",
+      "specifications": [
+        {
+          "label": "Khối lượng giặt",
+          "value": "9 kg"
+        },
+        {
+          "label": "Kiểu máy",
+          "value": "Cửa trước, Inverter"
+        }
+      ]
+    },
+    {
+      "id": "01a2a861-f248-745b-bf44-2adb532b312b",
+      "name": "Tủ lạnh Sharp 165 lít",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "76143675e029dcbc72974f593127099fe465ca0e438c1fb7f8a249dbebd5f4fc",
+      "specifications": [
+        {
+          "label": "Dung tích",
+          "value": "165 lít"
+        },
+        {
+          "label": "Bố trí",
+          "value": "Hai cửa, ngăn đông trên"
+        }
+      ]
+    },
+    {
+      "id": "01a2a862-0a9d-749c-998a-e69484ff4579",
+      "name": "Máy giặt Toshiba Inverter 9,5 kg",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "1bedeae1d70f76f1e3dab5286c5274a4c32d4e43118595b1f1b848ae4c471fe8",
+      "specifications": [
+        {
+          "label": "Khối lượng giặt",
+          "value": "9,5 kg"
+        },
+        {
+          "label": "Kiểu máy",
+          "value": "Cửa trước, màu trắng"
+        }
+      ]
+    },
+    {
+      "id": "01a2a862-2fbc-7df1-a532-542d3557ba92",
+      "name": "Nồi chiên ngập dầu De’Longhi Easy Clean 110 V",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "8162cbc9eeefeb36d4bb41c9df7b4950b1c7cfe4da8848cf75c328a0c348c353",
+      "specifications": [
+        {
+          "label": "Điện áp công bố",
+          "value": "110 V"
+        },
+        {
+          "label": "Kiểu nồi",
+          "value": "Chiên ngập dầu, có nắp"
+        }
+      ]
+    },
+    {
+      "id": "01a2a862-60fb-7823-a519-b2b9c173d393",
+      "name": "Tủ lạnh Toshiba 250 lít",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "8248563d7dee8c595ab0df10f46f22d51591b6b704518437694319279bbd58e0",
+      "specifications": [
+        {
+          "label": "Dung tích",
+          "value": "250 lít"
+        },
+        {
+          "label": "Bố trí",
+          "value": "Hai cửa, ngăn đông trên"
+        }
+      ]
+    },
+    {
+      "id": "01a2a862-7db7-7168-b65a-4b5a7a0eda40",
+      "name": "Bánh ít hạt nếp nhân dừa non",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "ec0b3d0a5397642e5c6989192340d1c95996b4dbbc1dd99dbd8a23f06aa8166b",
+      "specifications": [
+        {
+          "label": "Quy cách",
+          "value": "10 cái/phần"
+        },
+        {
+          "label": "Phần nhân",
+          "value": "Dừa non nạo"
+        }
+      ]
+    },
+    {
+      "id": "01a2a862-940d-773c-ae01-d39b4a666f92",
+      "name": "Bánh cua nhân phô mai tươi",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "0213142c1bdca17689331d65e06af57e5406c83500c8f2d296628a1dc4d0bf7a",
+      "specifications": [
+        {
+          "label": "Quy cách",
+          "value": "20 bánh nhỏ"
+        },
+        {
+          "label": "Phần nhân",
+          "value": "Phô mai"
+        }
+      ]
+    },
+    {
+      "id": "01a2a862-c2e4-770a-ace5-b568a6bef592",
+      "name": "Bánh tét hạt điều trứng muối",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "0987e7c3a9280a423f6c28a9df042e5c18a40b9c6159f95b6755f9dec97aa604",
+      "specifications": [
+        {
+          "label": "Khối lượng mỗi đòn",
+          "value": "Khoảng 900 g đến 1 kg"
+        },
+        {
+          "label": "Phần nhân",
+          "value": "Hạt điều, trứng muối, thịt mỡ, đậu trắng và đậu xanh"
+        }
+      ]
+    },
+    {
+      "id": "01a2a862-e48d-7cdc-bd25-b149267a3b5e",
+      "name": "Bánh bò lá dứa nướng",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "ad92f89c325b216f43f16610bdae02f4d93af65b29f949382ffb3832636453e4",
+      "specifications": [
+        {
+          "label": "Khối lượng",
+          "value": "500 g/ổ"
+        },
+        {
+          "label": "Thành phần nổi bật",
+          "value": "Lá dứa, nước cốt dừa và đường thốt nốt"
+        }
+      ]
+    },
+    {
+      "id": "01a2a863-0171-75f3-87e4-a3db7808521f",
+      "name": "Bánh tét ba màu trứng muối",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "bff77b51e0eb969882f62f41a407a61193fd25ef0989f56a39ac5fdb311d01d9",
+      "specifications": [
+        {
+          "label": "Khối lượng mỗi đòn",
+          "value": "Khoảng 1 đến 1,1 kg"
+        },
+        {
+          "label": "Phần nhân",
+          "value": "Đậu xanh, lạp xưởng, trứng muối và thịt ba rọi"
+        }
+      ]
+    },
+    {
+      "id": "01a2a863-1f3d-7809-8f8c-6e39417e3a1d",
+      "name": "Bánh ú mặn miền Tây",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "f8ebd778dd1715cfb4e3dc4d3a57e994118932a44009a8a4196f59c5cf4498b8",
+      "specifications": [
+        {
+          "label": "Quy cách",
+          "value": "4 cái/phần"
+        },
+        {
+          "label": "Phần nhân",
+          "value": "Thịt, lạp xưởng, trứng muối, trứng cút và nấm mèo"
+        }
+      ]
+    },
+    {
+      "id": "01a2a898-97b5-7a9c-82e7-381f383af7c1",
+      "name": "Bộ hai liễn sứ đựng mỡ, muối",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "c1614ee5045b518e3ecb3c46d46026675d118fad3d316e907c4a6339b44d0deb",
+      "specifications": [
+        {
+          "label": "Số món",
+          "value": "Hai liễn có nắp"
+        },
+        {
+          "label": "Chất liệu",
+          "value": "Sứ men nâu"
+        }
+      ]
+    },
+    {
+      "id": "01a2a898-c77f-7155-a78f-c9f9c1a18ab0",
+      "name": "Kệ úp cốc, chén và dụng cụ bếp 2 tầng",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "c36be2031728c3be5d9583490f9a49e398b0d67980f94f8f618fb9a282489f18",
+      "specifications": [
+        {
+          "label": "Bố trí",
+          "value": "Hai tầng"
+        },
+        {
+          "label": "Chi tiết",
+          "value": "Khay có khe thoát nước và tay cầm"
+        }
+      ]
+    },
+    {
+      "id": "01a2a898-e547-774e-8a9a-3d0d4dccbd52",
+      "name": "Tủ liền lạt 160 × 130 × 50 cm",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "070837eae06dc9d1094b8c9f8ffa5d19ee45ac2f4562448622ec86fa769a60a1",
+      "specifications": [
+        {
+          "label": "Kích thước cao × ngang × sâu",
+          "value": "160 × 130 × 50 cm"
+        },
+        {
+          "label": "Màu sắc",
+          "value": "Nâu đậm"
+        }
+      ]
+    },
+    {
+      "id": "01a2a899-03b9-7eae-bdaa-78743cffada7",
+      "name": "Bộ bàn ăn gỗ 6 ghế",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "96266d65fbd3436002032bed741371611fc0c471b954bfe1a3d234e3434bae9d",
+      "specifications": [
+        {
+          "label": "Cấu hình",
+          "value": "Một bàn và sáu ghế gỗ"
+        },
+        {
+          "label": "Tình trạng mặt bàn",
+          "value": "Có vết ố trắng"
+        }
+      ]
+    },
+    {
+      "id": "01a2a899-2982-7b1e-9aa8-c691d7e3ad61",
+      "name": "Tủ lạnh Electrolux Inverter 334 lít",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "96ba9e9867b68ab9c1fa3a8caa861d5e5a135b128e66b28a81b7acb2c67ce4ba",
+      "specifications": [
+        {
+          "label": "Dung tích ngăn đông / ngăn lạnh",
+          "value": "74 / 260 lít"
+        },
+        {
+          "label": "Kích thước cao × rộng × sâu",
+          "value": "186 × 60 × 71 cm"
+        }
+      ]
+    },
+    {
+      "id": "01a2a899-4365-7af8-9e60-fe454151f056",
+      "name": "Máy giặt Toshiba cửa trên 8,2 kg",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "e72488ac69511b93f3c09e09cb14b32fd151017ac06b9113a34ca51636b7dd01",
+      "specifications": [
+        {
+          "label": "Khối lượng giặt",
+          "value": "8,2 kg"
+        },
+        {
+          "label": "Kiểu máy",
+          "value": "Cửa trên"
+        }
+      ]
+    },
+    {
+      "id": "01a2a899-6ae5-74dd-be34-8e895f51c5b6",
+      "name": "Tủ lạnh Panasonic 190 lít",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "e41cff6c8f8959de281a92e7215cd8771d154b3d2e0a0f7a85d5d60189c70ea6",
+      "specifications": [
+        {
+          "label": "Dung tích",
+          "value": "190 lít"
+        },
+        {
+          "label": "Bố trí",
+          "value": "Hai cửa, ngăn đá trên"
+        }
+      ]
+    },
+    {
+      "id": "01a2a899-8f0e-75df-8694-1565ba6ca262",
+      "name": "Chè bánh lọt lá dứa",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "82678379181d8fb73abcd314e9d7ebae2e24ad95d14ae5c5fd9c144bdff210f5",
+      "specifications": [
+        {
+          "label": "Thành phần",
+          "value": "Bánh lọt lá dứa, nước đường và nước cốt dừa"
+        },
+        {
+          "label": "Quy cách",
+          "value": "Bánh và nước ăn kèm đóng riêng"
+        }
+      ]
+    },
+    {
+      "id": "01a2a899-aa94-758d-8a39-185c8ca4fab1",
+      "name": "Bánh rán mặn",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "60b4fd4b53a69f637989af8e8caa45a4355b43a150b412951b8ea6e9230d20be",
+      "specifications": [
+        {
+          "label": "Quy cách",
+          "value": "10 chiếc/phần"
+        },
+        {
+          "label": "Loại bánh",
+          "value": "Bánh rán nhân mặn"
+        }
+      ]
+    },
+    {
+      "id": "01a2a899-c520-75ab-9822-681bb3a7f2f3",
+      "name": "Bánh tét chuối đậu nếp xào cốt dừa",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "e7611e426a6daea8e7b6acfa2ebc5ad832ca216cff0a71465bbcdfb5dbd32554",
+      "specifications": [
+        {
+          "label": "Khối lượng mỗi đòn",
+          "value": "Khoảng 500–550 g"
+        },
+        {
+          "label": "Quy cách",
+          "value": "Hai đòn bánh tét ngọt"
+        }
+      ]
+    },
+    {
+      "id": "01a2a899-d9ca-7c90-97ba-e8c853d0c2fc",
+      "name": "Tủ quần áo 2 m × 1,6 m",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "a247921535f2b240ff7c3534991de9bb8118a0052973c1cea0c57a9e562efeae",
+      "specifications": [
+        {
+          "label": "Kích thước công bố",
+          "value": "2 m × 1,6 m"
+        },
+        {
+          "label": "Bên trong",
+          "value": "Thanh treo và các ngăn chứa"
+        }
+      ]
+    },
+    {
+      "id": "01a2a899-f8e7-74fa-a01e-03a8f97cd6c9",
+      "name": "Tủ trang điểm có gương và ngăn kéo",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "b2bbffdf1cf59ada03aa02125bb656e591126624f547f3dade95ef4fdfb28674",
+      "specifications": [
+        {
+          "label": "Màu sắc",
+          "value": "Đen"
+        },
+        {
+          "label": "Cấu tạo",
+          "value": "Gương chữ nhật, hai khoang cánh mở và ngăn kéo giữa"
+        }
+      ]
+    },
+    {
+      "id": "01a2a89a-28b0-7a58-8eaf-03a10ae05bc1",
+      "name": "Tủ quần áo vân gỗ dài 1,45 m",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "58852212b9e270a27e276b499ba003aebfebda8f1558e0d3b30fb5d894e33226",
+      "specifications": [
+        {
+          "label": "Chiều dài / chiều cao",
+          "value": "1,45 m / 1 m"
+        },
+        {
+          "label": "Tình trạng",
+          "value": "Có vết dán và dấu sử dụng"
+        }
+      ]
+    },
+    {
+      "id": "01a2a89a-45c3-74ef-8c2a-5a5adf90d1fc",
+      "name": "Bàn trang điểm trắng kèm ghế",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "4d19435876a72b7fc3e01d1c6012bc6f2431527870fa64ae1d89b518aa075df8",
+      "specifications": [
+        {
+          "label": "Cấu hình",
+          "value": "Bàn trang điểm kèm ghế"
+        },
+        {
+          "label": "Kiểu gương",
+          "value": "Dáng vòm"
+        }
+      ]
+    },
+    {
+      "id": "01a2a89a-86dd-7804-bfdb-8c921ab9ff50",
+      "name": "Đầm dài cổ vuông tay bèo màu be",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "e5b7da2b4001838d8e012b53f1ede8d430e60c37865b2717b30e6099f82954b1",
+      "specifications": [
+        {
+          "label": "Kiểu dáng",
+          "value": "Cổ vuông, tay bèo ngắn, thân váy dài"
+        },
+        {
+          "label": "Màu sắc",
+          "value": "Be"
+        }
+      ]
+    },
+    {
+      "id": "01a2a89a-a06c-78d9-bb40-7620af9ebfbe",
+      "name": "Cá tầm nguyên con",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "5b590a2cc92bebf118ad7dbff0ff2bf25afce19eb5062993e18dc0db3e7fac25",
+      "specifications": [
+        {
+          "label": "Dạng bán",
+          "value": "Cá nguyên con"
+        },
+        {
+          "label": "Đơn vị tính",
+          "value": "Một con, không tính theo kg"
+        }
+      ]
+    },
+    {
+      "id": "01a2a89a-ba80-71e3-a079-3b6f6213f495",
+      "name": "Thịt ba rọi kho trứng cút",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "2c08e92449dd818eea1f404b11ea175071b3fb6ac5ceb8418539d3fbe2eb8494",
+      "specifications": [
+        {
+          "label": "Nguyên liệu chính",
+          "value": "Thịt ba rọi và trứng cút"
+        },
+        {
+          "label": "Quy cách",
+          "value": "Một phần món kho"
+        }
+      ]
+    },
+    {
+      "id": "01a2a89a-da44-7ffb-8783-e29dcb2cfff4",
+      "name": "Bánh muffin socola",
+      "itemType": "PRODUCT",
+      "merchantId": "33333333-3333-4333-8333-333333333333",
+      "descriptionSha256": "dc2b23132b5be5ed3f24e09b6b9787aa149bf150a0265e6091dd3f4d7c66f237",
+      "specifications": [
+        {
+          "label": "Quy cách",
+          "value": "4 bánh/phần"
+        },
+        {
+          "label": "Hương vị",
+          "value": "Socola"
+        }
+      ]
     }
   ]
 }
