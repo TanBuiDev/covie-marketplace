@@ -5,7 +5,7 @@ import { StorefrontShellServer } from '@/components/enterprise/StorefrontShellSe
 const DEFAULT_SITE_TITLE =
   'CoVie — Chợ Việt quanh bạn · Mua sắm, Dịch vụ & Thanh lý địa phương';
 const DEFAULT_META_DESCRIPTION =
-  'Chợ Việt hiện đại kết nối sản phẩm tươi sạch, đồ thanh lý chọn lọc và dịch vụ tận nơi từ các cửa hàng đã xác minh quanh khu vực của bạn.';
+  'Chợ Việt hiện đại kết nối sản phẩm tươi sạch, đồ thanh lý chọn lọc và dịch vụ tận nơi từ các cửa hàng quanh khu vực của bạn.';
 const DEFAULT_OG_TITLE = 'CoVie — Chợ Việt quanh bạn';
 
 function resolveSafeUrl(candidate: string | undefined | null, fallback: string): URL {
@@ -27,7 +27,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const seo = cms?.seo;
   const fallbackBase = process.env.COVIE_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001';
   const siteTitle = seo?.siteTitle?.trim() || DEFAULT_SITE_TITLE;
-  const metaDescription = seo?.metaDescription?.trim() || DEFAULT_META_DESCRIPTION;
+  const storedMetaDescription = seo?.metaDescription?.trim();
+  const metaDescription = storedMetaDescription === 'Khám phá thực phẩm tươi sạch, tạp hóa, đồ thanh lý chọn lọc và dịch vụ tận nơi từ các cửa hàng địa phương đã xác minh trên CoVie.'
+    ? 'Khám phá thực phẩm tươi sạch, tạp hóa, đồ thanh lý chọn lọc và dịch vụ tận nơi từ các cửa hàng địa phương trên CoVie.'
+    : storedMetaDescription || DEFAULT_META_DESCRIPTION;
   const ogTitle = seo?.ogTitle?.trim() || DEFAULT_OG_TITLE;
   const ogDescription = seo?.ogDescription?.trim() || metaDescription;
   const canonicalUrl = seo?.canonicalBaseUrl?.trim();

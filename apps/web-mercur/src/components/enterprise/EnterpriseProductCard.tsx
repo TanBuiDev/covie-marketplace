@@ -186,8 +186,10 @@ export function EnterpriseProductCard({
                     <span className="text-[#555C54]">({rating.reviewCount})</span>
                   </>
                 ) : exampleScore != null ? (
-                  <span data-testid="card-example-rating" className="text-[#555C54]" title="Điểm minh họa, không phải nhận xét của người mua">
-                    {exampleScore.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/5 · Đánh giá mẫu
+                  <span data-testid="card-example-rating" className="inline-flex items-center gap-1 text-[#555C54]" aria-describedby="catalog-experience-notice">
+                    <Star className="h-3.5 w-3.5 fill-[#D97706] text-[#D97706]" aria-hidden="true" />
+                    <strong className="tabular-nums text-[#252824]">{exampleScore.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</strong>
+                    <span>· Tham khảo</span>
                   </span>
                 ) : (
                   <span className="text-[#555C54]">Chưa có đánh giá từ người mua</span>

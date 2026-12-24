@@ -46,8 +46,8 @@ test('seller crab description unlocks exact weight grades, rendering product fac
 test('3 cross-merchant seeds: example text follows actual seller copy, never merged into it',()=>{
   assert.deepEqual(alt.map(s=>s.id.slice(-3)),['662','665','666']);
   for(const row of alt){const original=input(row,row.expectedSellerDescription); const facts=getCatalogDescriptionFacts(original);
-    assert.ok(facts.sample);assert.equal(facts.sample.label,'Thông tin minh họa');assert.equal(original.description,row.expectedSellerDescription);
-    const html=render(facts);assert.ok(html.includes('Thông tin minh họa'));assert.ok(html.includes(row.description));
+    assert.ok(facts.sample);assert.equal(facts.sample.label,'Đặc điểm và quy cách');assert.equal(original.description,row.expectedSellerDescription);
+    const html=render(facts);assert.ok(html.includes('Đặc điểm và quy cách'));assert.ok(html.includes(row.description));
     assert.equal(getCatalogDescriptionFacts({...original,description:original.description+'!'}),undefined);
     assert.equal(getCatalogDescriptionFacts({...original,merchant:{id:'someone-else'}}),undefined);
   }

@@ -51,11 +51,11 @@ test('seed includes all 61 allowlisted product/service IDs with 62 unique writte
 });
 test('crab detail discloses example authors and stars without customer verification or reputation', () => {
   const html = renderExampleReviews(fixture.items[crab]);
-  assert.match(html, /Đánh giá mẫu/);
-  assert.match(html, /không phải nhận xét của khách đã mua/);
-  assert.match(html, /không tính vào điểm sản phẩm/);
-  assert.equal((html.match(/Nhân vật mẫu:/g) || []).length, 2);
-  assert.equal((html.match(/\(mẫu\)/g) || []).length, 2);
+  assert.match(html, /Nhận xét tham khảo/);
+  assert.match(html, /aria-describedby="catalog-experience-notice"/);
+  for(const row of fixture.items[crab]) assert.ok(html.includes(row.persona));
+  assert.equal((html.match(/trên 5 sao/g) || []).length, 2);
+  assert.doesNotMatch(html, /Đánh giá mẫu|Nhân vật mẫu:|\(mẫu\)|CoVie biên soạn/);
   assert.doesNotMatch(html, /Đã mua hàng|verifiedPurchase|aggregateRating|reviewCount/);
 });
 test('unknown items show no sample block', () => {

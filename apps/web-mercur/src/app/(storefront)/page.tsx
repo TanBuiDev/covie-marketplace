@@ -73,6 +73,10 @@ export default async function HomePage() {
   );
   const siteNoticeBlock = cmsBlocksBySlot.get('SITE_NOTICE') || null;
   const heroBlock = cmsBlocksBySlot.get('HERO_TOP') || null;
+  const storedHeroSubtitle = heroBlock?.subtitle;
+  const heroSubtitle = storedHeroSubtitle === 'Khám phá thực phẩm tươi sạch, đồ thanh lý chọn lọc và dịch vụ tận nơi từ các cửa hàng đã xác minh ngay gần bạn.'
+    ? 'Khám phá thực phẩm tươi sạch, đồ thanh lý chọn lọc và dịch vụ tận nơi từ các cửa hàng ngay gần bạn.'
+    : storedHeroSubtitle;
   const collectionBlock = cmsBlocksBySlot.get('HOME_COLLECTION') || null;
 
   const rawMaxItems = collectionBlock?.configJson?.maxItems;
@@ -206,8 +210,8 @@ export default async function HomePage() {
               className="mt-2.5 max-w-[490px] text-[14px] leading-relaxed text-[#555C54] sm:text-[15px] lg:mt-3.5 lg:text-[16px]"
               data-testid="cms-hero-subtitle"
             >
-              {heroBlock?.subtitle ||
-                'Khám phá thực phẩm tươi sạch, đồ thanh lý chọn lọc và dịch vụ tận nơi từ các cửa hàng đã xác minh ngay gần bạn.'}
+              {heroSubtitle ||
+                'Khám phá thực phẩm tươi sạch, đồ thanh lý chọn lọc và dịch vụ tận nơi từ các cửa hàng ngay gần bạn.'}
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2.5 lg:mt-6">
               <Link
@@ -249,11 +253,11 @@ export default async function HomePage() {
           </div>
           <div className="flex items-center gap-2.5">
             <BadgeCheck className="h-5 w-5 text-[#047857]" strokeWidth={1.75} aria-hidden="true" />
-            <span>Cửa hàng đã xác minh</span>
+            <span>Gian hàng địa phương</span>
           </div>
           <div className="flex items-center gap-2.5">
             <Lock className="h-5 w-5 text-[#047857]" strokeWidth={1.75} aria-hidden="true" />
-            <span>Thanh toán an toàn</span>
+            <span>Quy trình đặt hàng rõ ràng</span>
           </div>
         </div>
       </section>

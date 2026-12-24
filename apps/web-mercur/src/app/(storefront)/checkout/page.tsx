@@ -409,7 +409,7 @@ function CheckoutInner() {
           </div>
 
           {/* Right Summary & Commit */}
-          <aside className="rounded-[22px] border border-[#DEDAD1] bg-white p-6 shadow-xs lg:sticky lg:top-[132px] lg:col-span-5">
+          <aside className="rounded-[22px] border border-[#DEDAD1] bg-white p-6 shadow-xs lg:sticky lg:top-[164px] lg:col-span-5">
             <h2 className="text-[18px] font-bold text-[#252824]">Xác nhận thanh toán</h2>
             <p className="mt-1 text-[13px] text-[#555C54]">
               Kiểm tra tổng tiền và phí giao nhận theo khu vực trước khi xác nhận đặt đơn.

@@ -517,6 +517,9 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
 
   return (
     <div className="sticky top-0 z-40 bg-[#FAF8F4]">
+      <div id="catalog-experience-notice" data-testid="catalog-experience-notice" className="flex min-h-8 items-center border-b border-[#DEDAD1] bg-[#E6F3EB] px-3 py-1 text-center text-[12px] font-medium leading-4 text-[#284A39] md:h-8 md:justify-center">
+        <p>Bản trải nghiệm · Tồn kho và nhận xét tham khảo có dữ liệu mô phỏng. Không thực hiện giao dịch thật.</p>
+      </div>
       <header
         data-seamless-home={hideBottomBorder ? 'true' : 'false'}
         className={`border-b bg-[#FAF8F4] transition-[border-color] duration-200 motion-reduce:transition-none ${
@@ -1252,7 +1255,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
             data-testid="enterprise-mega-menu-backdrop"
             data-state={menuPhase}
             onClick={() => beginCloseMenu(true)}
-            className="covie-megamenu-backdrop fixed inset-x-0 bottom-0 top-[113px] z-30 bg-[rgb(28_30_26/24%)] backdrop-blur-[3px]"
+            className="covie-megamenu-backdrop fixed inset-x-0 bottom-0 top-[145px] z-30 bg-[rgb(28_30_26/24%)] backdrop-blur-[3px]"
           />
         )}
       </header>

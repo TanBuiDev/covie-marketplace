@@ -25,7 +25,7 @@ export async function generateMetadata({
   return {
     title: matched?.name || 'Danh mục sản phẩm',
     description: matched
-      ? `Khám phá ${matched.name} chính hãng từ các cửa hàng đã xác minh gần bạn trên CoVie.`
+      ? `Khám phá ${matched.name} từ các cửa hàng gần bạn trên CoVie.`
       : undefined,
     alternates: {
       canonical: `/categories/${encodeURIComponent(slug)}`,

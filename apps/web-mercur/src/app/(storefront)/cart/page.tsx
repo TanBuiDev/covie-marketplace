@@ -149,7 +149,7 @@ export default function CartPage() {
             ))}
           </div>
 
-          <aside className="rounded-[22px] border border-[#DEDAD1] bg-[#FAF8F4] p-6 lg:sticky lg:top-[136px] lg:col-span-4">
+          <aside className="rounded-[22px] border border-[#DEDAD1] bg-[#FAF8F4] p-6 lg:sticky lg:top-[168px] lg:col-span-4">
             <h2 className="text-[18px] font-bold text-[#252824]">Tóm tắt đơn hàng</h2>
             <div className="mt-4 space-y-2.5 text-[14px]">
               <div className="flex justify-between text-[#555C54]">

@@ -14,8 +14,8 @@ export function EnterpriseFooter() {
             </span>
           </Link>
           <p className="max-w-md text-[13px] leading-relaxed text-[#555C54]">
-            Chợ Việt hiện đại — khám phá và giao dịch sản phẩm tươi sạch, đồ thanh lý chọn lọc và
-            dịch vụ tận nơi cùng các cửa hàng địa phương đã xác minh quanh bạn.
+            Chợ Việt hiện đại — khám phá sản phẩm tươi sạch, đồ thanh lý chọn lọc và
+            dịch vụ tận nơi cùng các cửa hàng địa phương quanh bạn.
           </p>
         </div>
 

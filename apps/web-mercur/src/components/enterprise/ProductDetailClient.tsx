@@ -76,7 +76,7 @@ export function ProductDetailClient({
     ensureFavoriteHydrated,
     toggleFavorite
   } = useStorefront();
-  const sampleAverage = exampleReviews.length ? (exampleReviews.reduce((sum, row) => sum + row.score, 0) / exampleReviews.length).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : null;
+  const sampleAverage = exampleReviews.length ? (exampleReviews.reduce((sum, row) => sum + row.score, 0) / exampleReviews.length).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
   const variantGroupLabelId = useId();
   const [justAddedPrimary, setJustAddedPrimary] = useState(false);
   const [togglingFav, setTogglingFav] = useState(false);
@@ -235,7 +235,7 @@ export function ProductDetailClient({
           )}
         </div>
         {/* 2. Sticky Buybox Card (2nd on mobile right under image, sticky right col on desktop) */}
-        <aside className="order-2 lg:sticky lg:top-[132px] lg:col-span-5 lg:row-span-2">
+        <aside className="order-2 lg:sticky lg:top-[164px] lg:col-span-5 lg:row-span-2">
           <div className="rounded-[22px] border border-[#DEDAD1] bg-white p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <span
@@ -249,7 +249,7 @@ export function ProductDetailClient({
               >
                 {listingModeLabel}
               </span>
-              {sample && <span data-testid="pdp-example-stock" className="rounded-md bg-[#F1EEE8] px-2 py-0.5 text-[11px] font-semibold text-[#555C54]">{exampleStock == null ? 'Không nhận đơn' : `Số lượng minh họa: ${exampleStock}`}</span>}
+              {sample && <span aria-describedby="catalog-experience-notice" data-testid="pdp-example-stock" className="rounded-md bg-[#F1EEE8] px-2 py-0.5 text-[11px] font-semibold text-[#555C54]">{exampleStock == null ? 'Không khả dụng' : `Có thể chọn: ${exampleStock}`}</span>}
               {!sample && selectedVariant?.offer && (
                 <span
                   className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
@@ -301,12 +301,16 @@ export function ProductDetailClient({
                   </a>
                 </>
               ) : sampleAverage !== null ? (
-                <span className="text-[#555C54]">Điểm mẫu: {sampleAverage}/5</span>
+                <span className="inline-flex items-center gap-1.5" aria-describedby="catalog-experience-notice">
+                  <Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
+                  <strong className="tabular-nums text-[#252824]">{sampleAverage}/5</strong>
+                  <span className="text-[#555C54]">· Tham khảo</span>
+                </span>
               ) : (
                 <span className="text-[#555C54]">Chưa có đánh giá từ người mua</span>
               )}
               {exampleReviews.length > 0 && (
-                <a href="#sample-reviews" className="text-[#3C5744] underline decoration-[#BBC8BD] underline-offset-2">Xem {exampleReviews.length} đánh giá mẫu</a>
+                <a href="#sample-reviews" className="text-[#3C5744] underline decoration-[#BBC8BD] underline-offset-2">Xem {exampleReviews.length} nhận xét tham khảo</a>
               )}
             </div>
 
@@ -417,7 +421,7 @@ export function ProductDetailClient({
               {sample ? (
                 <div className="flex min-h-12 flex-1 flex-col justify-center rounded-xl bg-[#F1EEE8] px-4 py-2 text-[13px] text-[#555C54]" data-testid="pdp-example-total" aria-live="polite">
                   {activePrice != null && effectiveQuantity > 0 && <strong className="text-[#252824]">Tạm tính: {formatVnd(activePrice * effectiveQuantity)}</strong>}
-                  <span>Chỉ xem trước · Không nhận đơn</span>
+                  <span>Chỉ xem trước</span>
                 </div>
               ) : <button
                 type="button"
@@ -855,11 +859,17 @@ export function ProductDetailClient({
       {/* Customer Reviews Section */}
       <section
         id="reviews"
-        className="mt-16 border-t border-[#DEDAD1] pt-12"
+        className="mt-16 scroll-mt-[190px] border-t border-[#DEDAD1] pt-12"
       >
-        <h2 className="text-[24px] font-bold tracking-[-0.025em] text-[#252824]">Đánh giá khách hàng</h2>
+        <h2 className="text-[24px] font-bold tracking-[-0.025em] text-[#252824]">Đánh giá</h2>
 
+        {reviews.items.length === 0 && reviews.reviewCount === 0 && exampleReviews.length > 0 ? (
+          <div className="mt-4">
+            <CatalogExampleReviews rows={exampleReviews} average={sampleAverage} />
+          </div>
+        ) : <>
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          {reviews.reviewCount > 0 && <h3 className="sr-only">Đánh giá của người mua</h3>}
           <div className="lg:col-span-4">
             <div className="text-[13px] font-semibold text-[#555C54]">Điểm trung bình</div>
             {reviews.reviewCount > 0 ? (
@@ -962,7 +972,8 @@ export function ProductDetailClient({
             )}
           </div>
         </div>
-        <CatalogExampleReviews rows={exampleReviews} />
+        <CatalogExampleReviews rows={exampleReviews} average={sampleAverage} />
+        </>}
       </section>
 
       {/* Deduplicated Discovery Suggestions (never repeats items already shown in Same-Shop section) */}
