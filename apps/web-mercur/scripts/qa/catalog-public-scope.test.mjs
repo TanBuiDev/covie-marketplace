@@ -31,3 +31,23 @@ test('public catalogue GET cursor, temporary-only retry, leaf category and inval
  calls=[];responses=[{status:200,body:result}];await fetchCatalogItemsForCategory({id:'cat',children:[]},{cursor:'leaf'});assert.equal(calls[0].u.searchParams.get('categoryId'),'cat');assert.equal(calls[0].u.searchParams.get('cursor'),'leaf');
  calls=[];responses=[{status:200,body:result},{status:200,body:result}];page=await fetchCatalogItemsForCategory({id:'parent',children:[{id:'child'}]},{cursor:'not-for-child'});assert.equal(calls.length,2);assert(calls.every(c=>!c.u.searchParams.has('cursor')));assert.equal(page.items.length,1);
 });
+
+test('technology rail links to the real root once and preserves all twelve legacy cards',()=>{
+ const {getHomeCategoryTiles,resolveCategoryImage}=load('covie-api.ts');
+ const category=(slug)=>({id:slug,slug,name:slug,catalogType:'PRODUCT',children:[]});
+ const leaves=['mon-nau-chin-an-lien','banh-ngot-trang-mieng','rau-cu-qua-huu-co','gao-ngu-coc-sach','trai-cay-dac-san','tra-sua-ca-phe-pha-san','nuoc-ep-sinh-to-tuoi','tra-bup-ca-phe-hat','cham-soc-nha-cua-giat-xa','do-dung-nha-bep-tien-ich','quan-ao-nam-nu','giay-dep-phu-kien'];
+ const previous={...category('fixture-root'),children:[...leaves.map(category),category('do-an-tuoi-song-so-che'),category('rau-cu-qua-huu-co')]};
+ const technology={...category('cong-nghe'),children:['linh-kien-may-tinh','may-tinh-laptop','luu-tru','man-hinh','thiet-bi-ngoai-vi','thiet-bi-mang'].map(category)};
+ assert.deepEqual(getHomeCategoryTiles([previous]).map(c=>c.slug),leaves);
+ for(const roots of [[previous,technology],[technology,previous]]) {
+   const tiles=getHomeCategoryTiles(roots).map(c=>c.slug);
+   assert.deepEqual(tiles,[...leaves.slice(0,2),'cong-nghe',...leaves.slice(2)]);
+ }
+ assert.deepEqual(getHomeCategoryTiles([technology]).map(c=>c.slug),['cong-nghe']);
+ const images=[technology,...technology.children].map(c=>resolveCategoryImage(c.slug,c.catalogType));
+ assert.equal(new Set(images).size,7);
+ for(const src of images) {
+   assert.match(src,/^\/studio\/cat-tech-[a-z]+\.svg$/);
+   assert.match(readFileSync(new URL('../../public'+src,import.meta.url),'utf8'),/<svg\b/);
+ }
+});

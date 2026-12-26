@@ -19,7 +19,7 @@ import {
   fetchPublicStorefrontCms,
   getCanonicalRootCategories,
   ItemRatingSummary,
-  resolveCategoryVisual,
+  getHomeCategoryTiles,
 } from '@/lib/covie-api';
 import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { discoveryAreaLabel, isPublicBrowseScope } from '@/lib/covie-areas';
@@ -137,18 +137,7 @@ export default async function HomePage() {
   }
   const uniqueMerchants = Array.from(merchantsMap.values());
 
-  // Deduplicated photo-backed leaf categories for Shop by Category rail (zero repeated or blank placeholder tiles)
-  const seenPhotoSrcs = new Set<string>();
-  const categoryTiles = canonicalCategories
-    .flatMap((c) => (c.children && c.children.length > 0 ? c.children : [c]))
-    .filter((cat) => {
-      if (cat.slug === 'do-an-tuoi-song-so-che') return false;
-      const visual = resolveCategoryVisual(cat.slug, cat.catalogType);
-      if (visual.type !== 'photo') return false;
-      if (seenPhotoSrcs.has(visual.src)) return false;
-      seenPhotoSrcs.add(visual.src);
-      return true;
-    });
+  const categoryTiles = getHomeCategoryTiles(canonicalCategories);
 
   const avgRatingOverall =
     allVerifiedReviews.length > 0
@@ -265,7 +254,7 @@ export default async function HomePage() {
       </section>
 
       {/* 3. Shop by Category Rail (Canonical taxonomy only) */}
-      <CategoryCarousel title="Khám phá theo danh mục" categories={categoryTiles.slice(0, 12)} />
+      <CategoryCarousel title="Khám phá theo danh mục" categories={categoryTiles} />
 
       <ShoppingResume/>
       {/* 4. Shop by Need 3-Column Editorial Cards (aligned directly in Mercur section rhythm) */}

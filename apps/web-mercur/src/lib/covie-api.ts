@@ -385,6 +385,15 @@ export type CategoryVisual =
   | { type: 'icon'; iconKey: 'shoes' | 'pet' | 'fruit'; subtitle: string };
 
 const CATEGORY_VISUAL_BY_SLUG: Record<string, CategoryVisual> = {
+  // Local artwork: the same assets work without external requests in the rail and navigation.
+  'cong-nghe': { type: 'photo', src: '/studio/cat-tech-technology.svg' },
+  'linh-kien-may-tinh': { type: 'photo', src: '/studio/cat-tech-components.svg' },
+  'may-tinh-laptop': { type: 'photo', src: '/studio/cat-tech-laptops.svg' },
+  'luu-tru': { type: 'photo', src: '/studio/cat-tech-storage.svg' },
+  'man-hinh': { type: 'photo', src: '/studio/cat-tech-displays.svg' },
+  'thiet-bi-ngoai-vi': { type: 'photo', src: '/studio/cat-tech-peripherals.svg' },
+  'thiet-bi-mang': { type: 'photo', src: '/studio/cat-tech-network.svg' },
+
   // Ẩm thực & Món ngon (3 distinct food visuals)
   'am-thuc-mon-ngon': { type: 'photo', src: '/studio/cat-cooked-meal.jpg' },
   'do-an-tuoi-song-so-che': { type: 'photo', src: '/studio/need-fresh.jpg' },
@@ -437,6 +446,25 @@ export function resolveCategoryVisual(slug?: string, catalogType?: string): Cate
   }
   if (s.includes('thanh-ly')) return { type: 'photo', src: '/studio/item-shelf.png' };
   return { type: 'photo', src: '/studio/item-produce.png' };
+}
+
+/** Keep the original editorial selection; add one technology entrance, not six near-identical tiles. */
+export function getHomeCategoryTiles(roots: CovieCategory[]): CovieCategory[] {
+  const technology = roots.find((cat) => cat.slug === 'cong-nghe');
+  const seen = new Set<string>();
+  const tiles = roots
+    .filter((cat) => cat !== technology)
+    .flatMap((cat) => cat.children?.length ? cat.children : [cat])
+    .filter((cat) => {
+      if (cat.slug === 'do-an-tuoi-song-so-che') return false;
+      const visual = resolveCategoryVisual(cat.slug, cat.catalogType);
+      if (visual.type !== 'photo' || seen.has(visual.src)) return false;
+      seen.add(visual.src);
+      return true;
+    })
+    .slice(0, 12);
+  if (technology) tiles.splice(2, 0, technology);
+  return tiles;
 }
 
 export function resolveCategoryImage(slug?: string, catalogType?: string): string {

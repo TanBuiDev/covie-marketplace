@@ -149,7 +149,12 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
   const areaTriggerRef = useRef<HTMLButtonElement>(null);
   const areaMenuRef = useRef<HTMLDivElement>(null);
 
-  const navCategories = useMemo(() => categories.slice(0, 6), [categories]);
+  // Keep the six existing desktop slots and a dedicated technology entry, regardless of taxonomy order.
+  const navCategories = useMemo(() => {
+    const technology = categories.find((cat) => cat.slug === 'cong-nghe');
+    const primary = categories.filter((cat) => cat !== technology).slice(0, 6);
+    return technology ? [...primary, technology] : primary;
+  }, [categories]);
   const activeCategory = useMemo(
     () => navCategories.find(c => c.id === activeCatId) || null,
     [navCategories, activeCatId]
@@ -1223,7 +1228,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                         </Link>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+                      <div className={`grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3 ${activeItems.length === 6 ? 'xl:grid-cols-6' : 'lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6'}`}>
                         {activeItems.map((sub, idx) => (
                           <Link
                             key={sub.id}
@@ -1308,7 +1313,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
             Tất cả sản phẩm &amp; dịch vụ
           </Link>
 
-          {navCategories.map(cat => {
+          {categories.map(cat => {
             const hasChildren = Boolean(cat.children && cat.children.length > 0);
             const isExpanded = mobileExpandedId === cat.id;
             const shortLabel = getShortCategoryNavLabel(cat.slug, cat.name);
