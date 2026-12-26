@@ -268,9 +268,7 @@ export function ProductDetailClient({
                     ? isResale
                       ? 'Còn hàng'
                       : 'Sẵn sàng tại chi nhánh'
-                    : isResale
-                      ? 'Đã bán'
-                      : 'Tạm hết hàng'}
+                    : 'Tạm hết hàng'}
                 </span>
               )}
             </div>
@@ -457,9 +455,7 @@ export function ProductDetailClient({
                         ? 'Đã thêm yêu cầu · Chờ cửa hàng xác nhận'
                         : 'Đã thêm vào giỏ'
                       : !selectedVariant?.offer?.available
-                        ? isResale
-                          ? 'Món này đã bán'
-                          : 'Tạm hết hàng'
+                        ? 'Tạm hết hàng'
                         : isService
                           ? 'Thêm dịch vụ vào giỏ'
                           : 'Thêm vào giỏ'}

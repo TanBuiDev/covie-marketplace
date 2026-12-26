@@ -66,6 +66,14 @@ if(process.argv.includes('--fixture')){
     await page.setViewportSize({width:1440,height:900});
     await page.goto(origin+'/categories',{timeout:120000});await expect(notice).toHaveCount(0);await expect(page.locator('#catalog-data-disclosure')).toContainText('dữ liệu mô phỏng');
     await page.goto(origin+'/products/ordinary',{timeout:120000});await expect(page.getByTestId('pdp-example-total')).toHaveCount(0);await expect(page.getByTestId('pdp-add-to-cart')).toBeDisabled();await expect(page.getByTestId('pdp-add-to-cart')).toHaveText('Tạm hết hàng');
+    // Zero sellable stock is not evidence of a completed resale transaction.
+    await page.goto(origin+'/products/'+resale.id,{timeout:120000});
+    const resaleBox=page.getByRole('complementary').filter({has:page.getByRole('heading',{name:resale.name,exact:true})});
+    await expect(resaleBox.getByText('Tạm hết hàng',{exact:true})).toHaveCount(2); // badge + CTA
+    await expect(resaleBox.getByTestId('pdp-add-to-cart')).toHaveText('Tạm hết hàng');
+    await expect(resaleBox.getByTestId('pdp-add-to-cart')).toBeDisabled();
+    await expect(resaleBox.getByRole('textbox',{name:'Số lượng '+resale.name})).toBeDisabled();
+    await expect(page.getByText(/đã bán/i)).toHaveCount(0);
     await page.goto(origin+'/products/'+real.id,{timeout:120000});await expect(page.getByTestId('pdp-add-to-cart')).toBeEnabled();await expect(page.getByText('Còn 48 tại chi nhánh',{exact:true})).toBeVisible();await expect(page.getByTestId('pdp-rating')).toContainText('3.0/5');await expect(page.getByTestId('pdp-rating')).toContainText('(1 đánh giá)');await expect(page.getByText('Đã mua hàng',{exact:true})).toHaveCount(1);await expect(page.getByTestId('catalog-reference-reviews')).toHaveCount(0);await expect(page.getByRole('heading',{name:'Đánh giá từ người mua',exact:true})).toBeVisible();await expect(notice).toHaveCount(0);
     await page.goto(origin+'/products/'+id,{timeout:120000});await expect(notice).toHaveCount(0);await expect(page.getByTestId('pdp-rating')).toContainText('4,5/5');await expect(page.getByRole('button',{name:'Thông tin về số lượng'})).toBeVisible();await expect(page.getByRole('heading',{name:'Đánh giá',exact:true})).toHaveCount(1);
     assert.deepEqual(writes,[]);assert.deepEqual(await (await fetch(origin+'/api/v1/test-writes')).json(),[]);
