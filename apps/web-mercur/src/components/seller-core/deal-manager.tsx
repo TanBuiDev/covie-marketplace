@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -10,6 +10,7 @@ import { formatVnd } from '@/lib/covie-api';
 import { benefit, date, kinds, rule, type Deal, type Kind } from '@/lib/deals';
 
 import { sellerApi } from './seller-api';
+import { demoFormNow, dealDateIso, demoSaleWindowValid, isDemoSaleDraft, visibleDemoItems } from '@/lib/demo-sale-policy';
 
 type Draft = {
   discountType: string;
@@ -32,7 +33,7 @@ type Report = {
   saved: number;
   cancelled: number;
 };
-type Dashboard = { enabled: boolean; deals: Deal[]; reports: Report[] };
+type Dashboard = { enabled: boolean; deals: Deal[]; reports: Report[]; demoSaleOnly?: boolean; allowedItemIds?: string[] };
 const labels: Record<string, string> = {
   ACTIVE: 'Đang chạy',
   ENDED: 'Hết hạn',
@@ -42,14 +43,17 @@ const labels: Record<string, string> = {
 const input = 'block w-full min-w-0 rounded-lg border border-stone-300 bg-white p-2 text-sm text-stone-900';
 const local = (value?: string) =>
   value ? new Date(Date.parse(value) + 7 * 3600000).toISOString().slice(0, 16) : '';
-const iso = (v: string) => (v ? new Date(v + ':00+07:00').toISOString() : null);
 
-export function DealManager({ merchant, drafts }: { merchant: string; drafts: Draft[] }) {
+
+export function DealManager({ merchant, drafts, onDemoSaleOnly }: { merchant: string; drafts: Draft[]; onDemoSaleOnly?: (demo: boolean) => void }) {
   const [data, set] = useState<Dashboard>();
   const [items, list] = useState<Item[]>([]);
   const [revision, reload] = useState(0);
   const [draftId, pick] = useState('');
   const [kind, choose] = useState<Kind>('VOUCHER');
+  const demo = data?.demoSaleOnly === true;
+  const effectiveKind: Kind = demo ? 'SALE' : kind;
+  const [now, setNow] = useState(() => demoFormNow());
   const [start, from] = useState('');
   const [end, to] = useState('');
   const [quantity, change] = useState(2);
@@ -57,8 +61,13 @@ export function DealManager({ merchant, drafts }: { merchant: string; drafts: Dr
   const [busy, lock] = useState(false);
   const [error, fail] = useState('');
   const [stopping, confirm] = useState('');
-  const selected = drafts.find(d => d.id === draftId && d.status === 'DRAFT');
-  const scoped = ['SALE', 'BULK', 'COMBO'].includes(kind);
+  const selectableDrafts = drafts.filter(d => d.status === 'DRAFT' && (!demo || isDemoSaleDraft(d)));
+  const selected = selectableDrafts.find(d => d.id === draftId);
+  const scoped = ['SALE', 'BULK', 'COMBO'].includes(effectiveKind);
+  const availableItems = demo ? visibleDemoItems(items, data?.allowedItemIds) : items;
+  const itemIds = demo ? (ids.length === 1 && availableItems.some(it => it.id === ids[0]) ? ids : []) : ids;
+  const validWindow = !demo || demoSaleWindowValid(start, end, now);
+  const demoReady = !demo || (!!selected && itemIds.length === 1 && validWindow);
   const refresh = () => reload(v => v + 1);
   useEffect(() => {
     const c = new AbortController();
@@ -69,14 +78,16 @@ export function DealManager({ merchant, drafts }: { merchant: string; drafts: Dr
       if (c.signal.aborted) return;
       if (!d.ok || !d.data) return fail(d.error || 'Không tải được chương trình.');
       set(d.data);
+      onDemoSaleOnly?.(d.data.demoSaleOnly === true);
+      setNow(demoFormNow());
       if (i.ok && i.data) {
         list(i.data.filter(it => it.listingStatus === 'ACTIVE'));
         fail('');
       } else fail('Chưa tải được danh sách mặt hàng.');
     });
     return () => c.abort();
-  }, [merchant, revision]);
-  if (!data) return <p role="status">{error || 'Đang tải khuyến mãi…'}</p>;
+  }, [merchant, revision, onDemoSaleOnly]);
+  if (!data) return <div role="status">{error || 'Đang tải khuyến mãi…'} {error && <Button type="button" variant="text" onClick={refresh}>Thử lại</Button>}</div>;
   if (!data.enabled) return <p>Chế độ bản nháp. Chưa bật áp dụng tại thanh toán.</p>;
   const reports = new Map(data.reports.map(r => [r.dealId, r]));
   const totals = data.reports.reduce(
@@ -97,11 +108,42 @@ export function DealManager({ merchant, drafts }: { merchant: string; drafts: Dr
     refresh();
     toast.success('Đã dừng chương trình.');
   }
+  async function launch(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!selected || busy) return;
+    if (demo && (!isDemoSaleDraft(selected) || itemIds.length !== 1 || !availableItems.some(it => it.id === itemIds[0]) ||
+        !demoSaleWindowValid(start, end, demoFormNow()))) {
+      setNow(demoFormNow());
+      toast.error('Kiểm tra bản nháp DEMO, một sản phẩm được duyệt và thời hạn tối đa 14 ngày.');
+      return;
+    }
+    lock(true);
+    const r = await sellerApi(merchant, '/deals', {
+      method: 'POST',
+      body: {
+        draftId: selected.id,
+        version: selected.version,
+        kind: effectiveKind,
+        startsAt: dealDateIso(start),
+        endsAt: dealDateIso(end),
+        minQuantity: effectiveKind === 'BULK' ? quantity : 1,
+        itemIds: scoped ? itemIds : []
+      }
+    });
+    lock(false);
+    if (!r.ok) return toast.error(r.error || 'Không thể phát hành chương trình.');
+    toast.success('Đã phát hành chương trình.');
+    pick('');
+    from('');
+    to('');
+    select([]);
+    refresh();
+  }
   return (
     <div className="space-y-4 text-sm text-stone-900">
       <section className="space-y-4 rounded-2xl border bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold">Phát hành từ bản nháp · Môi trường thử nghiệm</h2>
+          <h2 className="text-base font-bold">{demo ? "Phát hành SALE · Demo giới hạn" : "Phát hành từ bản nháp · Môi trường thử nghiệm"}</h2>
           <Link
             className="font-semibold text-emerald-800 underline"
             href={'/deals?merchantId=' + merchant}
@@ -113,34 +155,13 @@ export function DealManager({ merchant, drafts }: { merchant: string; drafts: Dr
           Tạo bản nháp ở bên dưới rồi chọn điều kiện và thời hạn. Khi phát hành, chương trình dùng bản sao cố
           định. Xóa bản nháp không dừng chương trình đã phát hành.
         </p>
+        {demo && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-950" data-testid="demo-sale-policy">
+          Chỉ phát hành SALE tự động cho một sản phẩm được máy chủ duyệt còn hàng, giảm 1–30%, đơn tối thiểu 0 ₫, thời hạn tối đa 14 ngày, mã DEMO- và tên bắt đầu bằng DEMO. Cửa hàng tài trợ 100%; không dùng voucher hay cấu hình thanh toán thật.
+        </p>}
         {error && <p role="alert">{error}</p>}
         <form
           className="space-y-4"
-          onSubmit={async e => {
-            e.preventDefault();
-            if (!selected || busy) return;
-            lock(true);
-            const r = await sellerApi(merchant, '/deals', {
-              method: 'POST',
-              body: {
-                draftId: selected.id,
-                version: selected.version,
-                kind,
-                startsAt: iso(start),
-                endsAt: iso(end),
-                minQuantity: kind === 'BULK' ? quantity : 1,
-                itemIds: scoped ? ids : []
-              }
-            });
-            lock(false);
-            if (!r.ok) return toast.error(r.error || 'Không thể phát hành chương trình.');
-            toast.success('Đã phát hành chương trình.');
-            pick('');
-            from('');
-            to('');
-            select([]);
-            refresh();
-          }}
+          onSubmit={launch}
         >
           <div className="grid min-w-0 gap-3 md:grid-cols-2">
             <label className="min-w-0">
@@ -151,15 +172,13 @@ export function DealManager({ merchant, drafts }: { merchant: string; drafts: Dr
                 value={selected?.id || ''}
                 onChange={e => {
                   pick(e.target.value);
-                  const draft = drafts.find(d => d.id === e.target.value);
+                  const draft = selectableDrafts.find(d => d.id === e.target.value);
                   from(local(draft?.startsAt));
                   to(local(draft?.endsAt));
                 }}
               >
                 <option value="">Chọn mã và mức giảm</option>
-                {drafts
-                  .filter(d => d.status === 'DRAFT')
-                  .map(d => (
+                {selectableDrafts.map(d => (
                     <option
                       key={d.id}
                       value={d.id}
@@ -173,13 +192,15 @@ export function DealManager({ merchant, drafts }: { merchant: string; drafts: Dr
               Loại ưu đãi
               <select
                 className={input}
-                value={kind}
+                value={effectiveKind}
+                disabled={demo}
+                data-testid="deal-kind-select"
                 onChange={e => {
                   choose(e.target.value as Kind);
                   select([]);
                 }}
               >
-                {Object.entries(kinds).map(([key, label]) => (
+                {Object.entries(kinds).filter(([key]) => !demo || key === "SALE").map(([key, label]) => (
                   <option
                     value={key}
                     key={key}
@@ -195,7 +216,7 @@ export function DealManager({ merchant, drafts }: { merchant: string; drafts: Dr
                 className={input}
                 type="datetime-local"
                 value={start}
-                onChange={e => from(e.target.value)}
+                onChange={e => { from(e.target.value); setNow(demoFormNow()); }}
               />
             </label>
             <label className="min-w-0">
@@ -205,10 +226,10 @@ export function DealManager({ merchant, drafts }: { merchant: string; drafts: Dr
                 required
                 type="datetime-local"
                 value={end}
-                onChange={e => to(e.target.value)}
+                onChange={e => { to(e.target.value); setNow(demoFormNow()); }}
               />
             </label>
-            {kind === 'BULK' && (
+            {effectiveKind === 'BULK' && (
               <label>
                 Số lượng tối thiểu
                 <input
@@ -225,20 +246,22 @@ export function DealManager({ merchant, drafts }: { merchant: string; drafts: Dr
           </div>
           {scoped && (
             <fieldset className="max-h-60 overflow-auto rounded-xl border p-3">
-              <legend>Mặt hàng áp dụng · {ids.length}/12</legend>
+              <legend>Mặt hàng áp dụng · {itemIds.length}/{demo ? 1 : 12}</legend>
               <p className="pb-2 text-xs">
-                {kind === 'COMBO' ? 'Chọn ít nhất hai món.' : 'Không chọn để áp dụng toàn cửa hàng.'}
+                {demo ? 'Bắt buộc chọn đúng một sản phẩm được máy chủ duyệt.' : effectiveKind === 'COMBO' ? 'Chọn ít nhất hai món.' : 'Không chọn để áp dụng toàn cửa hàng.'}
               </p>
-              {items.map(it => (
+              {demo && availableItems.length === 0 && <p role="status" className="text-xs text-stone-600">Chưa có sản phẩm hợp lệ để phát hành SALE demo.</p>}
+              {availableItems.map(it => (
                 <label
                   key={it.id}
                   className="flex min-h-9 cursor-pointer gap-2 py-2"
                 >
                   <input
-                    type="checkbox"
-                    checked={ids.includes(it.id)}
-                    disabled={ids.length >= 12 && !ids.includes(it.id)}
-                    onChange={e => select(e.target.checked ? [...ids, it.id] : ids.filter(v => v !== it.id))}
+                    type={demo ? 'radio' : 'checkbox'}
+                    name={demo ? 'demo-sale-item' : undefined}
+                    checked={itemIds.includes(it.id)}
+                    disabled={!demo && itemIds.length >= 12 && !itemIds.includes(it.id)}
+                    onChange={e => select(demo ? [it.id] : e.target.checked ? [...ids, it.id] : ids.filter(v => v !== it.id))}
                   />
                   {it.name}
                 </label>
@@ -248,14 +271,18 @@ export function DealManager({ merchant, drafts }: { merchant: string; drafts: Dr
           <div className="rounded-xl bg-emerald-50 p-4 text-emerald-950">
             {selected && (
               <p className="mb-1 font-bold">
-                {benefit({ ...selected, kind })} · Đơn từ {formatVnd(selected.minOrderVnd)}
+                {benefit({ ...selected, kind: effectiveKind })} · Đơn từ {formatVnd(selected.minOrderVnd)}
               </p>
             )}
-            {rule(kind, quantity)}{' '}
-            {kind === 'SHIPPING' && 'Ưu đãi này thay mức giảm trên bản nháp bằng toàn bộ phí giao hàng.'}
+            {rule(effectiveKind, quantity)}{' '}
+            {effectiveKind === 'SHIPPING' && 'Ưu đãi này thay mức giảm trên bản nháp bằng toàn bộ phí giao hàng.'}
           </div>
+          {demo && !demoReady && <p role="status" className="text-xs text-amber-900" data-testid="demo-sale-blocker">
+            {!selected ? 'Tạo hoặc chọn bản nháp hợp lệ theo phạm vi demo.' : itemIds.length !== 1 ? 'Chọn một sản phẩm hợp lệ.' : 'Chọn giờ kết thúc sau giờ bắt đầu và trong giới hạn 14 ngày.'}
+          </p>}
           <Button
-            disabled={busy || !selected || (kind === 'COMBO' && ids.length < 2)}
+            data-testid="seller-deal-launch"
+            disabled={busy || !selected || !demoReady || (effectiveKind === 'COMBO' && ids.length < 2)}
             type="submit"
             className="rounded-xl bg-emerald-700 text-white disabled:opacity-50"
           >

@@ -1,7 +1,8 @@
 'use client';
 
 import {DealManager} from '@/components/seller-core/deal-manager'
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { DEMO_MIN_PERCENT, DEMO_MAX_PERCENT, isDemoSaleDraft } from '@/lib/demo-sale-policy';
 import { MagnifyingGlass, Plus, Tag, Trash } from '@medusajs/icons';
 import { toast } from 'sonner';
 import { clientApi, formatVnd } from '@/lib/covie-api';
@@ -41,6 +42,18 @@ export default function SellerPromotionsPage() {
   const [discountType, setDiscountType] = useState<'PERCENT' | 'FIXED_VND'>('PERCENT');
   const [discountValue, setDiscountValue] = useState('10');
   const [minOrderVnd, setMinOrderVnd] = useState('100000');
+  const merchantScope = `${merchantId ?? ''}:${scopeVersion}`;
+  const [draftScope, setDraftScope] = useState('');
+  const [launchMode, setLaunchMode] = useState<{ scope: string; demo: boolean }>();
+  const [demoDiscountValue, setDemoDiscountValue] = useState('');
+  const policyLoaded = launchMode?.scope === merchantScope;
+  const demoSaleOnly = policyLoaded && launchMode.demo;
+  const currentDrafts = draftScope === merchantScope ? drafts : [];
+  const onDemoSaleOnly = useCallback((demo: boolean) => setLaunchMode({ scope: merchantScope, demo }), [merchantScope]);
+  const chosenType = demoSaleOnly ? 'PERCENT' : discountType;
+  const chosenDiscount = demoSaleOnly ? demoDiscountValue : discountValue;
+  const chosenMinimum = demoSaleOnly ? '0' : minOrderVnd;
+  const validDemoDraft = !demoSaleOnly || isDemoSaleDraft({ code, title, discountType: chosenType, discountValue: Number(chosenDiscount), minOrderVnd: Number(chosenMinimum) });
   const [saving, setSaving] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -52,27 +65,28 @@ export default function SellerPromotionsPage() {
       signal: controller.signal,
     }).then((res) => {
       if (!active) return;
-      if (res.ok && Array.isArray(res.data)) setDrafts(res.data);
+      if (res.ok && Array.isArray(res.data)) { setDrafts(res.data); setDraftScope(merchantScope); }
       setLoading(false);
     });
     return () => {
       active = false;
       controller.abort();
     };
-  }, [merchantId, scopeVersion, refreshTick]);
+  }, [merchantId, merchantScope, refreshTick]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!merchantId) return;
+    if (!merchantId || saving || !policyLoaded) return;
+    if (!validDemoDraft) { toast.error('Bản nháp demo phải có mã DEMO-, tên DEMO, giảm 1–30% và đơn tối thiểu 0 ₫.'); return; }
     setSaving(true);
     const res = await clientApi<PromotionDraft>(`/merchants/${merchantId}/promotion-drafts`, {
       method: 'POST',
       body: {
         code: code.trim().toUpperCase(),
         title: title.trim(),
-        discountType,
-        discountValue: Number(discountValue) || 0,
-        minOrderVnd: Number(minOrderVnd) || 0,
+        discountType: chosenType,
+        discountValue: Number(chosenDiscount) || 0,
+        minOrderVnd: Number(chosenMinimum) || 0,
       },
     });
     setSaving(false);
@@ -83,6 +97,7 @@ export default function SellerPromotionsPage() {
     toast.success('Đã lưu bản nháp khuyến mãi do cửa hàng tài trợ.');
     setCode('');
     setTitle('');
+    setDemoDiscountValue('');
     setRefreshTick((t) => t + 1);
   };
 
@@ -99,7 +114,7 @@ export default function SellerPromotionsPage() {
     setRefreshTick((t) => t + 1);
   };
 
-  const filtered = drafts.filter((d) => {
+  const filtered = currentDrafts.filter((d) => {
     if (!search.trim()) return true;
     const q = search.trim().toLowerCase();
     return d.code.toLowerCase().includes(q) || d.title.toLowerCase().includes(q);
@@ -115,7 +130,7 @@ export default function SellerPromotionsPage() {
           subtitle="Cửa hàng tự tài trợ 100% ưu đãi. Ngân sách sàn 0 ₫."
         />
 
-        {merchantId&&<DealManager key={merchantId} merchant={merchantId} drafts={drafts}/>}
+        {merchantId&&<DealManager key={merchantScope} merchant={merchantId} drafts={currentDrafts} onDemoSaleOnly={onDemoSaleOnly}/>}
         <MercurContainer>
           <form
             onSubmit={handleCreate}
@@ -128,6 +143,10 @@ export default function SellerPromotionsPage() {
             >
               <Plus className="h-4 w-4" style={{ color: 'var(--ms-brand)' }} /> Tạo bản nháp khuyến mãi mới
             </h2>
+            {!policyLoaded && <p role="status" className="text-xs text-stone-600">Đang kiểm tra phạm vi phát hành từ máy chủ trước khi lưu bản nháp.</p>}
+            {demoSaleOnly && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-950" data-testid="demo-draft-policy">
+              Bản nháp SALE demo: chỉ giảm phần trăm từ 1–30%, không yêu cầu đơn tối thiểu. Đặt mã bắt đầu DEMO- và tên bắt đầu DEMO. Chọn sản phẩm và thời gian khi phát hành; lưu nháp không kích hoạt ưu đãi.
+            </p>}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <label
@@ -141,7 +160,7 @@ export default function SellerPromotionsPage() {
                   id="promo-code"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
-                  placeholder="CHOXANH10"
+                  placeholder={demoSaleOnly ? "DEMO-..." : "CHOXANH10"}
                   required
                   className="h-9 w-full rounded-md border px-3 font-mono text-[13px] uppercase"
                   style={{
@@ -163,7 +182,7 @@ export default function SellerPromotionsPage() {
                   id="promo-title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Giảm 10% đơn thực phẩm cuối tuần"
+                  placeholder={demoSaleOnly ? "DEMO · Tên chương trình" : "Giảm 10% đơn thực phẩm cuối tuần"}
                   required
                   className="h-9 w-full rounded-md border px-3 text-[13px]"
                   style={{
@@ -183,7 +202,8 @@ export default function SellerPromotionsPage() {
                 </label>
                 <select
                   id="promo-type"
-                  value={discountType}
+                  value={chosenType}
+                  disabled={demoSaleOnly}
                   onChange={(e) => setDiscountType(e.target.value as 'PERCENT' | 'FIXED_VND')}
                   className="h-9 w-full rounded-md border px-3 text-[13px]"
                   style={{
@@ -193,7 +213,7 @@ export default function SellerPromotionsPage() {
                   }}
                 >
                   <option value="PERCENT">Phần trăm (%)</option>
-                  <option value="FIXED_VND">Số tiền cố định (₫)</option>
+                  {!demoSaleOnly && <option value="FIXED_VND">Số tiền cố định (₫)</option>}
                 </select>
               </div>
               <div>
@@ -207,9 +227,10 @@ export default function SellerPromotionsPage() {
                 <input
                   id="promo-val"
                   type="number"
-                  min={1}
-                  value={discountValue}
-                  onChange={(e) => setDiscountValue(e.target.value)}
+                  min={DEMO_MIN_PERCENT}
+                  max={demoSaleOnly ? DEMO_MAX_PERCENT : undefined}
+                  value={chosenDiscount}
+                  onChange={(e) => demoSaleOnly ? setDemoDiscountValue(e.target.value) : setDiscountValue(e.target.value)}
                   required
                   className="h-9 w-full rounded-md border px-3 text-[13px]"
                   style={{
@@ -231,7 +252,8 @@ export default function SellerPromotionsPage() {
                   id="promo-min"
                   type="number"
                   min={0}
-                  value={minOrderVnd}
+                  value={chosenMinimum}
+                  disabled={demoSaleOnly}
                   onChange={(e) => setMinOrderVnd(e.target.value)}
                   className="h-9 w-full rounded-md border px-3 text-[13px]"
                   style={{
@@ -244,7 +266,7 @@ export default function SellerPromotionsPage() {
             </div>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || !policyLoaded || !validDemoDraft}
               data-testid="seller-promo-save-btn"
               className="inline-flex h-9 items-center gap-1.5 rounded-md px-4 text-[13px] font-medium text-white disabled:opacity-50"
               style={{ backgroundColor: 'var(--ms-brand)' }}
