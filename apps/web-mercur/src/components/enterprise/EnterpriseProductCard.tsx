@@ -5,7 +5,7 @@ import { isPublicBrowseScope } from '@/lib/covie-areas';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Check, Heart, ShoppingCart, Star } from 'lucide-react';
+import { ArrowRight, Check, Heart, ShoppingCart, Star, Zap } from 'lucide-react';
 import {
   clientApi,
   CovieCatalogItem,
@@ -20,6 +20,9 @@ import exampleScores from '@/lib/catalog-example-review-scores.json';
 import { CatalogDataInfo } from './CatalogExampleReviews';
 import { homeCardImageProps } from '@/lib/home-card-images';
 import { useStorefront } from './StorefrontContext';
+import { catalogProductHref } from '@/lib/catalog-promotion';
+import { useCatalogPromotion } from '@/lib/use-catalog-promotion';
+import styles from './promotional-product-card.module.css';
 
 interface EnterpriseProductCardProps {
   item: CovieCatalogItem;
@@ -67,7 +70,12 @@ export function EnterpriseProductCard({
   const inStock = 'inStock' in item && typeof item.inStock === 'boolean' ? item.inStock : undefined;
   const exampleScore = rating?.reviewCount === 0 && Object.hasOwn(exampleScores, item.id)
     ? (exampleScores as Record<string, number>)[item.id] : null;
-  const openDetail = isService || sample || inStock === undefined;
+  const promotion = useCatalogPromotion(!sample && !isService && inStock !== false && item.locationId && item.variantId ? item.promotion : null, item.priceFrom);
+  const isPromotional = promotion !== null;
+  const productHref = catalogProductHref(item.id, item.locationId, item.variantId);
+  // Exact location+variant is bound to a sale card. Navigate instead of adding
+  // an arbitrary cheaper base-price variant; PDP checks availability again.
+  const openDetail = isPromotional || isService || sample || inStock === undefined;
   const detailLabel = isService ? 'Chọn gói' : 'Xem sản phẩm';
   const badgeClass = isService
     ? 'bg-white/95 text-[#065F46] border border-[#DEDAD1]/80'
@@ -81,12 +89,14 @@ export function EnterpriseProductCard({
     if (adding || openDetail || !inStock) return;
     setAdding(true);
     const detailRes = await clientApi<CovieItemDetail>(
-      `/catalog/items/${encodeURIComponent(item.id)}?lat=${activeArea.lat}&lng=${activeArea.lng}`
+      `/catalog/items/${encodeURIComponent(item.id)}?lat=${activeArea.lat}&lng=${activeArea.lng}${item.locationId && item.variantId ? '&locationId=' + encodeURIComponent(item.locationId) : ''}`
     );
     const availableVariants = (detailRes.data?.variants || []).filter((v) => v.offer?.available);
-    const lowestVar = availableVariants
-      .slice()
-      .sort((a, b) => (a.offer?.price?.amount ?? Infinity) - (b.offer?.price?.amount ?? Infinity))[0];
+    const lowestVar = item.locationId && item.variantId
+      ? (detailRes.data?.resolvedLocation?.id === item.locationId
+        ? availableVariants.find(v => v.id === item.variantId)
+        : undefined)
+      : availableVariants.slice().sort((a, b) => (a.offer?.price?.amount ?? Infinity) - (b.offer?.price?.amount ?? Infinity))[0];
 
     const locVarId = lowestVar?.offer?.locationVariantId;
     if (locVarId) {
@@ -96,7 +106,7 @@ export function EnterpriseProductCard({
         setTimeout(() => setJustAdded(false), 1600);
       }
     } else {
-      router.push(`/products/${item.id}`);
+      router.push(productHref);
     }
     setAdding(false);
   };
@@ -116,11 +126,12 @@ export function EnterpriseProductCard({
   return (
     <article
       data-testid="enterprise-product-card"
-      className="group relative flex flex-col justify-between overflow-hidden rounded-[20px] border border-[#DEDAD1] bg-white transition-colors duration-150 hover:border-[#797F75]/65"
+      className={`group relative flex flex-col justify-between overflow-hidden rounded-[20px] border border-[#DEDAD1] bg-white transition-colors duration-150 hover:border-[#797F75]/65${isPromotional ? ' ' + styles.card : ''}`}
+      data-promotion={isPromotional ? 'active' : undefined}
     >
       {/* 1. Full-bleed 4:3 Image -> 2. Name -> 3. Fulfillment/Booking -> 4. Secondary Meta */}
       <Link
-        href={`/products/${item.id}`}
+        href={productHref}
         onClick={() => {
           if (typeof window !== 'undefined') {
             sessionStorage.setItem(
@@ -131,18 +142,45 @@ export function EnterpriseProductCard({
         }}
         className="block flex-1"
       >
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F1EEE8]">
+        <div className={`relative aspect-[4/3] w-full overflow-hidden bg-[#F1EEE8]${isPromotional ? " " + styles.media : ""}`}>
           <img
             {...homeCardImageProps(imgSrc, imageSizes)}
             alt=""
             aria-hidden="true"
-            className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
+            className={`h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]${isPromotional ? " " + styles.image : ""}`}
           />
           {badgeLabel && <span
-            className={`absolute left-3 top-3 inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-semibold shadow-[0_1px_3px_rgba(37,40,36,0.1)] backdrop-blur-xs ${badgeClass}`}
+            className={`absolute left-3 top-3 inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-semibold shadow-[0_1px_3px_rgba(37,40,36,0.1)] backdrop-blur-xs ${badgeClass}${isPromotional ? " " + styles.lowerBadge : ""}`}
           >
             {badgeLabel}
           </span>}
+          {promotion && <>
+            <span className={styles.ribbon} data-testid="promo-ribbon">
+              <span className={styles.ribbonFace}><Zap className={styles.bolt} size={16} fill="currentColor" aria-hidden="true" /> Ưu đãi</span>
+            </span>
+            <span className={styles.seal} data-testid="promo-percentage" aria-label={promotion.percent > 0 ? `Giảm ${promotion.percent}%` : 'Giảm dưới 1%'}>
+              <svg viewBox="0 0 100 84" aria-hidden="true" className={styles.sealShape}>
+                <path d="M50 5 Q56 0 64 8 Q70 13 78 11 Q87 11 88 22 Q89 29 96 34 Q102 42 95 49 Q90 55 90 65 Q90 73 81 73 Q71 72 65 78 Q56 88 49 80 Q42 74 33 80 Q24 83 20 74 Q17 67 8 64 Q0 59 6 51 Q11 42 4 35 Q0 27 9 22 Q19 17 20 10 Q23 2 33 8 Q43 13 50 5Z" fill="#fff2dd" stroke="#eda75d" strokeWidth="3" />
+                <path d="M50 5 Q56 0 64 8 Q70 13 78 11 Q87 11 88 22 Q89 29 96 34 Q102 42 95 49 Q90 55 90 65 Q90 73 81 73 Q71 72 65 78 Q56 88 49 80 Q42 74 33 80 Q24 83 20 74 Q17 67 8 64 Q0 59 6 51 Q11 42 4 35 Q0 27 9 22 Q19 17 20 10 Q23 2 33 8 Q43 13 50 5Z" fill="none" stroke="#fffafb" strokeWidth="1.5" transform="translate(3 2.5) scale(.94)"/>
+              </svg>
+              <strong>{promotion.percent > 0 ? `−${promotion.percent}%` : '<1%'}</strong>
+            </span>
+          </>}
+
+        </div>
+
+        <div className="px-4 pt-3.5">
+          {/* Reserve 2-line min-height so 1-line & 2-line titles share identical alignment across a row */}
+          <h3 className="line-clamp-2 min-h-[44px] text-[15px] leading-[22px] font-medium tracking-[-0.005em] text-[#252824] transition-colors duration-150 group-hover:text-[#047857]">
+            {item.name}
+          </h3>
+
+          <p className="mt-1 line-clamp-1 text-[13px] leading-5 text-[#555C54]">
+            {fulfillmentLine}
+          </p>
+
+        </div>
+      </Link>
           <button
             type="button"
             onClick={handleToggleFavorite}
@@ -161,20 +199,6 @@ export function EnterpriseProductCard({
               aria-hidden="true"
             />
           </button>
-        </div>
-
-        <div className="px-4 pt-3.5">
-          {/* Reserve 2-line min-height so 1-line & 2-line titles share identical alignment across a row */}
-          <h3 className="line-clamp-2 min-h-[44px] text-[15px] leading-[22px] font-medium tracking-[-0.005em] text-[#252824] transition-colors duration-150 group-hover:text-[#047857]">
-            {item.name}
-          </h3>
-
-          <p className="mt-1 line-clamp-1 text-[13px] leading-5 text-[#555C54]">
-            {fulfillmentLine}
-          </p>
-
-        </div>
-      </Link>
       <div className="px-4">
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[13px] leading-5 text-[#555C54]">
             <span className="truncate">{secondaryMeta}</span>
@@ -206,20 +230,28 @@ export function EnterpriseProductCard({
       </div>
 
       {/* Aligned Price + Action Baseline */}
-      <div className="mt-3.5 flex items-end justify-between gap-2 border-t border-[#DEDAD1]/80 px-4 py-3.5">
+      <div className={`mt-3.5 flex items-end justify-between gap-2 border-t border-[#DEDAD1]/80 px-4 py-3.5${isPromotional ? " " + styles.priceArea : ""}`}>
         <div className="min-w-0">
-          <span className="block text-[11px] font-medium text-[#555C54]">Giá từ</span>
-          <span className="block text-[18px] leading-6 font-bold tracking-[-0.02em] tabular-nums text-[#252824]">
-            {formatVnd(item.priceFrom?.amount)}
-          </span>
+          {promotion ? (
+            <div className={styles.prices} data-testid="promo-price-info" title="Ưu đãi tự động khi thanh toán cho 1 sản phẩm">
+              <del className={styles.original}><span className="sr-only">Giá gốc </span>{formatVnd(promotion.original)}</del>
+              <strong className={styles.salePrice}><span className="sr-only">Giá ưu đãi </span>{formatVnd(promotion.discounted)}</strong>
+              <span className={styles.saving} aria-label={`Tiết kiệm ${formatVnd(promotion.saving)} khi thanh toán`}><span className={styles.savingLabel}>Tiết kiệm </span><span className={styles.savingCompact}>Bớt </span>{formatVnd(promotion.saving)}/sp</span>
+            </div>
+          ) : <>
+            <span className="block text-[11px] font-medium text-[#555C54]">Giá từ</span>
+            <span className="block text-[18px] leading-6 font-bold tracking-[-0.02em] tabular-nums text-[#252824]">
+              {formatVnd(item.priceFrom?.amount)}
+            </span>
+          </>}
         </div>
 
         {openDetail ? (
           <Link
-            href={`/products/${item.id}`}
+            href={productHref}
             aria-label={`${detailLabel}: ${item.name}`}
             data-testid={isService ? 'card-choose-package' : 'card-view-product'}
-            className="inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#86C9A5] bg-[#E6F3EB] px-3.5 text-[13px] font-semibold text-[#065F46] transition-colors duration-150 hover:border-[#047857] hover:bg-[#047857] hover:text-white"
+            className={`inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#86C9A5] bg-[#E6F3EB] px-3.5 text-[13px] font-semibold text-[#065F46] transition-colors duration-150 hover:border-[#047857] hover:bg-[#047857] hover:text-white${isPromotional ? " " + styles.cta : ""}`}
           >
             <span>{detailLabel}</span>
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -250,6 +282,7 @@ export function EnterpriseProductCard({
             )}
           </button>
         )}
+        {isPromotional && <svg viewBox="0 0 320 8" preserveAspectRatio="none" aria-hidden="true" className={styles.wave}><path d="M0 5 C75 -1 116 9 182 7 S267 0 320 1 V8 H0Z" fill="currentColor" /></svg>}
       </div>
     </article>
   );

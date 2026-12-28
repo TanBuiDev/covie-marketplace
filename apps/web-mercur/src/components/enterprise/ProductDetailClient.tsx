@@ -47,6 +47,7 @@ import { CatalogDataInfo, CatalogExampleReviews } from './CatalogExampleReviews'
 import type { CatalogExampleReview } from '@/lib/catalog-example-reviews';
 import { EnterpriseProductCard } from './EnterpriseProductCard';
 import { useStorefront } from './StorefrontContext';
+import { useCatalogPromotion } from '@/lib/use-catalog-promotion';
 
 import type { CatalogDescriptionFacts } from '@/lib/covie/catalog-description-facts';
 import { CatalogDescriptionDetails } from './CatalogDescriptionDetails';
@@ -142,6 +143,10 @@ export function ProductDetailClient({
   const effectiveQuantity = Math.min(quantity, Math.max(0, maxQuantity));
 
   const activePrice = selectedVariant?.offer?.price?.amount ?? null;
+  const selectedPromotion = useCatalogPromotion(
+    !sample && !isService && selectedVariant?.offer?.available ? selectedVariant.offer.promotion : null,
+    selectedVariant?.offer?.price
+  );
   const prepMinutes = selectedVariant?.offer?.preparationTimeMinutes;
   const dist = isPublicBrowseScope(activeArea) ? null : formatDistance(item.resolvedLocation?.distanceMeters);
   const compRate = completionRatePercent(item.merchant.reputation?.completionRateBasisPoints);
@@ -321,7 +326,15 @@ export function ProductDetailClient({
               className="mt-4 text-[26px] font-bold tabular-nums tracking-[-0.02em] text-[#252824]"
               data-testid="pdp-active-price"
             >
-              {formatVnd(activePrice)}
+              {selectedPromotion ? (
+                <>
+                  <del className="mr-2 text-sm font-medium text-[#555C54]" aria-label={`Giá gốc ${formatVnd(selectedPromotion.original)}`}>{formatVnd(selectedPromotion.original)}</del>
+                  <strong className="text-[#b51b25]" data-testid="pdp-promo-price">{formatVnd(selectedPromotion.discounted)}</strong>
+                  <p className="mt-1 text-[13px] font-medium tracking-normal text-[#555C54]" data-testid="pdp-promo-terms">
+                    Tiết kiệm {formatVnd(selectedPromotion.saving)} cho 1 sản phẩm · Ưu đãi tự động áp dụng khi thanh toán
+                  </p>
+                </>
+              ) : formatVnd(activePrice)}
             </div>
 
             {/* Semantic Radiogroup Variant / Package Selector */}
@@ -422,7 +435,7 @@ export function ProductDetailClient({
 
               {sample ? (
                 <div className="flex min-h-12 flex-1 flex-col justify-center rounded-xl bg-[#F1EEE8] px-4 py-2 text-[13px] text-[#555C54]" data-testid="pdp-example-total" aria-live="polite">
-                  {activePrice != null && effectiveQuantity > 0 && <strong className="text-[#252824]">Tạm tính: {formatVnd(activePrice * effectiveQuantity)}</strong>}
+                  {activePrice != null && effectiveQuantity > 0 && <strong className="text-[#252824]">{selectedPromotion ? 'Tạm tính trước ưu đãi: ' : 'Tạm tính: '}{formatVnd(activePrice * effectiveQuantity)}</strong>}
                   <span>Chỉ xem trước</span>
                 </div>
               ) : <button

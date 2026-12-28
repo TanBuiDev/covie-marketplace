@@ -3,6 +3,14 @@ export interface CovieMoney {
   currency: string;
 }
 
+export interface CovieItemPromotion {
+  originalPrice: CovieMoney;
+  promotionalPrice: CovieMoney;
+  startsAt: string;
+  endsAt: string;
+  evaluatedAt: string;
+}
+
 export interface CovieLocationArea {
   id: string;
   parentId?: string | null;
@@ -51,6 +59,10 @@ export interface CovieCatalogItem {
   primaryMedia?: { id?: string; url?: string } | null;
   primaryImage?: { url?: string } | null;
   primaryImageUrl?: string | null;
+  variantId?: string;
+  variantName?: string;
+  locationId?: string;
+  promotion?: CovieItemPromotion | null;
 }
 
 export interface CovieVariantOffer {
@@ -58,6 +70,7 @@ export interface CovieVariantOffer {
   available: boolean;
   price: CovieMoney;
   preparationTimeMinutes?: number;
+  promotion?: CovieItemPromotion | null;
   stockQuantity?: number | null;
 }
 
