@@ -432,6 +432,113 @@ class OrderSnapshotImmutabilityIntegrationTest extends PostgresIntegrationTest {
         return id;
     }
 
+    @Autowired vn.covie.catalog.application.CatalogDetailService catalogDetails;
+    @Autowired vn.covie.catalog.application.CatalogDiscoveryService discovery;
+    @Autowired vn.covie.catalog.application.PublicMerchantCatalogService merchantCatalog;
+    @Autowired vn.covie.engagement.api.ShoppingController shopping;
+    private vn.covie.catalog.api.dto.discovery.CatalogDiscoveryQuery discoveryQuery(Fixture f) {
+        UUID category=jdbc.queryForObject("select primary_category_id from catalog_items where id=?",UUID.class,f.productItemId());
+        return new vn.covie.catalog.api.dto.discovery.CatalogDiscoveryQuery(null,null,null,category,10.8,106.7,null,5000,
+                false,false,null,null,vn.covie.catalog.api.dto.discovery.CatalogSort.NEWEST,24,null);
+    }
+
+    @Test
+    void targetedSaleCardsAndDetailQuoteTheExactBuyableVariantAndCheckoutRevalidates() {
+        var f = seedFixture();
+        var other = seedFixture();
+        var offer = launch(f, DealService.Kind.SALE, List.of(f.productItemId()));
+        var offered = deals.feed(f.merchantId()).offers().getFirst();
+        assertThat(offered.deal().id()).isEqualTo(offer);
+        assertThat(offered.productCards()).hasSize(1);
+        var card = offered.productCards().getFirst();
+        assertThat(card.id()).isEqualTo(f.productItemId());
+        assertThat(card.variantId()).isEqualTo(f.productVariantId());
+        assertThat(card.locationId()).isEqualTo(f.locationId());
+        assertThat(card.priceFrom().amount()).isEqualTo(10000L);
+        assertThat(card.promotion().originalPrice()).isEqualTo(card.priceFrom());
+        assertThat(card.promotion().promotionalPrice().amount()).isEqualTo(9000L);
+        assertThat(card.promotion().evaluatedAt()).isBetween(card.promotion().startsAt(),card.promotion().endsAt());
+
+        var listed = discovery.discover(discoveryQuery(f),1).page();
+        assertThat(listed.totalItems()).isEqualTo(1L);
+        assertThat(listed.items().getFirst().promotion().promotionalPrice()).isEqualTo(card.promotion().promotionalPrice());
+        assertThat(listed.items().getFirst().variantId()).isEqualTo(card.variantId());
+        assertThat(listed.items().getFirst().locationId()).isEqualTo(card.locationId());
+        assertThat(merchantCatalog.list(f.merchantId(),24,null).page().items().stream()
+                .filter(i->i.id().equals(f.productItemId())).findFirst().orElseThrow().promotion().promotionalPrice())
+                .isEqualTo(card.promotion().promotionalPrice());
+
+        assertThat(merchantCatalog.selectedWithPromotions(f.merchantId(),List.of(f.productItemId())).getFirst().promotion().promotionalPrice())
+                .isEqualTo(card.promotion().promotionalPrice());
+        assertThat(shopping.recentItems(List.of(f.productItemId())).getFirst().promotion().promotionalPrice())
+                .isEqualTo(card.promotion().promotionalPrice());
+
+        var extraVariant = UUID.randomUUID();
+        var extraOffer = UUID.randomUUID();
+        jdbc.update("insert into variants(id,catalog_item_id,variant_name,is_default,variant_status,sort_order,created_at,updated_at,version) values (?,?,'Secondary variant',false,'ACTIVE',1,now(),now(),0)", extraVariant,f.productItemId());
+        jdbc.update("insert into location_variants(id,merchant_location_id,variant_id,price,currency_code,is_available,inventory_mode,created_at,updated_at,version) values (?,?,?,6000,'VND',true,'TRACKED',now(),now(),0)",extraOffer,f.locationId(),extraVariant);
+        // Ordinary listing keeps existing baseline and counts; no mismatched $6000 strike-through.
+        var cheaper = discovery.discover(discoveryQuery(f),1).page();
+        assertThat(cheaper.totalItems()).isEqualTo(1L);
+        assertThat(cheaper.items().getFirst().priceFrom().amount()).isEqualTo(6000);
+        assertThat(cheaper.items().getFirst().promotion()).isNull();
+        // Out of stock cheaper variant is not a card price or a discounted quote.
+        var detail = catalogDetails.get(f.productItemId(), f.locationId(), null, null, null);
+        var first = detail.variants().stream().filter(v->v.id().equals(f.productVariantId())).findFirst().orElseThrow();
+        assertThat(first.offer().promotion().promotionalPrice()).isEqualTo(card.promotion().promotionalPrice());
+        assertThat(detail.variants().stream().filter(v->v.id().equals(extraVariant)).findFirst().orElseThrow().offer().promotion()).isNull();
+        assertThat(deals.feed(f.merchantId()).offers().getFirst().productCards().getFirst().variantId()).isEqualTo(f.productVariantId());
+
+        actAs(f.buyerId(),SystemRole.USER);
+        var req = new CheckoutPreviewRequest(CheckoutSourceType.DIRECT,null,
+                List.of(new CheckoutPreviewRequest.DirectItem(f.productOfferId(),1)),FulfillmentMethod.PICKUP,null,PaymentMethod.COD);
+        var preview = previews.preview(req);
+        assertThat(preview.total()).isEqualTo(card.promotion().promotionalPrice().amount());
+        var id = commits.commit(f.buyerId(),preview.checkoutToken()).id();
+        assertThat(reads.detail(id).pricing().promotion().itemDiscount()).isEqualTo(1000);
+        assertThat(reads.detail(id).pricing().subtotal()).isEqualTo(9000L);
+        assertThat(deals.feed(other.merchantId()).offers()).isEmpty();
+
+        // Active interval is half-open, and expired preview tokens cannot buy an outdated quote.
+        var stale = previews.preview(req);
+        var now = clock.now();
+        jdbc.update("update merchant_deals set starts_at=?,ends_at=? where id=?",Timestamp.from(now.minusSeconds(100)),Timestamp.from(now),offer);
+        assertThat(deals.feed(f.merchantId()).offers()).isEmpty();
+        assertThat(catalogDetails.get(f.productItemId(),f.locationId(),null,null,null).variants().stream()
+                .filter(v->v.id().equals(f.productVariantId())).findFirst().orElseThrow().offer().promotion()).isNull();
+        assertThatThrownBy(()->commits.commit(f.buyerId(),stale.checkoutToken())).isInstanceOf(ApiException.class);
+        assertThat(previews.preview(req).promotion()).isNull();
+        jdbc.update("update merchant_deals set starts_at=?,ends_at=? where id=?",Timestamp.from(now.plusSeconds(60)),Timestamp.from(now.plusSeconds(3600)),offer);
+        assertThat(deals.feed(f.merchantId()).offers()).isEmpty();
+        assertThat(previews.preview(req).promotion()).isNull();
+    }
+
+    @Test
+    void conditionalAndFixedDealsKeepHonestOneUnitPrices() {
+        var f=seedFixture();
+        var d=launch(f,DealService.Kind.SALE,List.of(f.productItemId()));
+        var req=new CheckoutPreviewRequest(CheckoutSourceType.DIRECT,null,
+                List.of(new CheckoutPreviewRequest.DirectItem(f.productOfferId(),1)),FulfillmentMethod.PICKUP,null,PaymentMethod.COD);
+        jdbc.update("update merchant_deals set minimum=20000 where id=?",d);
+        var card=deals.feed(f.merchantId()).offers().getFirst().productCards().getFirst();
+        assertThat(card.promotion()).isNull();
+        assertThat(previews.preview(req).promotion()).isNull();
+
+        jdbc.update("update merchant_deals set minimum=0,discount_type='FIXED_VND',discount_value=2500 where id=?",d);
+        var sale=deals.feed(f.merchantId()).offers().getFirst().productCards().getFirst().promotion();
+        assertThat(sale.originalPrice().amount()).isEqualTo(10000);
+        assertThat(sale.promotionalPrice().amount()).isEqualTo(7500);
+        assertThat(previews.preview(req).total()).isEqualTo(7500);
+
+        jdbc.update("update merchant_deals set discount_value=20000 where id=?",d);
+        // Checkout's fixed amount caps at gross, but no unconditional free-item price advertised.
+        assertThat(deals.feed(f.merchantId()).offers().getFirst().productCards().getFirst().promotion()).isNull();
+        assertThat(previews.preview(req).promotion().itemDiscount()).isEqualTo(10000);
+        jdbc.update("update merchant_deals set kind='BULK',min_quantity=2,discount_value=2500 where id=?",d);
+        assertThat(deals.feed(f.merchantId()).offers().getFirst().productCards().getFirst().promotion()).isNull();
+        assertThat(previews.preview(req).promotion()).isNull();
+    }
+
     @Test
     void merchantDiscountsAreScopedRecheckedAndRecorded() {
         var f = seedFixture();

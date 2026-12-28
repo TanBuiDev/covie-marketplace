@@ -137,6 +137,54 @@ public class JdbcPublicMerchantCatalogRepository implements PublicMerchantCatalo
         return jdbc.query(sql, parameters, this::mapItem);
     }
 
+    @Override
+    public List<PromoRow> promotable(UUID merchantId, UUID locationId, List<UUID> ids, int limit) {
+        var p = visibilityParameters(merchantId)
+                .addValue("locationId", locationId, Types.OTHER)
+                .addValue("limit", limit);
+        String scoped = "";
+        if (!ids.isEmpty()) {
+            p.addValue("selectedIds", ids);
+            scoped = "and ci.id in (:selectedIds)";
+        }
+        String sql = """
+                with public_item as (
+                    select distinct on (ci.id)
+                           ci.id as item_id, ci.item_type, ci.listing_kind, ci.name, ci.slug, ci.created_at,
+                           lv.price, lv.currency_code, v.id as variant_id, v.variant_name, ml.id as location_id
+                    from catalog_items ci
+                    join variants v on v.catalog_item_id = ci.id
+                    join location_variants lv on lv.variant_id = v.id
+                    join merchant_locations ml on ml.id = lv.merchant_location_id
+                    left join inventory_balances ib on ib.location_variant_id = lv.id
+                    where ci.merchant_profile_id = :merchantId
+                      and ci.item_type = 'PRODUCT'
+                      and lv.currency_code = 'VND'
+                      and (cast(:locationId as uuid) is null or ml.id = :locationId)
+                      and (lv.inventory_mode = 'UNTRACKED' or
+                           (lv.inventory_mode = 'TRACKED' and coalesce(ib.stock_on_hand - ib.reserved_quantity,0) > 0))
+                      and %s %s
+                    order by ci.id, lv.price asc, lv.id asc
+                ), chosen as (
+                    select * from public_item order by created_at desc, item_id desc limit :limit
+                )
+                select chosen.*, media.id as primary_media_id, media.mime_type as primary_media_mime_type,
+                       media.storage_key as primary_media_storage_key
+                from chosen
+                left join lateral (
+                    select ma.id, ma.mime_type, ma.storage_key
+                    from catalog_item_media cim
+                    join media_assets ma on ma.id = cim.media_asset_id
+                    where cim.catalog_item_id = chosen.item_id and cim.is_primary
+                      and ma.media_status = 'READY' and ma.deleted_at is null
+                    order by cim.sort_order, ma.id limit 1
+                ) media on true
+                order by chosen.created_at desc, chosen.item_id desc
+                """.formatted(PUBLIC_AVAILABILITY, scoped);
+        return jdbc.query(sql, p, (rs, n) -> new PromoRow(mapItem(rs,n), rs.getObject("variant_id",UUID.class),
+                rs.getString("variant_name"), rs.getObject("location_id",UUID.class)));
+    }
+
     private Row mapItem(ResultSet result, int ignored) throws SQLException {
         return new Row(result.getObject("item_id", UUID.class),
                 CatalogItemType.valueOf(result.getString("item_type")),

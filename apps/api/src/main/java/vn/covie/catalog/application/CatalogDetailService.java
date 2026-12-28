@@ -65,6 +65,8 @@ public class CatalogDetailService {
     private final PublicMerchantViewService merchantViews;
     private final MediaUrlResolver mediaUrls;
     private BillingEntitlementService billing;
+    private vn.covie.promotions.application.DealService deals;
+    @Autowired public void setDealPricing(vn.covie.promotions.application.DealService deals) { this.deals=deals; }
 
     @Autowired public void setBillingEntitlements(BillingEntitlementService billing) {
         this.billing = java.util.Objects.requireNonNull(billing);
@@ -111,7 +113,7 @@ public class CatalogDetailService {
         return new CatalogItemDetailResponse(item.getId(), item.getSlug(), item.getItemType(), item.getListingKind(),
                 item.getName(), item.getDescription(), merchantViews.toResponse(merchant),
                 merchantViews.locationResponse(resolution.location(), resolution.distanceMeters(), resolution.source()),
-                media(itemId), optionGroups(itemId), variantResponses(activeVariants, visibleOffers, resolution.location().getId()));
+                media(itemId), optionGroups(itemId), variantResponses(activeVariants, visibleOffers, resolution.location().getId(), merchant.getId(), item.getId()));
     }
 
     private CatalogItemEntity requireVisibleItem(UUID itemId) {
@@ -194,7 +196,7 @@ public class CatalogDetailService {
     }
 
     private List<PublicVariantResponse> variantResponses(List<VariantEntity> activeVariants,
-            List<LocationVariantEntity> visibleOffers, UUID resolvedLocationId) {
+            List<LocationVariantEntity> visibleOffers, UUID resolvedLocationId, UUID merchantId, UUID itemId) {
         Map<UUID, LocationVariantEntity> offersAtResolvedLocation = new HashMap<>();
         for (LocationVariantEntity offer : visibleOffers) {
             if (resolvedLocationId.equals(offer.getMerchantLocationId())) {
@@ -210,6 +212,14 @@ public class CatalogDetailService {
                 availableStock.put(balance.getLocationVariantId(), Math.max(0L, balance.availableQuantity()));
             }
         }
+        Map<UUID,Money> buyablePrices=new HashMap<>();
+        offersAtResolvedLocation.forEach((variantId,offer) -> {
+            if (offer.isAvailable() && (offer.getInventoryMode()!=vn.covie.catalog.model.InventoryMode.TRACKED
+                    || availableStock.getOrDefault(offer.getId(),0L)>0))
+                buyablePrices.put(variantId,new Money(offer.getPrice(),offer.getCurrencyCode()));
+        });
+        var salePrices=deals==null ? Map.<UUID,vn.covie.promotions.application.DealService.ItemPromotion>of()
+                : deals.salePrices(merchantId,itemId,buyablePrices);
         Map<UUID, List<UUID>> optionValuesByVariant = new HashMap<>();
         if (!activeVariants.isEmpty()) {
             for (var association : variantOptions.findAllByIdVariantIdIn(
@@ -223,7 +233,7 @@ public class CatalogDetailService {
             Long stock = offer != null && offer.getInventoryMode() == vn.covie.catalog.model.InventoryMode.TRACKED
                     ? availableStock.getOrDefault(offer.getId(), 0L) : null;
             PublicOfferResponse publicOffer = offer == null ? null : new PublicOfferResponse(offer.getId(),
-                    offer.isAvailable() && (stock == null || stock > 0), new Money(offer.getPrice(), offer.getCurrencyCode()), offer.getPreparationTimeMinutes(), stock);
+                    offer.isAvailable() && (stock == null || stock > 0), new Money(offer.getPrice(), offer.getCurrencyCode()), offer.getPreparationTimeMinutes(), stock,salePrices.get(variant.getId()));
             List<UUID> optionValueIds = optionValuesByVariant.getOrDefault(variant.getId(), List.of());
             return new PublicVariantResponse(variant.getId(), variant.getVariantName(), variant.isDefaultVariant(),
                     optionValueIds, publicOffer);

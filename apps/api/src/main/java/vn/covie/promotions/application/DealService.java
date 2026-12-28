@@ -14,6 +14,10 @@ import vn.covie.catalog.application.PublicMerchantCatalogService;
 import vn.covie.checkout.application.*;
 import vn.covie.merchants.security.*;
 import vn.covie.shared.time.AppClock;
+import vn.covie.shared.money.Money;
+import vn.covie.catalog.api.dto.publicview.PublicMediaResponse;
+import vn.covie.catalog.model.CatalogItemType;
+import vn.covie.catalog.model.ListingKind;
 import vn.covie.shared.web.*;
 
 @Service
@@ -53,8 +57,13 @@ public class DealService {
     }
     public record Report(UUID dealId,long orders,long completed,long revenue,long saved,long cancelled) {}
     public record Dashboard(boolean enabled,List<Deal> deals,List<Report> reports) {}
-    public record Offer(Deal deal,Map<UUID,String> products) {}
-    public record Feed(boolean enabled,List<Offer> offers) {}
+    public record ItemPromotion(Money originalPrice, Money promotionalPrice, Instant startsAt, Instant endsAt,
+            Instant evaluatedAt) {}
+    public record ProductCard(UUID id, CatalogItemType type, ListingKind listingKind, String name, String slug,
+            PublicMediaResponse primaryMedia, Money priceFrom, UUID variantId, String variantName, UUID locationId,
+            ItemPromotion promotion) {}
+    public record Offer(Deal deal,Map<UUID,String> products,List<ProductCard> productCards) {}
+    public record Feed(boolean enabled,List<Offer> offers,Instant serverNow) {}
 
     private static ApiException invalid(String message) {
         return new ApiException(ErrorCode.VALIDATION_FAILED,HttpStatus.UNPROCESSABLE_ENTITY,message);
@@ -131,15 +140,20 @@ public class DealService {
     }
 
     public Feed forLocation(UUID location) {
-        if(!enabled)return new Feed(false,List.of());
+        if(!enabled)return new Feed(false,List.of(),clock.now());
         return db.query("select merchant_profile_id from merchant_locations where id=? and deleted_at is null and location_status='ACTIVE'",
-                (r,i)->r.getObject(1,UUID.class),location).stream().findFirst().map(this::feed)
-                .orElseGet(()->new Feed(true,List.of()));
+                (r,i)->r.getObject(1,UUID.class),location).stream().findFirst().map(m -> feed(m, location))
+                .orElseGet(()->new Feed(true,List.of(),clock.now()));
     }
 
     public Feed feed(UUID merchant) {
-        if(!enabled)return new Feed(false,List.of());
-        var now=Timestamp.from(clock.now());
+        return feed(merchant,null);
+    }
+
+    private Feed feed(UUID merchant, UUID location) {
+        Instant at=clock.now();
+        if(!enabled)return new Feed(false,List.of(),at);
+        var now=Timestamp.from(at);
         var deals=db.query(BASE+" where "+ACTIVE+"""
                 and m.deleted_at is null and m.merchant_status='ACTIVE'
                 and m.moderation_status in ('APPROVED','NOT_REQUIRED')
@@ -152,9 +166,104 @@ public class DealService {
                 for(var it:catalog.selected(d.merchantId,d.itemIds))products.put(it.id(),it.name());
                 if(products.size()!=d.itemIds.size())continue;
             }
-            result.add(new Offer(d,products));
+            var cards = (d.kind==Kind.SALE || !d.itemIds.isEmpty())
+                    ? catalog.promotable(d.merchantId,location,d.itemIds).stream().map(p -> {
+                        var item = p.item();
+                        return new ProductCard(item.id(),item.type(),item.listingKind(),item.name(),item.slug(),
+                                item.primaryMedia(),item.priceFrom(),p.variantId(),p.variantName(),p.locationId(),
+                                salePrice(d,item.id(),item.priceFrom(),at));
+                    }).toList()
+                    : List.<ProductCard>of();
+            result.add(new Offer(d,products,cards));
         }
-        return new Feed(true,result);
+        return new Feed(true,result,at);
+    }
+
+    /** Read-only one-unit, one-order estimate. Checkout still revalidates price, deal and stock. */
+    public Map<UUID,ItemPromotion> salePrices(UUID merchant, UUID itemId, Map<UUID,Money> variantPrices) {
+        if (!enabled || variantPrices.isEmpty()) return Map.of();
+        Instant at=clock.now();
+        var now=Timestamp.from(at);
+        var sales=db.query(BASE+" where d.merchant_id=? and d.kind='SALE' and "+ACTIVE+
+                " order by d.ends_at,d.id",this::row,merchant,now,now);
+        Map<UUID,ItemPromotion> best=new HashMap<>();
+        variantPrices.forEach((variant,price) -> {
+            for (var sale : sales) {
+                var match=salePrice(sale,itemId,price,at);
+                if (match!=null && (!best.containsKey(variant) ||
+                        match.promotionalPrice.amount()<best.get(variant).promotionalPrice.amount())) best.put(variant,match);
+            }
+        });
+        return Map.copyOf(best);
+    }
+
+    public record SummaryCandidate(UUID itemId, UUID merchantId, UUID locationId, Money price) {}
+    public record ListingPromotion(UUID variantId,UUID locationId,ItemPromotion promotion) {}
+    private record MatchedVariant(UUID itemId,UUID merchantId,UUID variantId,UUID locationId,long amount) {}
+
+    /** Annotate already-paged ordinary prices using two bounded, batched reads. */
+    public Map<UUID,ListingPromotion> listingPromotions(List<SummaryCandidate> candidates) {
+        if(!enabled || candidates.isEmpty()) return Map.of();
+        var eligible=candidates.stream().filter(c -> c.price!=null && c.price.amount()>0 && "VND".equals(c.price.currency())).toList();
+        if(eligible.isEmpty())return Map.of();
+        String placeholders=String.join(",",Collections.nCopies(eligible.size(), "(?::uuid,?::uuid,?::uuid,?::bigint)"));
+        List<Object> args=new ArrayList<>();
+        for(var c:eligible){args.add(c.itemId);args.add(c.merchantId);args.add(c.locationId);args.add(c.price.amount());}
+        var matches=db.query("""
+                with requested(item_id,merchant_id,location_id,amount) as (values %s)
+                select distinct on (r.item_id) r.item_id,r.merchant_id,v.id as variant_id,ml.id as location_id,r.amount
+                from requested r
+                join catalog_items ci on ci.id=r.item_id and ci.merchant_profile_id=r.merchant_id
+                    and ci.item_type='PRODUCT' and ci.listing_status='ACTIVE' and ci.moderation_status in ('APPROVED','NOT_REQUIRED') and ci.deleted_at is null
+                join merchant_profiles m on m.id=r.merchant_id and m.merchant_status='ACTIVE'
+                    and m.moderation_status in ('APPROVED','NOT_REQUIRED') and m.deleted_at is null
+                join variants v on v.catalog_item_id=ci.id and v.variant_status='ACTIVE' and v.deleted_at is null
+                join location_variants lv on lv.variant_id=v.id and lv.price=r.amount and lv.currency_code='VND'
+                    and lv.is_available and lv.deleted_at is null
+                join merchant_locations ml on ml.id=lv.merchant_location_id and ml.merchant_profile_id=r.merchant_id
+                    and ml.location_status='ACTIVE' and ml.deleted_at is null
+                    and (r.location_id is null or ml.id=r.location_id)
+                left join inventory_balances ib on ib.location_variant_id=lv.id
+                where lv.inventory_mode='UNTRACKED' or (lv.inventory_mode='TRACKED' and coalesce(ib.stock_on_hand-ib.reserved_quantity,0)>0)
+                order by r.item_id,lv.id
+                """.formatted(placeholders),(r,i)->new MatchedVariant(r.getObject("item_id",UUID.class),
+                r.getObject("merchant_id",UUID.class),r.getObject("variant_id",UUID.class),
+                r.getObject("location_id",UUID.class),r.getLong("amount")),args.toArray());
+        if(matches.isEmpty())return Map.of();
+        Instant at=clock.now();
+        var now=Timestamp.from(at);
+        var merchantIds=matches.stream().map(MatchedVariant::merchantId).distinct().toList();
+        var saleArgs=new ArrayList<Object>(); saleArgs.add(now); saleArgs.add(now); saleArgs.addAll(merchantIds);
+        var allSales=db.query(BASE+" where "+ACTIVE+" and d.kind='SALE' and d.merchant_id in ("+
+                String.join(",",Collections.nCopies(merchantIds.size(),"?"))+") order by d.ends_at,d.id",
+                this::row,saleArgs.toArray());
+        Map<UUID,List<Deal>> byMerchant=new HashMap<>();
+        allSales.forEach(d->byMerchant.computeIfAbsent(d.merchantId,ignored->new ArrayList<>()).add(d));
+        Map<UUID,ListingPromotion> result=new HashMap<>();
+        for(var m:matches){
+            for(var d:byMerchant.getOrDefault(m.merchantId,List.of())){
+                var promo=salePrice(d,m.itemId,new Money(m.amount,"VND"),at);
+                if(promo!=null && (!result.containsKey(m.itemId) ||
+                        promo.promotionalPrice.amount()<result.get(m.itemId).promotion.promotionalPrice.amount()))
+                    result.put(m.itemId,new ListingPromotion(m.variantId,m.locationId,promo));
+            }
+        }
+        return Map.copyOf(result);
+    }
+
+    private static ItemPromotion salePrice(Deal d,UUID itemId,Money price,Instant at) {
+        if (d.kind!=Kind.SALE || !"ACTIVE".equals(d.state) || at.isBefore(d.startsAt) || !at.isBefore(d.endsAt)
+                || d.minQuantity!=1 || (!d.itemIds.isEmpty() && !d.itemIds.contains(itemId))
+                || !"VND".equals(price.currency()) || price.amount()<=0 || price.amount()<d.minimum) return null;
+        long discount=discount(d,price.amount());
+        // Free items are kept as campaign terms rather than advertising a zero checkout price.
+        if (discount<=0 || discount>=price.amount()) return null;
+        return new ItemPromotion(price,new Money(price.amount()-discount,price.currency()),d.startsAt,d.endsAt,at);
+    }
+
+    private static long discount(Deal d,long base) {
+        return d.discountType.equals("PERCENT")?BigInteger.valueOf(base).multiply(BigInteger.valueOf(d.discountValue))
+                .divide(BigInteger.valueOf(100)).longValueExact():Math.min(base,d.discountValue);
     }
 
     public Saving quote(CheckoutCandidate cart,List<RevalidatedCheckoutItem> lines,long gross,Long fee,String code) {
@@ -203,8 +312,7 @@ public class DealService {
                     base+=line.unitPrice()*line.candidateItem().quantity();
             }
         }
-        long off=d.discountType.equals("PERCENT")?BigInteger.valueOf(base).multiply(BigInteger.valueOf(d.discountValue))
-                .divide(BigInteger.valueOf(100)).longValueExact():Math.min(base,d.discountValue);
+        long off=discount(d,base);
         return off+shipping==0?null:new Saving(d.id,d.code,d.title,d.kind,gross,fee,off,shipping);
     }
 

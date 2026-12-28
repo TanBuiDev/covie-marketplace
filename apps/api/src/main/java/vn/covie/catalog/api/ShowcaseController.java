@@ -126,7 +126,7 @@ public class ShowcaseController {
     @Transactional(readOnly = true)
     public Showcase showcase(@PathVariable UUID merchantId) {
         var d = read(merchantId);
-        var items = catalog.selected(merchantId, selected(d));
+        var items = catalog.selectedWithPromotions(merchantId, selected(d));
         var visible = items.stream().map(PublicMerchantCatalogItemResponse::id).toList();
         var filtered = new Design(d.theme, d.featured.stream().filter(visible::contains).toList(),
                 d.collections.stream().map(s -> new Shelf(s.title, s.items.stream().filter(visible::contains).toList()))

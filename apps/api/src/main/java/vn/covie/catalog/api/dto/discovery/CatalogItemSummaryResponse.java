@@ -17,4 +17,10 @@ public record CatalogItemSummaryResponse(
         PublicMediaResponse primaryMedia,
         PublicMerchantSummary merchant,
         ResolvedMerchantLocationResponse resolvedLocation,
-        Money priceFrom) {}
+        Money priceFrom, UUID variantId, UUID locationId,
+        vn.covie.promotions.application.DealService.ItemPromotion promotion) {
+    public CatalogItemSummaryResponse(UUID id,CatalogItemType type,ListingKind listingKind,String name,String slug,
+            PublicMediaResponse primaryMedia,PublicMerchantSummary merchant,ResolvedMerchantLocationResponse resolvedLocation,Money priceFrom) {
+        this(id,type,listingKind,name,slug,primaryMedia,merchant,resolvedLocation,priceFrom,null,null,null);
+    }
+}

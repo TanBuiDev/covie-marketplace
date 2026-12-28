@@ -34,6 +34,8 @@ public class CatalogDiscoveryService {
     private final CatalogCursorCodec cursors;
     private final AppClock clock;
     private final MediaUrlResolver urls;
+    private vn.covie.promotions.application.DealService deals;
+    @org.springframework.beans.factory.annotation.Autowired public void setDealPricing(vn.covie.promotions.application.DealService deals) { this.deals=deals; }
 
     public CatalogDiscoveryService(CatalogDiscoveryRepository repository, LocationContextResolver contexts,
             AppClock clock, MediaUrlResolver urls) {
@@ -58,7 +60,7 @@ public class CatalogDiscoveryService {
             var result = repository.findNumbered(query, context, page, clock.now());
             long totalPages = Math.ceilDiv(result.totalItems(), (long) query.limit());
             int effectivePage = (int) Math.min(page, Math.max(1L, totalPages));
-            var items = result.rows().stream().map(row -> summary(row, context)).toList();
+            var items = summaries(result.rows(), context);
             return new CatalogDiscoveryResponse(new CatalogDiscoveryResponse.Page(items, effectivePage < totalPages,
                     null, effectivePage, query.limit(), result.totalItems(), totalPages));
         }
@@ -67,7 +69,7 @@ public class CatalogDiscoveryService {
         List<CatalogDiscoveryRepository.Row> rows = repository.find(query, context, cursor, clock.now());
         boolean hasMore = rows.size() > query.limit();
         List<CatalogDiscoveryRepository.Row> pageRows = hasMore ? rows.subList(0, query.limit()) : rows;
-        List<CatalogItemSummaryResponse> items = pageRows.stream().map(row -> summary(row, context)).toList();
+        List<CatalogItemSummaryResponse> items = summaries(pageRows,context);
         String nextCursor = hasMore ? cursors.encode(cursorOf(pageRows.getLast(), query.sort()), scope) : null;
         return new CatalogDiscoveryResponse(new CatalogDiscoveryResponse.Page(items, hasMore, nextCursor, null, null, null, null));
     }
@@ -95,14 +97,23 @@ public class CatalogDiscoveryService {
         return price != null && price < 0;
     }
 
-    private CatalogItemSummaryResponse summary(CatalogDiscoveryRepository.Row row, LocationContext context) {
+    private List<CatalogItemSummaryResponse> summaries(List<CatalogDiscoveryRepository.Row> rows,LocationContext context) {
+        var promotions=deals==null ? java.util.Map.<java.util.UUID,vn.covie.promotions.application.DealService.ListingPromotion>of()
+                : deals.listingPromotions(rows.stream().map(row->new vn.covie.promotions.application.DealService.SummaryCandidate(
+                    row.itemId(),row.merchantId(),row.locationId(),new Money(row.minPrice(),row.currencyCode()))).toList());
+        return rows.stream().map(row->summary(row,context,promotions.get(row.itemId()))).toList();
+    }
+
+    private CatalogItemSummaryResponse summary(CatalogDiscoveryRepository.Row row, LocationContext context,
+            vn.covie.promotions.application.DealService.ListingPromotion promo) {
         PublicMediaResponse primaryMedia = row.primaryMediaId() == null ? null : new PublicMediaResponse(row.primaryMediaId(),
                 row.primaryMediaMimeType(), urls.publicCatalogImage(row.itemId(), row.primaryMediaId(), row.primaryMediaStorageKey()));
         return new CatalogItemSummaryResponse(row.itemId(), row.itemType(), row.listingKind(), row.name(), row.slug(), primaryMedia,
                 new PublicMerchantSummary(row.merchantId(), row.merchantName(), row.merchantSlug()),
                 new ResolvedMerchantLocationResponse(row.locationId(), row.locationName(), row.addressText(),
                         (double) row.distanceMeters(), context.source()),
-                new Money(row.minPrice(), row.currencyCode()));
+                new Money(row.minPrice(), row.currencyCode()),promo==null?null:promo.variantId(),
+                promo==null?null:promo.locationId(),promo==null?null:promo.promotion());
     }
 
     private static CatalogCursor cursorOf(CatalogDiscoveryRepository.Row row, CatalogSort sort) {

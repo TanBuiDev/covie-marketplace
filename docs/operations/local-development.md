@@ -199,6 +199,25 @@ Search history stores up to eight terms per browser profile and account or guest
 
 The normal runtime retains POL-04 merchant drafts and a zero platform budget. For a local exercise on the isolated CoVie development database, set `$env:COVIE_GROWTH_SANDBOX='true'` in the launch shell before starting a fresh local API. An already running JVM will retain its previous setting. Restart with the variable removed to disable launches, stop commands, discovery and new discounts. Stored order evidence stays readable. Stop test campaigns first to prevent still-valid windows resuming on the next opt-in. Staging and prod profiles always block the sandbox.
 
+To preview styled product cards without altering any existing merchant or database, run
+cd apps/api and ./mvnw.cmd -Dtest=LocalPromotionPreviewTest -Dcovie.test.promotions-preview=true test.
+This opt-in test starts an isolated PostGIS Testcontainer and an HTTP API bound to
+127.0.0.1 only. Read target/promotion-preview/ready.txt for its URL and demo merchant
+ID; point a separate local storefront at that URL with COVIE_API_INTERNAL_URL.
+Three clearly labelled DEMO sales use existing UI fixture produce/fruit/rice
+names, temporary test prices/discounts, and existing studio image fallbacks.
+Create target/promotion-preview/done when finished; the test otherwise stops
+automatically after five minutes and Testcontainers removes the fixture database.
+Do not use these sample prices as real merchant offers.
+
+The public deal feed keeps its previous terms and adds product/variant/location
+cards and server timestamps. Active eligible one-unit SALE estimates are computed
+from the same merchant-funded rules as checkout. Catalog listings retain original
+prices and pagination counts; checkout applies and revalidates the actual discount.
+To publish real merchant promotions, a separate policy/release review and
+merchant-authorized campaign pricing/timing are required; the sandbox switch does
+not authorize either staging or production activation.
+
 1. In /seller/promotions create a merchant-funded draft. Select the draft, conditions and end time (Vietnam time). Launch takes a fixed copy. Deleting the draft does not stop the copy. Use the explicit stop action in the report.
 2. Open /deals or follow the shop link. Preview a cart from the same shop on /checkout. A valid entered voucher overrides automatic selection. Otherwise the largest single saving wins, then earliest expiry. Gross merchandise value determines thresholds. Negotiated need quotes are excluded.
 3. Scheduled sales may target products. Combo discounts apply once to one lowest-priced unit per selected item. Bulk thresholds count variants together per product. Free delivery waives only a known positive fee. A negotiated fee stays unknown. Returning buyers need a completed order at the same shop.

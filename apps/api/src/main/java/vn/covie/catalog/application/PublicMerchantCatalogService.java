@@ -23,6 +23,9 @@ public class PublicMerchantCatalogService {
     private final PublicMerchantViewService merchants;
     private final PublicMerchantCatalogRepository repository;
     private final MediaUrlResolver urls;
+    private vn.covie.promotions.application.DealService deals;
+    @org.springframework.beans.factory.annotation.Autowired public void setDealPricing(
+            @org.springframework.context.annotation.Lazy vn.covie.promotions.application.DealService deals) { this.deals=deals; }
     private final PublicMerchantCatalogCursorCodec cursors = new PublicMerchantCatalogCursorCodec();
 
     public PublicMerchantCatalogService(PublicMerchantViewService merchants,
@@ -42,7 +45,7 @@ public class PublicMerchantCatalogService {
         List<PublicMerchantCatalogRepository.Row> rows = repository.findItems(merchantId, cursor, limit + 1);
         boolean hasMore = rows.size() > limit;
         List<PublicMerchantCatalogRepository.Row> pageRows = hasMore ? rows.subList(0, limit) : rows;
-        List<PublicMerchantCatalogItemResponse> items = pageRows.stream().map(this::response).toList();
+        List<PublicMerchantCatalogItemResponse> items = withPromotions(merchantId,pageRows);
         String nextCursor = hasMore ? cursors.encode(cursorOf(pageRows.getLast()), merchantId) : null;
         return new PublicMerchantCatalogResponse(new CursorPageResponse<>(items, hasMore, nextCursor));
     }
@@ -52,11 +55,39 @@ public class PublicMerchantCatalogService {
         return repository.selected(merchantId, ids).stream().map(this::response).toList();
     }
 
+    public List<PublicMerchantCatalogItemResponse> selectedWithPromotions(UUID merchantId,List<UUID> ids) {
+        merchants.requireVisible(merchantId);
+        return withPromotions(merchantId,repository.selected(merchantId,ids));
+    }
+    private List<PublicMerchantCatalogItemResponse> withPromotions(UUID merchantId,List<PublicMerchantCatalogRepository.Row> rows) {
+        // Showcase collections can contain more than one page; cap each batch at 50.
+        java.util.Map<UUID,vn.covie.promotions.application.DealService.ListingPromotion> promotions=new java.util.HashMap<>();
+        if(deals!=null) for(int i=0;i<rows.size();i+=50){
+            promotions.putAll(deals.listingPromotions(rows.subList(i,Math.min(i+50, rows.size())).stream()
+                .map(row->new vn.covie.promotions.application.DealService.SummaryCandidate(
+                    row.itemId(),merchantId,null,new Money(row.price(),row.currencyCode()))).toList()));
+        }
+        return rows.stream().map(row->response(row,promotions.get(row.itemId()))).toList();
+    }
+
+    public record PromoProduct(PublicMerchantCatalogItemResponse item, UUID variantId, String variantName, UUID locationId) {}
+
+    public List<PromoProduct> promotable(UUID merchantId, UUID locationId, List<UUID> ids) {
+        merchants.requireVisible(merchantId);
+        return repository.promotable(merchantId, locationId, ids, 12).stream()
+                .map(r -> new PromoProduct(response(r.item()), r.variantId(), r.variantName(), r.locationId())).toList();
+    }
+
     private PublicMerchantCatalogItemResponse response(PublicMerchantCatalogRepository.Row row) {
+        return response(row,null);
+    }
+    private PublicMerchantCatalogItemResponse response(PublicMerchantCatalogRepository.Row row,
+            vn.covie.promotions.application.DealService.ListingPromotion promo) {
         PublicMediaResponse primaryMedia = row.primaryMediaId() == null ? null : new PublicMediaResponse(
                 row.primaryMediaId(), row.primaryMediaMimeType(), urls.publicCatalogImage(row.itemId(), row.primaryMediaId(), row.primaryMediaStorageKey()));
         return new PublicMerchantCatalogItemResponse(row.itemId(), row.itemType(), row.listingKind(), row.name(),
-                row.slug(), primaryMedia, new Money(row.price(), row.currencyCode()));
+                row.slug(), primaryMedia, new Money(row.price(), row.currencyCode()),
+                promo==null?null:promo.variantId(),promo==null?null:promo.locationId(),promo==null?null:promo.promotion());
     }
 
     private static PublicMerchantCatalogCursor cursorOf(PublicMerchantCatalogRepository.Row row) {

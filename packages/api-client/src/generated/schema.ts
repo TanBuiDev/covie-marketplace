@@ -5578,14 +5578,19 @@ export interface components {
             id?: string;
             /** @enum {string} */
             listingKind?: "STANDARD" | "RESALE";
+            /** Format: uuid */
+            locationId?: string;
             merchant?: components["schemas"]["PublicMerchantSummary"];
             name?: string;
             priceFrom?: components["schemas"]["Money"];
             primaryMedia?: components["schemas"]["PublicMediaResponse"];
+            promotion?: components["schemas"]["ItemPromotion"];
             resolvedLocation?: components["schemas"]["ResolvedMerchantLocationResponse"];
             slug?: string;
             /** @enum {string} */
             type?: "PRODUCT" | "SERVICE";
+            /** Format: uuid */
+            variantId?: string;
         };
         CatalogManagementAttributeResponse: {
             attributeKey?: string;
@@ -6165,6 +6170,8 @@ export interface components {
         Feed: {
             enabled?: boolean;
             offers?: components["schemas"]["Offer"][];
+            /** Format: date-time */
+            serverNow?: string;
         };
         FixedGroupDefinition: {
             allowedCapabilities?: string[];
@@ -6329,6 +6336,16 @@ export interface components {
         };
         IssueRequest: {
             reasonText: string;
+        };
+        ItemPromotion: {
+            /** Format: date-time */
+            endsAt?: string;
+            /** Format: date-time */
+            evaluatedAt?: string;
+            originalPrice?: components["schemas"]["Money"];
+            promotionalPrice?: components["schemas"]["Money"];
+            /** Format: date-time */
+            startsAt?: string;
         };
         Launch: {
             /** Format: uuid */
@@ -6932,6 +6949,7 @@ export interface components {
         };
         Offer: {
             deal?: components["schemas"]["Deal"];
+            productCards?: components["schemas"]["ProductCard"][];
             products?: {
                 [key: string]: string;
             };
@@ -7459,6 +7477,24 @@ export interface components {
             id?: string;
             name?: string;
         };
+        ProductCard: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            listingKind?: "STANDARD" | "RESALE";
+            /** Format: uuid */
+            locationId?: string;
+            name?: string;
+            priceFrom?: components["schemas"]["Money"];
+            primaryMedia?: components["schemas"]["PublicMediaResponse"];
+            promotion?: components["schemas"]["ItemPromotion"];
+            slug?: string;
+            /** @enum {string} */
+            type?: "PRODUCT" | "SERVICE";
+            /** Format: uuid */
+            variantId?: string;
+            variantName?: string;
+        };
         PromotionDraftRequest: {
             code?: string;
             description?: string;
@@ -7540,12 +7576,17 @@ export interface components {
             id?: string;
             /** @enum {string} */
             listingKind?: "STANDARD" | "RESALE";
+            /** Format: uuid */
+            locationId?: string;
             name?: string;
             priceFrom?: components["schemas"]["Money"];
             primaryMedia?: components["schemas"]["PublicMediaResponse"];
+            promotion?: components["schemas"]["ItemPromotion"];
             slug?: string;
             /** @enum {string} */
             type?: "PRODUCT" | "SERVICE";
+            /** Format: uuid */
+            variantId?: string;
         };
         PublicMerchantCatalogResponse: {
             page?: components["schemas"]["CursorPageResponsePublicMerchantCatalogItemResponse"];
@@ -7587,6 +7628,7 @@ export interface components {
             /** Format: int32 */
             preparationTimeMinutes?: number;
             price?: components["schemas"]["Money"];
+            promotion?: components["schemas"]["ItemPromotion"];
             /**
              * Format: int64
              * @description Available units for tracked inventory; null for untracked products and services.
@@ -7993,12 +8035,17 @@ export interface components {
             imageId?: string;
             inStock?: boolean;
             listingKind?: string;
+            /** Format: uuid */
+            locationId?: string;
             merchant?: components["schemas"]["ShopRef"];
             name?: string;
             priceFrom?: components["schemas"]["Money"];
+            promotion?: components["schemas"]["ItemPromotion"];
             reason?: string;
             slug?: string;
             type?: string;
+            /** Format: uuid */
+            variantId?: string;
         };
         Showcase: {
             design?: components["schemas"]["Design"];

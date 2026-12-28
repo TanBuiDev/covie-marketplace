@@ -12,4 +12,10 @@ public record PublicMerchantCatalogItemResponse(
         String name,
         String slug,
         PublicMediaResponse primaryMedia,
-        Money priceFrom) {}
+        Money priceFrom, UUID variantId, UUID locationId,
+        vn.covie.promotions.application.DealService.ItemPromotion promotion) {
+    public PublicMerchantCatalogItemResponse(UUID id,CatalogItemType type,ListingKind listingKind,String name,String slug,
+            PublicMediaResponse primaryMedia,Money priceFrom) {
+        this(id,type,listingKind,name,slug,primaryMedia,priceFrom,null,null,null);
+    }
+}

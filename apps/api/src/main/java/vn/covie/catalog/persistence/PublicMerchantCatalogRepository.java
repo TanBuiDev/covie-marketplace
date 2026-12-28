@@ -14,6 +14,11 @@ public interface PublicMerchantCatalogRepository {
 
     List<Row> selected(UUID merchantId, List<UUID> ids);
 
+    // Product cards resolve exactly one buyable variant at an actual branch.
+    List<PromoRow> promotable(UUID merchantId, UUID locationId, List<UUID> ids, int limit);
+
+    record PromoRow(Row item, UUID variantId, String variantName, UUID locationId) {}
+
     record Row(
             UUID itemId,
             CatalogItemType itemType,

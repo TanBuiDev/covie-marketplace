@@ -18,6 +18,8 @@ public class ShoppingController {
     private final NamedParameterJdbcTemplate jdbc;
     private final CurrentActorProvider actors;
     private final SystemSettingResolver settings;
+    private vn.covie.promotions.application.DealService deals;
+    @org.springframework.beans.factory.annotation.Autowired public void setDealPricing(vn.covie.promotions.application.DealService deals){ this.deals=deals; }
 
     public ShoppingController(NamedParameterJdbcTemplate jdbc, CurrentActorProvider actors, SystemSettingResolver settings) {
         this.jdbc = jdbc;
@@ -27,7 +29,13 @@ public class ShoppingController {
 
     public record ShopRef(UUID id, String name, String slug) {}
     public record ShoppingCard(UUID id, String name, String slug, String type, String listingKind,
-            ShopRef merchant, Money priceFrom, UUID imageId, Instant createdAt, boolean inStock, String reason) {}
+            ShopRef merchant, Money priceFrom, UUID imageId, Instant createdAt, boolean inStock, String reason,
+            UUID variantId, UUID locationId, vn.covie.promotions.application.DealService.ItemPromotion promotion) {
+        public ShoppingCard(UUID id,String name,String slug,String type,String listingKind,
+                ShopRef merchant,Money priceFrom,UUID imageId,Instant createdAt,boolean inStock,String reason) {
+            this(id,name,slug,type,listingKind,merchant,priceFrom,imageId,createdAt,inStock,reason,null,null,null);
+        }
+    }
     public record Watch(UUID id, String name, long price, Long previousPrice, boolean inStock,
             Instant priceChangedAt, Instant restockedAt, boolean unread) {}
 
@@ -46,7 +54,7 @@ public class ShoppingController {
     }
 
     private List<ShoppingCard> cards(String query, MapSqlParameterSource params) {
-        return jdbc.query(VISIBLE + ", picks as (" + query + """
+        var cards = jdbc.query(VISIBLE + ", picks as (" + query + """
             )
             select p.*, (select ma.id from catalog_item_media cm join media_assets ma on ma.id=cm.media_asset_id
               where cm.catalog_item_id=p.id and ma.upload_purpose='CATALOG_IMAGE'
@@ -58,6 +66,17 @@ public class ShoppingController {
                 new ShopRef(rs.getObject("merchant_id", UUID.class), rs.getString("merchant_name"), rs.getString("merchant_slug")),
                 new Money(rs.getLong("price"), "VND"), rs.getObject("image_id", UUID.class),
                 rs.getTimestamp("created_at").toInstant(), rs.getBoolean("in_stock"), rs.getString("reason")));
+        if(deals==null || cards.isEmpty())return cards;
+        var candidates=cards.stream().filter(ShoppingCard::inStock).map(c ->
+            new vn.covie.promotions.application.DealService.SummaryCandidate(c.id,c.merchant.id,null,c.priceFrom)).toList();
+        java.util.Map<UUID,vn.covie.promotions.application.DealService.ListingPromotion> promos=new java.util.HashMap<>();
+        for(int i=0;i<candidates.size();i+=50)
+            promos.putAll(deals.listingPromotions(candidates.subList(i,Math.min(i+50,candidates.size()))));
+        return cards.stream().map(c->{
+            var promo=promos.get(c.id);
+            return promo==null?c:new ShoppingCard(c.id,c.name,c.slug,c.type,c.listingKind,c.merchant,c.priceFrom,c.imageId,
+                c.createdAt,c.inStock,c.reason,promo.variantId(),promo.locationId(),promo.promotion());
+        }).toList();
     }
 
     @GetMapping("/catalog/items/{id}/suggestions")
