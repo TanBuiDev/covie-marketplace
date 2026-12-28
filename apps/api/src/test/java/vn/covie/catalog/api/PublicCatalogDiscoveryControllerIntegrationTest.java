@@ -87,7 +87,7 @@ class PublicCatalogDiscoveryControllerIntegrationTest extends PostgresIntegratio
     void rejectsMalformedTypedDiscoveryParametersWithCatalogFilterError() throws Exception {
         for (String[] malformed : new String[][] {
                 {"categoryId", "not-a-uuid"}, {"radiusMeters", "far"}, {"minPrice", "free"},
-                {"limit", "many"}, {"pickup", "perhaps"}, {"openNow", "sometimes"}}) {
+                {"limit", "many"}, {"page", "1.5"}, {"page", "0"}, {"page", "-1"}, {"pickup", "perhaps"}, {"openNow", "sometimes"}}) {
             mockMvc.perform(get("/api/v1/catalog/items").param("lat", "10.8").param("lng", "106.7")
                             .param(malformed[0], malformed[1]))
                     .andExpect(status().isUnprocessableEntity())
@@ -104,6 +104,8 @@ class PublicCatalogDiscoveryControllerIntegrationTest extends PostgresIntegratio
                         .param("categoryId", fixture.categoryId().toString()).param("limit", "1").param("sort", "PRICE_ASC"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page.items[0].id").value(fixture.itemId().toString()))
+                .andExpect(jsonPath("$.page.totalItems").doesNotExist())
+                .andExpect(jsonPath("$.page.pageNumber").doesNotExist())
                 .andExpect(jsonPath("$.page.nextCursor").isNotEmpty())
                 .andReturn();
         String cursor = objectMapper.readTree(first.getResponse().getContentAsString()).at("/page/nextCursor").asText();
@@ -116,6 +118,78 @@ class PublicCatalogDiscoveryControllerIntegrationTest extends PostgresIntegratio
         JsonNode secondIds = objectMapper.readTree(second.getResponse().getContentAsString()).at("/page/items");
         assertThat(secondIds.get(0).path("id").asText()).isEqualTo(nextItem.toString())
                 .isNotEqualTo(fixture.itemId().toString());
+    }
+
+    @Test
+    void numberedPagesUseTheSameFilteredDescendantsAndStableSortAsTheReturnedCards() throws Exception {
+        Fixture fixture = fixture();
+        var ids = new java.util.ArrayList<String>();
+        ids.add(fixture.itemId().toString());
+        UUID child = categories.saveAndFlush(CategoryEntity.create(UUID.randomUUID(), fixture.categoryId(), "Child",
+                "child-" + UUID.randomUUID(), CategoryCatalogType.PRODUCT, CategoryStatus.ACTIVE, 0)).getId();
+        for (int i = 1; i < 24; i++) {
+            ids.add(addItem(fixture.merchantId(), child, fixture.locationId(), "Child " + i).toString());
+        }
+        // Match the count and page against real visibility filters, not raw catalog row counts.
+        fixture(); // a published item in another tree
+        UUID hiddenId = addItem(fixture.merchantId(), child, fixture.locationId(), "Hidden");
+        var hidden = items.findById(hiddenId).orElseThrow();
+        hidden.hide(NOW);
+        items.saveAndFlush(hidden);
+        JsonNode exact = page(fixture.categoryId(), 2, null);
+        assertThat(exact.path("pageNumber").asInt()).isEqualTo(1);
+        assertThat(exact.path("pageSize").asInt()).isEqualTo(24);
+        assertThat(exact.path("totalItems").asLong()).isEqualTo(24);
+        assertThat(exact.path("totalPages").asInt()).isEqualTo(1);
+        assertThat(exact.path("items").size()).isEqualTo(24);
+        assertThat(exact.path("hasMore").asBoolean()).isFalse();
+
+        UUID extra = addItem(fixture.merchantId(), child, fixture.locationId(), "Extra", 26_000);
+        ids.add(extra.toString());
+        ids.sort(java.util.Comparator.reverseOrder()); // same created_at: UUID DESC breaks ties
+        JsonNode first = page(fixture.categoryId(), 1, null);
+        JsonNode last = page(fixture.categoryId(), Integer.MAX_VALUE, null);
+        assertThat(first.path("totalPages").asInt()).isEqualTo(2);
+        assertThat(first.path("totalItems").asLong()).isEqualTo(25);
+        assertThat(first.path("items").size()).isEqualTo(24);
+        assertThat(first.path("hasMore").asBoolean()).isTrue();
+        assertThat(last.path("pageNumber").asInt()).isEqualTo(2);
+        assertThat(last.path("items").size()).isEqualTo(1);
+        assertThat(last.path("hasMore").asBoolean()).isFalse();
+        var returnedIds = new java.util.ArrayList<String>();
+        first.path("items").forEach(it -> returnedIds.add(it.path("id").asText()));
+        last.path("items").forEach(it -> returnedIds.add(it.path("id").asText()));
+        assertThat(returnedIds).containsExactlyElementsOf(ids);
+        assertThat(page(fixture.categoryId(), 2, null)).isEqualTo(last);
+
+        JsonNode filtered = page(child, 2, "26000");
+        assertThat(filtered.path("pageNumber").asInt()).isEqualTo(1);
+        assertThat(filtered.path("totalItems").asLong()).isEqualTo(1);
+        assertThat(filtered.path("items").get(0).path("id").asText()).isEqualTo(extra.toString());
+
+        JsonNode empty = page(child, Integer.MAX_VALUE, "100000");
+        assertThat(empty.path("totalItems").asLong()).isZero();
+        assertThat(empty.path("totalPages").asInt()).isZero();
+        assertThat(empty.path("pageNumber").asInt()).isEqualTo(1);
+        assertThat(empty.path("items").size()).isZero();
+        assertThat(empty.path("hasMore").asBoolean()).isFalse();
+    }
+
+    private JsonNode page(UUID categoryId, int page, String minPrice) throws Exception {
+        var req = get("/api/v1/catalog/items").param("lat", "10.8").param("lng", "106.7")
+                .param("categoryId", categoryId.toString()).param("limit", "24").param("sort", "NEWEST")
+                .param("page", Integer.toString(page));
+        if (minPrice != null) req.param("minPrice", minPrice);
+        return objectMapper.readTree(mockMvc.perform(req).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).path("page");
+    }
+
+    @Test
+    void rejectsMixedPageAndCursor() throws Exception {
+        mockMvc.perform(get("/api/v1/catalog/items").param("lat", "10.8").param("lng", "106.7")
+                        .param("page", "2").param("cursor", "opaque"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.code").value("CATALOG_FILTER_INVALID"));
     }
 
     @Test

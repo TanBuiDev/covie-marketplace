@@ -9,7 +9,6 @@ import vn.covie.catalog.api.dto.discovery.CatalogDiscoveryQuery;
 import vn.covie.catalog.api.dto.discovery.CatalogDiscoveryResponse;
 import vn.covie.catalog.api.dto.discovery.CatalogItemSummaryResponse;
 import vn.covie.catalog.api.dto.discovery.CatalogSort;
-import vn.covie.catalog.api.dto.discovery.CursorPageResponse;
 import vn.covie.catalog.api.dto.publicview.PublicMediaResponse;
 import vn.covie.catalog.api.dto.publicview.PublicMerchantSummary;
 import vn.covie.catalog.api.dto.publicview.ResolvedMerchantLocationResponse;
@@ -46,8 +45,23 @@ public class CatalogDiscoveryService {
     }
 
     public CatalogDiscoveryResponse discover(CatalogDiscoveryQuery requested) {
+        return discover(requested, null);
+    }
+
+    public CatalogDiscoveryResponse discover(CatalogDiscoveryQuery requested, Integer page) {
         CatalogDiscoveryQuery query = normalize(requested);
+        if (page != null && (page < 1 || query.cursor() != null)) {
+            throw invalid("Numbered pagination requires a positive page and no cursor.");
+        }
         LocationContext context = contexts.resolveForDiscovery(query.lat(), query.lng(), query.addressId());
+        if (page != null) {
+            var result = repository.findNumbered(query, context, page, clock.now());
+            long totalPages = Math.ceilDiv(result.totalItems(), (long) query.limit());
+            int effectivePage = (int) Math.min(page, Math.max(1L, totalPages));
+            var items = result.rows().stream().map(row -> summary(row, context)).toList();
+            return new CatalogDiscoveryResponse(new CatalogDiscoveryResponse.Page(items, effectivePage < totalPages,
+                    null, effectivePage, query.limit(), result.totalItems(), totalPages));
+        }
         String scope = scope(query, context);
         CatalogCursor cursor = cursors.decode(query.cursor(), query.sort(), scope);
         List<CatalogDiscoveryRepository.Row> rows = repository.find(query, context, cursor, clock.now());
@@ -55,7 +69,7 @@ public class CatalogDiscoveryService {
         List<CatalogDiscoveryRepository.Row> pageRows = hasMore ? rows.subList(0, query.limit()) : rows;
         List<CatalogItemSummaryResponse> items = pageRows.stream().map(row -> summary(row, context)).toList();
         String nextCursor = hasMore ? cursors.encode(cursorOf(pageRows.getLast(), query.sort()), scope) : null;
-        return new CatalogDiscoveryResponse(new CursorPageResponse<>(items, hasMore, nextCursor));
+        return new CatalogDiscoveryResponse(new CatalogDiscoveryResponse.Page(items, hasMore, nextCursor, null, null, null, null));
     }
 
     private CatalogDiscoveryQuery normalize(CatalogDiscoveryQuery query) {

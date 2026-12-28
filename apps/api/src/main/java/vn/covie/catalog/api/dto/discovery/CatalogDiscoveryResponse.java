@@ -1,3 +1,10 @@
 package vn.covie.catalog.api.dto.discovery;
 
-public record CatalogDiscoveryResponse(CursorPageResponse<CatalogItemSummaryResponse> page) {}
+import java.util.List;
+
+/** The numbered fields are supplied only when the client explicitly requests a page. */
+public record CatalogDiscoveryResponse(Page page) {
+    @io.swagger.v3.oas.annotations.media.Schema(name = "CursorPageResponseCatalogItemSummaryResponse")
+    public record Page(List<CatalogItemSummaryResponse> items, boolean hasMore, String nextCursor,
+            Integer pageNumber, Integer pageSize, Long totalItems, Long totalPages) {}
+}

@@ -5973,6 +5973,14 @@ export interface components {
             hasMore?: boolean;
             items?: components["schemas"]["CatalogItemSummaryResponse"][];
             nextCursor?: string;
+            /** Format: int32 */
+            pageNumber?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            totalItems?: number;
+            /** Format: int64 */
+            totalPages?: number;
         };
         CursorPageResponsePublicMerchantCatalogItemResponse: {
             hasMore?: boolean;
@@ -11690,6 +11698,8 @@ export interface operations {
                 cursor?: string;
                 canServe?: boolean;
                 shipping?: string;
+                /** @description Optional one-based page number. Cannot be combined with a cursor; out-of-range pages clamp to the last filtered page. */
+                page?: number;
             };
             header?: never;
             path?: never;

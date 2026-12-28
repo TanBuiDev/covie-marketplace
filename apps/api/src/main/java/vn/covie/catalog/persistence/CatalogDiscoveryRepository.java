@@ -13,6 +13,10 @@ import vn.covie.location.application.LocationContext;
 public interface CatalogDiscoveryRepository {
     List<Row> find(CatalogDiscoveryQuery query, LocationContext context, CatalogCursor cursor, Instant now);
 
+    NumberedRows findNumbered(CatalogDiscoveryQuery query, LocationContext context, int page, Instant now);
+
+    record NumberedRows(List<Row> rows, long totalItems) {}
+
     record Row(UUID itemId, CatalogItemType itemType, ListingKind listingKind, String name, String slug,
                Instant createdAt, UUID merchantId, String merchantName, String merchantSlug,
                UUID locationId, String locationName, String addressText, String timezone,

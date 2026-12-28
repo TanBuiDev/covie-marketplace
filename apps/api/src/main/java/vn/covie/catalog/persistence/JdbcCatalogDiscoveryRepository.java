@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.sql.Types;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -40,6 +41,52 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
 
     @Override
     public List<Row> find(CatalogDiscoveryQuery query, LocationContext context, CatalogCursor cursor, Instant now) {
+        QueryParts base = eligible(query, context, cursor, now);
+        var params = base.params().addValue("fetchLimit", query.limit() + 1);
+        String order = orderBy(query.sort());
+        String sql = base.sql() + ", page_rows as (select * from eligible p " + order
+                + " limit :fetchLimit) select p.*, " + MEDIA_COLUMNS
+                + " from page_rows p " + MEDIA_JOIN + order;
+        return jdbc.query(sql, params, this::map);
+    }
+
+    @Override
+    public NumberedRows findNumbered(CatalogDiscoveryQuery query, LocationContext context, int page, Instant now) {
+        QueryParts base = eligible(query, context, null, now);
+        var params = base.params().addValue("pageSize", query.limit())
+                .addValue("requestedOffset", ((long) page - 1L) * query.limit());
+        String order = orderBy(query.sort());
+        // Count and slice the same unique, filtered items in one Postgres snapshot. Media is
+        // looked up only for a returned page. The totals row also exists for an empty catalog.
+        String sql = base.sql() + ", totals as (select count(*) as total_items from eligible), "
+                + "page_rows as (select * from eligible p " + order + " limit :pageSize "
+                + "offset (select least(:requestedOffset, greatest(total_items-1,0)/:pageSize*:pageSize) from totals)) "
+                + "select totals.total_items,p.*, " + MEDIA_COLUMNS
+                + " from totals left join page_rows p on true " + MEDIA_JOIN + order;
+        return jdbc.query(sql, params, rs -> {
+            var rows = new ArrayList<Row>();
+            long total = 0;
+            while (rs.next()) {
+                total = rs.getLong("total_items");
+                if (rs.getObject("item_id") != null) rows.add(map(rs, rows.size()));
+            }
+            return new NumberedRows(List.copyOf(rows), total);
+        });
+    }
+
+    private static final String MEDIA_COLUMNS = "media.id as primary_media_id, media.mime_type as primary_media_mime_type, "
+            + "media.storage_key as primary_media_storage_key";
+    private static final String MEDIA_JOIN = """
+            left join lateral (
+                select ma.id, ma.mime_type, ma.storage_key
+                from catalog_item_media cim join media_assets ma on ma.id = cim.media_asset_id
+                where cim.catalog_item_id = p.item_id and cim.is_primary and ma.media_status = 'READY' and ma.deleted_at is null
+                order by cim.sort_order, ma.id limit 1
+            ) media on true
+            """;
+    private record QueryParts(String sql, MapSqlParameterSource params) {}
+
+    private QueryParts eligible(CatalogDiscoveryQuery query, LocationContext context, CatalogCursor cursor, Instant now) {
         MapSqlParameterSource parameters = new MapSqlParameterSource()
                 .addValue("lat", context.point().getY())
                 .addValue("lng", context.point().getX())
@@ -50,7 +97,6 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
                 .addValue("contextAreaId", context.locationAreaId(), Types.OTHER)
                 .addValue("now", now.atOffset(ZoneOffset.UTC), Types.TIMESTAMP_WITH_TIMEZONE)
                 .addValue("q", normalizedTerm(query.q()), Types.VARCHAR)
-                .addValue("fetchLimit", query.limit() + 1)
                 .addValue("billingEnforced", settings != null
                     && settings.bool("billing.enforcement_enabled", SystemSettingContext.globalOnly()));
         parameters.addValue("shippingMode", query.shipping() == null ? null : query.shipping().name(), Types.VARCHAR);
@@ -194,12 +240,11 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
                     select case when :q is null or btrim(:q) = '' then null
                         else websearch_to_tsquery('simple', unaccent(cast(:q as text))) end as query
                 )
+                , eligible as (
                 select ci.id as item_id, ci.item_type, ci.listing_kind, ci.name, ci.slug, ci.created_at,
                        mp.id as merchant_id, mp.name as merchant_name, mp.slug as merchant_slug,
                        cl.id as location_id, cl.name as location_name, cl.address_text, cl.timezone,
                        rp.distance_meters, rp.min_price, rp.currency_code,
-                       media.id as primary_media_id, media.mime_type as primary_media_mime_type,
-                       media.storage_key as primary_media_storage_key,
                        case when qt.query is null then null
                             else round(ts_rank_cd(ci.search_vector, qt.query)::numeric, 8) end as rank_key
                 from resolved_pricing rp
@@ -208,18 +253,11 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
                     and mp.merchant_status = 'ACTIVE' and mp.moderation_status in ('NOT_REQUIRED', 'APPROVED') and mp.deleted_at is null
                 join candidate_locations cl on cl.id = rp.location_id
                 cross join query_term qt
-                left join lateral (
-                    select ma.id, ma.mime_type, ma.storage_key
-                    from catalog_item_media cim join media_assets ma on ma.id = cim.media_asset_id
-                    where cim.catalog_item_id = ci.id and cim.is_primary and ma.media_status = 'READY' and ma.deleted_at is null
-                    order by cim.sort_order, ma.id limit 1
-                ) media on true
                 where (qt.query is null or ci.search_vector @@ qt.query)
                 %s
-                %s
-                limit :fetchLimit
-                """.formatted(filters, orderBy(query.sort()));
-        return jdbc.query(sql, parameters, this::map);
+                )
+                """.formatted(filters);
+        return new QueryParts(sql, parameters);
     }
 
     private static void appendCursorPredicate(StringBuilder filters, MapSqlParameterSource parameters,
@@ -255,11 +293,11 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
 
     private static String orderBy(CatalogSort sort) {
         return switch (sort) {
-            case RELEVANCE -> "order by rank_key desc, rp.distance_meters asc, ci.id asc";
-            case DISTANCE -> "order by rp.distance_meters asc, ci.id asc";
-            case PRICE_ASC -> "order by rp.min_price asc, ci.id asc";
-            case PRICE_DESC -> "order by rp.min_price desc, ci.id desc";
-            case NEWEST -> "order by ci.created_at desc, ci.id desc";
+            case RELEVANCE -> "order by p.rank_key desc, p.distance_meters asc, p.item_id asc";
+            case DISTANCE -> "order by p.distance_meters asc, p.item_id asc";
+            case PRICE_ASC -> "order by p.min_price asc, p.item_id asc";
+            case PRICE_DESC -> "order by p.min_price desc, p.item_id desc";
+            case NEWEST -> "order by p.created_at desc, p.item_id desc";
         };
     }
 
