@@ -7956,6 +7956,11 @@ export interface components {
             password: string;
         };
         SetStockRequest: {
+            /**
+             * Format: int64
+             * @description Optional inventory balance version from the owner's latest inventory read. Rejects stale absolute updates with 409.
+             */
+            expectedVersion?: number;
             note?: string;
             reasonCode?: string;
             /** Format: int64 */

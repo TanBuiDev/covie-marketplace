@@ -217,4 +217,50 @@ class InventoryMovementHistoryIntegrationTest extends PostgresIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, outsider.bearer()))
                 .andExpect(status().isNotFound());
     }
+
+    @Autowired vn.covie.shared.idempotency.IdempotencyHasher hasher;
+
+    @Test
+    void absoluteStockChecksLockedVersionAndReplaysCompletedKeyBeforeCheckingCurrentVersion() throws Exception {
+        Actor owner=createUser("Inventory version owner");
+        UUID merchant=createMerchant(owner.id(),"Version shop");
+        UUID location=createLocation(merchant,createArea(),"Version branch");
+        UUID lv=createTrackedOffer(merchant,location,"Version product");
+        String firstKey="expected-stock-"+lv;
+        String firstBody=json.writeValueAsString(Map.of("stockOnHand",24,"reasonCode","MANUAL_ADJUSTMENT","expectedVersion",0));
+        String path="/api/v1/merchants/{merchantId}/inventory/{lvId}/set-stock";
+        http.perform(post(path,merchant,lv).header(HttpHeaders.AUTHORIZATION,owner.bearer())
+                .header("Idempotency-Key",firstKey).contentType(MediaType.APPLICATION_JSON).content(firstBody))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.stockOnHand").value(24)).andExpect(jsonPath("$.version").value(1));
+
+        http.perform(post("/api/v1/merchants/{merchantId}/inventory/{lvId}/stock-in",merchant,lv)
+                .header(HttpHeaders.AUTHORIZATION,owner.bearer()).header("Idempotency-Key","stock-next-"+lv)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("quantity",5,"reasonCode","MANUAL_ADJUSTMENT"))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.stockOnHand").value(29)).andExpect(jsonPath("$.version").value(2));
+
+        // Replay is the first operation's stored result, not a second adjustment.
+        http.perform(post(path,merchant,lv).header(HttpHeaders.AUTHORIZATION,owner.bearer())
+                .header("Idempotency-Key",firstKey).contentType(MediaType.APPLICATION_JSON).content(firstBody))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.stockOnHand").value(24)).andExpect(jsonPath("$.version").value(1));
+        em.flush();
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select stock_on_hand from inventory_balances where location_variant_id=?",Long.class,lv)).isEqualTo(29L);
+
+        String outdated=json.writeValueAsString(Map.of("stockOnHand",30,"reasonCode","MANUAL_ADJUSTMENT","expectedVersion",1));
+        http.perform(post(path,merchant,lv).header(HttpHeaders.AUTHORIZATION,owner.bearer())
+                .header("Idempotency-Key","stale-"+lv).contentType(MediaType.APPLICATION_JSON).content(outdated))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("RESOURCE_VERSION_CONFLICT"));
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select stock_on_hand from inventory_balances where location_variant_id=?",Long.class,lv)).isEqualTo(29L);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from inventory_movements where location_variant_id=?",Integer.class,lv)).isEqualTo(2);
+    }
+
+    private record LegacySetStockRequest(long stockOnHand,String reasonCode,String note) {}
+    @Test
+    void omittingVersionPreservesOldIdempotencyPayloadHash() {
+        var old=new LegacySetStockRequest(24,"MANUAL_ADJUSTMENT",null);
+        var current=new vn.covie.inventory.api.dto.SetStockRequest(24,"MANUAL_ADJUSTMENT",null);
+        var versioned=new vn.covie.inventory.api.dto.SetStockRequest(24,"MANUAL_ADJUSTMENT",null,0L);
+        org.assertj.core.api.Assertions.assertThat(hasher.sha256(current)).isEqualTo(hasher.sha256(old));
+        org.assertj.core.api.Assertions.assertThat(hasher.sha256(versioned)).isNotEqualTo(hasher.sha256(old));
+    }
 }

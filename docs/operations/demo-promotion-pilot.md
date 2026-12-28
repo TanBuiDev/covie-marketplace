@@ -36,7 +36,8 @@ prices, stock, photos, seller identities, or payment settings.
    ```
 
    A still-valid legacy DEAL with a matching scope and DEMO marker could become
-   visible again. Do not enable the pilot if any such unapproved active/scheduled
+   visible again. The demo seller dashboard intentionally hides out-of-scope legacy campaigns;
+   stop cannot mutate them. Do not enable the pilot if any such unapproved active/scheduled
    campaign overlaps the selected items; obtain approval for resolving it or
    omit those items until the campaign has ended. Do not edit tables directly.
 4. Record the explicit merchant, one item per campaign, selected percentage,
@@ -66,10 +67,15 @@ browser CSRF and the existing inventory ledger (no SQL updates).
 - For a verified zero on hand / zero reserved item only, POST
   /api/v1/merchants/{merchantId}/inventory/{locationVariantId}/set-stock with a
   unique stable Idempotency-Key for the approved operation, the explicit target
-  stockOnHand, reasonCode MANUAL_ADJUSTMENT and a note identifying the
+  stockOnHand, expectedVersion from the immediately preceding inventory read,
+  reasonCode MANUAL_ADJUSTMENT and a note identifying the
   owner-authorized self-created DEMO data enrichment. This sets an absolute
-  stock level, locks the balance, rejects quantities below reservations, and
-  records inventory movements and actor; it does not create a fake supplier,
+  stock level, locks the balance, rejects stale expectedVersion with 409 and
+  quantities below reservations, and records inventory movements and actor;
+  a completed identical idempotency key replays the original response even if
+  stock changed later. Always re-read current stock after a replay. The old
+  API permits omitted expectedVersion for compatibility, but this pilot must
+  supply it for every absolute adjustment; it does not create a fake supplier,
   order or sale. Read the returned stock/reserved/available/version and verify
   movement history.
 - If the raw offer.available was false, PATCH
@@ -86,7 +92,7 @@ browser CSRF and the existing inventory ledger (no SQL updates).
   reservations, movement histories and offer versions; only restore the
   recorded original stock and raw availability if this does not overwrite
   later legitimate movements or customer reservations. Use fresh idempotency
-  keys and the same audited API, never lower stock below reservations. If
+  keys, latest expectedVersion and the same audited API, never lower stock below reservations. If
   legitimate orders or inventory movement have occurred, stop and ask the
   owner; preserve order/savings records.
 

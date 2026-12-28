@@ -95,7 +95,7 @@ public class DealService {
     public Dashboard dashboard(UUID merchant) {
         access.require(merchant,MerchantCapability.EDIT_PROFILE);
         if(!policy.merchantEnabled(merchant))return new Dashboard(false,List.of(),List.of());
-        var deals=db.query(BASE+" where d.merchant_id=? order by d.created_at desc",this::row,merchant);
+        var deals=db.query(BASE+" where d.merchant_id=? order by d.created_at desc",this::row,merchant).stream().filter(policy::allowed).toList();
         var reports=db.query("""
                 select d.id,count(*),count(*) filter(where o.status='COMPLETED'),
                     coalesce(sum(o.subtotal) filter(where o.status='COMPLETED'),0),
@@ -105,7 +105,9 @@ public class DealService {
                 where d.merchant_id=? group by d.id
                 """,(r,i)->new Report(r.getObject(1,UUID.class),r.getLong(2),r.getLong(3),r.getLong(4),
                         r.getLong(5),r.getLong(6)),merchant);
-        return new Dashboard(true,deals,reports,policy.demoPilot(),policy.demoPilot()
+        var visibleIds=deals.stream().map(Deal::id).collect(java.util.stream.Collectors.toSet());
+        var scopedReports=reports.stream().filter(r->visibleIds.contains(r.dealId())).toList();
+        return new Dashboard(true,deals,scopedReports,policy.demoPilot(),policy.demoPilot()
                 ? catalog.promotable(merchant,null,policy.itemIds().stream().toList()).stream()
                     .filter(p->p.item().priceFrom().amount()>0)
                     .map(p->p.item().id()).toList() : List.of());
@@ -183,7 +185,11 @@ public class DealService {
     @Transactional
     public void stop(UUID merchant, UUID id) {
         var actor=access.requireForMutation(merchant,MerchantCapability.EDIT_PROFILE);
-        if(!policy.merchantEnabled(merchant)||db.update("update merchant_deals set stopped_at=?,stopped_by=? where id=? and merchant_id=? and stopped_at is null",
+        if(!policy.merchantEnabled(merchant))throw invalid("Chương trình vượt phạm vi được duyệt.");
+        if(policy.demoPilot() && db.query(BASE+" where d.id=? and d.merchant_id=? and d.stopped_at is null for update of d",
+                this::row,id,merchant).stream().noneMatch(policy::allowed))
+            throw invalid("Chương trình vượt phạm vi được duyệt.");
+        if(db.update("update merchant_deals set stopped_at=?,stopped_by=? where id=? and merchant_id=? and stopped_at is null",
                 Timestamp.from(clock.now()),actor.userId(),id,merchant)!=1)throw invalid("Chương trình không còn hoạt động.");
         if(audit!=null)audit.securityEvent(actor.userId(),"MERCHANT_DEAL_STOPPED","MERCHANT_DEAL",id,
                 requestIds.current(),Map.of("merchantId",merchant.toString(),"demoPilot",policy.demoPilot()));

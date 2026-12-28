@@ -49,6 +49,7 @@ class DemoDealReleaseIntegrationTest extends PostgresIntegrationTest {
     @Autowired CheckoutCommitService commits;
     @Autowired OrderReadService orders;
     @Autowired AppClock clock;
+    @Autowired vn.covie.inventory.application.InventoryAdjustmentService adjustments;
     @MockitoBean CurrentActorProvider actors;
 
     @org.springframework.test.context.DynamicPropertySource
@@ -75,6 +76,11 @@ class DemoDealReleaseIntegrationTest extends PostgresIntegrationTest {
         item(otherMerchant,foreignLocation,UUID.randomUUID(),true);
         actor(seller);
         assertThat(deals.dashboard(MERCHANT).demoSaleOnly()).isTrue();
+        assertThat(deals.dashboard(MERCHANT).allowedItemIds()).isEmpty();
+        var enriched=adjustments.setStock(MERCHANT,buyable[1],"demo-enrich-"+buyable[1],
+                new vn.covie.inventory.api.dto.SetStockRequest(12,"MANUAL_ADJUSTMENT","Owner-approved fixture enrichment",0L));
+        assertThat(enriched.stockOnHand()).isEqualTo(12);
+        assertThat(enriched.version()).isEqualTo(1);
         assertThat(deals.dashboard(MERCHANT).allowedItemIds()).containsExactly(AVAILABLE);
         assertThat(deals.dashboard(otherMerchant).enabled()).isFalse();
         var draft=draft(MERCHANT,"DEMO-ONE",10L);
@@ -100,6 +106,15 @@ class DemoDealReleaseIntegrationTest extends PostgresIntegrationTest {
         UUID legacy=UUID.randomUUID();
         db.update("insert into merchant_deals(id,merchant_id,code,title,kind,discount_type,discount_value,minimum,min_quantity,item_ids,starts_at,ends_at,created_at,created_by) values (?,?,'DEMO-VOUCHER','DEMO ignored','VOUCHER','PERCENT',10,0,1,'{}',?,?,?,?)",
                 legacy,MERCHANT,Timestamp.from(now.minusSeconds(5)),Timestamp.from(now.plusSeconds(3600)),Timestamp.from(now),seller);
+        assertThat(deals.dashboard(MERCHANT).deals()).extracting(DealService.Deal::id).containsExactly(first);
+        assertThatThrownBy(()->deals.stop(MERCHANT,legacy)).isInstanceOf(ApiException.class);
+        assertThat(db.queryForObject("select stopped_at is null from merchant_deals where id=?",Boolean.class,legacy)).isTrue();
+        UUID outsideSale=UUID.randomUUID();
+        db.update("insert into merchant_deals(id,merchant_id,code,title,kind,discount_type,discount_value,minimum,min_quantity,item_ids,starts_at,ends_at,created_at,created_by) values (?,?,'DEMO-OUTSIDE','DEMO outside scope','SALE','PERCENT',10,0,1,?::uuid[],?,?,?,?)",
+                outsideSale,MERCHANT,"{"+otherItem+"}",Timestamp.from(now.minusSeconds(5)),Timestamp.from(now.plusSeconds(3600)),Timestamp.from(now),seller);
+        assertThatThrownBy(()->deals.stop(MERCHANT,outsideSale)).isInstanceOf(ApiException.class);
+        assertThat(db.queryForObject("select stopped_at is null from merchant_deals where id=?",Boolean.class,outsideSale)).isTrue();
+        assertThat(deals.dashboard(MERCHANT).deals()).extracting(DealService.Deal::id).containsExactly(first);
         assertThat(deals.feed(null).offers()).hasSize(1);
         assertThat(deals.feed(otherMerchant).enabled()).isFalse();
         var card=deals.feed(null).offers().getFirst().productCards().getFirst();
@@ -108,6 +123,15 @@ class DemoDealReleaseIntegrationTest extends PostgresIntegrationTest {
         assertThat(card.locationId()).isEqualTo(location);
         assertThat(card.priceFrom().amount()).isEqualTo(10000);
         assertThat(card.promotion().promotionalPrice().amount()).isEqualTo(9000);
+        // Tracked stock depletion must hide the card; restoring explicitly approved test inventory restores it.
+        var depleted=adjustments.setStock(MERCHANT,buyable[1],"demo-deplete-"+buyable[1],
+                new vn.covie.inventory.api.dto.SetStockRequest(0,"MANUAL_ADJUSTMENT","Fixture depletion",enriched.version()));
+        assertThat(deals.feed(null).offers()).isEmpty();
+        assertThat(details.get(AVAILABLE,location,null,null,null).variants().getFirst().offer().promotion()).isNull();
+        var restored=adjustments.setStock(MERCHANT,buyable[1],"demo-restore-"+buyable[1],
+                new vn.covie.inventory.api.dto.SetStockRequest(12,"MANUAL_ADJUSTMENT","Fixture restore",depleted.version()));
+        assertThat(restored.availableQuantity()).isEqualTo(12);
+        assertThat(deals.feed(null).offers()).hasSize(1);
         assertThat(details.get(AVAILABLE,location,null,null,null).variants().getFirst().offer().promotion().promotionalPrice()).isEqualTo(card.promotion().promotionalPrice());
         actor(buyer);
         var checkout=new CheckoutPreviewRequest(CheckoutSourceType.DIRECT,null,
@@ -118,6 +142,7 @@ class DemoDealReleaseIntegrationTest extends PostgresIntegrationTest {
                 List.of(new CheckoutPreviewRequest.DirectItem(buyable[1],1)),FulfillmentMethod.PICKUP,null,PaymentMethod.COD,"DEMO-VOUCHER");
         assertThatThrownBy(()->previews.preview(manual)).isInstanceOf(ApiException.class);
         var order=commits.commit(buyer,quote.checkoutToken()).id();
+        assertThat(db.queryForObject("select reserved_quantity from inventory_balances where location_variant_id=?",Long.class,buyable[1])).isEqualTo(1L);
         assertThat(orders.detail(order).pricing().promotion().itemDiscount()).isEqualTo(1000);
         var stale=previews.preview(checkout);
         actor(seller);
@@ -139,7 +164,13 @@ class DemoDealReleaseIntegrationTest extends PostgresIntegrationTest {
             var fa=pool.submit(tryA);var fb=pool.submit(tryB);latch.countDown();
             UUID one=fa.get(30,java.util.concurrent.TimeUnit.SECONDS),two=fb.get(30,java.util.concurrent.TimeUnit.SECONDS);
             assertThat((one!=null) ^ (two!=null)).isTrue();
-            deals.stop(MERCHANT,one!=null?one:two);
+            UUID current=one!=null?one:two;
+            // A legitimately launched sale remains stoppable even after expiry and stock loss.
+            var expired=clock.now();
+            db.update("update merchant_deals set starts_at=?,ends_at=? where id=?",Timestamp.from(expired.minusSeconds(60)),Timestamp.from(expired.minusSeconds(1)),current);
+            db.update("update location_variants set is_available=false where id=?",buyable[1]);
+            assertThat(deals.dashboard(MERCHANT).deals()).anyMatch(d->d.id().equals(current)&&d.state().equals("ENDED"));
+            deals.stop(MERCHANT,current);
         }catch(Exception failure){throw new AssertionError("Concurrent launch was not safely serialized",failure);}
         assertThat(deals.feed(null).offers()).isEmpty();
     }
@@ -162,7 +193,9 @@ class DemoDealReleaseIntegrationTest extends PostgresIntegrationTest {
         db.update("insert into categories(id,name,slug,catalog_type,status,sort_order,version) values (?,?,?,'PRODUCT','ACTIVE',0,0)",category,"Sandbox product","test-"+category);
         db.update("insert into catalog_items(id,merchant_profile_id,item_type,listing_kind,primary_category_id,name,slug,listing_status,moderation_status,created_at,updated_at,version) values (?,?,'PRODUCT','STANDARD',?,?,?,'ACTIVE','APPROVED',now(),now(),0)",id,merchant,category,"Fixture product","test-"+id);
         db.update("insert into variants(id,catalog_item_id,variant_name,is_default,variant_status,sort_order,created_at,updated_at,version) values (?,?,'Variant',true,'ACTIVE',0,now(),now(),0)",variant,id);
-        db.update("insert into location_variants(id,merchant_location_id,variant_id,price,currency_code,is_available,inventory_mode,created_at,updated_at,version) values (?,?,?,10000,'VND',true,?,now(),now(),0)",offer,location,variant,available?"UNTRACKED":"TRACKED");
+        boolean tracked=id.equals(AVAILABLE)||!available;
+        db.update("insert into location_variants(id,merchant_location_id,variant_id,price,currency_code,is_available,inventory_mode,created_at,updated_at,version) values (?,?,?,10000,'VND',true,?,now(),now(),0)",offer,location,variant,tracked?"TRACKED":"UNTRACKED");
+        if(tracked)db.update("insert into inventory_balances(location_variant_id,stock_on_hand,reserved_quantity,updated_at,version) values (?,0,0,now(),0)",offer);
         return new UUID[]{variant,offer};
     }
     private MerchantPromotionDraftService.PromotionDraftResponse draft(UUID merchant,String code,long percent){
