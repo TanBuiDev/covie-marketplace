@@ -385,14 +385,14 @@ export type CategoryVisual =
   | { type: 'icon'; iconKey: 'shoes' | 'pet' | 'fruit'; subtitle: string };
 
 const CATEGORY_VISUAL_BY_SLUG: Record<string, CategoryVisual> = {
-  // Local artwork: the same assets work without external requests in the rail and navigation.
-  'cong-nghe': { type: 'photo', src: '/studio/cat-tech-technology.svg' },
-  'linh-kien-may-tinh': { type: 'photo', src: '/studio/cat-tech-components.svg' },
-  'may-tinh-laptop': { type: 'photo', src: '/studio/cat-tech-laptops.svg' },
-  'luu-tru': { type: 'photo', src: '/studio/cat-tech-storage.svg' },
-  'man-hinh': { type: 'photo', src: '/studio/cat-tech-displays.svg' },
-  'thiet-bi-ngoai-vi': { type: 'photo', src: '/studio/cat-tech-peripherals.svg' },
-  'thiet-bi-mang': { type: 'photo', src: '/studio/cat-tech-network.svg' },
+  // Locally hosted studio photos serve the category rail and navigation without external requests.
+  'cong-nghe': { type: 'photo', src: '/studio/cat-tech-technology.webp' },
+  'linh-kien-may-tinh': { type: 'photo', src: '/studio/cat-tech-components.webp' },
+  'may-tinh-laptop': { type: 'photo', src: '/studio/cat-tech-laptops.webp' },
+  'luu-tru': { type: 'photo', src: '/studio/cat-tech-storage.webp' },
+  'man-hinh': { type: 'photo', src: '/studio/cat-tech-displays.webp' },
+  'thiet-bi-ngoai-vi': { type: 'photo', src: '/studio/cat-tech-peripherals.webp' },
+  'thiet-bi-mang': { type: 'photo', src: '/studio/cat-tech-network.webp' },
 
   // Ẩm thực & Món ngon (3 distinct food visuals)
   'am-thuc-mon-ngon': { type: 'photo', src: '/studio/cat-cooked-meal.jpg' },

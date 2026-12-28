@@ -11,7 +11,7 @@ DEST = STUDIO / "cards"
 SOURCES = (
     "cat-apparel.jpg", "cat-bakery-dessert.jpg", "cat-coffee-milktea.jpg", "cat-cooked-meal.jpg",
     "cat-fruits.webp", "cat-home-care.jpg", "cat-juice-smoothie.jpg", "cat-pet-care.webp",
-    "cat-rice-grains.jpg", "cat-shoes-accessories.webp", "cat-tea-beans.jpg", "item-cleaning.jpg",
+    "cat-rice-grains.jpg", "cat-tech-technology.webp", "cat-shoes-accessories.webp", "cat-tea-beans.jpg", "item-cleaning.jpg",
     "item-fruits.jpg", "item-pantry.png", "item-produce.png", "item-service.png", "item-shelf.png",
 )
 ALIASES = {"need-fresh.jpg": "item-produce.png", "need-services.jpg": "item-service.png", "need-resale.jpg": "item-shelf.png"}

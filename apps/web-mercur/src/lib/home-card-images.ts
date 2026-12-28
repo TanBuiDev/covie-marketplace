@@ -4,7 +4,7 @@ const regular = [
   'cat-apparel.jpg', 'cat-bakery-dessert.jpg', 'cat-coffee-milktea.jpg',
   'cat-cooked-meal.jpg', 'cat-fruits.webp', 'cat-home-care.jpg',
   'cat-juice-smoothie.jpg', 'cat-pet-care.webp', 'cat-shoes-accessories.webp',
-  'cat-tea-beans.jpg', 'item-pantry.png',
+  'cat-tea-beans.jpg', 'cat-tech-technology.webp', 'item-pantry.png',
 ];
 const wide = [
   'cat-rice-grains.jpg', 'item-cleaning.jpg', 'item-fruits.jpg',

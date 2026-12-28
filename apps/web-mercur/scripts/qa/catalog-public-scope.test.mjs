@@ -45,9 +45,18 @@ test('technology rail links to the real root once and preserves all twelve legac
  }
  assert.deepEqual(getHomeCategoryTiles([technology]).map(c=>c.slug),['cong-nghe']);
  const images=[technology,...technology.children].map(c=>resolveCategoryImage(c.slug,c.catalogType));
+ const expectedNames=['technology','components','laptops','storage','displays','peripherals','network'];
+ assert.deepEqual(images,expectedNames.map(n=>'/studio/cat-tech-'+n+'.webp'));
+ const {homeCardImageProps}=load('home-card-images.ts');
+ const thumb=homeCardImageProps(images[0],'216px');
+ assert.equal(thumb.src,'/studio/cards/cat-tech-technology-480.webp');
+ assert.equal(thumb.srcSet,'/studio/cards/cat-tech-technology-240.webp 240w, /studio/cards/cat-tech-technology-480.webp 480w');
+ const urls=[...images,...thumb.srcSet.split(', ').map(part=>part.split(' ')[0])];
  assert.equal(new Set(images).size,7);
- for(const src of images) {
-   assert.match(src,/^\/studio\/cat-tech-[a-z]+\.svg$/);
-   assert.match(readFileSync(new URL('../../public'+src,import.meta.url),'utf8'),/<svg\b/);
+ for(const src of urls) {
+   const file=readFileSync(new URL('../../public'+src,import.meta.url));
+   assert.equal(file.toString('ascii',0,4),'RIFF');
+   assert.equal(file.toString('ascii',8,12),'WEBP');
+   assert.ok(file.length <= 128*1024, 'Technology category thumbnail must stay within 128 KiB');
  }
 });
