@@ -19,7 +19,10 @@ try{
  await reset();await ready('/categories/cong-nghe?sort=PRICE_ASC&page=2');
  await expect(grid.getByTestId('enterprise-product-card')).toHaveCount(24);
  await expect(page.getByTestId('nav-cat-cong-nghe')).toBeVisible();
- await page.getByTestId('nav-cat-cong-nghe').hover();
+ await page.waitForLoadState('networkidle',{timeout:30000});
+ await page.getByTestId('nav-cat-cong-nghe').focus();
+ await page.getByTestId('nav-cat-cong-nghe').press('ArrowDown');
+ await expect(page.getByTestId('nav-cat-cong-nghe')).toHaveAttribute('aria-expanded','true');
  await expect(page.getByTestId('megamenu-card-qa-both-child')).toBeVisible();
  await expect(page.getByTestId('megamenu-card-qa-service-child')).toBeVisible();
  let req=await report();
