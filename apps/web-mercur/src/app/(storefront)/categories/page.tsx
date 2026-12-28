@@ -1,3 +1,5 @@
+import { CATALOG_PAGE_SIZE, catalogPageHref, needsCatalogRedirect, requestedCatalogPage } from '@/lib/catalog-pagination';
+import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import {
   DiscoverQuery,
@@ -24,7 +26,7 @@ export default async function CategoriesPage({
   };
 
   const q = pick('q');
-  const cursor = pick('cursor');
+  const page = requestedCatalogPage(pick('page'));
   const type = pick('type') as DiscoverQuery['type'] | undefined;
   const listingKind = pick('listingKind') as DiscoverQuery['listingKind'] | undefined;
   const sort = pick('sort') as DiscoverQuery['sort'] | undefined;
@@ -41,22 +43,27 @@ export default async function CategoriesPage({
   const [allCategories, catalogRes] = await Promise.all([
     fetchCategoriesWithChildren(),
     priceInvalid
-      ? Promise.resolve({ items: [], hasMore: false, nextCursor: null, unavailable: false })
+      ? Promise.resolve({ items: [], hasMore: false, nextCursor: null, unavailable: false, pagination: undefined })
       : fetchCatalogItems({
           q,
           type,
           listingKind,
           sort: sort || (isPublicBrowseScope(activeArea) && !q ? 'NEWEST' : undefined),
-          cursor,
+          page,
           minPrice: parsedMin,
           maxPrice: parsedMax,
           pickup: pickup || undefined,
           openNow: openNow || undefined,
           lat: activeArea.lat,
           lng: activeArea.lng,
-          limit: 30,
+          limit: CATALOG_PAGE_SIZE,
         }),
   ]);
+
+  const displayedPage = catalogRes.pagination?.pageNumber ?? (priceInvalid ? 1 : page);
+  if (needsCatalogRedirect(sp, displayedPage)) {
+    redirect(catalogPageHref('/categories', sp, displayedPage));
+  }
 
   const ratingsByItemId = await fetchRatingsForItems(catalogRes.items.map((i) => i.id));
   const categories = getCanonicalRootCategories(allCategories);
@@ -79,8 +86,7 @@ export default async function CategoriesPage({
       <CatalogListingClient
         heading={heading}
         items={catalogRes.items}
-        nextCursor={catalogRes.nextCursor}
-        hasMore={catalogRes.hasMore}
+        pagination={catalogRes.pagination}
         unavailable={catalogRes.unavailable}
         ratingsByItemId={ratingsByItemId}
         categories={categories}

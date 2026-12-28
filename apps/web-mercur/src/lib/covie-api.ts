@@ -304,28 +304,9 @@ export async function fetchCatalogItemsForCategory(
   category: CovieCategory,
   query: Omit<DiscoverQuery, 'categoryId'> = {}
 ): Promise<CatalogItemsPage> {
-  const targetIds = [category.id, ...(category.children?.map((c) => c.id) || [])];
-  if (targetIds.length === 1) {
-    return fetchCatalogItems({ ...query, categoryId: category.id });
-  }
-  // Each child uses its own cursor scope. Never reuse a parent's cursor in a
-  // different category; leaf pages expose the normal cursor pagination.
-  const batches = await Promise.all(
-    targetIds.map((catId) => fetchCatalogItems({ ...query, cursor: undefined, limit: 50, categoryId: catId }))
-  );
-  const seen = new Set<string>();
-  const merged: CovieCatalogItem[] = [];
-  let hasMore = false;
-  for (const batch of batches) {
-    if (batch.hasMore) hasMore = true;
-    for (const item of batch.items) {
-      if (!seen.has(item.id)) {
-        seen.add(item.id);
-        merged.push(item);
-      }
-    }
-  }
-  return { items: merged, hasMore, nextCursor: null, unavailable: batches.some(b => b.unavailable) };
+  // The API already walks descendants. One request preserves ordering, totals
+  // and pagination across the entire subtree instead of slicing each child.
+  return fetchCatalogItems({ ...query, categoryId: category.id });
 }
 
 export function completionRatePercent(bps?: number | null): number | null {
@@ -553,9 +534,18 @@ export interface DiscoverQuery {
   lng?: number;
   radiusMeters?: number;
   cursor?: string;
+  page?: number;
+}
+
+export interface CatalogPageInfo {
+  pageNumber: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
 }
 
 export interface CatalogItemsPage {
+  pagination?: CatalogPageInfo;
   items: CovieCatalogItem[];
   hasMore: boolean;
   nextCursor: string | null;
@@ -569,7 +559,8 @@ export async function fetchCatalogItems(query: DiscoverQuery = {}): Promise<Cata
   params.set('radiusMeters', String(Math.min(50000, query.radiusMeters ?? DEFAULT_LOCATION.radiusMeters)));
   params.set('limit', String(query.limit ?? 24));
   if (query.q) params.set('q', query.q);
-  if (query.cursor) params.set('cursor', query.cursor);
+  if (query.page != null) params.set('page', String(query.page));
+  else if (query.cursor) params.set('cursor', query.cursor);
   if (query.type) params.set('type', query.type);
   if (query.listingKind) params.set('listingKind', query.listingKind);
   if (query.categoryId) params.set('categoryId', query.categoryId);
@@ -582,12 +573,28 @@ export async function fetchCatalogItems(query: DiscoverQuery = {}): Promise<Cata
   const path = `/catalog/items?${params.toString()}`;
   // A first-page temporary server/transport failure gets exactly one retry.
   // Empty, permission, validation and rate-limit responses never expand scope.
-  const data = await serverGet<{ page?: { items?: CovieCatalogItem[]; hasMore?: boolean; nextCursor?: string } }>(path, !query.cursor);
+  type ApiPage = Partial<CatalogPageInfo> & { items?: CovieCatalogItem[]; hasMore?: boolean; nextCursor?: string | null };
+  const data = await serverGet<{ page?: ApiPage }>(path, !query.cursor && (query.page == null || query.page === 1));
+  const page = data?.page;
+  let pagination: CatalogPageInfo | undefined;
+  if (query.page != null && page) {
+    const { pageNumber, pageSize, totalItems, totalPages } = page;
+    if (typeof pageNumber === 'number' && Number.isSafeInteger(pageNumber) && pageNumber >= 1 &&
+        typeof pageSize === 'number' && Number.isSafeInteger(pageSize) && pageSize >= 1 &&
+        typeof totalItems === 'number' && Number.isSafeInteger(totalItems) && totalItems >= 0 &&
+        typeof totalPages === 'number' && totalPages === Math.ceil(totalItems / pageSize) &&
+        pageNumber <= Math.max(1, totalPages)) {
+      pagination = { pageNumber, pageSize, totalItems, totalPages };
+    }
+  }
+  // Do not invent a last page or silently render page one if the API is stale.
+  const unavailable = !Array.isArray(page?.items) || (query.page != null && !pagination);
   return {
-    items: data?.page?.items || [],
-    hasMore: Boolean(data?.page?.hasMore),
-    nextCursor: data?.page?.nextCursor || null,
-    unavailable: !data?.page,
+    items: unavailable ? [] : page?.items ?? [],
+    hasMore: !unavailable && Boolean(page?.hasMore),
+    nextCursor: unavailable ? null : page?.nextCursor ?? null,
+    unavailable,
+    pagination,
   };
 }
 

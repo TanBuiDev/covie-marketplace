@@ -29,7 +29,8 @@ test('public catalogue GET cursor, temporary-only retry, leaf category and inval
  calls=[];responses=[{status:503},{status:200,body:result}];page=await fetchCatalogItems();assert.equal(calls.length,2);assert(!page.unavailable);
  calls=[];responses=[{status:422}];page=await fetchCatalogItems({cursor:'stale'});assert.equal(calls.length,1);assert(page.unavailable);
  calls=[];responses=[{status:200,body:result}];await fetchCatalogItemsForCategory({id:'cat',children:[]},{cursor:'leaf'});assert.equal(calls[0].u.searchParams.get('categoryId'),'cat');assert.equal(calls[0].u.searchParams.get('cursor'),'leaf');
- calls=[];responses=[{status:200,body:result},{status:200,body:result}];page=await fetchCatalogItemsForCategory({id:'parent',children:[{id:'child'}]},{cursor:'not-for-child'});assert.equal(calls.length,2);assert(calls.every(c=>!c.u.searchParams.has('cursor')));assert.equal(page.items.length,1);
+ // Parent matching (including descendants) and its cursor are scoped by the API itself.
+ calls=[];responses=[{status:200,body:result}];page=await fetchCatalogItemsForCategory({id:'parent',children:[{id:'child'}]},{cursor:'parent-token'});assert.equal(calls.length,1);assert.equal(calls[0].u.searchParams.get('categoryId'),'parent');assert.equal(calls[0].u.searchParams.get('cursor'),'parent-token');assert.equal(page.items.length,1);
 });
 
 test('technology rail links to the real root once and preserves all twelve legacy cards',()=>{
@@ -59,4 +60,38 @@ test('technology rail links to the real root once and preserves all twelve legac
    assert.equal(file.toString('ascii',8,12),'WEBP');
    assert.ok(file.length <= 128*1024, 'Technology category thumbnail must stay within 128 KiB');
  }
+});
+
+
+test('numbered API requests the entire category subtree once and reads the authoritative bounds', async t => {
+ const original=globalThis.fetch; t.after(()=>{globalThis.fetch=original}); const calls=[];
+ const result={page:{items:[{id:'last'}],hasMore:false,pageNumber:3,pageSize:24,totalItems:49,totalPages:3}};
+ let body=result; globalThis.fetch=async url=>{calls.push(new URL(url));return Response.json(body)};
+ const page=await fetchCatalogItemsForCategory({id:'parent',children:[{id:'child'}]}, {q:'màn hình',listingKind:'RESALE',sort:'PRICE_ASC',page:3,limit:24,cursor:'stale'});
+ assert.equal(calls.length,1);
+ const sp=calls[0].searchParams;
+ for(const [k,v] of Object.entries({categoryId:'parent',q:'màn hình',listingKind:'RESALE',sort:'PRICE_ASC',page:'3',limit:'24'})) assert.equal(sp.get(k),v);
+ assert.equal(sp.has('cursor'),false); assert.deepEqual(page.pagination,{pageNumber:3,pageSize:24,totalItems:49,totalPages:3});
+ assert.equal(page.unavailable,false);assert.deepEqual(page.items,[{id:'last'}]);
+ for(const invalid of [{items:[],hasMore:true},{...result.page,pageNumber:4},{...result.page,totalPages:20}]) {
+   body={page:invalid};const missing=await fetchCatalogItems({page:2,limit:24});assert(missing.unavailable);assert.equal(missing.pagination,undefined);assert.deepEqual(missing.items,[]);
+ }
+ body={page:{items:[],pageNumber:1,pageSize:24,totalItems:0,totalPages:0}};
+ assert.equal((await fetchCatalogItems({page:1,limit:24})).unavailable,false);
+});
+
+test('pagination windows, boundary URLs and canonical redirects',()=>{
+ const {CATALOG_PAGE_SIZE,catalogPageTokens,catalogPageHref,needsCatalogRedirect,requestedCatalogPage}=load('catalog-pagination.ts');
+ assert.equal(CATALOG_PAGE_SIZE,24);
+ for(const [current,total,expected] of [[1,0,[]],[1,1,[1]],[2,3,[1,2,3]],[1,99,[1,2,3,4,5,'right',99]],[5,99,[1,'left',4,5,6,'right',99]],[99,99,[1,'left',95,96,97,98,99]]]) assert.deepEqual(catalogPageTokens(current,total),expected);
+ for(let total=1;total<=120;total++)for(let current=1;current<=total;current++){
+   const tokens=catalogPageTokens(current,total),nums=tokens.filter(n=>typeof n==='number');
+   assert(tokens.length<=7);assert.equal(nums[0],1);assert.equal(nums.at(-1),total);assert(nums.includes(current));assert.deepEqual(nums,[...new Set(nums)].sort((a,b)=>a-b));
+ }
+ for(const raw of [undefined,'0','-2','2.7','08','NaN','1e3','3x'])assert.equal(requestedCatalogPage(raw),1);
+ assert.equal(requestedCatalogPage('2'),2);
+ const href=catalogPageHref('/categories/test',{q:'Màn hình',sort:'NEWEST',cursor:'old',page:'9',tag:['a','b']},2);
+ const u=new URL(href,'http://localhost');assert.equal(u.searchParams.get('q'),'Màn hình');assert.equal(u.searchParams.get('sort'),'NEWEST');assert.equal(u.searchParams.get('page'),'2');assert(!u.searchParams.has('cursor'));assert.deepEqual(u.searchParams.getAll('tag'),['a','b']);
+ assert.equal(catalogPageHref('/categories','cursor=old&page=8',1),'/categories');
+ for(const [params,page,result] of [[{},1,false],[{page:'2'},2,false],[{cursor:'old'},1,true],[{page:'999'},3,true],[{page:'1'},1,true],[{page:['2','3']},2,true]]) assert.equal(needsCatalogRedirect(params,page),result);
 });

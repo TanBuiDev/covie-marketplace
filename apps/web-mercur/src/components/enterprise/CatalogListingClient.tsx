@@ -17,6 +17,9 @@ import {
   ItemRatingSummary,
   resolveItemImage,
 } from '@/lib/covie-api';
+import type { CatalogPageInfo } from '@/lib/covie-api';
+import { catalogPageHref } from '@/lib/catalog-pagination';
+import { CatalogPagination } from './CatalogPagination';
 import { AccessibleDialog } from './AccessibleDialog';
 import { EnterpriseProductCard } from './EnterpriseProductCard';
 import { CatalogScopeReset } from './CatalogScopeReset';
@@ -35,8 +38,7 @@ interface CatalogListingClientProps {
   heading: string;
   breadcrumbLabel?: string;
   items: CovieCatalogItem[];
-  nextCursor?: string | null;
-  hasMore?: boolean;
+  pagination?: CatalogPageInfo;
   unavailable?: boolean;
   ratingsByItemId: Record<string, ItemRatingSummary>;
   categories: CovieCategory[];
@@ -58,8 +60,7 @@ export function CatalogListingClient({
   heading,
   breadcrumbLabel,
   items,
-  nextCursor,
-  hasMore,
+  pagination,
   unavailable,
   ratingsByItemId,
   categories,
@@ -212,6 +213,7 @@ export function CatalogListingClient({
     (overrides: Record<string, string | null | undefined>) => {
       const next = new URLSearchParams(searchParams.toString());
       next.delete('cursor');
+      next.delete('page');
       for (const [k, v] of Object.entries(overrides)) {
         if (v === null || v === undefined || v === '') {
           next.delete(k);
@@ -250,12 +252,6 @@ export function CatalogListingClient({
       openNow: openNowOnly ? 'true' : null,
     });
     setFilterDrawerOpen(false);
-  };
-
-  const paginatedHref = (cursor: string | null) => {
-    const next = new URLSearchParams(searchParams.toString());
-    if (cursor) next.set('cursor', cursor); else next.delete('cursor');
-    return basePath + (next.size ? '?' + next.toString() : '');
   };
 
   const resetAllFilters = () => {
@@ -532,7 +528,9 @@ export function CatalogListingClient({
 
         {/* Mixed-catalog accurate result count ("kết quả") */}
         <span className="text-[13px] font-medium text-[#555C54]" data-testid="plp-result-count">
-          Hiển thị {items.length} kết quả
+          Hiển thị {pagination && pagination.totalItems > 0
+            ? `${(pagination.pageNumber - 1) * pagination.pageSize + 1}–${(pagination.pageNumber - 1) * pagination.pageSize + items.length} trong ${pagination.totalItems}`
+            : items.length} kết quả
         </span>
       </div>
 
@@ -563,7 +561,7 @@ export function CatalogListingClient({
 
       {/* 4-Column Product Grid */}
       {items.length > 0 ? (
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div data-testid="catalog-product-grid" className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {items.map((item) => (
             <EnterpriseProductCard
               key={item.id}
@@ -586,7 +584,7 @@ export function CatalogListingClient({
           </p>
           <div className="mt-6 flex flex-col items-center justify-center gap-3">
             <CatalogScopeReset />
-            {unavailable && <Link href={paginatedHref(null)} onClick={() => router.refresh()} className="font-semibold text-[#047857]">Thử lại từ trang đầu</Link>}
+            {unavailable && <Link href={catalogPageHref(basePath, searchParams.toString(), 1)} onClick={() => router.refresh()} className="font-semibold text-[#047857]">Thử lại từ trang đầu</Link>}
             {activeChips.length > 0 ? (
               <button
                 type="button"
@@ -613,13 +611,7 @@ export function CatalogListingClient({
         </div>
       )}
 
-      {(nextCursor || searchParams.has('cursor')) && (
-        <nav aria-label="Phân trang danh mục" className="mt-8 flex flex-wrap justify-center gap-3">
-          {searchParams.has('cursor') && <Link data-testid="catalog-first-page" href={paginatedHref(null)} className="rounded-full border border-[#DEDAD1] px-5 py-3 font-semibold text-[#252824]">Về trang đầu</Link>}
-          {nextCursor && <Link data-testid="catalog-next-page" href={paginatedHref(nextCursor)} className="rounded-full bg-[#047857] px-5 py-3 font-semibold text-white">Xem trang tiếp theo <ChevronRight className="inline h-4 w-4" aria-hidden="true" /></Link>}
-        </nav>
-      )}
-      {hasMore && !nextCursor && <p className="mt-5 text-center text-[13px] text-[#555C54]">Chọn danh mục con để xem thêm mặt hàng trong từng nhóm.</p>}
+      {pagination && <CatalogPagination page={pagination} path={basePath} query={searchParams.toString()} />}
 
       {/* Accessible Slide-over Filter Drawer */}
       <AccessibleDialog

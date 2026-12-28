@@ -210,8 +210,9 @@ export function StorefrontProvider({
       }
       setAreaNotice(customNotice !== undefined ? customNotice : areaFallbackNotice(preset));
       const url = new URL(window.location.href);
-      if (url.pathname.startsWith('/categories') && url.searchParams.has('cursor')) {
+      if (url.pathname.startsWith('/categories') && (url.searchParams.has('cursor') || url.searchParams.has('page'))) {
         url.searchParams.delete('cursor');
+        url.searchParams.delete('page');
         router.replace(url.pathname + url.search);
       } else {
         router.refresh();

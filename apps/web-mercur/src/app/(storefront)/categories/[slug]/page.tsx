@@ -1,6 +1,7 @@
+import { CATALOG_PAGE_SIZE, catalogPageHref, needsCatalogRedirect, requestedCatalogPage } from '@/lib/catalog-pagination';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import {
   CovieCategory,
   DiscoverQuery,
@@ -69,7 +70,7 @@ export default async function CategorySlugPage({
   }
 
   const q = pick('q');
-  const cursor = pick('cursor');
+  const page = requestedCatalogPage(pick('page'));
   const type = pick('type') as DiscoverQuery['type'] | undefined;
   const listingKind = pick('listingKind') as DiscoverQuery['listingKind'] | undefined;
   const sort = pick('sort') as DiscoverQuery['sort'] | undefined;
@@ -85,21 +86,26 @@ export default async function CategorySlugPage({
   const activeArea = await getActiveAreaFromCookies();
   // Strictly fetch items belonging to this category (or its own valid child subcategories) — ZERO cross-category leakage
   const catalogRes = priceInvalid
-    ? { items: [], hasMore: false, nextCursor: null, unavailable: false }
+    ? { items: [], hasMore: false, nextCursor: null, unavailable: false, pagination: undefined }
     : await fetchCatalogItemsForCategory(matched, {
         q,
         type,
         listingKind,
         sort: sort || (isPublicBrowseScope(activeArea) && !q ? 'NEWEST' : undefined),
-        cursor,
+        page,
         minPrice: parsedMin,
         maxPrice: parsedMax,
         pickup: pickup || undefined,
         openNow: openNow || undefined,
         lat: activeArea.lat,
         lng: activeArea.lng,
-        limit: 30,
+        limit: CATALOG_PAGE_SIZE,
       });
+
+  const displayedPage = catalogRes.pagination?.pageNumber ?? (priceInvalid ? 1 : page);
+  if (needsCatalogRedirect(sp, displayedPage)) {
+    redirect(catalogPageHref(`/categories/${encodeURIComponent(slug)}`, sp, displayedPage));
+  }
 
   const ratingsByItemId = await fetchRatingsForItems(catalogRes.items.map((i) => i.id));
   const canonicalCategories = getCanonicalRootCategories(allCategories);
@@ -111,8 +117,7 @@ export default async function CategorySlugPage({
         breadcrumbLabel={matched.name}
         activeCategorySlug={slug}
         items={catalogRes.items}
-        nextCursor={catalogRes.nextCursor}
-        hasMore={catalogRes.hasMore}
+        pagination={catalogRes.pagination}
         unavailable={catalogRes.unavailable}
         ratingsByItemId={ratingsByItemId}
         categories={canonicalCategories}
