@@ -28,7 +28,7 @@ export interface CovieCategory {
   parentId?: string | null;
   name: string;
   slug: string;
-  catalogType: 'PRODUCT' | 'SERVICE';
+  catalogType: 'PRODUCT' | 'SERVICE' | 'BOTH';
   sortOrder: number;
   children?: CovieCategory[];
 }

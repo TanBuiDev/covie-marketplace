@@ -22,7 +22,7 @@ function product(row) {
  const media=imgs.map((_,i)=>({id:id+'-'+(i+1),url:'/api/v1/catalog/items/'+id+'/images/'+id+'-'+(i+1)}));
  const promotion=promo?{originalPrice:priceFrom,promotionalPrice:money(45000),startsAt:new Date(now-60000).toISOString(),endsAt:new Date(now+600000).toISOString(),evaluatedAt:new Date(now).toISOString()}:undefined;
  const local=id==='qa-editorial'?'/studio/item-cleaning.jpg':id==='qa-local'?'/studio/item-produce.png':undefined;
- return {id,name:id,slug:id,type,listingKind,merchant,priceFrom,media,primaryMedia:media[0],primaryImageUrl:local,variantId:id+'-v',locationId:'qa-location',inStock:true,promotion,resolvedLocation:{id:'qa-location',name:'Fixture',addressText:'Fixture'},variants:[{id:id+'-v',name:'Fixture sample',defaultVariant:true,optionValueIds:[],offer:{locationVariantId:id+'-offer',price:priceFrom,available:true,stockQuantity:3,promotion}}]};
+ return {id,name:id,slug:id,type,listingKind,merchant,priceFrom,media,primaryMedia:media[0],primaryImageUrl:local,variantId:id+'-v',variantName:'Fixture sample',locationId:'qa-location',inStock:true,promotion,resolvedLocation:{id:'qa-location',name:'Fixture',addressText:'Fixture'},variants:[{id:id+'-v',name:'Fixture sample',defaultVariant:true,optionValueIds:[],offer:{locationVariantId:id+'-offer',price:priceFrom,available:true,stockQuantity:3,promotion}}]};
 }
 function image(w,h,bg) {
  // Four colored edge/corner marks + centered unwarped circle; transparent case has no background.
@@ -39,7 +39,8 @@ createServer((req,res)=>{
  }
  if(p.endsWith('/catalog/items')){const filtered=u.searchParams.get('q')==='broken'?rows.filter(x=>x.id==='qa-broken'):rows;data={page:{items:filtered,pageNumber:1,pageSize:24,totalItems:filtered.length,totalPages:1,hasMore:false}};}
  if(p.match(/\/catalog\/items\/[^/]+$/))data=rows.find(x=>p.endsWith('/'+x.id))||null;
- if(p.endsWith('/categories')||p.endsWith('/location-areas')||p.endsWith('/suggestions')||p.endsWith('/chat/rooms'))data=[];
+ if(p.endsWith('/categories')||p.endsWith('/categories/tree')||p.endsWith('/location-areas')||p.endsWith('/location-areas/browse')||p.endsWith('/suggestions')||p.endsWith('/chat/rooms'))data=[];
+ if(p.endsWith('/catalog/items/ratings'))data=Object.fromEntries((u.searchParams.get('itemIds')||'').split(',').filter(Boolean).map(id=>[id,{reviewCount:0,averageRating:0}]));
  if(p.endsWith('/reviews'))data={items:[],rating:{reviewCount:0,averageRating:0}};
  if(p.endsWith('/catalog/deals')){const r=rows[0];data={enabled:true,serverNow:new Date().toISOString(),offers:[{deal:{id:'qa-deal',merchantId:merchant.id,merchantName:merchant.name,code:'QA',title:'QA only',kind:'SALE',discountType:'PERCENT',discountValue:25,minimum:0,minQuantity:1,state:'ACTIVE',startsAt:r.promotion.startsAt,endsAt:r.promotion.endsAt,itemIds:[r.id]},products:{[r.id]:r.name},productCards:[r]}]};}
  if(p.endsWith('/catalog/merchants/qa-merchant'))data={...merchant,description:'QA Fixture',locations:[],contacts:[]};

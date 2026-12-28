@@ -18,6 +18,10 @@ try{
  async function ready(path='/categories'){await go(path);await expect(grid).toBeVisible({timeout:60000});}
  await reset();await ready('/categories/cong-nghe?sort=PRICE_ASC&page=2');
  await expect(grid.getByTestId('enterprise-product-card')).toHaveCount(24);
+ await expect(page.getByTestId('nav-cat-cong-nghe')).toBeVisible();
+ await page.getByTestId('nav-cat-cong-nghe').hover();
+ await expect(page.getByTestId('megamenu-card-qa-both-child')).toBeVisible();
+ await expect(page.getByTestId('megamenu-card-qa-service-child')).toBeVisible();
  let req=await report();
  for(const endpoint of ['/categories/tree','/location-areas/browse','/catalog/items','/catalog/items/ratings'])assert.equal(reqs(req,endpoint).length,1,endpoint);
  assert.equal(reqs(req,'/catalog/items')[0].xff,'203.0.113.25');assert(req.filter(r=>r.path.startsWith('/api/v1/catalog/')||r.path.includes('/categories/tree')).every(r=>!r.hasCookie&&!r.hasAuth));

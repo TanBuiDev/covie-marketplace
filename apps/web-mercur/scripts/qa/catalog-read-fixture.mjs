@@ -1,6 +1,6 @@
 // Ephemeral loopback GET-only catalog; no production or provider calls.
 import {createServer} from 'node:http';
-const root={id:'qa-root',slug:'cong-nghe',name:'Công nghệ QA',catalogType:'PRODUCT',sortOrder:0};
+const root={id:'qa-root',slug:'cong-nghe',name:'Công nghệ QA',catalogType:'BOTH',sortOrder:0};
 const child={id:'qa-child',slug:'man-hinh',name:'Màn hình QA',catalogType:'PRODUCT',parentId:root.id,sortOrder:1};
 const merchant={id:'qa-shop',name:'QA Shop',slug:'qa-shop',description:'Fixture only',locations:[],contacts:[]};
 const money=amount=>({amount,currency:'VND'});
@@ -27,7 +27,7 @@ createServer((req,res)=>{
  const key=p+'?'+q.toString(),n=(seen.get(key)||0)+1;seen.set(key,n);
  let data={},state=null;
  if(p.endsWith('/categories/tree')){
-   state=failure(treeMode,n);data=[{...root,children:[child]}];
+   state=failure(treeMode,n);data=[{...root,children:[child,{id:'qa-both-child',slug:'qa-both-child',name:'QA Both',catalogType:'BOTH',parentId:root.id,sortOrder:2},{id:'qa-service-child',slug:'qa-service-child',name:'QA Service',catalogType:'SERVICE',parentId:root.id,sortOrder:3}]}];
  }
  if(p.endsWith('/location-areas/browse'))data=[];
  if(p.endsWith('/catalog/items')){

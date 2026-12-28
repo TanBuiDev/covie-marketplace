@@ -72,6 +72,15 @@ test('single taxonomy/browse calls, bounded ratings batch no N+1 fallback or fab
   calls=[];globalThis.fetch=async url=>{calls.push(url);return reply(429)};
   assert.deepEqual(await fetchRatingsForItems(ids),{});assert.equal(calls.length,1);
 });
+test('category tree accepts PRODUCT, SERVICE and BOTH roots and leaves, rejects unknown type',async t=>{
+  const original=globalThis.fetch;t.after(()=>{globalThis.fetch=original});
+  const types=['PRODUCT','SERVICE','BOTH'];
+  const tree=types.map(type=>({id:'root-'+type,slug:'root-'+type,name:'Root '+type,catalogType:type,children:types.map(child=>({id:type+'-'+child,slug:type+'-'+child,name:child,catalogType:child}))}));
+  globalThis.fetch=async()=>Response.json(tree);
+  const result=await fetchCategoryTree();assert(result.ok);assert.deepEqual(result.data,tree);
+  globalThis.fetch=async()=>Response.json([{...tree[0],children:[{...tree[0].children[0],catalogType:'INVALID'}]}]);
+  const invalid=await fetchCategoryTree();assert(!invalid.ok);assert.equal(invalid.failure.kind,'malformed');
+});
 test('deal feed invalid shape is not a disabled or empty feed',()=>{
   for(const value of [null,{}, {enabled:true}, {enabled:true,offers:[null]}, {enabled:true,offers:[{deal:{},products:{}}]}])assert.equal(isDealFeed(value),false);
   assert(isDealFeed({enabled:true,offers:[]}));assert(isDealFeed({enabled:false,offers:[]}));

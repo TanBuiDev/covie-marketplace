@@ -59,7 +59,7 @@ interface EnterpriseHeaderProps {
   locations: CovieLocationArea[];
 }
 
-function CategoryTileMedia({ slug, catalogType }: { slug: string; catalogType: 'PRODUCT' | 'SERVICE' }) {
+function CategoryTileMedia({ slug, catalogType }: { slug: string; catalogType: CovieCategory['catalogType'] }) {
   const visual = resolveCategoryVisual(slug, catalogType);
   if (visual.type === 'photo') {
     return (

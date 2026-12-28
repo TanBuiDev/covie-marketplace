@@ -106,7 +106,7 @@ const validCategory = (value: unknown): value is CovieCategory => {
   if (!value || typeof value !== 'object') return false;
   const category = value as CovieCategory;
   return typeof category.id === 'string' && typeof category.slug === 'string' &&
-    typeof category.name === 'string' && ['PRODUCT', 'SERVICE'].includes(category.catalogType);
+    typeof category.name === 'string' && ['PRODUCT', 'SERVICE', 'BOTH'].includes(category.catalogType);
 };
 export async function fetchCategoryTree(): Promise<CatalogReadResult<CovieCategory[]>> {
   const result = await serverRead<CovieCategory[]>('/categories/tree', true);
