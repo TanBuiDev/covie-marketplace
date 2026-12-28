@@ -1,5 +1,6 @@
 'use client';
 
+import { CatalogMediaImage } from '@/components/commerce/CatalogMediaImage';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import {
@@ -752,11 +753,12 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                               }`}
                             >
                               {item.imageId ? (
-                                <img
+                                <CatalogMediaImage
                                   src={'/api/v1/catalog/items/'+item.id+'/images/'+item.imageId}
+                                  surface="thumbnail"
                                   alt=""
                                   aria-hidden="true"
-                                  className="h-10 w-12 shrink-0 rounded-lg bg-[#F1EEE8] object-cover"
+                                  className="h-10 w-12 shrink-0 rounded-lg"
                                 />
                               ) : (
                                 <Search size={18} />

@@ -28,7 +28,7 @@ export const OrderProductListItem = ({
                 alt={item.title}
                 width={66}
                 height={66}
-                className="object-cover"
+                className="covie-catalog-media-image object-contain"
               />
             ) : (
               <Image

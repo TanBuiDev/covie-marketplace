@@ -4,6 +4,7 @@
  * Adapted from Stackzero Labs Commerce UI `image-viewer-basic` (MIT License).
  * Lightweight keyboard-accessible lightbox with zoom controls and Escape focus restoration.
  */
+import { CatalogMediaImage } from '@/components/commerce/CatalogMediaImage';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -76,17 +77,19 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
             aria-pressed={i === index}
             className={
               'size-16 shrink-0 overflow-hidden rounded-lg border-2 p-0 ' +
-              (i === index ? 'border-emerald-500' : 'border-transparent opacity-70')
+              (i === index ? 'border-emerald-500' : 'border-[#DEDAD1]')
             }
             onClick={() => {
               select(i);
               setScale(1);
             }}
           >
-            <img
+            <CatalogMediaImage
               src={url}
+              surface="thumbnail"
+              sizes="64px"
               alt=""
-              className="size-full object-cover"
+              className="size-full"
             />
           </Button>
         ))}
@@ -149,12 +152,14 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
           setOpen(true);
         }}
         aria-label={`Phóng to ảnh ${alt}`}
-        className="group relative block aspect-[4/3] w-full overflow-hidden rounded-[22px] bg-[#F1F5F9]"
+        className="covie-catalog-media-frame group relative block aspect-[4/3] w-full overflow-hidden rounded-[22px]"
       >
-        <img
+        <CatalogMediaImage
           src={src}
+          surface="gallery"
           alt={alt}
-          className="h-full w-full object-contain"
+          fetchPriority="high"
+          className="h-full w-full"
         />
         <span className="backdrop-blur-xs absolute bottom-3.5 right-3.5 inline-flex h-10 items-center gap-1.5 rounded-full bg-white/90 px-3.5 text-[12px] font-semibold text-[#0F172A] shadow-sm transition-colors duration-150 group-hover:bg-white">
           <Maximize2
@@ -200,11 +205,12 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
               className="flex max-h-[82vh] max-w-[90vw] items-center justify-center overflow-auto"
               onClick={e => e.stopPropagation()}
             >
-              <img
+              <CatalogMediaImage
                 src={src}
+                surface="zoom"
                 alt={alt}
                 style={{ transform: `scale(${scale})` }}
-                className="max-h-[60dvh] max-w-full rounded-2xl object-contain transition-transform duration-150"
+                className="max-h-[60dvh] max-w-full rounded-2xl transition-transform duration-150"
               />
             </div>
 

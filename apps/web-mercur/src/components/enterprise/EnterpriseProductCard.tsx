@@ -18,7 +18,7 @@ import {
 import { isShowcaseStockItem } from '@/lib/catalog-example-availability';
 import exampleScores from '@/lib/catalog-example-review-scores.json';
 import { CatalogDataInfo } from './CatalogExampleReviews';
-import { homeCardImageProps } from '@/lib/home-card-images';
+import { CatalogMediaImage } from '@/components/commerce/CatalogMediaImage';
 import { useStorefront } from './StorefrontContext';
 import { catalogProductHref } from '@/lib/catalog-promotion';
 import { useCatalogPromotion } from '@/lib/use-catalog-promotion';
@@ -29,6 +29,7 @@ interface EnterpriseProductCardProps {
   rating?: ItemRatingSummary;
   hideMerchantName?: boolean;
   imageSizes?: string;
+  imageLoading?: "lazy" | "eager";
 }
 
 export function EnterpriseProductCard({
@@ -36,6 +37,7 @@ export function EnterpriseProductCard({
   rating,
   hideMerchantName = false,
   imageSizes,
+  imageLoading,
 }: EnterpriseProductCardProps) {
   const router = useRouter();
   const { addToCart, activeArea, isItemFavorited, ensureFavoriteHydrated, toggleFavorite } =
@@ -142,12 +144,20 @@ export function EnterpriseProductCard({
         }}
         className="block flex-1"
       >
-        <div className={`relative aspect-[4/3] w-full overflow-hidden bg-[#F1EEE8]${isPromotional ? " " + styles.media : ""}`}>
-          <img
-            {...homeCardImageProps(imgSrc, imageSizes)}
+        <div
+          data-catalog-media-frame="card"
+          data-promotion-media={isPromotional ? 'true' : undefined}
+          className={`covie-catalog-media-frame covie-catalog-media-card relative aspect-[4/3] w-full overflow-hidden${isPromotional ? " " + styles.media : ""}`}
+        >
+          <CatalogMediaImage
+            src={imgSrc}
+            surface="card"
+            contentType={item.type}
+            sizes={imageSizes}
+            loading={imageLoading}
             alt=""
             aria-hidden="true"
-            className={`h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]${isPromotional ? " " + styles.image : ""}`}
+            className="h-full w-full"
           />
           {badgeLabel && <span
             className={`absolute left-3 top-3 inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-semibold shadow-[0_1px_3px_rgba(37,40,36,0.1)] backdrop-blur-xs ${badgeClass}${isPromotional ? " " + styles.lowerBadge : ""}`}

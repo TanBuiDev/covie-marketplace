@@ -304,10 +304,11 @@ export function Offers({ merchant }: { merchant?: string }) {
               <h2 id="deals-products-heading" className="text-xl font-bold tracking-tight text-[#252824] sm:text-2xl">Sản phẩm đang giảm giá</h2>
               <p className="mt-2 text-sm leading-6 text-[#555C54]">Mức giá cho phiên bản và cửa hàng được chọn, có hiệu lực theo thời gian của chương trình. Sản phẩm chưa có ảnh riêng sử dụng ảnh minh họa.</p>
               <div data-testid="deals-product-grid" className={'mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ' + (promoted.length === 3 ? '' : 'xl:grid-cols-4')}>
-                {promoted.map(item => (
+                {promoted.map((item, index) => (
                   <EnterpriseProductCard
                     key={item.id}
                     item={item}
+                    imageLoading={index === 0 ? "eager" : "lazy"}
                     imageSizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                   />
                 ))}

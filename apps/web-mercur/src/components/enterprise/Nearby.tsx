@@ -1,5 +1,6 @@
 'use client';
 
+import { CatalogMediaImage } from '@/components/commerce/CatalogMediaImage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Crosshair, MapPin, Package, Search, Store, Wrench } from 'lucide-react';
@@ -481,9 +482,10 @@ export function Nearby({ initial, locate }: { initial: string; locate: boolean }
                   >
                     <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-emerald-50 text-emerald-800 sm:size-20">
                       {h.imageId ? (
-                        <img
+                        <CatalogMediaImage
                           alt=""
-                          className="size-full object-cover"
+                          className="size-full"
+                          surface="thumbnail"
                           src={'/api/v1/catalog/items/' + h.id + '/images/' + h.imageId}
                         />
                       ) : (

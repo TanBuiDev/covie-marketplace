@@ -153,7 +153,6 @@
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .card:hover { transform: translateY(-3px); box-shadow: 0 7px 15px rgb(33 80 56 / 13%); }
-  .card:hover .image { transform: scale(1.04); }
   .card:hover .ribbonFace::after, .cta:hover::after, .cta:focus-visible::after {
     animation: sweep 540ms ease-out 1 both;
   }
@@ -164,7 +163,7 @@
   100% { transform: translateX(390%) skewX(-22deg); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce), (hover: none) {
-  .card, .image { transition: none !important; transform: none !important; }
+  .card { transition: none !important; transform: none !important; }
   .ribbonFace::after, .cta::after { animation: none !important; }
 }
 :global(html.dark) .card {

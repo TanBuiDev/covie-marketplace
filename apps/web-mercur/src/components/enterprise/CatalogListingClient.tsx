@@ -1,5 +1,6 @@
 'use client';
 
+import { CatalogMediaImage } from '@/components/commerce/CatalogMediaImage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -400,18 +401,22 @@ export function CatalogListingClient({
             ref={popularScrollRef}
             className="flex snap-x snap-proximity gap-4 overflow-x-auto pb-2 no-scrollbar"
           >
-            {popularItems.map((item) => (
+            {popularItems.map((item, index) => (
               <Link
                 key={item.id}
                 href={`/products/${item.id}`}
                 className="group flex w-[200px] shrink-0 snap-start flex-col"
               >
-                <div className="mb-2.5 aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#F1EEE8]">
-                  <img
+                <div className="covie-catalog-media-frame covie-catalog-media-card mb-2.5 aspect-[4/3] w-full overflow-hidden rounded-2xl">
+                  <CatalogMediaImage
                     src={resolveItemImage(item)}
+                    surface="popular"
+                    contentType={item.type}
+                    sizes="200px"
+                    loading={index === 0 ? 'eager' : 'lazy'}
                     alt=""
                     aria-hidden="true"
-                    className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
+                    className="h-full w-full"
                   />
                 </div>
                 <span className="line-clamp-2 text-[14px] leading-5 font-semibold text-[#252824] transition-colors duration-150 group-hover:text-[#047857]">
@@ -562,10 +567,11 @@ export function CatalogListingClient({
       {/* 4-Column Product Grid */}
       {items.length > 0 ? (
         <div data-testid="catalog-product-grid" className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map((item) => (
+          {items.map((item, index) => (
             <EnterpriseProductCard
               key={item.id}
               item={item}
+              imageLoading={index === 0 && !showPopularRail ? 'eager' : 'lazy'}
               rating={ratingsByItemId[item.id]}
             />
           ))}

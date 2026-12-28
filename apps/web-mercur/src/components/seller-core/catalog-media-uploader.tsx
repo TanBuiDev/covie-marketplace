@@ -1,5 +1,6 @@
 'use client';
 
+import { CatalogMediaImage } from '@/components/commerce/CatalogMediaImage';
 import React, { useEffect, useRef, useState } from 'react';
 
 import { ArrowLeft, ArrowRight, Plus, Trash } from '@medusajs/icons';
@@ -230,10 +231,11 @@ export function CatalogMediaUploader({
               className="overflow-hidden rounded-lg border border-[var(--ms-border-base)] bg-[var(--ms-bg-base)]"
             >
               <div className="relative aspect-[4/3] w-full bg-[var(--ms-bg-subtle)]">
-                <img
+                <CatalogMediaImage
                   src={m.url}
+                  surface="seller-preview"
                   alt={`Ảnh mặt hàng ${idx + 1}`}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full"
                 />
                 {idx === 0 && (
                   <span className="absolute left-1.5 top-1.5 rounded bg-[var(--ms-brand)] px-1.5 py-0.5 text-[10px] font-medium text-white">

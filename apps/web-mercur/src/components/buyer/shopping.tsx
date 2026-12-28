@@ -1,5 +1,6 @@
 'use client';
 
+import { CatalogMediaImage } from '@/components/commerce/CatalogMediaImage';
 import { useEffect, useState } from 'react';
 
 import { History, ShoppingBag } from 'lucide-react';
@@ -108,10 +109,12 @@ export function ShoppingResume() {
                 href={'/products/' + c.id}
                 className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#dedad1] bg-white p-3 hover:border-emerald-600"
               >
-                <img
+                <CatalogMediaImage
                   alt=""
                   src={resolveItemImage(c)}
-                  className="size-16 rounded-xl object-cover"
+                  surface="thumbnail"
+                  sizes="64px"
+                  className="size-16 shrink-0 rounded-xl"
                 />
                 <div className="min-w-0">
                   <p className="truncate text-xs text-stone-600">{c.merchant.name}</p>

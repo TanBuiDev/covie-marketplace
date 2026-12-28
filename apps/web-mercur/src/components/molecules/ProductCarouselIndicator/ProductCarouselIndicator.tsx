@@ -72,7 +72,7 @@ export const ProductCarouselIndicator = ({
                   width={64}
                   height={64}
                   className={cn(
-                    "rounded-sm border-2 transition-color duration-300 hidden lg:block w-16 h-16 object-cover",
+                    "rounded-sm border-2 transition-color duration-300 hidden lg:block w-16 h-16 covie-catalog-media-image object-contain",
                     selectedIndex === index
                       ? "border-primary"
                       : "border-tertiary"

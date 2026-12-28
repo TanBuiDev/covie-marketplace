@@ -13,6 +13,10 @@
   --covie-hero-sand: #ead7ba;
   --covie-hero-straw: #c6a064;
   --covie-bg-surface: #ffffff;
+  /* Deliberately light in both themes: white/alpha packshots blend naturally;
+     never recolor merchant images to mimic the page background. */
+  --covie-catalog-media-canvas: #ffffff;
+  --covie-catalog-media-inset: 4px;
   --covie-bg-subtle: #f1eee8;
   --covie-bg-footer: #f3efe7;
   --covie-bg-overlay: rgb(26 30 26 / 42%);
@@ -513,3 +517,23 @@ html.dark:not([data-orbyn-admin-theme]):not([data-mercur-seller-theme]) .text-\[
 html.dark:not([data-orbyn-admin-theme]):not([data-mercur-seller-theme]) .covie-nav-indicator {
   background-color: #34d399;
 }
+
+/* Catalog media only: independent of editorial banners / avatars.
+   Keep each caller's frame size; contain leaves the original aspect untouched. */
+.covie-catalog-media-frame {
+  background-color: var(--covie-catalog-media-canvas);
+}
+.covie-catalog-media-card {
+  padding: var(--covie-catalog-media-inset);
+}
+.covie-catalog-media-card[data-promotion-media="true"] {
+  /* The decorative promo wave occupies these 10 extra pixels, not the photo. */
+  padding-bottom: calc(var(--covie-catalog-media-inset) + 10px);
+}
+.covie-catalog-media-image {
+  display: block;
+  background-color: var(--covie-catalog-media-canvas);
+  object-fit: contain;
+  object-position: center;
+}
+.covie-catalog-media-image[data-media-fit="cover"] { object-fit: cover; }

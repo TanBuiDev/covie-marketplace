@@ -170,7 +170,7 @@ const CartDrawerLine = ({
       alt={item.product_title || "Product"}
       fill
       sizes="80px"
-      className="object-cover"
+      className="covie-catalog-media-image object-contain"
     />
   ) : (
     <Image

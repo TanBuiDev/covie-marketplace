@@ -1,5 +1,6 @@
 'use client';
 
+import { CatalogMediaImage } from '@/components/commerce/CatalogMediaImage';
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Heart, Store, Trash2 } from 'lucide-react';
@@ -159,18 +160,21 @@ export default function BuyerFavoritesPage() {
         {!loading && !error && items.length > 0 && (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {items.map((item) => (
+              {items.map((item, index) => (
                 <article
                   key={item.itemId}
                   data-testid="favorite-item-card"
                   className="flex flex-col justify-between overflow-hidden rounded-[20px] border border-[#DEDAD1] bg-white"
                 >
                   <Link href={`/products/${item.itemId}`} className="block">
-                    <div className="aspect-[4/3] w-full overflow-hidden bg-[#F1EEE8]">
-                      <img
+                    <div className="covie-catalog-media-frame covie-catalog-media-card aspect-[4/3] w-full overflow-hidden">
+                      <CatalogMediaImage
+                        surface="favorite"
+                        contentType={item.itemType}
+                        loading={index === 0 ? "eager" : "lazy"}
                         src={item.primaryImageUrl || '/studio/item-produce.png'}
                         alt={item.name}
-                        className="h-full w-full object-cover"
+                        className="h-full w-full"
                       />
                     </div>
                     <div className="px-4 pt-3.5">
