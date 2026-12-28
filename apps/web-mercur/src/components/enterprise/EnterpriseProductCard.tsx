@@ -236,7 +236,7 @@ export function EnterpriseProductCard({
             <div className={styles.prices} data-testid="promo-price-info" title="Ưu đãi tự động khi thanh toán cho 1 sản phẩm">
               <del className={styles.original}><span className="sr-only">Giá gốc </span>{formatVnd(promotion.original)}</del>
               <strong className={styles.salePrice}><span className="sr-only">Giá ưu đãi </span>{formatVnd(promotion.discounted)}</strong>
-              <span className={styles.saving} aria-label={`Tiết kiệm ${formatVnd(promotion.saving)} khi thanh toán`}><span className={styles.savingLabel}>Tiết kiệm </span><span className={styles.savingCompact}>Bớt </span>{formatVnd(promotion.saving)}/sp</span>
+              <span className={styles.saving} aria-label={`Tiết kiệm ${formatVnd(promotion.saving)} khi thanh toán đơn 1 sản phẩm`}><span className={styles.savingLabel}>Tiết kiệm </span><span className={styles.savingCompact}>Bớt </span><span className={styles.savingTiny}>−</span>{formatVnd(promotion.saving)}<span className={styles.each}> (1 sp)</span></span>
             </div>
           ) : <>
             <span className="block text-[11px] font-medium text-[#555C54]">Giá từ</span>
@@ -253,7 +253,8 @@ export function EnterpriseProductCard({
             data-testid={isService ? 'card-choose-package' : 'card-view-product'}
             className={`inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#86C9A5] bg-[#E6F3EB] px-3.5 text-[13px] font-semibold text-[#065F46] transition-colors duration-150 hover:border-[#047857] hover:bg-[#047857] hover:text-white${isPromotional ? " " + styles.cta : ""}`}
           >
-            <span>{detailLabel}</span>
+            <span className={isPromotional ? styles.ctaLabel : undefined}>{detailLabel}</span>
+            {isPromotional && <span className={styles.ctaCompact} aria-hidden="true">Xem</span>}
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           </Link>
         ) : (

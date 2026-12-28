@@ -17,6 +17,9 @@ createServer((req,res)=>{
    const id=path.split('/').at(-1),r=rows().find(x=>x.id===id)||rows()[0];
    data={...r,description:'Dữ liệu kiểm thử',resolvedLocation:{id:'location',name:'Chi nhánh mẫu',addressText:'Mẫu QA'},media:[{url:'/studio/item-fruits.jpg'}],variants:[{id:'sale-v1',name:'Hộp tiêu chuẩn',defaultVariant:true,optionValueIds:[],offer:{locationVariantId:'lv1',available:true,price:money(60000),stockQuantity:10,promotion:r.promotion}},{id:'sale-v2',name:'Hộp khác',defaultVariant:false,optionValueIds:[],offer:{locationVariantId:'lv2',available:true,price:money(30000),stockQuantity:10}}]};
  }
+ if(path.endsWith('/catalog/merchants/merchant'))data={...merchant,description:'Cửa hàng mẫu',locations:[{id:'location',name:'Chi nhánh QA',addressText:'Mẫu QA'}],contacts:[],reputation:{eligibleOrders:0,completedOrders:0,completionRateBasisPoints:0}};
+ if(path.endsWith('/catalog/merchants/merchant/items'))data={page:{items:rows()}};
+ if(path.endsWith('/catalog/merchants/merchant/showcase'))data=null;
  if(path.endsWith('/reviews'))data={items:[],averageRating:0,reviewCount:0};
  if(path.endsWith('/suggestions'))data=[];
  if(path.endsWith('/me')||path.endsWith('/session'))res.statusCode=401;

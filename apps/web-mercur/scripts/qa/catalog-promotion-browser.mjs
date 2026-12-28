@@ -63,5 +63,17 @@ try{
  await pg.clock.install();await pg.clock.fastForward(15000);
  await active.locator('[data-testid=promo-ribbon]').waitFor({state:'detached',timeout:18000});assert.equal(await active.getAttribute('data-promotion'),null);assert.match(await active.innerText(),/60\.000/);
  await ctx.close();console.log('PASS one-shot hover and automatic expired quote fallback');
+ const tiny=await browser.newContext({viewport:{width:320,height:900},reducedMotion:'reduce',serviceWorkers:'block'});
+ const seller=await tiny.newPage();await seller.route('**/*',r=>new URL(r.request().url()).origin===after?r.continue():r.abort());
+ await seller.goto(after+'/sellers/merchant',{waitUntil:'domcontentloaded',timeout:120000});
+ const card=seller.getByTestId('enterprise-product-card').filter({has:seller.getByTestId('promo-ribbon')}).first();await card.waitFor({timeout:60000});
+ const geometry=await card.evaluate(e=>{
+  const box=sel=>e.querySelector(sel).getBoundingClientRect(),p=box('[data-testid=promo-price-info]'),cta=box('[data-testid=card-view-product]'),r=box('[data-testid=promo-ribbon]'),f=box('[data-testid=product-favorite-btn]');
+  return {w:e.getBoundingClientRect().width,over:e.scrollWidth-e.clientWidth,cta:cta.width,h:cta.height,priceTouchesCTA:p.right>=cta.left,ribbonTouchesFavorite:r.right>=f.left,ctaText:e.querySelector('[data-testid=card-view-product]').innerText};
+ });
+ assert(geometry.w<190);assert.equal(geometry.over,0);assert.equal(geometry.priceTouchesCTA,false);assert.equal(geometry.ribbonTouchesFavorite,false);assert(geometry.cta>=44&&geometry.h>=44);assert.equal(geometry.ctaText,'Xem');
+ await card.screenshot({path:fileURLToPath(new URL('CoVie-uu-dai-seller-320.png',out)),animations:'disabled'});await tiny.close();
+ console.log('PASS actual seller 2-column 320px promotion card: exact 44px CTA, no ribbon or price overlap');
+
  await writeFile(new URL('perf-metrics.json',out),JSON.stringify(metrics,null,2));
 }finally{await browser.close()}

@@ -1,5 +1,6 @@
 /* Verified automatic-sale variant only: keep original card grid and 4:3 image. */
 .card {
+  container: promotion-card / inline-size;
   --sale-border: #93c6a7;
   --sale-paper: #fff;
   --sale-area-start: #fffdf8;
@@ -104,7 +105,7 @@
   overflow-wrap: anywhere;
 }
 .saving { color: var(--sale-price); background: #fbe7e0; border-radius: 3px; padding: 0 2px; font-size: 10px; line-height: 11px; font-weight: 650; }
-.savingCompact { display: none; }
+.savingCompact, .savingTiny, .ctaCompact { display: none; }
 @container promotion-price (max-width: 260px) {
   .savingLabel { display: none; }
   .savingCompact { display: inline; }
@@ -129,6 +130,26 @@
   background: linear-gradient(100deg, transparent, rgb(255 255 255 / 42%), transparent);
   transform: translateX(-150%) skewX(-22deg);
   opacity: 0;
+}
+/* The existing seller shelf has two columns even at 320px.
+ * Compact only the promotional card, preserving its grid and normal neighbors. */
+@container promotion-card (max-width: 190px) {
+  .ribbon { top: 9px; left: 5px; }
+  .ribbonFace { padding: 3px 6px 4px 4px; font-size: 9px; gap: 2px; }
+  .bolt { width: 12px; height: 12px; }
+  .seal { width: 49px; height: 41px; bottom: 8px; right: 5px; }
+  .seal strong { font-size: 14px; }
+  .lowerBadge { top: 36px; left: 5px; padding: 2px 5px; font-size: 9px; }
+  .priceArea { padding: 13px 6px; gap: 3px; align-items: end; }
+  .cta { min-width: 44px; width: 44px; height: 44px; padding-inline: 3px; font-size: 11px; }
+  .ctaLabel, .cta svg { display: none; }
+  .ctaCompact { display: inline; }
+  .prices { min-height: 42px; }
+  .original { font-size: 9px; }
+  .salePrice { font-size: 14px; line-height: 19px; }
+  .saving { padding: 0 1px; font-size: 9px; }
+  .savingLabel, .savingCompact, .each { display: none; }
+  .savingTiny { display: inline; }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .card:hover { transform: translateY(-3px); box-shadow: 0 7px 15px rgb(33 80 56 / 13%); }
