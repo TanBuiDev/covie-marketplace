@@ -28,6 +28,13 @@ public class DealService {
     private final PublicMerchantCatalogService catalog;
     private final AppClock clock;
     private final boolean enabled;
+    private final DealReleasePolicy policy;
+    private vn.covie.audit.AuditLogWriter audit;
+    private RequestIdAccessor requestIds;
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setAudit(vn.covie.audit.AuditLogWriter audit,RequestIdAccessor requestIds) {
+        this.audit=audit; this.requestIds=requestIds;
+    }
     private static final String BASE = """
             select d.*,m.name as merchant_name from merchant_deals d
             join merchant_profiles m on m.id=d.merchant_id
@@ -40,9 +47,8 @@ public class DealService {
         this.access=access;
         this.catalog=catalog;
         this.clock=clock;
-        enabled = environment.matchesProfiles("local", "test")
-                && !environment.matchesProfiles("prod", "staging")
-                && environment.getProperty("covie.growth.sandbox", Boolean.class, false);
+        policy = new DealReleasePolicy(environment);
+        enabled = policy.enabled();
     }
 
     public enum Kind { VOUCHER, SALE, COMBO, BULK, SHIPPING, RETURNING }
@@ -56,7 +62,12 @@ public class DealService {
         public long saved(){return itemDiscount+shippingDiscount;}
     }
     public record Report(UUID dealId,long orders,long completed,long revenue,long saved,long cancelled) {}
-    public record Dashboard(boolean enabled,List<Deal> deals,List<Report> reports) {}
+    public record Dashboard(boolean enabled,List<Deal> deals,List<Report> reports,
+            boolean demoSaleOnly,List<UUID> allowedItemIds) {
+        public Dashboard(boolean enabled,List<Deal> deals,List<Report> reports) {
+            this(enabled,deals,reports,false,List.of());
+        }
+    }
     public record ItemPromotion(Money originalPrice, Money promotionalPrice, Instant startsAt, Instant endsAt,
             Instant evaluatedAt) {}
     public record ProductCard(UUID id, CatalogItemType type, ListingKind listingKind, String name, String slug,
@@ -83,7 +94,7 @@ public class DealService {
 
     public Dashboard dashboard(UUID merchant) {
         access.require(merchant,MerchantCapability.EDIT_PROFILE);
-        if(!enabled)return new Dashboard(false,List.of(),List.of());
+        if(!policy.merchantEnabled(merchant))return new Dashboard(false,List.of(),List.of());
         var deals=db.query(BASE+" where d.merchant_id=? order by d.created_at desc",this::row,merchant);
         var reports=db.query("""
                 select d.id,count(*),count(*) filter(where o.status='COMPLETED'),
@@ -94,13 +105,17 @@ public class DealService {
                 where d.merchant_id=? group by d.id
                 """,(r,i)->new Report(r.getObject(1,UUID.class),r.getLong(2),r.getLong(3),r.getLong(4),
                         r.getLong(5),r.getLong(6)),merchant);
-        return new Dashboard(true,deals,reports);
+        return new Dashboard(true,deals,reports,policy.demoPilot(),policy.demoPilot()
+                ? catalog.promotable(merchant,null,policy.itemIds().stream().toList()).stream()
+                    .filter(p->p.item().priceFrom().amount()>0)
+                    .map(p->p.item().id()).toList() : List.of());
     }
 
     @Transactional
     public UUID launch(UUID merchant,Launch request) {
-        var actor=access.require(merchant,MerchantCapability.EDIT_PROFILE);
-        if(!enabled)throw invalid("Chưa bật phát hành khuyến mãi.");
+        var actor=access.requireForMutation(merchant,MerchantCapability.EDIT_PROFILE);
+        if(!policy.merchantEnabled(merchant))throw invalid("Chưa bật phát hành khuyến mãi.");
+        if(request==null)throw invalid("Thiếu nội dung chương trình.");
         Instant now=clock.now();
         Instant start=request.startsAt==null?now:request.startsAt;
         if(request.kind==null||request.endsAt==null||!request.endsAt.isAfter(start)||!request.endsAt.isAfter(now))
@@ -112,11 +127,25 @@ public class DealService {
                 ||(request.kind==Kind.COMBO&&items.size()<2)
                 ||(!items.isEmpty()&&request.kind!=Kind.COMBO&&request.kind!=Kind.BULK&&request.kind!=Kind.SALE))
             throw invalid("Kiểm tra danh sách sản phẩm áp dụng.");
+        if(request.draftId==null || !policy.launchScope(merchant,request.kind,items,start,request.endsAt,now))
+            throw invalid("Chương trình vượt phạm vi được duyệt.");
+        if(policy.demoPilot()){
+            // Serialize competing starts for this merchant across different owner/manager memberships.
+            if(db.query("select id from merchant_profiles where id=? and merchant_status='ACTIVE' and deleted_at is null for update",
+                    (r,i)->r.getObject(1,UUID.class),merchant).isEmpty())throw invalid("Cửa hàng không hoạt động.");
+            var available=catalog.promotable(merchant,null,items);
+            if(available.size()!=items.size() || available.stream().anyMatch(p -> p.item().priceFrom().amount()<=0))
+                throw invalid("Chỉ chọn sản phẩm còn mua được với giá hợp lệ.");
+            if(!db.query(BASE+" where d.merchant_id=? and d.stopped_at is null and d.starts_at<? and d.ends_at>? order by d.id",
+                    this::row,merchant,Timestamp.from(request.endsAt),Timestamp.from(start)).stream()
+                    .filter(policy::allowed).filter(d->!Collections.disjoint(d.itemIds,items)).toList().isEmpty())
+                throw invalid("Sản phẩm đã có ưu đãi cùng thời gian.");
+        }
         if(!items.isEmpty()&&catalog.selected(merchant,items).size()!=items.size())
             throw invalid("Chỉ chọn mặt hàng đang bán công khai của cửa hàng.");
         UUID id=UUID.randomUUID();
         var ts=Timestamp.from(now);
-        db.update("update merchant_deals set stopped_at=? where merchant_id=? and stopped_at is null and ends_at<=?",ts,merchant,ts);
+        if(!policy.demoPilot()) db.update("update merchant_deals set stopped_at=? where merchant_id=? and stopped_at is null and ends_at<=?",ts,merchant,ts);
         try {
             int added=db.update("""
                     insert into merchant_deals(id,merchant_id,code,title,kind,discount_type,discount_value,minimum,
@@ -130,13 +159,34 @@ public class DealService {
         } catch(DuplicateKeyException ex) {
             throw invalid("Mã đang được sử dụng. Hãy dừng chương trình cũ trước.");
         }
+        var launched=db.query(BASE+" where d.id=? and d.merchant_id=?",this::row,id,merchant).getFirst();
+        if(!policy.allowed(launched))throw invalid("Bản nháp không đáp ứng giới hạn phát hành đã duyệt.");
+        auditLaunch(actor.userId(),request,launched);
         return id;
     }
 
+    private void auditLaunch(UUID actor,Launch request,Deal launched) {
+        if(audit==null)return;
+        var metadata=new LinkedHashMap<String,Object>();
+        metadata.put("merchantId",launched.merchantId.toString());
+        metadata.put("draftId",request.draftId.toString());
+        metadata.put("draftVersion",request.version);
+        metadata.put("kind",launched.kind.name()); metadata.put("discountType",launched.discountType);
+        metadata.put("discountValue",launched.discountValue); metadata.put("minimum",launched.minimum);
+        metadata.put("itemIds",launched.itemIds.stream().map(UUID::toString).toList());
+        metadata.put("startsAt",launched.startsAt.toString()); metadata.put("endsAt",launched.endsAt.toString());
+        metadata.put("demoPilot",policy.demoPilot()); metadata.put("fundingSource","MERCHANT_ONLY");
+        metadata.put("platformBudgetVnd",0);
+        audit.securityEvent(actor,"MERCHANT_DEAL_LAUNCHED","MERCHANT_DEAL",launched.id,requestIds.current(),metadata);
+    }
+
+    @Transactional
     public void stop(UUID merchant, UUID id) {
-        var actor=access.require(merchant,MerchantCapability.EDIT_PROFILE);
-        if(!enabled||db.update("update merchant_deals set stopped_at=?,stopped_by=? where id=? and merchant_id=? and stopped_at is null",
+        var actor=access.requireForMutation(merchant,MerchantCapability.EDIT_PROFILE);
+        if(!policy.merchantEnabled(merchant)||db.update("update merchant_deals set stopped_at=?,stopped_by=? where id=? and merchant_id=? and stopped_at is null",
                 Timestamp.from(clock.now()),actor.userId(),id,merchant)!=1)throw invalid("Chương trình không còn hoạt động.");
+        if(audit!=null)audit.securityEvent(actor.userId(),"MERCHANT_DEAL_STOPPED","MERCHANT_DEAL",id,
+                requestIds.current(),Map.of("merchantId",merchant.toString(),"demoPilot",policy.demoPilot()));
     }
 
     public Feed forLocation(UUID location) {
@@ -152,15 +202,22 @@ public class DealService {
 
     private Feed feed(UUID merchant, UUID location) {
         Instant at=clock.now();
-        if(!enabled)return new Feed(false,List.of(),at);
+        if(!enabled || merchant!=null && !policy.merchantEnabled(merchant))return new Feed(false,List.of(),at);
         var now=Timestamp.from(at);
-        var deals=db.query(BASE+" where "+ACTIVE+"""
+        String query=BASE+" where "+ACTIVE+"""
                 and m.deleted_at is null and m.merchant_status='ACTIVE'
                 and m.moderation_status in ('APPROVED','NOT_REQUIRED')
-                and (?::uuid is null or d.merchant_id=?) order by d.ends_at,d.id
-                """,this::row,now,now,merchant,merchant);
+                and (?::uuid is null or d.merchant_id=?)
+                """;
+        var args=new ArrayList<Object>(); args.add(now); args.add(now); args.add(merchant); args.add(merchant);
+        if(policy.demoPilot()){
+            query+=" and d.merchant_id in ("+String.join(",",Collections.nCopies(policy.merchantIds().size(),"?"))+")";
+            args.addAll(policy.merchantIds());
+        }
+        var deals=db.query(query+" order by d.ends_at,d.id",this::row,args.toArray());
         var result=new ArrayList<Offer>();
         for(var d:deals) {
+            if(!policy.allowed(d))continue;
             var products=new LinkedHashMap<UUID,String>();
             if(!d.itemIds.isEmpty()){
                 for(var it:catalog.selected(d.merchantId,d.itemIds))products.put(it.id(),it.name());
@@ -174,6 +231,8 @@ public class DealService {
                                 salePrice(d,item.id(),item.priceFrom(),at));
                     }).toList()
                     : List.<ProductCard>of();
+            if(policy.demoPilot() && cards.stream().anyMatch(c->c.priceFrom.amount()<=0))continue;
+            if(policy.demoPilot() && cards.size()!=d.itemIds.size())continue;
             result.add(new Offer(d,products,cards));
         }
         return new Feed(true,result,at);
@@ -181,7 +240,7 @@ public class DealService {
 
     /** Read-only one-unit, one-order estimate. Checkout still revalidates price, deal and stock. */
     public Map<UUID,ItemPromotion> salePrices(UUID merchant, UUID itemId, Map<UUID,Money> variantPrices) {
-        if (!enabled || variantPrices.isEmpty()) return Map.of();
+        if (!policy.itemEnabled(merchant,itemId) || variantPrices.isEmpty()) return Map.of();
         Instant at=clock.now();
         var now=Timestamp.from(at);
         var sales=db.query(BASE+" where d.merchant_id=? and d.kind='SALE' and "+ACTIVE+
@@ -189,6 +248,7 @@ public class DealService {
         Map<UUID,ItemPromotion> best=new HashMap<>();
         variantPrices.forEach((variant,price) -> {
             for (var sale : sales) {
+                if(!policy.allowed(sale))continue;
                 var match=salePrice(sale,itemId,price,at);
                 if (match!=null && (!best.containsKey(variant) ||
                         match.promotionalPrice.amount()<best.get(variant).promotionalPrice.amount())) best.put(variant,match);
@@ -204,7 +264,8 @@ public class DealService {
     /** Annotate already-paged ordinary prices using two bounded, batched reads. */
     public Map<UUID,ListingPromotion> listingPromotions(List<SummaryCandidate> candidates) {
         if(!enabled || candidates.isEmpty()) return Map.of();
-        var eligible=candidates.stream().filter(c -> c.price!=null && c.price.amount()>0 && "VND".equals(c.price.currency())).toList();
+        var eligible=candidates.stream().filter(c -> policy.itemEnabled(c.merchantId,c.itemId)
+                && c.price!=null && c.price.amount()>0 && "VND".equals(c.price.currency())).toList();
         if(eligible.isEmpty())return Map.of();
         String placeholders=String.join(",",Collections.nCopies(eligible.size(), "(?::uuid,?::uuid,?::uuid,?::bigint)"));
         List<Object> args=new ArrayList<>();
@@ -238,7 +299,7 @@ public class DealService {
                 String.join(",",Collections.nCopies(merchantIds.size(),"?"))+") order by d.ends_at,d.id",
                 this::row,saleArgs.toArray());
         Map<UUID,List<Deal>> byMerchant=new HashMap<>();
-        allSales.forEach(d->byMerchant.computeIfAbsent(d.merchantId,ignored->new ArrayList<>()).add(d));
+        allSales.stream().filter(policy::allowed).forEach(d->byMerchant.computeIfAbsent(d.merchantId,ignored->new ArrayList<>()).add(d));
         Map<UUID,ListingPromotion> result=new HashMap<>();
         for(var m:matches){
             for(var d:byMerchant.getOrDefault(m.merchantId,List.of())){
@@ -268,7 +329,8 @@ public class DealService {
 
     public Saving quote(CheckoutCandidate cart,List<RevalidatedCheckoutItem> lines,long gross,Long fee,String code) {
         String voucher=code==null?"":code.strip().toUpperCase(Locale.ROOT);
-        if(!enabled||cart.sourceType()==vn.covie.checkout.model.CheckoutSourceType.NEED_REQUEST){
+        if(!policy.merchantEnabled(cart.merchantProfileId()) || policy.demoPilot() && !voucher.isEmpty()
+                || cart.sourceType()==vn.covie.checkout.model.CheckoutSourceType.NEED_REQUEST){
             if(!voucher.isEmpty())throw invalid("Đơn này không hỗ trợ mã khuyến mãi.");
             return null;
         }
@@ -276,6 +338,7 @@ public class DealService {
         var deals=db.query(BASE+" where d.merchant_id=? and "+ACTIVE+" order by d.ends_at,d.id",this::row,cart.merchantProfileId(),now,now);
         Saving best=null;
         for(var d:deals){
+            if(!policy.allowed(d))continue;
             if(gross<d.minimum || (voucher.isEmpty()?d.kind==Kind.VOUCHER:d.kind!=Kind.VOUCHER||!voucher.equals(d.code)))continue;
             if(d.kind==Kind.RETURNING && !Boolean.TRUE.equals(db.queryForObject("""
                     select exists(select from orders where merchant_profile_id=? and buyer_user_id=? and status='COMPLETED')
@@ -320,8 +383,8 @@ public class DealService {
     public void record(UUID order, UUID merchant,Saving saving) {
         em.flush();
         var now=Timestamp.from(clock.now());
-        if(!enabled||db.query("select d.id from merchant_deals d where d.id=? and d.merchant_id=? and "+ACTIVE+"for share",
-                (r,i)->r.getObject(1,UUID.class),saving.dealId,merchant,now,now).isEmpty())
+        if(!policy.merchantEnabled(merchant)||db.query(BASE+" where d.id=? and d.merchant_id=? and "+ACTIVE+"for share of d",
+                this::row,saving.dealId,merchant,now,now).stream().noneMatch(policy::allowed))
             throw new ApiException(ErrorCode.CHECKOUT_CHANGED,HttpStatus.CONFLICT,"Ưu đãi vừa kết thúc. Hãy tính lại đơn.");
         db.update("""
                 insert into order_deals(order_id,deal_id,original_subtotal,original_fee,item_discount,shipping_discount)

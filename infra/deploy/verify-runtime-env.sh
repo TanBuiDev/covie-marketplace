@@ -40,9 +40,10 @@ done
 [[ "${cfg[COVIE_COOKIE_SECURE]}" == "true" ]] || { echo "Invalid variable: COVIE_COOKIE_SECURE" >&2; exit 1; }
 [[ "${cfg[COVIE_E2E_SUPPORT_ENABLED]:-false}" == "false" ]] || { echo "Invalid variable: COVIE_E2E_SUPPORT_ENABLED" >&2; exit 1; }
 
-for name in COVIE_GROWTH_SANDBOX COVIE_BILLING_RELEASE_APPROVED PAYOS_PAYMENT_ENABLED COVIE_BILLING_RECONCILE_ENABLED COVIE_SOCIAL_V2_AUTHORING_ENABLED COVIE_SOCIAL_V2_VIDEO_ENABLED COVIE_REPUTATION_ALLOW_MAINTENANCE_REBUILD; do
+for name in COVIE_GROWTH_SANDBOX COVIE_GROWTH_DEMO_RELEASE_APPROVED COVIE_BILLING_RELEASE_APPROVED PAYOS_PAYMENT_ENABLED COVIE_BILLING_RECONCILE_ENABLED COVIE_SOCIAL_V2_AUTHORING_ENABLED COVIE_SOCIAL_V2_VIDEO_ENABLED COVIE_REPUTATION_ALLOW_MAINTENANCE_REBUILD; do
   [[ "${cfg[$name]:-false}" == false ]] || { echo "Release gate must stay off: $name" >&2; exit 1; }
 done
+[[ -z "${cfg[COVIE_GROWTH_DEMO_MERCHANT_IDS]:-}" && -z "${cfg[COVIE_GROWTH_DEMO_ITEM_IDS]:-}" ]] || { echo "Demo allowlists must stay empty in prod" >&2; exit 1; }
 [[ "${cfg[DB_URL]}" != *covie_demo_recovered* ]] || exit 1
 if [[ "$example_mode" != true ]]; then
   [[ "${cfg[GOOGLE_OAUTH_CLIENT_ID]}" == *.apps.googleusercontent.com && "${cfg[GOOGLE_OAUTH_CLIENT_SECRET]}" != disabled* ]] || { echo "Google OAuth configuration missing" >&2; exit 1; }

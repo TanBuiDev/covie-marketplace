@@ -6006,7 +6006,9 @@ export interface components {
             validOrdersCount?: number;
         };
         Dashboard: {
+            allowedItemIds?: string[];
             deals?: components["schemas"]["Deal"][];
+            demoSaleOnly?: boolean;
             enabled?: boolean;
             reports?: components["schemas"]["Report"][];
         };
