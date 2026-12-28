@@ -18,6 +18,9 @@ public class LocationAreaController {
         this.areas = areas;
     }
 
+    @GetMapping("/browse")
+    public List<LocationAreaResponse> browse() { return areas.browse(); }
+
     @GetMapping
     public List<LocationAreaResponse> activeAreas(@RequestParam(required = false) UUID parentId) {
         return areas.activeAreas(parentId);

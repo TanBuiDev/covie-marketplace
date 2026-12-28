@@ -25,6 +25,11 @@ public class CategoryController {
         return categories.list(parentId, type);
     }
 
+    @GetMapping("/tree")
+    public List<CategoryQueryService.CategoryTreeNode> tree(@RequestParam(required = false) CatalogItemType type) {
+        return categories.tree(type);
+    }
+
     @GetMapping("/{categoryId}")
     public CategoryQueryService.CategoryDetail detail(@PathVariable UUID categoryId) {
         return categories.detail(categoryId);

@@ -12,6 +12,8 @@ public interface LocationAreaRepository extends JpaRepository<LocationAreaEntity
     List<LocationAreaEntity> findAllByParentIdAndStatusOrderBySortOrderAscNameAsc(
             UUID parentId, LocationAreaStatus status);
 
+    List<LocationAreaEntity> findAllByStatusOrderBySortOrderAscNameAsc(LocationAreaStatus status);
+
     boolean existsByIdAndStatus(UUID id, LocationAreaStatus status);
 
     List<LocationAreaEntity> findAllByStatusNotOrderBySortOrderAscNameAsc(LocationAreaStatus status);

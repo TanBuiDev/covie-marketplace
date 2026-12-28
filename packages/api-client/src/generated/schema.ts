@@ -1805,6 +1805,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/items/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summaries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/items/{id}/suggestions": {
         parameters: {
             query?: never;
@@ -2062,6 +2078,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/categories/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tree"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories/{categoryId}": {
         parameters: {
             query?: never;
@@ -2278,6 +2310,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["activeAreas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/location-areas/browse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["browse"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5690,6 +5738,19 @@ export interface components {
         CategorySummary: {
             /** @enum {string} */
             catalogType?: "PRODUCT" | "SERVICE" | "BOTH";
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: uuid */
+            parentId?: string;
+            slug?: string;
+            /** Format: int32 */
+            sortOrder?: number;
+        };
+        CategoryTreeNode: {
+            /** @enum {string} */
+            catalogType?: "PRODUCT" | "SERVICE" | "BOTH";
+            children?: components["schemas"]["CategorySummary"][];
             /** Format: uuid */
             id?: string;
             name?: string;
@@ -11772,6 +11833,31 @@ export interface operations {
             };
         };
     };
+    summaries: {
+        parameters: {
+            query: {
+                /** @description 1 to 50 unique catalog item UUIDs. Hidden/unavailable IDs are omitted. */
+                itemIds: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: components["schemas"]["RatingSummary"];
+                    };
+                };
+            };
+        };
+    };
     suggestions: {
         parameters: {
             query?: never;
@@ -12154,6 +12240,28 @@ export interface operations {
             };
         };
     };
+    tree: {
+        parameters: {
+            query?: {
+                type?: "PRODUCT" | "SERVICE";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoryTreeNode"][];
+                };
+            };
+        };
+    };
     detail_7: {
         parameters: {
             query?: never;
@@ -12510,6 +12618,26 @@ export interface operations {
             query?: {
                 parentId?: string;
             };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LocationAreaResponse"][];
+                };
+            };
+        };
+    };
+    browse: {
+        parameters: {
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;

@@ -27,4 +27,17 @@ public class LocationAreaService {
                 .map(LocationAreaResponse::from)
                 .toList();
     }
+
+    /** Flat roots, then active immediate children grouped by root, as the storefront used to fetch. */
+    @Transactional(readOnly = true)
+    public List<LocationAreaResponse> browse() {
+        var rows=areas.findAllByStatusOrderBySortOrderAscNameAsc(LocationAreaStatus.ACTIVE);
+        var roots=rows.stream().filter(a->a.getParentId()==null).toList();
+        var children=rows.stream().filter(a->a.getParentId()!=null)
+                .collect(java.util.stream.Collectors.groupingBy(vn.covie.location.model.LocationAreaEntity::getParentId));
+        var result=new java.util.ArrayList<LocationAreaResponse>();
+        roots.forEach(r->result.add(LocationAreaResponse.from(r)));
+        roots.forEach(r->children.getOrDefault(r.getId(),List.of()).forEach(c->result.add(LocationAreaResponse.from(c))));
+        return List.copyOf(result);
+    }
 }

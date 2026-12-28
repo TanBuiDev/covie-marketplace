@@ -43,6 +43,20 @@ public class CategoryQueryService {
         return result.stream().map(CategorySummary::from).toList();
     }
 
+    /** Same public roots and immediate children as list(parentId), without a network fan-out. */
+    @Transactional(readOnly = true)
+    public List<CategoryTreeNode> tree(CatalogItemType type) {
+        var rows=categories.findAllByStatusAndCatalogTypeInAndDeletedAtIsNullOrderBySortOrderAscNameAscIdAsc(
+                CategoryStatus.ACTIVE,compatibleTypes(type));
+        Map<UUID,List<CategorySummary>> children=rows.stream().filter(c->c.getParentId()!=null)
+                .collect(Collectors.groupingBy(CategoryEntity::getParentId,Collectors.mapping(CategorySummary::from,Collectors.toList())));
+        return rows.stream().filter(c->c.getParentId()==null).map(c->new CategoryTreeNode(c.getId(),null,c.getName(),
+                c.getSlug(),c.getCatalogType(),c.getSortOrder(),children.getOrDefault(c.getId(),List.of()))).toList();
+    }
+
+    public record CategoryTreeNode(UUID id,UUID parentId,String name,String slug,CategoryCatalogType catalogType,
+            int sortOrder,List<CategorySummary> children) {}
+
     @Transactional(readOnly = true)
     public CategoryDetail detail(UUID categoryId) {
         CategoryEntity category = categories.findByIdAndStatusAndDeletedAtIsNull(categoryId, CategoryStatus.ACTIVE)
