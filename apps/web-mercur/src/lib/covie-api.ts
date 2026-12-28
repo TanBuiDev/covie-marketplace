@@ -366,7 +366,7 @@ export function resolveItemImage(item: {
     return '/studio/item-service.png';
   }
   if (hay.includes('trai-cay') || hay.includes('trái cây')) {
-    return '/studio/item-fruits.jpg';
+    return '/studio/cat-fruits.webp';
   }
   if (hay.includes('mat-ong') || hay.includes('mật ong') || hay.includes('gao') || hay.includes('gạo')) {
     return '/studio/cat-rice-grains.jpg';

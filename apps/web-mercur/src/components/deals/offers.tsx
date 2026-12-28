@@ -8,30 +8,37 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/atoms/Button/Button';
 import { clientApi, formatVnd } from '@/lib/covie-api';
-import { benefit, date, kinds, rule, type Feed, type Kind, type Saving } from '@/lib/deals';
+import { activeOffers, benefit, date, kinds, matchesOfferSearch, rule, selectPromotedProducts, type Feed, type Kind, type Saving } from '@/lib/deals';
+import { EnterpriseProductCard } from '@/components/enterprise/EnterpriseProductCard';
 
 function useFeed(query: string) {
-  const [result, set] = useState<{ query: string; data?: Feed; error?: string }>();
+  const [result, set] = useState<{ query: string; data?: Feed; error?: string; receivedAt?: number }>();
   const [revision, reload] = useState(0);
   useEffect(() => {
     const c = new AbortController();
+    let sequence = 0;
     async function load() {
+      const request = ++sequence;
       const r = await clientApi<Feed>('/catalog/deals' + query, { signal: c.signal });
-      if (!c.signal.aborted)
-        set(r.ok && r.data ? { query, data: r.data } : { query, error: r.error || 'Không tải được ưu đãi.' });
+      if (!c.signal.aborted && request === sequence)
+        set(r.ok && r.data ? { query, data: r.data, receivedAt: Date.now() } : { query, error: r.error || 'Không tải được ưu đãi.' });
     }
     void load();
-    const timer = window.setInterval(() => {
+    const refreshVisible = () => {
       if (!document.hidden) void load();
-    }, 60000);
+    };
+    const timer = window.setInterval(refreshVisible, 60000);
+    document.addEventListener('visibilitychange', refreshVisible);
     return () => {
       c.abort();
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshVisible);
     };
   }, [query, revision]);
   return {
     data: result?.query === query ? result.data : undefined,
     error: result?.query === query ? result.error : undefined,
+    receivedAt: result?.query === query ? result.receivedAt : undefined,
     retry: () => reload(n => n + 1)
   };
 }
@@ -145,17 +152,57 @@ export function CheckoutOffers({
   );
 }
 export function Offers({ merchant }: { merchant?: string }) {
-  const { data, error, retry } = useFeed(merchant ? '?merchantId=' + encodeURIComponent(merchant) : '');
+  const { data, error, retry, receivedAt } = useFeed(merchant ? '?merchantId=' + encodeURIComponent(merchant) : '');
   const [filter, select] = useState<Kind | 'ALL'>('ALL');
   const [query, search] = useState('');
-  const list = (data?.offers || []).filter(
-    ({ deal: d, products }) =>
-      (filter === 'ALL' || filter === d.kind) &&
-      [d.code, d.merchantName, d.title, ...Object.values(products)]
-        .join(' ')
-        .toLowerCase()
-        .includes(query.trim().toLowerCase())
+  const [clock, setClock] = useState(0);
+  const initialServerTime = Date.parse(data?.serverNow ?? '');
+  // Refresh only at the next actual expiry (plus normal feed polling), not every second.
+  useEffect(() => {
+    if (!data?.enabled || receivedAt === undefined || !Number.isFinite(initialServerTime)) return;
+    const expiryTimes = data.offers.flatMap(({deal, productCards}) => [
+      Date.parse(deal.endsAt),
+      ...(productCards ?? []).map(({promotion}) => Date.parse(promotion?.endsAt ?? '')),
+    ]).filter(Number.isFinite);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function schedule() {
+      clearTimeout(timer);
+      const now = initialServerTime + Math.max(0, Date.now() - receivedAt!);
+      const next = Math.min(...expiryTimes.filter(end => end > now));
+      if (Number.isFinite(next)) {
+        timer = setTimeout(() => {
+          setClock(Date.now());
+          schedule();
+        }, Math.min(2147483647, next - now + 1));
+      }
+    }
+    function refreshVisible() {
+      if (!document.hidden) {
+        setClock(Date.now());
+        schedule();
+      }
+    }
+    timer = setTimeout(() => {
+      setClock(Date.now());
+      schedule();
+    }, 0);
+    document.addEventListener('visibilitychange', refreshVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refreshVisible);
+    };
+  }, [data, initialServerTime, receivedAt]);
+  const serverTime = Number.isFinite(initialServerTime) && receivedAt !== undefined
+    ? initialServerTime + Math.max(0, clock - receivedAt) : undefined;
+  const current = activeOffers(data, serverTime);
+  const list = current.filter(({ deal: d, products, productCards }) =>
+    (filter === 'ALL' || filter === d.kind) &&
+    matchesOfferSearch(query, [
+      d.code, d.merchantName, d.title, ...Object.values(products),
+      ...(productCards ?? []).flatMap(p => [p.name, p.variantName]),
+    ])
   );
+  const promoted = selectPromotedProducts(current, filter, query, serverTime);
   return (
     <main
       id="main-content"
@@ -178,6 +225,11 @@ export function Offers({ merchant }: { merchant?: string }) {
               ? 'Sao chép voucher để nhập khi thanh toán hoặc để CoVie chọn ưu đãi tự động tốt nhất. Mỗi đơn dùng một ưu đãi.'
               : 'Theo dõi các chương trình do cửa hàng tài trợ tại đây.'}
           </p>
+          {data?.enabled && (
+            <p className="mt-4 inline-flex rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
+              Dữ liệu thử nghiệm · Không giao dịch thật
+            </p>
+          )}
           {merchant && (
             <Link
               href="/deals"
@@ -196,7 +248,7 @@ export function Offers({ merchant }: { merchant?: string }) {
         onChange={e => search(e.target.value)}
         placeholder="Tìm mã, mặt hàng hoặc cửa hàng"
       />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Loại ưu đãi">
         {(['ALL', ...Object.keys(kinds)] as (Kind | 'ALL')[]).map(k => (
           <Button
             key={k}
@@ -204,7 +256,7 @@ export function Offers({ merchant }: { merchant?: string }) {
             className={
               'min-h-10 rounded-full border px-4 text-sm ' +
               (filter === k
-                ? 'border-emerald-800 bg-emerald-800 text-white'
+                ? 'border-emerald-800 bg-emerald-800 text-white hover:bg-emerald-900 hover:text-white'
                 : 'border-stone-300 bg-white text-stone-800')
             }
             aria-pressed={k === filter}
@@ -220,19 +272,51 @@ export function Offers({ merchant }: { merchant?: string }) {
           <Button onClick={retry}>Thử lại</Button>
         </p>
       ) : !data ? (
-        <p>Đang tìm ưu đãi…</p>
-      ) : !list.length ? (
-        <div className="rounded-2xl border border-dashed p-8 text-center">
-          <p>{data.offers.length ? 'Không tìm thấy ưu đãi phù hợp.' : 'Chưa có ưu đãi đang diễn ra.'}</p>
-          <Link
-            className="mt-3 inline-block font-semibold text-emerald-700 underline"
-            href="/nearby"
-          >
-            Khám phá cửa hàng
+        <p role="status">Đang tìm ưu đãi.</p>
+      ) : !data.enabled ? (
+        <div data-testid="deals-disabled" className="rounded-2xl border border-[#DEDAD1] bg-white p-8 text-center">
+          <TicketPercent aria-hidden="true" size={32} className="mx-auto mb-3 text-[#047857]" />
+          <h2 className="text-lg font-bold text-[#252824]">Chương trình ưu đãi chưa được mở</h2>
+          <p className="mt-2 text-sm leading-6 text-[#555C54]">Bạn vẫn có thể khám phá các sản phẩm đang được đăng bán trên CoVie.</p>
+          <Link className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#047857] px-5 text-sm font-semibold text-white hover:bg-[#065F46]" href="/categories">
+            Khám phá sản phẩm <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
+      ) : !list.length && !promoted.length ? (
+        <div data-testid="deals-empty" className="rounded-2xl border border-[#DEDAD1] bg-white p-8 text-center">
+          <TicketPercent aria-hidden="true" size={32} className="mx-auto mb-3 text-[#047857]" />
+          <h2 className="text-lg font-bold text-[#252824]">{current.length ? 'Không tìm thấy ưu đãi phù hợp' : 'Chưa có ưu đãi đang diễn ra'}</h2>
+          <p className="mt-2 text-sm leading-6 text-[#555C54]">{current.length ? 'Thử từ khóa khác hoặc chọn tất cả loại ưu đãi.' : 'Các chương trình còn hiệu lực sẽ xuất hiện tại đây.'}</p>
+          {current.length ? (
+            <Button variant="text" className="mt-3 rounded-full border border-[#DEDAD1]" onClick={() => { select('ALL'); search(''); }}>
+              Xóa bộ lọc
+            </Button>
+          ) : (
+            <Link className="mt-3 inline-block font-semibold text-emerald-700 underline" href="/categories">
+              Khám phá sản phẩm
+            </Link>
+          )}
+        </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="space-y-8">
+          {promoted.length > 0 && (
+            <section aria-labelledby="deals-products-heading">
+              <h2 id="deals-products-heading" className="text-xl font-bold tracking-tight text-[#252824] sm:text-2xl">Sản phẩm đang giảm giá</h2>
+              <p className="mt-2 text-sm leading-6 text-[#555C54]">Mức giá cho phiên bản và cửa hàng được chọn, có hiệu lực theo thời gian của chương trình. Sản phẩm chưa có ảnh riêng sử dụng ảnh minh họa.</p>
+              <div data-testid="deals-product-grid" className={'mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ' + (promoted.length === 3 ? '' : 'xl:grid-cols-4')}>
+                {promoted.map(item => (
+                  <EnterpriseProductCard
+                    key={item.id}
+                    item={item}
+                    imageSizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+          {list.length > 0 && <section aria-labelledby="deal-conditions-heading">
+          <h2 id="deal-conditions-heading" className="mb-4 text-xl font-bold tracking-tight text-[#252824] sm:text-2xl">Chương trình và điều kiện áp dụng</h2>
+          <div data-testid="deals-campaign-grid" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {list.map(({ deal: d, products }) => (
             <article
               key={d.id}
@@ -308,6 +392,8 @@ export function Offers({ merchant }: { merchant?: string }) {
               </footer>
             </article>
           ))}
+          </div>
+          </section>}
         </div>
       )}
     </main>

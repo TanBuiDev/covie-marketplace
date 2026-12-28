@@ -22,7 +22,7 @@ import {
   User
 } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { Button } from '@/components/atoms/Button/Button';
 import { BrandLogo } from '@/components/brand/BrandLogo';
@@ -92,6 +92,7 @@ function CategoryTileMedia({ slug, catalogType }: { slug: string; catalogType: '
 export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const resaleRoute = useSearchParams().get('listingKind') === 'RESALE';
   const {
     user,
     isAdmin,
@@ -446,10 +447,11 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
   const isWorkspaceRoute = pathname?.startsWith('/seller') || pathname?.startsWith('/admin');
 
   const activeRouteNavKey = useMemo(() => {
-    if (pathname === '/categories') return '__all__';
+    if (pathname === '/deals') return '__deals__';
+    if (pathname === '/categories') return resaleRoute ? '__resale__' : '__all__';
     const matchedCat = navCategories.find(c => pathname === `/categories/${c.slug}`);
     return matchedCat ? matchedCat.id : null;
-  }, [pathname, navCategories]);
+  }, [pathname, resaleRoute, navCategories]);
 
   // Synchronized sliding indicator target: hover/focus -> open mega menu group -> active route -> hidden
   const indicatorTargetKey =
@@ -1011,6 +1013,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                 <Link
                   href="/categories"
                   data-testid="nav-cat-all"
+                  aria-current={activeRouteNavKey === '__all__' ? 'page' : undefined}
                   onMouseEnter={() => {
                     setHoveredNavKey('__all__');
                     if (menuPhase === 'open' || menuPhase === 'opening') {
@@ -1041,7 +1044,44 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                 </Link>
               </li>
 
-              <li className="flex shrink-0 items-center"><Link className="whitespace-nowrap text-sm font-bold text-emerald-800" href="/deals">Ưu đãi</Link></li>
+              <li className="flex h-full shrink-0 items-center">
+                <Link
+                  href="/deals"
+                  data-testid="nav-cat-deals"
+                  aria-current={activeRouteNavKey === '__deals__' ? 'page' : undefined}
+                  onMouseEnter={() => {
+                    setHoveredNavKey('__deals__');
+                    if (menuPhase === 'open' || menuPhase === 'opening') {
+                      scheduleCloseMenu();
+                    }
+                  }}
+                  onFocus={() => {
+                    setHoveredNavKey('__deals__');
+                    if (menuPhase === 'open' || menuPhase === 'opening') {
+                      beginCloseMenu(false);
+                    }
+                  }}
+                  onClick={() => {
+                    setHoveredNavKey(null);
+                    beginCloseMenu(true);
+                  }}
+                  className={`relative flex h-full items-center whitespace-nowrap rounded-sm text-[14px] leading-5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] ${
+                    indicatorTargetKey === '__deals__'
+                      ? 'font-semibold text-[#065F46]'
+                      : 'font-medium text-[#252824] hover:text-[#047857]'
+                  }`}
+                >
+                  <span
+                    ref={el => {
+                      navLabelRefs.current['__deals__'] = el;
+                    }}
+                    data-label="Ưu đãi"
+                    className="covie-nav-label"
+                  >
+                    Ưu đãi
+                  </span>
+                </Link>
+              </li>
               {navCategories.map(cat => {
                 const shortLabel = getShortCategoryNavLabel(cat.slug, cat.name);
                 const hasChildren = Boolean(cat.children && cat.children.length > 0);
@@ -1067,6 +1107,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                       }}
                       href={`/categories/${cat.slug}`}
                       data-testid={`nav-cat-${cat.slug}`}
+                      aria-current={activeRouteNavKey === cat.id ? 'page' : undefined}
                       aria-expanded={hasChildren ? isOpenForThis : undefined}
                       onClick={() => {
                         setHoveredNavKey(null);
@@ -1136,6 +1177,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                 <Link
                   href="/categories?listingKind=RESALE"
                   data-testid="nav-cat-resale"
+                  aria-current={activeRouteNavKey === '__resale__' ? 'page' : undefined}
                   onMouseEnter={() => {
                     setHoveredNavKey('__resale__');
                     if (menuPhase === 'open' || menuPhase === 'opening') {
@@ -1313,6 +1355,18 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
             Tất cả sản phẩm &amp; dịch vụ
           </Link>
 
+          <Link
+            href="/deals"
+            data-testid="mobile-nav-deals"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-current={activeRouteNavKey === '__deals__' ? 'page' : undefined}
+            className={`flex min-h-[44px] items-center rounded-xl px-3 text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-[#047857] ${
+              activeRouteNavKey === '__deals__' ? 'bg-[#E6F3EB] text-[#065F46]' : 'text-[#252824] hover:bg-[#F1EEE8]'
+            }`}
+          >
+            Ưu đãi
+          </Link>
+
           {categories.map(cat => {
             const hasChildren = Boolean(cat.children && cat.children.length > 0);
             const isExpanded = mobileExpandedId === cat.id;
@@ -1429,7 +1483,6 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
           >
             Bán trên CoVie
           </Link>
-          <Link href="/deals" onClick={()=>setMobileMenuOpen(false)} className="flex min-h-11 items-center px-3 text-sm font-semibold text-emerald-700">Ưu đãi cửa hàng</Link>
           <Link href="/install" onClick={()=>setMobileMenuOpen(false)} className="flex min-h-11 items-center px-3 text-sm font-semibold text-emerald-700">Cài CoVie trên điện thoại</Link>
           <Link
             href={user ? '/account' : '/login'}

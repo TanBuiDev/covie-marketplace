@@ -1,4 +1,4 @@
-import { formatVnd } from './covie-api';
+import { formatVnd, type CovieCatalogItem, type CovieMoney } from './covie-api';
 
 export const kinds = {
   VOUCHER: 'Voucher cửa hàng',
@@ -25,8 +25,62 @@ export type Deal = {
   state: string;
   itemIds: string[];
 };
-export type Offer = { deal: Deal; products: Record<string, string> };
-export type Feed = { enabled: boolean; offers: Offer[] };
+export type OfferProductCard = Omit<CovieCatalogItem, 'merchant'> & {
+  variantId: string;
+  variantName: string;
+  locationId: string;
+  promotion?: {
+    originalPrice: CovieMoney;
+    promotionalPrice: CovieMoney;
+    startsAt: string;
+    endsAt: string;
+    evaluatedAt: string;
+  };
+};
+export type Offer = { deal: Deal; products: Record<string, string>; productCards?: OfferProductCard[] };
+export type Feed = { enabled: boolean; offers: Offer[]; serverNow?: string };
+
+export function matchesOfferSearch(query: string, values: string[]) {
+  const normalize = (value: string) => value.toLocaleLowerCase('vi').normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd');
+  return normalize(values.join(' ')).includes(normalize(query.trim()));
+}
+
+/** Older feeds can still show campaign conditions, but never quote a promotional product price. */
+export function activeOffers(feed: Feed | undefined, serverTime: number | undefined): Offer[] {
+  if (!feed?.enabled) return [];
+  return feed.offers.filter(({deal}) => deal.state === 'ACTIVE' &&
+    (serverTime === undefined || (Date.parse(deal.startsAt) <= serverTime && serverTime < Date.parse(deal.endsAt))));
+}
+
+/** One visible card per product, with an exact variant/branch and only a backend-quoted active SALE price. */
+export function selectPromotedProducts(
+  offers: Offer[], filter: Kind | 'ALL', query: string, serverTime: number | undefined,
+): Array<OfferProductCard & { merchant: CovieCatalogItem['merchant'] }> {
+  if (serverTime === undefined || !Number.isFinite(serverTime) || (filter !== 'ALL' && filter !== 'SALE')) return [];
+  const selected = new Map<string, OfferProductCard & { merchant: CovieCatalogItem['merchant'] }>();
+  for (const {deal, productCards} of offers) {
+    if (deal.state !== 'ACTIVE' || deal.kind !== 'SALE' || deal.minQuantity !== 1 ||
+        !(Date.parse(deal.startsAt) <= serverTime && serverTime < Date.parse(deal.endsAt))) continue;
+    for (const product of productCards ?? []) {
+      const quote = product.promotion;
+      if (!quote?.originalPrice || !quote.promotionalPrice || !product.variantId || !product.locationId || product.type !== 'PRODUCT' ||
+          !Number.isFinite(Date.parse(quote.evaluatedAt)) ||
+          !(Date.parse(quote.startsAt) <= serverTime && serverTime < Date.parse(quote.endsAt)) ||
+          quote.originalPrice.currency !== 'VND' || quote.promotionalPrice.currency !== 'VND' ||
+          !Number.isSafeInteger(quote.originalPrice.amount) || !Number.isSafeInteger(quote.promotionalPrice.amount) ||
+          quote.promotionalPrice.amount <= 0 || quote.promotionalPrice.amount >= quote.originalPrice.amount ||
+          product.priceFrom?.currency !== quote.originalPrice.currency || product.priceFrom.amount !== quote.originalPrice.amount ||
+          quote.originalPrice.amount < deal.minimum || (deal.itemIds.length > 0 && !deal.itemIds.includes(product.id)) ||
+          !matchesOfferSearch(query, [deal.code, deal.merchantName, deal.title, product.name, product.variantName])) continue;
+      const previous = selected.get(product.id);
+      if (!previous || quote.promotionalPrice.amount < previous.promotion!.promotionalPrice.amount) {
+        selected.set(product.id, {...product, merchant: {id: deal.merchantId, name: deal.merchantName, slug: deal.merchantId}});
+      }
+    }
+  }
+  return [...selected.values()];
+}
 export type Saving = {
   title: string;
   code: string;
