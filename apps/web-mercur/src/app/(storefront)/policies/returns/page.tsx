@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { AlertTriangle } from 'lucide-react';
-import { fetchPublicStorefrontCms } from '@/lib/covie-api';
+import { fetchPublicStorefrontCms } from '@/lib/covie-server-api';
 import { PublicSupportFaqs } from '@/components/policies/PublicSupportFaqs';
 
 export const dynamic = 'force-dynamic';

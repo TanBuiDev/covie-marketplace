@@ -743,7 +743,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                             aria-selected={idx === searchActiveIdx}
                           >
                             <Link
-                              href={hitUrl(item)}
+                              prefetch={false} href={hitUrl(item)}
                               onClick={() => {
                                 searchHistory(owner, query);
                                 setSearchOpen(false);
@@ -1013,7 +1013,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
             >
               <li className="flex h-full items-center">
                 <Link
-                  href="/categories"
+                  prefetch={false} href="/categories"
                   data-testid="nav-cat-all"
                   aria-current={activeRouteNavKey === '__all__' ? 'page' : undefined}
                   onMouseEnter={() => {
@@ -1048,7 +1048,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
 
               <li className="flex h-full shrink-0 items-center">
                 <Link
-                  href="/deals"
+                  prefetch={false} href="/deals"
                   data-testid="nav-cat-deals"
                   aria-current={activeRouteNavKey === '__deals__' ? 'page' : undefined}
                   onMouseEnter={() => {
@@ -1107,7 +1107,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                       ref={el => {
                         triggerRefs.current[cat.id] = el;
                       }}
-                      href={`/categories/${cat.slug}`}
+                      prefetch={false} href={`/categories/${cat.slug}`}
                       data-testid={`nav-cat-${cat.slug}`}
                       aria-current={activeRouteNavKey === cat.id ? 'page' : undefined}
                       aria-expanded={hasChildren ? isOpenForThis : undefined}
@@ -1177,7 +1177,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
 
               <li className="flex h-full items-center">
                 <Link
-                  href="/categories?listingKind=RESALE"
+                  prefetch={false} href="/categories?listingKind=RESALE"
                   data-testid="nav-cat-resale"
                   aria-current={activeRouteNavKey === '__resale__' ? 'page' : undefined}
                   onMouseEnter={() => {
@@ -1259,7 +1259,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                           {activeCategory.name}
                         </span>
                         <Link
-                          href={`/categories/${activeCategory.slug}`}
+                          prefetch={false} href={`/categories/${activeCategory.slug}`}
                           onClick={() => beginCloseMenu(true)}
                           className="inline-flex items-center gap-1.5 text-[14px] font-semibold leading-5 text-[#047857] transition-colors duration-150 hover:text-[#065F46] hover:underline"
                         >
@@ -1276,7 +1276,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                         {activeItems.map((sub, idx) => (
                           <Link
                             key={sub.id}
-                            href={`/categories/${sub.slug}`}
+                            prefetch={false} href={`/categories/${sub.slug}`}
                             onClick={() => beginCloseMenu(true)}
                             data-testid={`megamenu-card-${sub.slug}`}
                             style={
@@ -1350,7 +1350,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
         >
           <Link className="block py-3 font-bold text-emerald-800" href="/nearby" onClick={()=>setMobileMenuOpen(false)}>Tìm kiếm và bản đồ quanh bạn</Link>
  <Link
-            href="/categories"
+            prefetch={false} href="/categories"
             onClick={() => setMobileMenuOpen(false)}
             className="flex min-h-[44px] items-center rounded-xl px-3 text-[15px] font-semibold text-[#252824] hover:bg-[#F1EEE8]"
           >
@@ -1358,7 +1358,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
           </Link>
 
           <Link
-            href="/deals"
+            prefetch={false} href="/deals"
             data-testid="mobile-nav-deals"
             onClick={() => setMobileMenuOpen(false)}
             aria-current={activeRouteNavKey === '__deals__' ? 'page' : undefined}
@@ -1380,7 +1380,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
               >
                 <div className="flex items-center justify-between">
                   <Link
-                    href={`/categories/${cat.slug}`}
+                    prefetch={false} href={`/categories/${cat.slug}`}
                     onClick={() => setMobileMenuOpen(false)}
                     className="flex min-h-[44px] flex-1 items-center rounded-xl px-3 text-[15px] font-medium text-[#252824] hover:bg-[#F1EEE8]"
                   >
@@ -1414,7 +1414,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                     {cat.children!.map(sub => (
                       <Link
                         key={sub.id}
-                        href={`/categories/${sub.slug}`}
+                        prefetch={false} href={`/categories/${sub.slug}`}
                         onClick={() => setMobileMenuOpen(false)}
                         className="flex min-h-[44px] items-center rounded-lg px-2.5 text-[14px] font-medium text-[#555C54] hover:bg-[#E6F3EB] hover:text-[#065F46]"
                       >
@@ -1428,7 +1428,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
           })}
 
           <Link
-            href="/categories?listingKind=RESALE"
+            prefetch={false} href="/categories?listingKind=RESALE"
             onClick={() => setMobileMenuOpen(false)}
             className="flex min-h-[44px] items-center rounded-xl px-3 text-[15px] font-medium text-[#252824] hover:bg-[#F1EEE8]"
           >

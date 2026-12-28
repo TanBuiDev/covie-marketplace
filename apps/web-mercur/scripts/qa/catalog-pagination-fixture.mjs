@@ -7,8 +7,10 @@ const products=Array.from({length:242},(_,i)=>({id:'test-'+(i+1),slug:'sp-'+(i+1
 const server=createServer((req,res)=>{
  const {pathname,searchParams:s}=new URL(req.url,'http://127.0.0.1');
  let data={};if(req.method!=='GET'){res.writeHead(405);return res.end();}
+ if(pathname.endsWith('/categories/tree')) data=[{...root,children:[child]}];
+ if(pathname.endsWith('/catalog/items/ratings')) data=Object.fromEntries((s.get('itemIds')||'').split(',').filter(Boolean).map(id=>[id,{averageRating:0,reviewCount:0}]));
  if(pathname.endsWith('/categories')) data=!s.has('parentId')?[root]:s.get('parentId')==='root'?[child]:[];
- if(pathname.endsWith('/location-areas'))data=[];
+ if(pathname.endsWith('/location-areas')||pathname.endsWith('/location-areas/browse'))data=[];
  if(pathname.endsWith('/catalog/items')){
   const c=s.get('categoryId'),q=s.get('q'),size=Number(s.get('limit')||24),wanted=Number(s.get('page')||1);
   let items=products.filter(p=>(!c||(['root','child'].includes(c)&&p.categoryId==='child'))&&(!q||p.name.toLocaleLowerCase('vi').includes(q.toLocaleLowerCase('vi'))));

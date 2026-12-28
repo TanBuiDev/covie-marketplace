@@ -7,15 +7,10 @@ import { ChatStart } from '@/components/chat/chat-links';
 import { MerchantFollowButton } from '@/components/engagement/MerchantFollowButton';
 import { EnterpriseProductCard } from '@/components/enterprise/EnterpriseProductCard';
 import { MoreItems, ShopReviews, ShopTools } from '@/components/enterprise/ShopTools';
-import {
-  completionRatePercent,
-  fetchCatalogItems,
-  fetchMerchantItems,
-  fetchMerchantProfile,
-  fetchMerchantReviews,
-  fetchRatingsForItems,
-  fetchShowcase
-} from '@/lib/covie-api';
+import { completionRatePercent } from '@/lib/covie-api';
+import { fetchCatalogItems, fetchMerchantItems, fetchMerchantProfile, fetchMerchantProfileResult, fetchMerchantReviews, fetchRatingsForItems, fetchShowcase } from '@/lib/covie-server-api';
+import { CatalogReadRecovery, CatalogRecoveryPage } from '@/components/enterprise/CatalogReadRecovery';
+import { isPublicBrowseScope } from '@/lib/covie-areas';
 import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { brand, themes, type Shift } from '@/lib/showcase';
 
@@ -36,24 +31,23 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function SellerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const activeArea = await getActiveAreaFromCookies();
-  const [merchant, merchantItems, reviews, allItemsRes, show] = await Promise.all([
-    fetchMerchantProfile(id),
-    fetchMerchantItems(id),
-    fetchMerchantReviews(id),
-    fetchCatalogItems({ limit: 24, lat: activeArea.lat, lng: activeArea.lng }),
-    fetchShowcase(id)
-  ]);
-
-  if (!merchant) {
-    notFound();
+  const profile = await fetchMerchantProfileResult(id);
+  if (!profile.ok) {
+    if (profile.failure.kind === 'not-found') notFound();
+    return <CatalogRecoveryPage title="Tạm thời chưa tải được cửa hàng" failure={profile.failure} />;
   }
-
-  const rawItems =
-    merchantItems.items.length > 0 ? merchantItems.items : allItemsRes.items.filter(i => i.merchant?.id === merchant.id);
-
-  // Enrich with resolved location from discovery list when omitted on merchant-scoped endpoint
+  const merchant = profile.data;
+  const [merchantItems, reviews, show] = await Promise.all([
+    fetchMerchantItems(id), fetchMerchantReviews(id), fetchShowcase(id)
+  ]);
+  // Merchant-scoped listings are authoritative. Only an explicit local area
+  // may need branch/distance enrichment; public browse never fetches an
+  // unrelated global catalogue. Empty and errors never widen merchant scope.
+  const allItemsRes = !isPublicBrowseScope(activeArea) && merchantItems.items.length > 0
+    ? await fetchCatalogItems({ limit: 24, lat: activeArea.lat, lng: activeArea.lng })
+    : { items: [] };
   const discoveredById = new Map(allItemsRes.items.map(it => [it.id, it]));
-  const items = rawItems.map(it => {
+  const items = merchantItems.items.map(it => {
     const discovered = discoveredById.get(it.id);
     return {
       ...it,
@@ -212,7 +206,7 @@ export default async function SellerPage({ params }: { params: Promise<{ id: str
                   </span>
                 )}
                 <span className="inline-flex items-center gap-1 font-semibold text-[#252824]">
-                  {reviews.reviewCount > 0 ? (
+                  {reviews.failure ? <span className="font-normal text-[#555C54]">Tạm thời chưa tải được đánh giá</span> : reviews.reviewCount > 0 ? (
                     <>
                       <Star
                         className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]"
@@ -350,7 +344,7 @@ export default async function SellerPage({ params }: { params: Promise<{ id: str
         className="mt-10 scroll-mt-32"
       >
         <h2 className="mb-4 text-2xl font-bold">Đang mở bán</h2>
-        {items.length ? (
+        {merchantItems.failure ? <CatalogReadRecovery failure={merchantItems.failure} title="Tạm thời chưa tải được mặt hàng của cửa hàng" /> : items.length ? (
           <>{grid(items.map(it => it.id))}<MoreItems merchant={{id:merchant.id,name:merchant.name,slug:merchant.slug}} initial={merchantItems.nextCursor}/></>
         ) : (
           <p>Cửa hàng hiện chưa có mục niêm yết công khai nào.</p>
@@ -386,13 +380,13 @@ export default async function SellerPage({ params }: { params: Promise<{ id: str
         className="mt-12 scroll-mt-32 border-t pt-8"
       >
         <h2 className="mb-5 text-2xl font-bold">
-          Đánh giá về {merchant.name} ({reviews.reviewCount})
+          Đánh giá về {merchant.name}{!reviews.failure && ` (${reviews.reviewCount})`}
         </h2>
-        <ShopReviews
+        {reviews.failure ? <CatalogReadRecovery failure={reviews.failure} title="Tạm thời chưa tải được đánh giá" /> : <ShopReviews
           id={merchant.id}
           items={reviews.items}
           nextCursor={reviews.nextCursor}
-        />
+        />}
       </section>
     </main>
   );

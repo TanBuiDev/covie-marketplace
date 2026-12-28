@@ -1,13 +1,11 @@
 import {ShoppingAlerts} from '@/components/buyer/shopping-alerts'
 import React from 'react';
 import { cookies } from 'next/headers';
-import {
-  fetchCategoriesWithChildren,
-  fetchLocationAreas,
-  getCanonicalRootCategories,
-} from '@/lib/covie-api';
+import { getCanonicalRootCategories } from '@/lib/covie-api';
+import { fetchCategoryTree, fetchLocationAreas } from '@/lib/covie-server-api';
 import { COVIE_AREA_COOKIE, resolveAreaPreset } from '@/lib/covie-areas';
 import { StorefrontProvider } from './StorefrontContext';
+import { CatalogReadRecovery } from './CatalogReadRecovery';
 import { EnterpriseHeader } from './EnterpriseHeader';
 import { EnterpriseFooter } from './EnterpriseFooter';
 import { CartDrawer } from './CartDrawer';
@@ -18,12 +16,12 @@ import { CartDrawer } from './CartDrawer';
  * ensuring `/admin/**` never fetches Storefront categories, location areas, or CMS blocks.
  */
 export async function StorefrontShellServer({ children }: { children: React.ReactNode }) {
-  const [cookieStore, allCategories, locations] = await Promise.all([
+  const [cookieStore, taxonomy, locations] = await Promise.all([
     cookies(),
-    fetchCategoriesWithChildren(),
+    fetchCategoryTree(),
     fetchLocationAreas(),
   ]);
-  const canonicalCategories = getCanonicalRootCategories(allCategories);
+  const canonicalCategories = getCanonicalRootCategories(taxonomy.ok ? taxonomy.data : []);
   const initialArea = resolveAreaPreset(cookieStore.get(COVIE_AREA_COOKIE)?.value);
 
   return (
@@ -37,6 +35,7 @@ export async function StorefrontShellServer({ children }: { children: React.Reac
 
       <div id="covie-app-shell">
         <EnterpriseHeader categories={canonicalCategories} locations={locations} />
+        {!taxonomy.ok && <CatalogReadRecovery compact title="Tạm thời chưa tải được menu danh mục" failure={taxonomy.failure} />}
         <ShoppingAlerts/>
         <div className="min-h-[65vh]">{children}</div>
         <EnterpriseFooter />

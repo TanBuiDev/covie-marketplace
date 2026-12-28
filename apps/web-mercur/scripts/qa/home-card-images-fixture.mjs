@@ -20,8 +20,10 @@ createServer((req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
   const p = url.pathname;
   let data = {};
+  if (p.endsWith('/categories/tree')) data=[{...category('fixture-taxonomy',99),children:categorySlugs.map(category)}];
+  if (p.endsWith('/catalog/items/ratings')) data=Object.fromEntries(products.map(item=>[item.id,{averageRating:0,reviewCount:0}]));
   if (p.endsWith('/categories')) data = url.searchParams.has('parentId') ? categorySlugs.map(category) : [category('fixture-taxonomy', 99)];
-  if (p.endsWith('/location-areas')) data = [];
+  if (p.endsWith('/location-areas')||p.endsWith('/location-areas/browse')) data = [];
   if (p.endsWith('/catalog/items')) data = { page: { items: products, hasMore: false } };
   if (p.endsWith('/reviews')) data = { items: [], rating: { averageRating: 0, reviewCount: 0 } };
   if (p.endsWith('/me') || p.endsWith('/session')) res.statusCode = 401;

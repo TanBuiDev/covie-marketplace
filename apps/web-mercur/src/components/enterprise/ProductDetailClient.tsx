@@ -45,6 +45,8 @@ import {
 import { exampleVariantStock, isShowcaseStockItem } from '@/lib/catalog-example-availability';
 import { CatalogDataInfo, CatalogExampleReviews } from './CatalogExampleReviews';
 import type { CatalogExampleReview } from '@/lib/catalog-example-reviews';
+import type { CatalogReadFailure } from '@/lib/catalog-read';
+import { CatalogReadRecovery } from './CatalogReadRecovery';
 import { EnterpriseProductCard } from './EnterpriseProductCard';
 import { useStorefront } from './StorefrontContext';
 import { useCatalogPromotion } from '@/lib/use-catalog-promotion';
@@ -55,7 +57,7 @@ import { CatalogDescriptionDetails } from './CatalogDescriptionDetails';
 interface ProductDetailClientProps {
   descriptionFacts?: CatalogDescriptionFacts;
   item: CovieItemDetail;
-  reviews: { items: CovieReview[]; averageRating: number; reviewCount: number };
+  reviews: { items: CovieReview[]; averageRating: number; reviewCount: number; failure?: CatalogReadFailure };
   exampleReviews?: readonly CatalogExampleReview[];
   relatedItems: ShoppingCard[];
   ratingsByItemId: Record<string, ItemRatingSummary>;
@@ -80,7 +82,7 @@ export function ProductDetailClient({
     ensureFavoriteHydrated,
     toggleFavorite
   } = useStorefront();
-  const showExampleReviews = reviews.reviewCount === 0 && reviews.items.length === 0 && exampleReviews.length > 0;
+  const showExampleReviews = !reviews.failure && reviews.reviewCount === 0 && reviews.items.length === 0 && exampleReviews.length > 0;
   const sampleAverage = showExampleReviews ? (exampleReviews.reduce((sum, row) => sum + row.score, 0) / exampleReviews.length).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
   const variantGroupLabelId = useId();
   const [justAddedPrimary, setJustAddedPrimary] = useState(false);
@@ -291,7 +293,7 @@ export function ProductDetailClient({
               className="mt-3 flex items-center gap-1.5 text-[13px]"
               data-testid="pdp-rating"
             >
-              {reviews.reviewCount > 0 ? (
+              {reviews.failure ? <span className="text-[#555C54]">Tạm thời chưa tải được đánh giá</span> : reviews.reviewCount > 0 ? (
                 <>
                   <Star
                     className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]"
@@ -876,7 +878,7 @@ export function ProductDetailClient({
       >
         <h2 id="reviews-heading" className="text-[24px] font-bold tracking-[-0.025em] text-[#252824]">{reviews.reviewCount > 0 ? 'Đánh giá từ người mua' : 'Đánh giá'}</h2>
 
-        {showExampleReviews ? (
+        {reviews.failure ? <CatalogReadRecovery failure={reviews.failure} title="Tạm thời chưa tải được đánh giá" /> : showExampleReviews ? (
           <div className="mt-4">
             <CatalogExampleReviews rows={exampleReviews} average={sampleAverage} />
           </div>

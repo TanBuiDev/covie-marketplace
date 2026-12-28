@@ -2,16 +2,11 @@ import { CATALOG_PAGE_SIZE, catalogPageHref, needsCatalogRedirect, requestedCata
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { notFound, redirect } from 'next/navigation';
-import {
-  CovieCategory,
-  DiscoverQuery,
-  fetchCatalogItemsForCategory,
-  fetchCategoriesWithChildren,
-  fetchRatingsForItems,
-  getCanonicalRootCategories,
-} from '@/lib/covie-api';
+import { CovieCategory, DiscoverQuery, getCanonicalRootCategories } from '@/lib/covie-api';
+import { fetchCatalogItemsForCategory, fetchCategoriesWithChildren, fetchCategoryTree, fetchRatingsForItems } from '@/lib/covie-server-api';
 import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { isPublicBrowseScope } from '@/lib/covie-areas';
+import { CatalogRecoveryPage } from '@/components/enterprise/CatalogReadRecovery';
 import { CatalogListingClient } from '@/components/enterprise/CatalogListingClient';
 
 export const dynamic = 'force-dynamic';
@@ -61,7 +56,9 @@ export default async function CategorySlugPage({
     return Array.isArray(v) ? v[0] : v;
   };
 
-  const allCategories = await fetchCategoriesWithChildren();
+  const taxonomy = await fetchCategoryTree();
+  if (!taxonomy.ok) return <CatalogRecoveryPage title="Tạm thời chưa tải được danh mục" failure={taxonomy.failure} />;
+  const allCategories = taxonomy.data;
   const matched = findCategoryBySlug(allCategories, slug);
 
   // Unknown category slug returns a genuine 404 instead of leaking unrelated items
@@ -86,7 +83,7 @@ export default async function CategorySlugPage({
   const activeArea = await getActiveAreaFromCookies();
   // Strictly fetch items belonging to this category (or its own valid child subcategories) — ZERO cross-category leakage
   const catalogRes = priceInvalid
-    ? { items: [], hasMore: false, nextCursor: null, unavailable: false, pagination: undefined }
+    ? { items: [], hasMore: false, nextCursor: null, unavailable: false, failure: undefined, pagination: undefined }
     : await fetchCatalogItemsForCategory(matched, {
         q,
         type,
@@ -103,7 +100,7 @@ export default async function CategorySlugPage({
       });
 
   const displayedPage = catalogRes.pagination?.pageNumber ?? (priceInvalid ? 1 : page);
-  if (needsCatalogRedirect(sp, displayedPage)) {
+  if (!catalogRes.unavailable && needsCatalogRedirect(sp, displayedPage)) {
     redirect(catalogPageHref(`/categories/${encodeURIComponent(slug)}`, sp, displayedPage));
   }
 
@@ -119,6 +116,7 @@ export default async function CategorySlugPage({
         items={catalogRes.items}
         pagination={catalogRes.pagination}
         unavailable={catalogRes.unavailable}
+        failure={catalogRes.failure}
         ratingsByItemId={ratingsByItemId}
         categories={canonicalCategories}
         priceRangeError={

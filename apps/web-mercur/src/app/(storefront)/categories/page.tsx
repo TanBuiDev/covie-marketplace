@@ -1,13 +1,8 @@
 import { CATALOG_PAGE_SIZE, catalogPageHref, needsCatalogRedirect, requestedCatalogPage } from '@/lib/catalog-pagination';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
-import {
-  DiscoverQuery,
-  fetchCatalogItems,
-  fetchCategoriesWithChildren,
-  fetchRatingsForItems,
-  getCanonicalRootCategories,
-} from '@/lib/covie-api';
+import { DiscoverQuery, getCanonicalRootCategories } from '@/lib/covie-api';
+import { fetchCatalogItems, fetchCategoriesWithChildren, fetchRatingsForItems } from '@/lib/covie-server-api';
 import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { isPublicBrowseScope } from '@/lib/covie-areas';
 import { CatalogListingClient } from '@/components/enterprise/CatalogListingClient';
@@ -43,7 +38,7 @@ export default async function CategoriesPage({
   const [allCategories, catalogRes] = await Promise.all([
     fetchCategoriesWithChildren(),
     priceInvalid
-      ? Promise.resolve({ items: [], hasMore: false, nextCursor: null, unavailable: false, pagination: undefined })
+      ? Promise.resolve({ items: [], hasMore: false, nextCursor: null, unavailable: false, failure: undefined, pagination: undefined })
       : fetchCatalogItems({
           q,
           type,
@@ -61,7 +56,7 @@ export default async function CategoriesPage({
   ]);
 
   const displayedPage = catalogRes.pagination?.pageNumber ?? (priceInvalid ? 1 : page);
-  if (needsCatalogRedirect(sp, displayedPage)) {
+  if (!catalogRes.unavailable && needsCatalogRedirect(sp, displayedPage)) {
     redirect(catalogPageHref('/categories', sp, displayedPage));
   }
 
@@ -88,6 +83,7 @@ export default async function CategoriesPage({
         items={catalogRes.items}
         pagination={catalogRes.pagination}
         unavailable={catalogRes.unavailable}
+        failure={catalogRes.failure}
         ratingsByItemId={ratingsByItemId}
         categories={categories}
         priceRangeError={

@@ -40,6 +40,25 @@ export type OfferProductCard = Omit<CovieCatalogItem, 'merchant'> & {
 export type Offer = { deal: Deal; products: Record<string, string>; productCards?: OfferProductCard[] };
 export type Feed = { enabled: boolean; offers: Offer[]; serverNow?: string };
 
+/** Transport/schema failures are not an empty or disabled promotion feed. */
+export function isDealFeed(value: unknown): value is Feed {
+  if (!value || typeof value !== 'object') return false;
+  const feed = value as Feed;
+  if (typeof feed.enabled !== 'boolean' || !Array.isArray(feed.offers)) return false;
+  return feed.offers.every(offer => {
+    if (!offer || typeof offer !== 'object' || !offer.deal || typeof offer.deal !== 'object') return false;
+    const d = offer.deal;
+    return [d.id, d.merchantId, d.merchantName, d.code, d.title, d.discountType, d.startsAt, d.endsAt, d.state].every(v => typeof v === 'string') &&
+      Object.hasOwn(kinds, d.kind) &&
+      [d.discountValue, d.minimum, d.minQuantity].every(Number.isFinite) &&
+      Array.isArray(d.itemIds) && d.itemIds.every(v => typeof v === 'string') &&
+      !!offer.products && typeof offer.products === 'object' && !Array.isArray(offer.products) &&
+      Object.values(offer.products).every(v => typeof v === 'string') &&
+      (offer.productCards === undefined || (Array.isArray(offer.productCards) &&
+        offer.productCards.every(p => p && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.variantName === 'string')));
+  });
+}
+
 export function matchesOfferSearch(query: string, values: string[]) {
   const normalize = (value: string) => value.toLocaleLowerCase('vi').normalize('NFD')
     .replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd');

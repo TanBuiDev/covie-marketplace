@@ -134,6 +134,7 @@ export function EnterpriseProductCard({
       {/* 1. Full-bleed 4:3 Image -> 2. Name -> 3. Fulfillment/Booking -> 4. Secondary Meta */}
       <Link
         href={productHref}
+        prefetch={false}
         onClick={() => {
           if (typeof window !== 'undefined') {
             sessionStorage.setItem(
@@ -259,6 +260,7 @@ export function EnterpriseProductCard({
         {openDetail ? (
           <Link
             href={productHref}
+        prefetch={false}
             aria-label={`${detailLabel}: ${item.name}`}
             data-testid={isService ? 'card-choose-package' : 'card-view-product'}
             className={`inline-flex h-10 min-w-[106px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#86C9A5] bg-[#E6F3EB] px-3.5 text-[13px] font-semibold text-[#065F46] transition-colors duration-150 hover:border-[#047857] hover:bg-[#047857] hover:text-white${isPromotional ? " " + styles.cta : ""}`}

@@ -12,17 +12,11 @@ import {
   Star,
   Truck,
 } from 'lucide-react';
-import {
-  fetchCatalogItems,
-  fetchCategoriesWithChildren,
-  fetchItemReviews,
-  fetchPublicStorefrontCms,
-  getCanonicalRootCategories,
-  ItemRatingSummary,
-  getHomeCategoryTiles,
-} from '@/lib/covie-api';
+import { getCanonicalRootCategories, getHomeCategoryTiles } from '@/lib/covie-api';
+import { fetchCatalogItems, fetchCategoriesWithChildren, fetchItemReviews, fetchRatingsForItems, fetchPublicStorefrontCms } from '@/lib/covie-server-api';
 import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { discoveryAreaLabel, isPublicBrowseScope } from '@/lib/covie-areas';
+import { CatalogReadRecovery } from '@/components/enterprise/CatalogReadRecovery';
 import { CatalogScopeReset } from '@/components/enterprise/CatalogScopeReset';
 import { CategoryCarousel } from '@/components/enterprise/CategoryCarousel';
 import { EnterpriseProductCard } from '@/components/enterprise/EnterpriseProductCard';
@@ -91,15 +85,12 @@ export default async function HomePage() {
   const visibleCollectionItems = maxCollectionItems ? items.slice(0, maxCollectionItems) : items;
   const canonicalCategories = getCanonicalRootCategories(allCategories);
 
-  // Fetch real verified reviews for every live item shown on Home
-  const reviewBatches = await Promise.all(
-    items.map(async (item) => ({
-      item,
-      reviews: await fetchItemReviews(item.id),
-    }))
-  );
+  // One summary batch; only items with real reviews need detailed excerpts.
+  // The homepage shows at most four excerpts, so cap detail fetches at four.
+  const ratingsByItemId = await fetchRatingsForItems(items.map(item => item.id));
+  const reviewBatches = await Promise.all(items.filter(item => (ratingsByItemId[item.id]?.reviewCount ?? 0) > 0)
+    .slice(0, 4).map(async item => ({ item, reviews: await fetchItemReviews(item.id) })));
 
-  const ratingsByItemId: Record<string, ItemRatingSummary> = {};
   const allVerifiedReviews: Array<{
     id: string;
     rating: number;
@@ -111,10 +102,6 @@ export default async function HomePage() {
   }> = [];
 
   for (const entry of reviewBatches) {
-    ratingsByItemId[entry.item.id] = {
-      averageRating: entry.reviews.averageRating,
-      reviewCount: entry.reviews.reviewCount,
-    };
     for (const r of entry.reviews.items) {
       allVerifiedReviews.push({
         id: r.id,
@@ -139,13 +126,15 @@ export default async function HomePage() {
 
   const categoryTiles = getHomeCategoryTiles(canonicalCategories);
 
-  const avgRatingOverall =
-    allVerifiedReviews.length > 0
-      ? (
-          allVerifiedReviews.reduce((sum, r) => sum + r.rating, 0) /
-          allVerifiedReviews.length
-        ).toFixed(1)
-      : null;
+  const summaryComplete = items.every(item => Object.hasOwn(ratingsByItemId, item.id));
+  const shownSummaries = Object.values(ratingsByItemId);
+  const totalVerifiedReviews = summaryComplete
+    ? shownSummaries.reduce((sum, rating) => sum + rating.reviewCount, 0)
+    : allVerifiedReviews.length;
+  const weightedRating = summaryComplete
+    ? shownSummaries.reduce((sum, rating) => sum + rating.reviewCount * rating.averageRating, 0)
+    : allVerifiedReviews.reduce((sum, review) => sum + review.rating, 0);
+  const avgRatingOverall = totalVerifiedReviews > 0 ? (weightedRating / totalVerifiedReviews).toFixed(1) : null;
 
   return (
     <main id="main-content" className="bg-[#FAF8F4]">
@@ -320,7 +309,7 @@ export default async function HomePage() {
           </Link>
         </div>
 
-        {visibleCollectionItems.length > 0 ? (
+        {catalogRes.unavailable ? <CatalogReadRecovery failure={catalogRes.failure} /> : visibleCollectionItems.length > 0 ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {visibleCollectionItems.map((item) => (
               <EnterpriseProductCard
@@ -333,7 +322,7 @@ export default async function HomePage() {
           </div>
         ) : (
           <div className="space-y-4 rounded-2xl border border-[#DEDAD1] bg-white p-10 text-center text-[14px] text-[#555C54]">
-            <p>{catalogRes.unavailable ? 'Tạm thời chưa tải được danh mục. Hãy thử lại.' : 'Chưa tìm thấy mặt hàng trong phạm vi khám phá hiện tại.'}</p>
+            <p>Chưa tìm thấy mặt hàng trong phạm vi khám phá hiện tại.</p>
             <div className="flex flex-wrap justify-center gap-3">
               <CatalogScopeReset />
               <Link href="/categories" className="inline-flex min-h-10 items-center rounded-full bg-[#047857] px-4 font-semibold text-white">Xem danh mục sản phẩm</Link>
@@ -360,7 +349,7 @@ export default async function HomePage() {
                   ))}
                 </div>
                 <span className="text-[#555C54]">
-                  trên 5 · {allVerifiedReviews.length} đánh giá đã xác minh
+                  trên 5 · {totalVerifiedReviews} đánh giá đã xác minh
                 </span>
               </div>
             )}

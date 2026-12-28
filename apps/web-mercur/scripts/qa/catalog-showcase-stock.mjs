@@ -13,11 +13,13 @@ const genuine={id:'review-1',rating:3,comment:'Existing verified QA review',revi
 const all=[preview,ordinary,resale,service,real], posts=[];
 function fixture(path){
   if(path==='/api/v1/ui-showcase-fixture')return {name:'seller-catalog-showcase-local'};
-  if(path==='/api/v1/catalog/items')return {page:{items:all,hasMore:false}};
+  if(path==='/api/v1/catalog/items')return {page:{items:all,hasMore:false,pageNumber:1,pageSize:24,totalItems:all.length,totalPages:1}};
   if(path.endsWith('/suggestions'))return [];
   if(path==='/api/v1/catalog/items/'+real.id+'/reviews')return {items:[genuine],rating:{averageRating:3,reviewCount:1}};
   if(path.endsWith('/reviews'))return {items:[],rating:{averageRating:0,reviewCount:0}};
   for(const it of all)if(path==='/api/v1/catalog/items/'+it.id)return it;
+  if(path==='/api/v1/categories/tree')return [{...fixture('/api/v1/categories')[0],children:fixture('/api/v1/categories?children')}];
+  if(path==='/api/v1/catalog/items/ratings')return Object.fromEntries(all.map(item=>[item.id,item.id===real.id?{averageRating:3,reviewCount:1}:{averageRating:0,reviewCount:0}]));
   if(path==='/api/v1/categories?children')return [{id:'cat-sub',parentId:'cat-root',name:'Thực phẩm tươi',slug:'trai-cay-dac-san',catalogType:'PRODUCT',sortOrder:0}];
   if(path==='/api/v1/categories')return [{id:'cat-root',name:'Thực phẩm',slug:'thuc-pham',catalogType:'PRODUCT',sortOrder:0}];
   if(path.includes('location-areas')||path.includes('/me/'))return [];

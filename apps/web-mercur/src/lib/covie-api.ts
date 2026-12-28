@@ -1,3 +1,5 @@
+import type { CatalogReadFailure } from './catalog-read';
+
 export interface CovieMoney {
   amount: number;
   currency: string;
@@ -33,9 +35,6 @@ export interface CovieCategory {
 
 export interface ShoppingCard extends CovieCatalogItem {
  imageId?:string;createdAt:string;inStock:boolean;reason:'SHOP'|'RELATED'|'PAIR'|'FOLLOWING'|'RECENT'
-}
-export async function fetchSuggestions(id:string){
- return (await serverGet<ShoppingCard[]>('/catalog/items/'+encodeURIComponent(id)+'/suggestions')) || []
 }
 export interface CovieCatalogItem {
   id: string;
@@ -273,19 +272,6 @@ export interface CoviePublicStorefrontCms {
   seo: CovieSeoConfig;
 }
 
-export async function fetchPublicStorefrontCms(): Promise<CoviePublicStorefrontCms | null> {
-  try {
-    const res = await fetch(`${getApiBase(true)}/storefront/cms`, {
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as CoviePublicStorefrontCms;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Keeps one clean canonical root taxonomy for primary navigation & Home rails,
  * excluding legacy `ui-*` test-seed duplicate roots when canonical roots exist.
@@ -294,32 +280,6 @@ export async function fetchPublicStorefrontCms(): Promise<CoviePublicStorefrontC
 export function getCanonicalRootCategories(categories: CovieCategory[]): CovieCategory[] {
   const canonical = categories.filter((c) => !c.slug.startsWith('ui-'));
   return canonical.length > 0 ? canonical : categories;
-}
-
-export async function fetchRatingsForItems(
-  itemIds: string[]
-): Promise<Record<string, ItemRatingSummary>> {
-  const uniqueIds = Array.from(new Set(itemIds.filter(Boolean)));
-  const entries = await Promise.all(
-    uniqueIds.map(async (id) => {
-      const rev = await fetchItemReviews(id);
-      return [id, { averageRating: rev.averageRating, reviewCount: rev.reviewCount }] as const;
-    })
-  );
-  return Object.fromEntries(entries);
-}
-
-/**
- * Fetches catalog items strictly belonging to a category (and its real child subcategories).
- * Never falls back to unrelated catalog types.
- */
-export async function fetchCatalogItemsForCategory(
-  category: CovieCategory,
-  query: Omit<DiscoverQuery, 'categoryId'> = {}
-): Promise<CatalogItemsPage> {
-  // The API already walks descendants. One request preserves ordering, totals
-  // and pagination across the entire subtree instead of slicing each child.
-  return fetchCatalogItems({ ...query, categoryId: category.id });
 }
 
 export function completionRatePercent(bps?: number | null): number | null {
@@ -483,55 +443,6 @@ export function getShortCategoryNavLabel(slug: string, fullName: string): string
   return SHORT_NAV_LABELS[slug.toLowerCase()] || fullName;
 }
 
-// ---------------------------------------------------------------------------
-// Server-side Public Catalog & Taxonomy Fetchers
-// ---------------------------------------------------------------------------
-async function serverGet<T>(path: string, retryTransient = false): Promise<T | null> {
-  try {
-    const res = await fetch(`${INTERNAL_API}/api/v1${path}`, {
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-    });
-    if (!res.ok) {
-      // Never amplify validation/permission/rate-limit errors.
-      if (retryTransient && res.status >= 500) {
-        return serverGet<T>(path, false);
-      }
-      return null;
-    }
-    return (await res.json()) as T;
-  } catch {
-    return retryTransient ? serverGet<T>(path, false) : null;
-  }
-}
-
-export async function fetchLocationAreas(): Promise<CovieLocationArea[]> {
-  const roots = (await serverGet<CovieLocationArea[]>('/location-areas')) || [];
-  const list = Array.isArray(roots) ? roots : [roots];
-  const children = await Promise.all(
-    list.map(async (loc) => {
-      const sub = await serverGet<CovieLocationArea[] | CovieLocationArea>(`/location-areas?parentId=${loc.id}`);
-      if (!sub) return [];
-      return Array.isArray(sub) ? sub : [sub];
-    })
-  );
-  return [...list, ...children.flat()];
-}
-
-export async function fetchCategoriesWithChildren(): Promise<CovieCategory[]> {
-  const roots = (await serverGet<CovieCategory[]>('/categories')) || [];
-  const enriched = await Promise.all(
-    roots.map(async (cat) => {
-      const sub = await serverGet<CovieCategory[]>(`/categories?parentId=${cat.id}`);
-      return {
-        ...cat,
-        children: Array.isArray(sub) ? sub : [],
-      };
-    })
-  );
-  return enriched;
-}
-
 export interface DiscoverQuery {
   q?: string;
   type?: 'PRODUCT' | 'SERVICE';
@@ -563,127 +474,7 @@ export interface CatalogItemsPage {
   hasMore: boolean;
   nextCursor: string | null;
   unavailable: boolean;
-}
-
-export async function fetchCatalogItems(query: DiscoverQuery = {}): Promise<CatalogItemsPage> {
-  const params = new URLSearchParams();
-  params.set('lat', String(query.lat ?? DEFAULT_LOCATION.lat));
-  params.set('lng', String(query.lng ?? DEFAULT_LOCATION.lng));
-  params.set('radiusMeters', String(Math.min(50000, query.radiusMeters ?? DEFAULT_LOCATION.radiusMeters)));
-  params.set('limit', String(query.limit ?? 24));
-  if (query.q) params.set('q', query.q);
-  if (query.page != null) params.set('page', String(query.page));
-  else if (query.cursor) params.set('cursor', query.cursor);
-  if (query.type) params.set('type', query.type);
-  if (query.listingKind) params.set('listingKind', query.listingKind);
-  if (query.categoryId) params.set('categoryId', query.categoryId);
-  if (query.sort) params.set('sort', query.sort);
-  if (query.minPrice != null) params.set('minPrice', String(query.minPrice));
-  if (query.maxPrice != null) params.set('maxPrice', String(query.maxPrice));
-  if (query.pickup) params.set('pickup', 'true');
-  if (query.openNow) params.set('openNow', 'true');
-
-  const path = `/catalog/items?${params.toString()}`;
-  // A first-page temporary server/transport failure gets exactly one retry.
-  // Empty, permission, validation and rate-limit responses never expand scope.
-  type ApiPage = Partial<CatalogPageInfo> & { items?: CovieCatalogItem[]; hasMore?: boolean; nextCursor?: string | null };
-  const data = await serverGet<{ page?: ApiPage }>(path, !query.cursor && (query.page == null || query.page === 1));
-  const page = data?.page;
-  let pagination: CatalogPageInfo | undefined;
-  if (query.page != null && page) {
-    const { pageNumber, pageSize, totalItems, totalPages } = page;
-    if (typeof pageNumber === 'number' && Number.isSafeInteger(pageNumber) && pageNumber >= 1 &&
-        typeof pageSize === 'number' && Number.isSafeInteger(pageSize) && pageSize >= 1 &&
-        typeof totalItems === 'number' && Number.isSafeInteger(totalItems) && totalItems >= 0 &&
-        typeof totalPages === 'number' && totalPages === Math.ceil(totalItems / pageSize) &&
-        pageNumber <= Math.max(1, totalPages)) {
-      pagination = { pageNumber, pageSize, totalItems, totalPages };
-    }
-  }
-  // Do not invent a last page or silently render page one if the API is stale.
-  const unavailable = !Array.isArray(page?.items) || (query.page != null && !pagination);
-  return {
-    items: unavailable ? [] : page?.items ?? [],
-    hasMore: !unavailable && Boolean(page?.hasMore),
-    nextCursor: unavailable ? null : page?.nextCursor ?? null,
-    unavailable,
-    pagination,
-  };
-}
-
-export async function fetchCatalogItemDetail(
-  itemId: string,
-  lat: number = DEFAULT_LOCATION.lat,
-  lng: number = DEFAULT_LOCATION.lng,
-  locationId?:string
-): Promise<CovieItemDetail | null> {
-  return serverGet<CovieItemDetail>(
-    `/catalog/items/${encodeURIComponent(itemId)}?`+(locationId?'locationId='+encodeURIComponent(locationId):`lat=${lat}&lng=${lng}`)
-  );
-}
-
-export async function fetchItemReviews(itemId: string): Promise<{
-  items: CovieReview[];
-  averageRating: number;
-  reviewCount: number;
-}> {
-  const data = await serverGet<{
-    items?: CovieReview[];
-    rating?: { averageRating?: number; reviewCount?: number };
-  }>(`/catalog/items/${encodeURIComponent(itemId)}/reviews`);
-  const items = data?.items || [];
-  const computedAvg =
-    data?.rating?.reviewCount && data.rating.reviewCount > 0
-      ? data.rating.averageRating || 0
-      : items.length > 0
-      ? items.reduce((s, r) => s + r.rating, 0) / items.length
-      : 0;
-  return {
-    items,
-    averageRating: Number(computedAvg.toFixed(1)),
-    reviewCount: data?.rating?.reviewCount || items.length,
-  };
-}
-
-export function fetchShowcase(id:string) {
-  return serverGet<import('./showcase').Showcase>('/catalog/merchants/'+encodeURIComponent(id)+'/showcase')
-}
-
-export async function fetchMerchantProfile(merchantId: string): Promise<CovieMerchant | null> {
-  return serverGet<CovieMerchant>(`/catalog/merchants/${encodeURIComponent(merchantId)}`);
-}
-
-export async function fetchMerchantItems(merchantId: string) {
-  const data = await serverGet<{ page?: { items?: CovieCatalogItem[]; nextCursor?:string }; items?: CovieCatalogItem[] }>(
-    `/catalog/merchants/${encodeURIComponent(merchantId)}/items?limit=24`
-  );
-  return {items:data?.page?.items || data?.items || [], nextCursor:data?.page?.nextCursor};
-}
-
-export async function fetchMerchantReviews(merchantId: string): Promise<{
-  nextCursor?:string;
-  items: CovieReview[];
-  averageRating: number;
-  reviewCount: number;
-}> {
-  const data = await serverGet<{
-    items?: CovieReview[];
-    page?: {nextCursor?:string};
-    rating?: { averageRating?: number; reviewCount?: number };
-  }>(`/merchants/${encodeURIComponent(merchantId)}/reviews`);
-  const items = data?.items || [];
-  const avg =
-    data?.rating?.reviewCount && data.rating.reviewCount > 0
-      ? data.rating.averageRating || 0
-      : items.length > 0
-      ? items.reduce((s, r) => s + r.rating, 0) / items.length
-      : 0;
-  return {
-    items,
-    averageRating: Number(avg.toFixed(1)),
-    reviewCount: data?.rating?.reviewCount || items.length,
-    nextCursor:data?.page?.nextCursor,
-  };
+  failure?: CatalogReadFailure;
 }
 
 // ---------------------------------------------------------------------------

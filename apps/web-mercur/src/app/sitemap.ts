@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { fetchCategoriesWithChildren } from '@/lib/covie-api';
+import { fetchCategoriesWithChildren } from '@/lib/covie-server-api';
 
 export const dynamic = 'force-dynamic';
 

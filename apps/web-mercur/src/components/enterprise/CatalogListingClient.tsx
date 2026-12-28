@@ -18,6 +18,8 @@ import {
   ItemRatingSummary,
   resolveItemImage,
 } from '@/lib/covie-api';
+import type { CatalogReadFailure } from '@/lib/catalog-read';
+import { CatalogReadRecovery } from './CatalogReadRecovery';
 import type { CatalogPageInfo } from '@/lib/covie-api';
 import { catalogPageHref } from '@/lib/catalog-pagination';
 import { CatalogPagination } from './CatalogPagination';
@@ -41,6 +43,7 @@ interface CatalogListingClientProps {
   items: CovieCatalogItem[];
   pagination?: CatalogPageInfo;
   unavailable?: boolean;
+  failure?: CatalogReadFailure;
   ratingsByItemId: Record<string, ItemRatingSummary>;
   categories: CovieCategory[];
   activeCategorySlug?: string;
@@ -63,6 +66,7 @@ export function CatalogListingClient({
   items,
   pagination,
   unavailable,
+  failure,
   ratingsByItemId,
   categories,
   activeCategorySlug,
@@ -126,6 +130,7 @@ export function CatalogListingClient({
   const popularItems = useMemo(() => {
     if (items.length <= 1) return [];
     const ranked = items
+      .filter(item => Object.hasOwn(ratingsByItemId, item.id))
       .slice()
       .sort((a, b) => {
         const ra = ratingsByItemId[a.id]?.reviewCount || 0;
@@ -404,6 +409,7 @@ export function CatalogListingClient({
             {popularItems.map((item, index) => (
               <Link
                 key={item.id}
+                prefetch={false}
                 href={`/products/${item.id}`}
                 className="group flex w-[200px] shrink-0 snap-start flex-col"
               >
@@ -533,9 +539,9 @@ export function CatalogListingClient({
 
         {/* Mixed-catalog accurate result count ("kết quả") */}
         <span className="text-[13px] font-medium text-[#555C54]" data-testid="plp-result-count">
-          Hiển thị {pagination && pagination.totalItems > 0
+          {unavailable ? 'Chưa thể tải kết quả' : <>Hiển thị {pagination && pagination.totalItems > 0
             ? `${(pagination.pageNumber - 1) * pagination.pageSize + 1}–${(pagination.pageNumber - 1) * pagination.pageSize + items.length} trong ${pagination.totalItems}`
-            : items.length} kết quả
+            : items.length} kết quả</>}
         </span>
       </div>
 
@@ -565,7 +571,7 @@ export function CatalogListingClient({
       )}
 
       {/* 4-Column Product Grid */}
-      {items.length > 0 ? (
+      {unavailable ? <CatalogReadRecovery failure={failure} /> : items.length > 0 ? (
         <div data-testid="catalog-product-grid" className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {items.map((item, index) => (
             <EnterpriseProductCard
@@ -579,18 +585,17 @@ export function CatalogListingClient({
       ) : (
         <div className="mt-8 rounded-[22px] bg-[#F1EEE8]/65 px-6 py-16 text-center" data-testid="plp-empty-state">
           <h3 className="text-[20px] font-bold text-[#252824]">
-            {unavailable ? 'Tạm thời chưa tải được danh mục' : activeChips.length > 0
+            {activeChips.length > 0
               ? `Không có kết quả khớp bộ lọc trong ${heading}`
               : `Hiện chưa có mặt hàng mở bán trong ${heading}`}
           </h3>
           <p className="mx-auto mt-2 max-w-md text-[14px] leading-6 text-[#555C54]">
-            {unavailable ? 'Hãy thử lại hoặc về trang đầu của danh mục.' : activeChips.length > 0
+            {activeChips.length > 0
               ? 'Thử xóa bớt điều kiện giá hoặc loại sản phẩm để xem thêm lựa chọn.'
               : 'Danh mục này chưa có gian hàng mở bán trong khu vực hiện tại. Bạn có thể xem toàn bộ mặt hàng khả dụng.'}
           </p>
           <div className="mt-6 flex flex-col items-center justify-center gap-3">
             <CatalogScopeReset />
-            {unavailable && <Link href={catalogPageHref(basePath, searchParams.toString(), 1)} onClick={() => router.refresh()} className="font-semibold text-[#047857]">Thử lại từ trang đầu</Link>}
             {activeChips.length > 0 ? (
               <button
                 type="button"

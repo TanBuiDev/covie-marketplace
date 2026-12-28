@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { fetchPublicStorefrontCms } from '@/lib/covie-api';
+import { fetchPublicStorefrontCms } from '@/lib/covie-server-api';
 import { StorefrontShellServer } from '@/components/enterprise/StorefrontShellServer';
 
 const DEFAULT_SITE_TITLE =

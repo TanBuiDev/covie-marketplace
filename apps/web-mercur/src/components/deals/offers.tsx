@@ -1,45 +1,82 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { ArrowRight, Clock3, Copy, Store, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/atoms/Button/Button';
-import { clientApi, formatVnd } from '@/lib/covie-api';
-import { activeOffers, benefit, date, kinds, matchesOfferSearch, rule, selectPromotedProducts, type Feed, type Kind, type Saving } from '@/lib/deals';
+import { formatVnd } from '@/lib/covie-api';
+import { activeOffers, benefit, date, isDealFeed, kinds, matchesOfferSearch, rule, selectPromotedProducts, type Feed, type Kind, type Saving } from '@/lib/deals';
+import { fetchPublicRead, malformedRead, type CatalogReadFailure } from '@/lib/catalog-read';
+import { CatalogReadRecovery } from '@/components/enterprise/CatalogReadRecovery';
 import { EnterpriseProductCard } from '@/components/enterprise/EnterpriseProductCard';
 
 function useFeed(query: string) {
-  const [result, set] = useState<{ query: string; data?: Feed; error?: string; receivedAt?: number }>();
+  const [result, set] = useState<{ query: string; data?: Feed; failure?: CatalogReadFailure; receivedAt?: number; pending?: boolean }>();
   const [revision, reload] = useState(0);
+  const retryLock = useRef(false);
   useEffect(() => {
-    const c = new AbortController();
-    let sequence = 0;
-    async function load() {
-      const request = ++sequence;
-      const r = await clientApi<Feed>('/catalog/deals' + query, { signal: c.signal });
-      if (!c.signal.aborted && request === sequence)
-        set(r.ok && r.data ? { query, data: r.data, receivedAt: Date.now() } : { query, error: r.error || 'Không tải được ưu đãi.' });
+    const controller = new AbortController();
+    let inFlight = false, dueAt = 0, timer: ReturnType<typeof setTimeout>;
+    function schedule() {
+      clearTimeout(timer);
+      if (controller.signal.aborted || document.hidden) return;
+      timer = setTimeout(() => {
+        if (Date.now() >= dueAt) void load();
+        else schedule();
+      }, Math.min(2147483647, Math.max(0, dueAt - Date.now())));
     }
-    void load();
+    async function load() {
+      if (controller.signal.aborted || inFlight || Date.now() < dueAt) return;
+      inFlight = true;
+      set(previous => previous?.query === query ? { ...previous, pending: true } : { query, pending: true });
+      const read = await fetchPublicRead<Feed>(() => fetch('/api/v1/catalog/deals' + query, {
+        credentials: 'include',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+        signal: typeof AbortSignal.any === 'function'
+          ? AbortSignal.any([controller.signal, AbortSignal.timeout(8000)])
+          : controller.signal,
+      }), true, controller.signal);
+      if (controller.signal.aborted) return;
+      inFlight = false;
+      retryLock.current = false;
+      const at = Date.now(), data = read.ok && isDealFeed(read.data) ? read.data : undefined;
+      const failure = data ? undefined : read.ok ? malformedRead : read.failure;
+      // Never leave a stale sale price visible after a failed refresh.
+      set({ query, data, failure, receivedAt: data ? at : undefined, pending: false });
+      dueAt = Math.max(at + 60000, failure?.retryAt || 0);
+      schedule();
+    }
+    // Defer initial load one task so development StrictMode mount/cleanup
+    // does not issue a second concurrent GET.
+    schedule();
     const refreshVisible = () => {
-      if (!document.hidden) void load();
+      if (document.hidden) clearTimeout(timer);
+      else if (!inFlight && Date.now() >= dueAt) void load();
+      else if (!inFlight) schedule();
     };
-    const timer = window.setInterval(refreshVisible, 60000);
     document.addEventListener('visibilitychange', refreshVisible);
     return () => {
-      c.abort();
-      clearInterval(timer);
+      controller.abort();
+      clearTimeout(timer);
       document.removeEventListener('visibilitychange', refreshVisible);
     };
   }, [query, revision]);
+  const current = result?.query === query ? result : undefined;
   return {
-    data: result?.query === query ? result.data : undefined,
-    error: result?.query === query ? result.error : undefined,
-    receivedAt: result?.query === query ? result.receivedAt : undefined,
-    retry: () => reload(n => n + 1)
+    data: current?.data,
+    failure: current?.failure,
+    pending: current?.pending || false,
+    receivedAt: current?.receivedAt,
+    retry: () => {
+      if (!retryLock.current && !current?.pending && (!current?.failure?.retryAt || Date.now() >= current.failure.retryAt)) {
+        retryLock.current = true;
+        reload(n => n + 1);
+      }
+    }
   };
 }
 export function Saved({ value }: { value?: Saving }) {
@@ -72,19 +109,8 @@ export function CheckoutOffers({
   choose: (s: string) => void;
   disabled: boolean;
 }) {
-  const { data, error, retry } = useFeed('?locationId=' + encodeURIComponent(location));
-  if (error)
-    return (
-      <p role="alert">
-        {error}
-        <Button
-          variant="text"
-          onClick={retry}
-        >
-          Thử lại
-        </Button>
-      </p>
-    );
+  const { data, failure, retry, pending } = useFeed('?locationId=' + encodeURIComponent(location));
+  if (failure) return <CatalogReadRecovery compact title="Tạm thời chưa tải được voucher" failure={failure} onRetry={retry} pending={pending} />;
   if (!data?.enabled) return null;
   const manual = data.offers.filter(o => o.deal.kind === 'VOUCHER');
   return (
@@ -152,7 +178,7 @@ export function CheckoutOffers({
   );
 }
 export function Offers({ merchant }: { merchant?: string }) {
-  const { data, error, retry, receivedAt } = useFeed(merchant ? '?merchantId=' + encodeURIComponent(merchant) : '');
+  const { data, failure, retry, receivedAt, pending } = useFeed(merchant ? '?merchantId=' + encodeURIComponent(merchant) : '');
   const [filter, select] = useState<Kind | 'ALL'>('ALL');
   const [query, search] = useState('');
   const [clock, setClock] = useState(0);
@@ -266,11 +292,8 @@ export function Offers({ merchant }: { merchant?: string }) {
           </Button>
         ))}
       </div>
-      {error ? (
-        <p role="alert">
-          {error}
-          <Button onClick={retry}>Thử lại</Button>
-        </p>
+      {failure ? (
+        <CatalogReadRecovery title="Tạm thời chưa tải được ưu đãi" failure={failure} onRetry={retry} pending={pending} />
       ) : !data ? (
         <p role="status">Đang tìm ưu đãi.</p>
       ) : !data.enabled ? (

@@ -7,9 +7,9 @@ const require=createRequire(import.meta.url);
 function load(name){
  const u=new URL('../../src/lib/'+name,import.meta.url),f=fileURLToPath(u);
  const ts=require('typescript'),{outputText}=ts.transpileModule(readFileSync(u,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},fileName:f});
- const m=new Module(f);m.filename=f;m.paths=Module._nodeModulePaths(fileURLToPath(new URL('.',u)));m.require=(id)=>{if(id==='@/lib/auth/client-refresh')return {refreshClientSession:()=>{throw Error('Public discovery cannot refresh auth')}}; return Module.prototype.require.call(m,id)};m._compile(outputText,f);return m.exports;
+ const m=new Module(f);m.filename=f;m.paths=Module._nodeModulePaths(fileURLToPath(new URL('.',u)));m.require=(id)=>{if(id==='server-only')return {};if(id==='next/headers')return {headers:async()=>{throw Error('No request')}};if(id==='./covie-api')return load('covie-api.ts');if(id==='./catalog-read')return load('catalog-read.ts');if(id==='@/lib/auth/client-refresh')return {refreshClientSession:()=>{throw Error('Public discovery cannot refresh auth')}}; return Module.prototype.require.call(m,id)};m._compile(outputText,f);return m.exports;
 }
-const scope=load('covie-areas.ts'),{fetchCatalogItems,fetchCatalogItemsForCategory}=load('covie-api.ts');
+const scope=load('covie-areas.ts'),{fetchCatalogItems,fetchCatalogItemsForCategory}=load('covie-server-api.ts');
 test('guest or unknown cookie uses public HCM browse scope, never a false GPS/address',()=>{
  for(const value of [undefined,null,'','unknown-area','all-public-hcm']){
   const area=scope.resolveAreaPreset(value);assert.equal(area.id,'all-public-hcm');assert(scope.isPublicBrowseScope(area));
@@ -21,7 +21,7 @@ test('guest or unknown cookie uses public HCM browse scope, never a false GPS/ad
 test('public catalogue GET cursor, temporary-only retry, leaf category and invalid cursor isolation',async t=>{
  const original=globalThis.fetch;t.after(()=>{globalThis.fetch=original});let calls=[],responses=[];
  globalThis.fetch=async (url,opts)=>{calls.push({u:new URL(url),opts});const r=responses.shift();return new Response(JSON.stringify(r.body||{}),{status:r.status})};
- const result={page:{items:[{id:'public-1'}],hasMore:true,nextCursor:'opaque-token'}};
+ const result={page:{items:[{id:'public-1',name:'Public item',type:'PRODUCT'}],hasMore:true,nextCursor:'opaque-token'}};
  responses=[{status:200,body:result}];let page=await fetchCatalogItems({limit:30,sort:'NEWEST',cursor:'first'});
  assert.equal(page.nextCursor,'opaque-token');assert.equal(page.items.length,1);assert.equal(calls.length,1);assert.equal(calls[0].u.searchParams.get('cursor'),'first');assert.equal(calls[0].u.searchParams.get('radiusMeters'),'50000');assert.equal(calls[0].opts.method,undefined);
  calls=[];responses=[{status:200,body:{page:{items:[],hasMore:false}}}];page=await fetchCatalogItems();assert.equal(page.items.length,0);assert.equal(page.unavailable,false);assert.equal(calls.length,1);
@@ -65,14 +65,14 @@ test('technology rail links to the real root once and preserves all twelve legac
 
 test('numbered API requests the entire category subtree once and reads the authoritative bounds', async t => {
  const original=globalThis.fetch; t.after(()=>{globalThis.fetch=original}); const calls=[];
- const result={page:{items:[{id:'last'}],hasMore:false,pageNumber:3,pageSize:24,totalItems:49,totalPages:3}};
+ const result={page:{items:[{id:'last',name:'Last item',type:'PRODUCT'}],hasMore:false,pageNumber:3,pageSize:24,totalItems:49,totalPages:3}};
  let body=result; globalThis.fetch=async url=>{calls.push(new URL(url));return Response.json(body)};
  const page=await fetchCatalogItemsForCategory({id:'parent',children:[{id:'child'}]}, {q:'màn hình',listingKind:'RESALE',sort:'PRICE_ASC',page:3,limit:24,cursor:'stale'});
  assert.equal(calls.length,1);
  const sp=calls[0].searchParams;
  for(const [k,v] of Object.entries({categoryId:'parent',q:'màn hình',listingKind:'RESALE',sort:'PRICE_ASC',page:'3',limit:'24'})) assert.equal(sp.get(k),v);
  assert.equal(sp.has('cursor'),false); assert.deepEqual(page.pagination,{pageNumber:3,pageSize:24,totalItems:49,totalPages:3});
- assert.equal(page.unavailable,false);assert.deepEqual(page.items,[{id:'last'}]);
+ assert.equal(page.unavailable,false);assert.deepEqual(page.items,[{id:'last',name:'Last item',type:'PRODUCT'}]);
  for(const invalid of [{items:[],hasMore:true},{...result.page,pageNumber:4},{...result.page,totalPages:20}]) {
    body={page:invalid};const missing=await fetchCatalogItems({page:2,limit:24});assert(missing.unavailable);assert.equal(missing.pagination,undefined);assert.deepEqual(missing.items,[]);
  }
