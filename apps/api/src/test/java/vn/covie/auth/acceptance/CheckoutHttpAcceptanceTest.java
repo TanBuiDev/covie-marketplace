@@ -251,11 +251,8 @@ class CheckoutHttpAcceptanceTest extends AuthAcceptanceSupport {
         // A physical inventory mode on a service is invalid on every surface, even if the branch offers service.
         jdbc.update("update location_variants set inventory_mode='UNTRACKED' where id=?",offer);
         mvc.perform(get(path).header("Authorization",bearer)).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].available").value(false));
-        var malformedPreview=mapper.writeValueAsString(java.util.Map.of("source",java.util.Map.of("type","DIRECT"),
-                "items",java.util.List.of(java.util.Map.of("locationVariantId",offer,"quantity",1)),
-                "fulfillmentMethod","SERVICE","paymentMethod","COD"));
-        mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer).contentType(MediaType.APPLICATION_JSON).content(malformedPreview))
-                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.error.code").value("CHECKOUT_ITEM_UNAVAILABLE"));
+        mvc.perform(post("/api/v1/me/carts/items").header("Authorization",bearer).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.error.code").value("CART_ITEM_INVALID"));
         jdbc.update("update location_variants set inventory_mode=null where id=?",offer);
         jdbc.update("update merchant_locations set service_enabled=false where id=?",locationOf(offer));
         mvc.perform(get(path).header("Authorization",bearer)).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].available").value(false));
@@ -598,6 +595,10 @@ class CheckoutHttpAcceptanceTest extends AuthAcceptanceSupport {
         String request=mapper.writeValueAsString(java.util.Map.of("source",java.util.Map.of("type","DIRECT"),
                 "items",java.util.List.of(java.util.Map.of("locationVariantId",offer,"quantity",1)),
                 "fulfillmentMethod","SERVICE","addressId",address,"paymentMethod","COD"));
+        jdbc.update("update location_variants set inventory_mode='UNTRACKED' where id=?",offer);
+        mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer).contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.error.code").value("CHECKOUT_ITEM_UNAVAILABLE"));
+        jdbc.update("update location_variants set inventory_mode=null where id=?",offer);
         var outsider=activeUser("Foreign service address");
         jdbc.update("update user_addresses set user_id=? where id=?",outsider.getId(),address);
         mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer).contentType(MediaType.APPLICATION_JSON).content(request))
