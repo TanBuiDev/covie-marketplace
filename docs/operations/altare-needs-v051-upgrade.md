@@ -543,6 +543,28 @@ services must match reviewed topology. Actual gate must be OFF and health
 verified. Updater stays paused awaiting fresh authenticated OFF evidence.
 No V050, DB restore, deleting stored posts/photos or other setting changes.
 
+OFF recovery waits at most 12 seconds for API STARTING/BACKOFF/STOPPING,
+then if needed issues only Supervisor stop api and requires observed STOPPED before
+start api. The exact active V051, web/controls, original launcher bytes and
+owned pause are rechecked before each service command; all other seven services
+must remain RUNNING. Even a nonzero stop command is not treated as evidence;
+if STOPPED cannot be proven, do not start. If the exact OFF launcher cannot be
+restored or the started process cannot prove OFF/health, retain pause and record
+the containment outcome. Where the known ON launcher or possibly ON runtime
+remains, attempt a bounded stop of only the same API; if this cannot prove STOPPED,
+explicitly mark containment unverified. A process environment matching OFF is
+not authenticated capability proof.
+A fresh exact emergency approval can retry a held
+`hold-emergency-gate-off-unverified` or interrupted
+`emergency-off-intent`, `emergency-paused`, `emergency-pause-awaiting-heartbeat`
+only with the existing exact owned pause identity, same active candidate and
+known original/enabled launcher hashes, plus a **new** paused updater heartbeat.
+Do not reconstruct or adopt a missing/foreign marker, resume unknown state,
+or replay V051 migration. If the marker is missing or other topology drifts,
+require explicit operator incident recovery. Stale authenticated proof leaves
+the updater paused; take a new read-only OFF observation and fresh matching
+finalize approval. Successful API restart alone never authorizes unpause.
+
 ```sh
 python3 -B "$MAINT/altare-v051-maintenance.py" emergency-disable --candidate "$CANDIDATE_SHA" \
   --approved-hold-sha256 "$ORIGINAL_HOLD_FILE_SHA" \

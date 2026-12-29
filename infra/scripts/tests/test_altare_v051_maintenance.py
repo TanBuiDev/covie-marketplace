@@ -441,6 +441,8 @@ class EmergencyTests(unittest.TestCase):
         def reserve_emergency_pause(self,p):
             assert self.j.data["phase"]=="emergency-pause-intent"
             self.step("new-pause")
+        def refresh_owned_emergency_pause(self):
+            self.step("fresh-owned-pause")
         @contextlib.contextmanager
         def manual_release_lock(self):
             self.step("lock")
@@ -490,6 +492,28 @@ class EmergencyTests(unittest.TestCase):
         with self.assertRaises(m.Hold):
             m.run_emergency_disable(h,j,p,"a"*64)
         self.assertEqual(j.data["phase"],"hold-emergency-gate-off-unverified")
+        # A new explicit approval, same exact artifact and owned marker, can
+        # retry the feature OFF recovery; it MUST refresh the paused heartbeat.
+        p["expected_phase"]="hold-emergency-gate-off-unverified"
+        h=self.Host(j)
+        m.run_emergency_disable(h,j,p,"b"*64)
+        self.assertEqual(h.trace,["existing-pause","fresh-owned-pause","lock","verify-paused","restore-exact-flag"])
+        self.assertEqual(j.data["phase"],"emergency-awaiting-off-proof")
+        self.assertEqual(j.data["emergency_sha256"],"b"*64)
+
+    def test_interrupted_hold_cannot_retry_missing_owned_marker_or_stale_pause(self):
+        for phase in ("hold-emergency-gate-off-unverified","emergency-off-intent","emergency-paused","emergency-pause-awaiting-heartbeat"):
+            j,p=self.sample(phase)
+            h=self.Host(j,"existing-pause")
+            with self.assertRaises(m.Hold):
+                m.run_emergency_disable(h,j,p,"a"*64)
+            self.assertEqual(h.trace,["existing-pause"])
+            self.assertEqual(j.data["phase"],phase)
+            h=self.Host(j,"fresh-owned-pause")
+            with self.assertRaises(m.Hold):
+                m.run_emergency_disable(h,j,p,"a"*64)
+            self.assertEqual(h.trace,["existing-pause","fresh-owned-pause"])
+            self.assertEqual(j.data["phase"],"hold-emergency-gate-off-unverified")
 
 
 class WorkflowProvenanceTests(unittest.TestCase):
@@ -545,6 +569,126 @@ class WorkflowProvenanceTests(unittest.TestCase):
         missing["jobs"].pop()
         with self.assertRaises(m.Hold):
             m.verify_workflow_jobs(missing,expected,self.QL_ID,self.REV)
+
+
+class ScopedOffRecoveryTests(unittest.TestCase):
+    class API:
+        def __init__(self,state,stop_deferred=False,stop_error=False):
+            self.host=m.AltareHost.__new__(m.AltareHost)
+            self.host.control=Path("fixture-ctl")
+            self.host.journal=Journal()
+            self.host.journal.data["enabled_launcher_sha256"]="b"*64
+            self.state=state
+            self.calls=[]
+            self.host.api_restart_scope=self.scope
+            self.host.command=self.command
+            self.host.api_environment=self.environment
+            self.stop_deferred=stop_deferred
+            self.stop_error=stop_error
+            self.env_off=False
+        def scope(self,expected_launcher,verify_main):
+            assert expected_launcher=="a"*64 and verify_main is False
+            return self.state
+        def command(self,args,**kwargs):
+            action,service=args[1:]
+            assert service=="api"
+            self.calls.append((action,service))
+            if action=="stop":
+                if not self.stop_deferred:
+                    self.state="STOPPED"
+                if self.stop_error:
+                    raise m.Hold("synthetic stop refusal")
+            elif action=="start":
+                assert self.state=="STOPPED"
+                self.state="RUNNING"
+            else:
+                raise AssertionError("Unexpected recovery command")
+        def environment(self,enabled):
+            assert enabled is False
+            if not self.env_off:
+                raise m.Hold("runtime OFF not proven")
+
+    def test_transitional_starting_backoff_stop_then_start_only_api(self):
+        from unittest.mock import patch
+        for state in ("STARTING","BACKOFF","STOPPING"):
+            a=self.API(state)
+            with patch.object(m.time,"monotonic",side_effect=[0,13]),patch.object(m.time,"sleep"):
+                a.host.restart_api_only(recover_off=True,expected_launcher="a"*64)
+            self.assertEqual(a.calls,[("stop","api"),("start","api")])
+
+    def test_stop_error_requires_observed_stopped_before_start(self):
+        from unittest.mock import patch
+        a=self.API("BACKOFF",stop_deferred=True,stop_error=True)
+        with patch.object(m.time,"monotonic",side_effect=[0,13]),patch.object(m.time,"sleep"):
+            with self.assertRaises(m.Hold):
+                a.host.restart_api_only(recover_off=True,expected_launcher="a"*64)
+        self.assertEqual(a.calls,[("stop","api")])
+        # A nonzero stop response with actual STOPPED is safe to continue.
+        a=self.API("BACKOFF",stop_error=True)
+        with patch.object(m.time,"monotonic",side_effect=[0,13]),patch.object(m.time,"sleep"):
+            a.host.restart_api_only(recover_off=True,expected_launcher="a"*64)
+        self.assertEqual(a.calls,[("stop","api"),("start","api")])
+
+    def test_contain_unverified_gate_stops_only_api_not_other_services(self):
+        a=self.API("RUNNING",stop_error=True)
+        self.assertEqual(a.host.contain_unverified_off("a"*64),"api-stopped")
+        self.assertEqual(a.calls,[("stop","api")])
+        a=self.API("RUNNING")
+        a.env_off=True
+        self.assertEqual(a.host.contain_unverified_off("a"*64),"environment-off-health-unverified")
+        self.assertEqual(a.calls,[])
+        # Even if current process env is OFF, an original-bytes restore failure
+        # may leave the known ON launcher ready for the next restart. Force stop.
+        a=self.API("RUNNING")
+        a.env_off=True
+        self.assertEqual(a.host.contain_unverified_off("a"*64,force_stop=True),"api-stopped")
+        self.assertEqual(a.calls,[("stop","api")])
+
+    def test_scope_refuses_other_service_drift_or_launcher_drift(self):
+        import hashlib
+        raw=b"fixture"
+        h=m.AltareHost.__new__(m.AltareHost)
+        h.launcher=Path("fixture-api")
+        h.active_v051=lambda verify_main: None
+        h.launcher_bytes=lambda _:raw
+        h.ctl_status=lambda:{name:("STOPPED" if name=="webv2" else "RUNNING") for name in m.SERVICES}
+        with self.assertRaises(m.Hold):
+            h.api_restart_scope(hashlib.sha256(raw).hexdigest(),False)
+        h.ctl_status=lambda:{name:"RUNNING" for name in m.SERVICES}
+        with self.assertRaises(m.Hold):
+            h.api_restart_scope("f"*64,False)
+
+    def test_stale_off_proof_preserves_owned_pause_and_unverified_state(self):
+        import json,tempfile,time
+        from unittest.mock import patch
+        class Host:
+            def __init__(self,root):
+                self.maintenance=root
+                self.marker=root/"pause-updates"
+                self.marker.write_text("")
+                self.hold={"candidate_revision":"c"*40}
+            def marker_owned(self):
+                assert self.marker.exists()
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            now=int(time.time())
+            h=Host(root)
+            j=Journal()
+            j.data.update(phase="emergency-awaiting-off-proof", emergency_sha256="1"*64,
+                          hold_sha256="2"*64,upgrade_sha256="3"*64,updated_epoch=now)
+            p={"emergency_sha256":"1"*64,"hold_sha256":"2"*64,"upgrade_sha256":"3"*64,
+               "expected_enhanced_writes_enabled":False,"capability_evidence_sha256":"4"*64,
+               "expires_epoch":now+100}
+            evidence={"observed_epoch":now-301,"candidate_revision":"c"*40,"method":"GET",
+                      "path":"/api/v1/me/need-requests/composer-capabilities","status":200,
+                      "composer_capabilities_enabled":False,"authenticated_basic_composer_verified":True,
+                      "read_authorization_checked":True,"no_business_mutations":True}
+            (root/"capability-evidence.json").write_text(json.dumps(evidence))
+            with patch.object(m,"verify_evidence"):
+                with self.assertRaises(m.Hold):
+                    m.authorize_unpause(h,j,p)
+            self.assertTrue(h.marker.exists())
+            self.assertEqual(j.data["phase"],"emergency-awaiting-off-proof")
 
 if __name__=="__main__":
     unittest.main()

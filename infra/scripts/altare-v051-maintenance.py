@@ -329,7 +329,9 @@ EMERGENCY_FINAL_KEYS = FINAL_KEYS | {"emergency_sha256"}
 
 
 def run_emergency_disable(host,journal,plan,approval_sha):
-    require(journal.data["phase"] in ("serving-on","awaiting-enabled-proof","enable-intent","hold-enable-recovery-unverified")
+    require(journal.data["phase"] in ("serving-on","awaiting-enabled-proof","enable-intent","hold-enable-recovery-unverified",
+                                      "hold-emergency-gate-off-unverified","emergency-off-intent",
+                                      "emergency-paused","emergency-pause-awaiting-heartbeat")
             and plan["expected_phase"]==journal.data["phase"],"Emergency OFF phase no longer matches approved candidate.")
     already_paused=journal.data["phase"]!="serving-on"
     for key in ("hold_sha256","upgrade_sha256","enable_sha256","candidate_api_sha256",
@@ -342,6 +344,8 @@ def run_emergency_disable(host,journal,plan,approval_sha):
     try:
         if not already_paused:
             host.reserve_emergency_pause(plan)
+        else:
+            host.refresh_owned_emergency_pause()
         with host.manual_release_lock():
             host.verify_emergency_paused(already_paused)
             require(time.time()<plan["expires_epoch"],"Emergency approval expired before flag restoration.")
@@ -1063,12 +1067,52 @@ class AltareHost:
         require(hashlib.sha256(candidate).hexdigest()==new_hash,"Flag insertion digest changed.")
         self.replace_launcher(prior_hash,candidate)
 
-    def restart_api_only(self):
+    def api_restart_scope(self,expected_launcher,verify_main):
+        # Exact active V051, owned maintenance pause, protected controls and
+        # launcher bytes are rechecked before every service command.
+        self.active_v051(verify_main=verify_main)
+        require(hashlib.sha256(self.launcher_bytes(self.launcher)).hexdigest()==expected_launcher,
+                "Launcher changed before scoped API restart.")
+        states=self.ctl_status()
+        require(set(states)==SERVICES and all(states[n]=="RUNNING" for n in SERVICES-{"api"}),
+                "Another service is not in its expected running state.")
+        return states["api"]
+
+    def restart_api_only(self,recover_off=False,expected_launcher=None):
         self._flag_restart_epoch=int(time.time())
-        state=self.ctl_status().get("api")
-        require(state in {"RUNNING","STOPPED","EXITED","FATAL"},"API is transitioning; hold before restart.")
-        action="restart" if state=="RUNNING" else "start"
-        self.command([self.control,action,"api"],timeout=180)
+        expected=expected_launcher or self.journal.data["enabled_launcher_sha256"]
+        state=self.api_restart_scope(expected,verify_main=not recover_off)
+        if not recover_off:
+            require(state in {"RUNNING","STOPPED","EXITED","FATAL"},"API is transitioning; hold before enable restart.")
+            action="restart" if state=="RUNNING" else "start"
+            self.command([self.control,action,"api"],timeout=180)
+            return
+
+        # OFF recovery is intentionally different from normal opt-in. A failed
+        # enable may leave Java STARTING or Supervisor BACKOFF, even after the
+        # exact original launcher bytes are back. Briefly allow transitions to
+        # settle, then stop ONLY api to fence the possibly ON process.
+        transitional={"STARTING","BACKOFF","STOPPING"}
+        deadline=time.monotonic()+12
+        while state in transitional and time.monotonic()<deadline:
+            time.sleep(1)
+            state=self.api_restart_scope(expected,verify_main=False)
+        require(state in transitional|{"RUNNING","STOPPED","EXITED","FATAL"},
+                "Unknown API state during scoped OFF recovery.")
+        if state!="STOPPED":
+            self.api_restart_scope(expected,verify_main=False)
+            try:
+                self.command([self.control,"stop","api"],timeout=180)
+            except Hold:
+                # Supervisor may report "not running" for EXITED/BACKOFF.
+                # Never trust an error message or assume stop: verify STOPPED.
+                pass
+        require(self.api_restart_scope(expected,verify_main=False)=="STOPPED",
+                "Could not prove API stopped; remain paused with flag recovery unverified.")
+        self._flag_restart_epoch=int(time.time())
+        self.command([self.control,"start","api"],timeout=180)
+        # Caller must then verify actual process flag OFF, the same artifact,
+        # all services and a new monitor heartbeat; start success alone is not proof.
 
     def verify_flag_health(self,enabled,expected_launcher):
         deadline=time.monotonic()+180
@@ -1078,13 +1122,32 @@ class AltareHost:
                 require(sha_file(self.launcher)==expected_launcher,"Launcher flag state changed.")
                 self.health_all(enabled)
                 status=json.loads((ROOT/"logs/health.json").read_text())
-                require(status["time"]>=getattr(self,"_flag_restart_epoch",0),"Monitor predates API restart.")
+                require(status["time"]>getattr(self,"_flag_restart_epoch",0),"Monitor predates API restart.")
                 return
             except (Hold,KeyError,ValueError):
                 if time.monotonic()>=deadline:
                     raise Hold("Could not verify gate/health on same V051 binary.") from None
                 time.sleep(2)
 
+    def contain_unverified_off(self,expected_launcher,force_stop=False):
+        state=self.api_restart_scope(expected_launcher,verify_main=False)
+        if state=="STOPPED":
+            return "api-stopped"
+        if not force_stop:
+            try:
+                self.api_environment(False)
+                # Process env matches OFF but actual capability/health still unverified.
+                return "environment-off-health-unverified"
+            except (Hold,OSError,ValueError):
+                pass
+        self.api_restart_scope(expected_launcher,verify_main=False)
+        try:
+            self.command([self.control,"stop","api"],timeout=180)
+        except Hold:
+            pass
+        require(self.api_restart_scope(expected_launcher,verify_main=False)=="STOPPED",
+                "Could not contain possibly enabled API; preserve pause and investigate.")
+        return "api-stopped"
     def restore_flag_off(self,prior_hash,new_hash):
         self.active_v051(verify_main=False)
         backup=self.flag_backup_path()
@@ -1095,10 +1158,21 @@ class AltareHost:
         require(hashlib.sha256(patch_launcher(old)).hexdigest()==new_hash,"Unknown enabled launcher.")
         actual=hashlib.sha256(self.launcher_bytes(self.launcher)).hexdigest()
         require(actual in (prior_hash,new_hash),"Unexpected launcher change; do not overwrite.")
-        if actual==new_hash:
-            self.replace_launcher(new_hash,old)
-        self.restart_api_only()
-        self.verify_flag_health(False,prior_hash)
+        try:
+            if actual==new_hash:
+                self.replace_launcher(new_hash,old)
+            self.restart_api_only(recover_off=True,expected_launcher=prior_hash)
+            self.verify_flag_health(False,prior_hash)
+        except BaseException:
+            outcome="containment-unverified"
+            try:
+                current=hashlib.sha256(self.launcher_bytes(self.launcher)).hexdigest()
+                require(current in (prior_hash,new_hash),"Launcher changed during failed flag recovery.")
+                outcome=self.contain_unverified_off(current,force_stop=current==new_hash)
+            except BaseException:
+                pass
+            self.journal.mark(self.journal.data["phase"],off_recovery_containment=outcome)
+            raise
     def verify_emergency_target(self,already_paused):
         # API may be unhealthy; do not make repairing the flag depend on healthy API.
         self.active_v051(require_marker=already_paused)
@@ -1106,7 +1180,7 @@ class AltareHost:
                 "Unexpected pause or retention ownership.")
         states=self.ctl_status()
         require(set(states)==SERVICES and all(states[n]=="RUNNING" for n in SERVICES-{"api"})
-                and states["api"] in {"RUNNING","STARTING","STOPPED","EXITED","FATAL","BACKOFF"},
+                and states["api"] in {"RUNNING","STARTING","STOPPED","EXITED","FATAL","BACKOFF","STOPPING"},
                 "Unexpected emergency Supervisor topology.")
         prior=self.flag_backup_path()
         private(prior)
@@ -1128,6 +1202,13 @@ class AltareHost:
         stamp=self.latest_paused(since)
         self.journal.mark("emergency-paused",paused_heartbeat_epoch=stamp)
 
+    def refresh_owned_emergency_pause(self):
+        self.marker_owned()
+        self.active_v051()
+        since=int(time.time())
+        stamp=self.latest_paused(since)
+        self.marker_owned()
+        self.journal.mark("emergency-paused",paused_heartbeat_epoch=stamp)
     def verify_emergency_paused(self,already_paused):
         self.active_v051()
         self.latest_paused(self.journal.data["pause_created_epoch"],wait=False)
@@ -1250,14 +1331,13 @@ def authorize_unpause(host,journal,plan):
     capability_evidence(host.maintenance/"capability-evidence.json",plan["capability_evidence_sha256"],
                         host.hold["candidate_revision"],enabled,journal.data["updated_epoch"])
     expected_launcher=journal.data["enabled_launcher_sha256"] if enabled else host.hold["launcher_sha256"]
-    require(host.active.read_text().strip()==host.hold["candidate_revision"] and
-            host.current_main()==host.hold["candidate_revision"] and
-            sha_file(host.jar)==journal.data["candidate_api_sha256"] and
-            sha_file(host.launcher)==expected_launcher and
-            sha_file(ROOT/"super.conf")==host.hold["supervisor_sha256"] and
+    host.active_v051()
+    require(sha_file(host.launcher)==expected_launcher and
             not (ROOT/"retention-request.json").exists(),"Final active state changed.")
     host.health_all(enabled)
     host.latest_paused(journal.data["pause_created_epoch"],wait=False)
+    capability_evidence(host.maintenance/"capability-evidence.json",plan["capability_evidence_sha256"],
+                        host.hold["candidate_revision"],enabled,journal.data["updated_epoch"])
     require(time.time()<plan["expires_epoch"],"Finalize approval expired before unpause.")
     journal.mark("unpause-intent",enhanced_enabled=enabled)
     host.marker_owned()
