@@ -690,5 +690,102 @@ class ScopedOffRecoveryTests(unittest.TestCase):
             self.assertTrue(h.marker.exists())
             self.assertEqual(j.data["phase"],"emergency-awaiting-off-proof")
 
+
+class StaticRouteCacheTests(unittest.TestCase):
+    def fixture(self,tmp,name="favicon.ico"):
+        import hashlib,json
+        root=Path(tmp)
+        app=root/".next/server/app"
+        app.mkdir(parents=True)
+        key=hashlib.sha256(("/"+name+"/route").encode()).hexdigest()
+        identity={"owner":{"kind":"APP_ROUTE","sourceRoute":"/"+name+"/route"},
+                  "key":"/route-cache/APP_ROUTE/"+key+"/$/"+name,"isFallback":False}
+        compiled={"headers":{"content-type":"image/x-icon" if name=="favicon.ico" else "application/manifest+json"},
+                  "routeCache":identity,"status":200}
+        body=b"STATIC METADATA FIXTURE"
+        (app/(name+".body")).write_bytes(body)
+        (app/(name+".meta")).write_text(json.dumps(compiled),encoding="utf-8")
+        (app/"route.js").write_bytes(b"immutable compiled route")
+        before=m.tree_hash(root,allow_route_cache=False)
+        cache=root/m.ROUTE_CACHE_PATH/"APP_ROUTE"/key/"$"
+        cache.mkdir(parents=True)
+        (cache/(name+".body")).write_bytes(body)
+        (cache/(name+".meta")).write_text(json.dumps({**compiled,"routeCacheLastModified":1798536000000}),
+                                         encoding="utf-8")
+        return root,cache,app,before,compiled
+
+    def test_exact_static_metadata_cache_matches_original_immutable_tree(self):
+        import tempfile
+        for name in ("favicon.ico","manifest.webmanifest"):
+            with tempfile.TemporaryDirectory() as tmp:
+                root,cache,app,before,compiled=self.fixture(tmp,name)
+                self.assertEqual(before,m.tree_hash(root))
+                with self.assertRaises(m.Hold):
+                    m.tree_hash(root,allow_route_cache=False)
+
+    def test_failed_body_header_owner_or_unexpected_js_not_ignored(self):
+        import tempfile,json
+        for mode in ("body","meta-status","meta-header","meta-owner","duplicate-meta","js","unknown-directory","wrong-category","wrong-namespace","wrong-prefix"):
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as tmp:
+                root,cache,app,before,compiled=self.fixture(tmp)
+                if mode=="body":
+                    (cache/"favicon.ico.body").write_bytes(b"Different content")
+                elif mode.startswith("meta-"):
+                    changed=dict(compiled)
+                    if mode=="meta-status": changed["status"]=302
+                    if mode=="meta-header": changed["headers"]={"set-cookie":"unexpected"}
+                    if mode=="meta-owner": changed["routeCache"]={"owner":{"kind":"APP_ROUTE","sourceRoute":"/unrelated/route"}}
+                    (cache/"favicon.ico.meta").write_text(json.dumps({**changed,"routeCacheLastModified":1}))
+                elif mode=="duplicate-meta":
+                    (cache/"favicon.ico.meta").write_text(json.dumps({**compiled,"routeCacheLastModified":1})[:-1]+',"status":200}')
+                elif mode=="js": (cache/"evil.js").write_bytes(b"not allowed")
+                elif mode=="unknown-directory": (cache/"extra").mkdir()
+                elif mode=="wrong-category": (root/m.ROUTE_CACHE_PATH/"APP_PAGE").mkdir()
+                elif mode=="wrong-namespace": (root/m.ROUTE_CACHE_PATH/"APP_ROUTE"/("9"*64)).mkdir()
+                else: (cache.parent/"unexpected-prefix").mkdir()
+                with self.assertRaises(m.Hold):
+                    m.tree_hash(root)
+
+    def test_immutable_route_code_still_hashed(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root,cache,app,before,compiled=self.fixture(tmp)
+            (app/"route.js").write_bytes(b"immutable drift")
+            self.assertNotEqual(before,m.tree_hash(root))
+            (app/"favicon.ico.body").write_bytes(b"compiled body drift")
+            with self.assertRaises(m.Hold):
+                m.tree_hash(root)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"),"POSIX route-cache mode/link fixture")
+    def test_executable_symlink_and_hardlink_are_refused(self):
+        import os,tempfile
+        for mode in ("exec","symlink","hardlink","symlink-dir"):
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as tmp:
+                root,cache,app,before,compiled=self.fixture(tmp)
+                body=cache/"favicon.ico.body"
+                if mode=="exec": body.chmod(0o755)
+                elif mode=="symlink":
+                    body.unlink();body.symlink_to(app/"favicon.ico.body")
+                elif mode=="hardlink":
+                    body.unlink();os.link(app/"favicon.ico.body",body)
+                else:
+                    (cache/"sub").symlink_to(app,target_is_directory=True)
+                with self.assertRaises(m.Hold):
+                    m.tree_hash(root)
+
+    def test_ci_archive_refuses_any_runtime_route_cache_even_empty_directory(self):
+        import tempfile,tarfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"web.tgz"
+            with tarfile.open(path,"w:gz") as archive:
+                clean=tarfile.TarInfo("./.next/server/app");clean.type=tarfile.DIRTYPE
+                archive.addfile(clean)
+            m.verify_route_cache_archive(path)
+            with tarfile.open(path,"w:gz") as archive:
+                dirty=tarfile.TarInfo("./.next/server/route-cache");dirty.type=tarfile.DIRTYPE
+                archive.addfile(dirty)
+            with self.assertRaises(m.Hold):
+                m.verify_route_cache_archive(path)
+
 if __name__=="__main__":
     unittest.main()

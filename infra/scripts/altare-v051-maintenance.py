@@ -13,7 +13,7 @@ import hashlib
 import importlib.util
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import secrets
 import shutil
@@ -146,13 +146,115 @@ def persist(path, value):
             new.unlink()
 
 
-def tree_hash(root):
+ROUTE_CACHE_PATH=".next/server/route-cache"
+# These two routes are the actual static metadata-route outputs in CoVie.
+# robots/sitemap are force-dynamic; APP_PAGE, PAGES and other runtime paths
+# are not covered by this narrowly reviewed exception.
+ROUTE_CACHE_ROUTES={hashlib.sha256(("/"+name+"/route").encode()).hexdigest():name
+                    for name in ("favicon.ico","manifest.webmanifest")}
+
+
+def route_cache_path(name):
+    return name==ROUTE_CACHE_PATH or name.startswith(ROUTE_CACHE_PATH+"/")
+
+
+def verify_route_cache_archive(path):
+    """The approved CI artifact must start without any runtime route-cache."""
+    count=0
+    with tarfile.open(path,"r|gz") as archive:
+        for member in archive:
+            count+=1
+            require(count<=50000,"Unexpected archive member count.")
+            p=PurePosixPath(member.name)
+            require(not p.is_absolute() and ".." not in p.parts and "\\" not in member.name,
+                    "Ambiguous web archive path.")
+            require(not route_cache_path(p.as_posix()),"CI web archive contains runtime route-cache material.")
+
+
+def cache_directory(path):
+    st=path.lstat()
+    require(stat.S_ISDIR(st.st_mode) and not path.is_symlink()
+            and (os.name!="posix" or (st.st_uid==os.geteuid() and st.st_mode&0o022==0)),
+            "Unexpected route-cache directory type or permissions.")
+
+
+def cache_file(path,max_size):
+    st=path.lstat()
+    require(stat.S_ISREG(st.st_mode) and not path.is_symlink() and st.st_nlink==1
+            and st.st_mode&0o111==0 and st.st_size<=max_size
+            and (os.name!="posix" or (st.st_uid==os.geteuid() and st.st_mode&0o022==0)),
+            "Unexpected route-cache file type, mode or size.")
+
+
+def route_cache_json(path):
+    def unique(pairs):
+        obj={}
+        for key,value in pairs:
+            require(key not in obj,"Duplicate runtime metadata key.")
+            obj[key]=value
+        return obj
+    try:
+        return json.loads(path.read_bytes(),object_pairs_hook=unique)
+    except (UnicodeError,ValueError):
+        raise Hold("Malformed runtime route-cache metadata.") from None
+
+def validate_static_route_cache(root,allow_route_cache):
+    """Permit only exact copies of reviewed static metadata-route artifacts.
+
+    Next 16.4.5 migrates legacy static APP_ROUTE body/meta into route-cache
+    on first access. Body and all metadata except the generated timestamp
+    must match the immutable compiled artifact. Every compiled file stays
+    in the web fingerprint; this does NOT permit arbitrary response caches.
+    """
+    cache=root/ROUTE_CACHE_PATH
+    if not os.path.lexists(cache):
+        return
+    require(allow_route_cache,"Unstarted candidate contains runtime route-cache.")
+    for parent in (root/".next",root/".next/server",cache):
+        cache_directory(parent)
+    for category in cache.iterdir():
+        require(category.name=="APP_ROUTE","Unreviewed runtime cache category.")
+        cache_directory(category)
+        for namespace in category.iterdir():
+            name=ROUTE_CACHE_ROUTES.get(namespace.name)
+            require(name is not None,"Unexpected runtime route-cache namespace.")
+            cache_directory(namespace)
+            for prefix in namespace.iterdir():
+                require(prefix.name=="$","Unexpected runtime route-cache path.")
+                cache_directory(prefix)
+                for runtime in prefix.iterdir():
+                    require(runtime.name in {name+".body",name+".meta"},
+                            "Unexpected runtime route-cache file.")
+                    suffix=runtime.suffix
+                    cap=1024*1024 if suffix==".body" else 64*1024
+                    cache_file(runtime,cap)
+                    compiled=root/".next/server/app"/runtime.name
+                    cache_file(compiled,cap)
+                    if suffix==".body":
+                        require(sha_file(runtime)==sha_file(compiled),
+                                "Cached body differs from immutable compiled metadata route.")
+                    else:
+                        actual=route_cache_json(runtime)
+                        original=route_cache_json(compiled)
+                        route={"owner":{"kind":"APP_ROUTE","sourceRoute":"/"+name+"/route"},
+                               "key":"/route-cache/APP_ROUTE/"+namespace.name+"/$/"+name,
+                               "isFallback":False}
+                        require(isinstance(original,dict) and set(original)=={"headers","routeCache","status"}
+                                and original["routeCache"]==route and original["status"]==200
+                                and isinstance(actual,dict) and set(actual)==set(original)|{"routeCacheLastModified"}
+                                and type(actual["routeCacheLastModified"]) is int
+                                and actual["routeCacheLastModified"]>=0
+                                and {k:v for k,v in actual.items() if k!="routeCacheLastModified"}==original,
+                                "Cached metadata differs from immutable compiled metadata route.")
+
+def tree_hash(root,allow_route_cache=True):
     """Fingerprint full prior/candidate web tree, excluding Next's runtime cache only."""
     require(root.is_dir() and not root.is_symlink(), "Web tree is absent or ambiguous.")
+    validate_static_route_cache(root,allow_route_cache)
     h = hashlib.sha256()
     for p in sorted(root.rglob("*"), key=lambda p: p.relative_to(root).as_posix()):
         rel = p.relative_to(root).as_posix()
-        if rel == ".next/cache" or rel.startswith(".next/cache/"):
+        if rel == ".next/cache" or rel.startswith(".next/cache/") or route_cache_path(rel):
             continue
         if p.is_symlink():
             link = os.readlink(p)
@@ -166,6 +268,7 @@ def tree_hash(root):
         else:
             raise Hold("Unexpected web tree material.")
         h.update((rel + "\0" + digest + "\n").encode())
+    validate_static_route_cache(root,allow_route_cache)
     return h.hexdigest()
 
 
@@ -639,6 +742,7 @@ class AltareHost:
         for name in ("api.jar","web.tgz","SHA256SUMS"):
             private(self.bundle/name)
         self.preflight_module.check_bundle(self.jar,self.bundle,self.active.read_text().strip(),pair)
+        verify_route_cache_archive(self.bundle/"web.tgz")
         self.verify_ci()
         self._manifest_ok=True
         self.db_env=self.api_environment()
@@ -698,7 +802,7 @@ class AltareHost:
         require((stage/"server.js").is_file() and (stage/"server.js").stat().st_size>0
                 and (stage/"public/sw.js").is_file() and (stage/".next/static").is_dir(),
                 "Candidate web layout invalid.")
-        self.staged_web=tree_hash(stage)
+        self.staged_web=tree_hash(stage,allow_route_cache=False)
         shutil.copy2(self.bundle/"api.jar",self.release/"candidate-api.jar")
         require(sha_file(self.release/"candidate-api.jar")==self.upgrade_plan["candidate_api_sha256"],
                 "Staged candidate JAR mismatch.")
@@ -861,7 +965,7 @@ class AltareHost:
         self.no_clients()
         require(self.offline("inspect",self.db_env,"covie_demo")==migrated,"Post-DDL snapshot drift.")
         require(sha_file(self.release/"candidate-api.jar")==self.upgrade_plan["candidate_api_sha256"]
-                and tree_hash(self.release/"candidate")==self.staged_web,"Staged pair changed.")
+                and tree_hash(self.release/"candidate",allow_route_cache=False)==self.staged_web,"Staged pair changed.")
         self.quota()
 
     def promote(self):
@@ -881,7 +985,7 @@ class AltareHost:
         self.services({"demo-update","api","webv2"})
         self.no_clients()
         require(sha_file(self.jar)==self.upgrade_plan["candidate_api_sha256"]
-                and tree_hash(self.web)==self.staged_web==self.journal.data["candidate_web_tree_sha256"]
+                and tree_hash(self.web,allow_route_cache=False)==self.staged_web==self.journal.data["candidate_web_tree_sha256"]
                 and sha_file(self.launcher)==self.hold["launcher_sha256"]
                 and self.controls_match(),"Candidate pair/launcher drift.")
 

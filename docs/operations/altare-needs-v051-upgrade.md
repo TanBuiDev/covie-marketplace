@@ -340,7 +340,8 @@ placeholder. The scripts cannot themselves manufacture owner consent.
   Before main push prior must equal active-demo and current main, rechecked after
   the fresh paused heartbeat.
 - `prior_api_sha256`, `prior_web_tree_sha256` (controller `tree_hash` of current
-  web-v2, ignoring only .next/cache; verify prior pair against the reviewed CI
+  web-v2, ignoring .next/cache and only the strictly validated static metadata
+  route-cache copies described below; verify prior pair against the reviewed CI
   release).
 - `launcher_sha256`, `supervisor_sha256`, `space_helper_sha256`,
   `ctl_sha256`, `updater_sha256`, `release_guard_sha256`, `web_launcher_sha256`,
@@ -584,10 +585,36 @@ python3 -B "$MAINT/altare-v051-maintenance.py" emergency-finalize --candidate "$
 ```
 
 Before and **after** unpause verify exact current main, active-demo, JAR, staged
-web tree (runtime .next/cache only exempt), original/enabled launcher digest,
+web tree (runtime .next/cache and only verified static metadata copies exempt), original/enabled launcher digest,
 all service/edge control hashes, live existing forwarded-IP trust flag, actual
 gate and eight-service health. Fresh current heartbeat alone is insufficient.
 Drift/failure is explicit hold; don't infer success or retry automatically.
+
+### Verified narrow runtime route-cache exception
+
+The official baseline web package SHA-256 (59c40486…a112) was compared to the
+running 6240e125 web tree: all 3,455 built entries had no missing or changed
+bytes; there were six extra Next runtime directories/files for favicon under
+`.next/server/route-cache/APP_ROUTE/<sha256('/favicon.ico/route')>/$/`.
+The scoped live validator recomputed the exact official immutable tree SHA-256
+`7a51cbd335f1b6ce88231dc8afd2e77ab7e8a8fc93e706f9fe065f4a35a71798` (no live edits).
+
+Only the actual static metadata routes favicon.ico and manifest.webmanifest
+are supported in this runtime exception. For each, the sole namespace is the
+SHA-256 of its compiled source route `/<name>/route`, with exact APP_ROUTE and
+dollar-prefix directory and only `<name>.body` / `<name>.meta` regular, single-link,
+nonexecutable, bounded files. Body SHA must equal the immutable compiled
+`.next/server/app/<name>.body`; metadata must match the immutable compiled
+headers/status/route owner/key exactly except for a nonnegative integer
+routeCacheLastModified. All compiled app code and static metadata artifacts
+remain included in the immutable web tree hash. No symlinks, hardlinks, executable
+files, ambiguous namespaces, additional files, unknown cache types, duplicate
+JSON keys or arbitrary response content. robots/sitemap are force-dynamic;
+APP_PAGE/PAGES and all other route-cache categories remain fail-closed until
+separately reviewed. The CI tar and unstarted extracted candidate must not contain
+any route-cache material; live validation before and after hashing permits only
+this narrow public static metadata copy. Never delete the live cache to pass
+the release check.
 
 ### Reproducible isolated testing
 
