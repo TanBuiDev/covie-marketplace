@@ -41,7 +41,7 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
 
     @Override
     public List<Row> find(CatalogDiscoveryQuery query, LocationContext context, CatalogCursor cursor, Instant now) {
-        QueryParts base = eligible(query, context, cursor, now);
+        QueryParts base = eligible(query, context, cursor, now, null);
         var params = base.params().addValue("fetchLimit", query.limit() + 1);
         String order = orderBy(query.sort());
         String sql = base.sql() + ", page_rows as (select * from eligible p " + order
@@ -51,18 +51,23 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
     }
 
     @Override
-    public NumberedRows findNumbered(CatalogDiscoveryQuery query, LocationContext context, int page, Instant now) {
-        QueryParts base = eligible(query, context, null, now);
+    public NumberedRows findNumbered(CatalogDiscoveryQuery query, LocationContext context, int page, Instant now, Instant discoveryAsOf) {
+        QueryParts base = eligible(query, context, null, now, discoveryAsOf);
         var params = base.params().addValue("pageSize", query.limit())
                 .addValue("requestedOffset", ((long) page - 1L) * query.limit());
-        String order = orderBy(query.sort());
         // Count and slice the same unique, filtered items in one Postgres snapshot. Media is
         // looked up only for a returned page. The totals row also exists for an empty catalog.
-        String sql = base.sql() + ", totals as (select count(*) as total_items from eligible), "
+        String sql;
+        if (query.sort() == CatalogSort.DISCOVERY) {
+            sql = base.sql() + CatalogDiscoveryOrder.numberedSql(query.categoryId() != null, MEDIA_COLUMNS, MEDIA_JOIN);
+        } else {
+            String order = orderBy(query.sort());
+            sql = base.sql() + ", totals as (select count(*) as total_items from eligible), "
                 + "page_rows as (select * from eligible p " + order + " limit :pageSize "
                 + "offset (select least(:requestedOffset, greatest(total_items-1,0)/:pageSize*:pageSize) from totals)) "
                 + "select totals.total_items,p.*, " + MEDIA_COLUMNS
                 + " from totals left join page_rows p on true " + MEDIA_JOIN + order;
+        }
         return jdbc.query(sql, params, rs -> {
             var rows = new ArrayList<Row>();
             long total = 0;
@@ -86,7 +91,7 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
             """;
     private record QueryParts(String sql, MapSqlParameterSource params) {}
 
-    private QueryParts eligible(CatalogDiscoveryQuery query, LocationContext context, CatalogCursor cursor, Instant now) {
+    private QueryParts eligible(CatalogDiscoveryQuery query, LocationContext context, CatalogCursor cursor, Instant now, Instant discoveryAsOf) {
         MapSqlParameterSource parameters = new MapSqlParameterSource()
                 .addValue("lat", context.point().getY())
                 .addValue("lng", context.point().getX())
@@ -102,6 +107,10 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
         parameters.addValue("shippingMode", query.shipping() == null ? null : query.shipping().name(), Types.VARCHAR);
 
         StringBuilder filters = new StringBuilder();
+        if (discoveryAsOf != null) {
+            parameters.addValue("discoveryAsOf", discoveryAsOf.atOffset(ZoneOffset.UTC), Types.TIMESTAMP_WITH_TIMEZONE);
+            filters.append(" and ci.created_at <= :discoveryAsOf");
+        }
         if (query.type() != null) {
             filters.append(" and ci.item_type = :type");
             parameters.addValue("type", query.type().name());
@@ -137,7 +146,7 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
         appendCursorPredicate(filters, parameters, query.sort(), cursor);
 
         String sql = """
-                with candidate_locations as (
+                with recursive candidate_locations as (
                     select ml.id, ml.merchant_profile_id, ml.name, ml.address_text, ml.timezone, ml.currency_code,
                            ml.geo_point, ml.pickup_enabled, ml.seller_delivery_enabled, ml.service_enabled,
                            st_distance(ml.geo_point, st_setsrid(st_makepoint(:lng, :lat), 4326)::geography)::bigint as distance_meters
@@ -241,7 +250,7 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
                         else websearch_to_tsquery('simple', unaccent(cast(:q as text))) end as query
                 )
                 , eligible as (
-                select ci.id as item_id, ci.item_type, ci.listing_kind, ci.name, ci.slug, ci.created_at,
+                select ci.id as item_id, ci.item_type, ci.listing_kind, ci.name, ci.slug, ci.created_at, ci.primary_category_id,
                        mp.id as merchant_id, mp.name as merchant_name, mp.slug as merchant_slug,
                        cl.id as location_id, cl.name as location_name, cl.address_text, cl.timezone,
                        rp.distance_meters, rp.min_price, rp.currency_code, rp.variant_id, rp.in_stock,
@@ -265,6 +274,7 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
         if (cursor == null) return;
         parameters.addValue("cursorItemId", cursor.itemId());
         switch (sort) {
+            case DISCOVERY -> throw new IllegalArgumentException("Discovery uses numbered pages.");
             case DISTANCE -> {
                 filters.append(" and (rp.distance_meters, ci.id) > (:cursorDistance, :cursorItemId)");
                 parameters.addValue("cursorDistance", cursor.distanceMeters());
@@ -293,6 +303,7 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
 
     private static String orderBy(CatalogSort sort) {
         return switch (sort) {
+            case DISCOVERY -> throw new IllegalArgumentException("Discovery uses its ranked page keys.");
             case RELEVANCE -> "order by p.rank_key desc, p.distance_meters asc, p.item_id asc";
             case DISTANCE -> "order by p.distance_meters asc, p.item_id asc";
             case PRICE_ASC -> "order by p.min_price asc, p.item_id asc";

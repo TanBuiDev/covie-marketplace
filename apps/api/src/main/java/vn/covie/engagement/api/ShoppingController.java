@@ -82,22 +82,16 @@ public class ShoppingController {
 
     @GetMapping("/catalog/items/{id}/suggestions")
     public List<ShoppingCard> suggestions(@PathVariable UUID id) {
+        // Completed orders include QA fixtures without a trustworthy production-origin marker.
+        // Do not convert them into co-purchase claims; use actual catalogue relationships only.
         return cards("""
-            with pairs as (
-                select b.catalog_item_id, count(distinct a.order_id) times
-                from order_items a join orders o on o.id=a.order_id and o.status='COMPLETED'
-                join order_items b on b.order_id=a.order_id and b.catalog_item_id<>a.catalog_item_id
-                where a.catalog_item_id=:id group by b.catalog_item_id having count(distinct a.order_id)>=2
-            ), candidates as (
-                select v.*, coalesce(p.times,0) times, v.primary_category_id=src.primary_category_id related,
-                  case when p.times is not null then 'PAIR'
-                       when v.merchant_id=src.merchant_id then 'SHOP' else 'RELATED' end reason
+            with candidates as (
+                select v.*, v.primary_category_id=src.primary_category_id related,
+                  case when v.merchant_id=src.merchant_id then 'SHOP' else 'RELATED' end reason
                 from visible src join visible v on v.id<>src.id and v.in_stock
-                left join pairs p on p.catalog_item_id=v.id
-                where src.id=:id and (p.times is not null or v.merchant_id=src.merchant_id
-                  or v.primary_category_id=src.primary_category_id)
+                where src.id=:id and (v.merchant_id=src.merchant_id or v.primary_category_id=src.primary_category_id)
             ), ranked as (
-                select *, row_number() over(partition by reason order by times desc, related desc, created_at desc, id) rank_no
+                select *, row_number() over(partition by reason order by related desc, created_at desc, id) rank_no
                 from candidates
             ) select * from ranked where rank_no<=4
             """, params().addValue("id", id));

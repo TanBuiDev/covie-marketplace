@@ -6,5 +6,7 @@ import java.util.List;
 public record CatalogDiscoveryResponse(Page page) {
     @io.swagger.v3.oas.annotations.media.Schema(name = "CursorPageResponseCatalogItemSummaryResponse")
     public record Page(List<CatalogItemSummaryResponse> items, boolean hasMore, String nextCursor,
-            Integer pageNumber, Integer pageSize, Long totalItems, Long totalPages) {}
+            Integer pageNumber, Integer pageSize, Long totalItems, Long totalPages,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+            java.time.Instant discoveryAsOf) {}
 }

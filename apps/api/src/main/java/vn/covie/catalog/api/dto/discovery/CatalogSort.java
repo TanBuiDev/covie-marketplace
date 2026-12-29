@@ -5,5 +5,6 @@ public enum CatalogSort {
     DISTANCE,
     PRICE_ASC,
     PRICE_DESC,
+    DISCOVERY,
     NEWEST
 }

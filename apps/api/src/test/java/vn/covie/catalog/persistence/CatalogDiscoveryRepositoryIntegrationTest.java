@@ -375,6 +375,7 @@ class CatalogDiscoveryRepositoryIntegrationTest extends PostgresIntegrationTest 
         }
         searchDocuments.rebuild(fixture.itemId());
         for (CatalogSort sort : CatalogSort.values()) {
+            if (sort == vn.covie.catalog.api.dto.discovery.CatalogSort.DISCOVERY) continue; // Numbered only, tested separately.
             CatalogDiscoveryQuery query = new CatalogDiscoveryQuery(sort == CatalogSort.RELEVANCE ? "coffee" : null,
                     null, null, fixture.categoryId(), 10.8, 106.7, null, 5_000, false, false, null, null, sort, 1, null);
             List<Row> unpaginated = discovery.find(withLimit(query, 20), context(), null, NOW);
@@ -489,6 +490,7 @@ class CatalogDiscoveryRepositoryIntegrationTest extends PostgresIntegrationTest 
             case RELEVANCE -> new CatalogCursor(sort, row.rank(), row.distanceMeters(), null, null, row.itemId());
             case DISTANCE -> new CatalogCursor(sort, null, row.distanceMeters(), null, null, row.itemId());
             case PRICE_ASC, PRICE_DESC -> new CatalogCursor(sort, null, null, row.minPrice(), null, row.itemId());
+            case DISCOVERY -> throw new AssertionError("Numbered only");
             case NEWEST -> new CatalogCursor(sort, null, null, null, row.createdAt(), row.itemId());
         };
     }

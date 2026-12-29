@@ -68,6 +68,7 @@ public final class CatalogCursorCodec {
             throw new IllegalArgumentException("Cursor shape is incomplete.");
         }
         boolean valid = switch (cursor.sort()) {
+            case DISCOVERY -> false; // Numbered, never a generic keyset cursor.
             case RELEVANCE -> cursor.rank() != null && cursor.rank().signum() >= 0
                     && nonNegative(cursor.distanceMeters()) && cursor.price() == null && cursor.createdAt() == null;
             case DISTANCE -> nonNegative(cursor.distanceMeters())

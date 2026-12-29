@@ -13,7 +13,10 @@ import vn.covie.location.application.LocationContext;
 public interface CatalogDiscoveryRepository {
     List<Row> find(CatalogDiscoveryQuery query, LocationContext context, CatalogCursor cursor, Instant now);
 
-    NumberedRows findNumbered(CatalogDiscoveryQuery query, LocationContext context, int page, Instant now);
+    default NumberedRows findNumbered(CatalogDiscoveryQuery query, LocationContext context, int page, Instant now) {
+        return findNumbered(query, context, page, now, query.sort() == vn.covie.catalog.api.dto.discovery.CatalogSort.DISCOVERY ? now : null);
+    }
+    NumberedRows findNumbered(CatalogDiscoveryQuery query, LocationContext context, int page, Instant now, Instant discoveryAsOf);
 
     record NumberedRows(List<Row> rows, long totalItems) {}
 

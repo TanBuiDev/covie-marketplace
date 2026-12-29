@@ -79,11 +79,13 @@ public class PublicCatalogController {
             @RequestParam(required = false) Boolean canServe,
             @RequestParam(required = false) String shipping,
             @io.swagger.v3.oas.annotations.Parameter(description = "Optional one-based page number. Cannot be combined with a cursor; out-of-range pages clamp to the last filtered page.")
-            @RequestParam(required = false) Integer page) {
+            @RequestParam(required = false) Integer page,
+            @io.swagger.v3.oas.annotations.Parameter(description = "UTC creation cutoff returned by the first numbered DISCOVERY page; current visibility and offers are always enforced.")
+            @RequestParam(required = false) String discoveryAsOf) {
         return discovery.discover(new CatalogDiscoveryQuery(q, enumValue(type, CatalogItemType.class),
                 enumValue(listingKind, ListingKind.class), categoryId, lat, lng, addressId, radiusMeters, pickup,
                 openNow, minPrice, maxPrice, enumValue(sort, CatalogSort.class), limit, cursor, canServe,
-                enumValue(shipping, ShippingMode.class)), page);
+                enumValue(shipping, ShippingMode.class)), page, discoveryAsOf);
     }
 
     private static <T extends Enum<T>> T enumValue(String raw, Class<T> enumType) {

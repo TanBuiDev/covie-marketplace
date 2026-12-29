@@ -51,27 +51,53 @@ public class CatalogDiscoveryService {
     }
 
     public CatalogDiscoveryResponse discover(CatalogDiscoveryQuery requested, Integer page) {
+        return discover(requested, page, null);
+    }
+
+    public CatalogDiscoveryResponse discover(CatalogDiscoveryQuery requested, Integer page, String rawAsOf) {
         CatalogDiscoveryQuery query = normalize(requested);
+        java.time.Instant now = clock.now();
+        java.time.Instant cutoff = null;
+        if (query.sort() == CatalogSort.DISCOVERY) {
+            if (page == null || query.q() != null || query.cursor() != null) {
+                throw invalid("Discovery ordering requires numbered browsing without a query or cursor.");
+            }
+            cutoff = discoveryCutoff(rawAsOf, now);
+        } else if (rawAsOf != null) {
+            throw invalid("The discovery cutoff is only valid for discovery ordering.");
+        }
         if (page != null && (page < 1 || query.cursor() != null)) {
             throw invalid("Numbered pagination requires a positive page and no cursor.");
         }
         LocationContext context = contexts.resolveForDiscovery(query.lat(), query.lng(), query.addressId());
         if (page != null) {
-            var result = repository.findNumbered(query, context, page, clock.now());
+            var result = repository.findNumbered(query, context, page, now, cutoff);
             long totalPages = Math.ceilDiv(result.totalItems(), (long) query.limit());
             int effectivePage = (int) Math.min(page, Math.max(1L, totalPages));
             var items = summaries(result.rows(), context);
             return new CatalogDiscoveryResponse(new CatalogDiscoveryResponse.Page(items, effectivePage < totalPages,
-                    null, effectivePage, query.limit(), result.totalItems(), totalPages));
+                    null, effectivePage, query.limit(), result.totalItems(), totalPages, cutoff));
         }
         String scope = scope(query, context);
         CatalogCursor cursor = cursors.decode(query.cursor(), query.sort(), scope);
-        List<CatalogDiscoveryRepository.Row> rows = repository.find(query, context, cursor, clock.now());
+        List<CatalogDiscoveryRepository.Row> rows = repository.find(query, context, cursor, now);
         boolean hasMore = rows.size() > query.limit();
         List<CatalogDiscoveryRepository.Row> pageRows = hasMore ? rows.subList(0, query.limit()) : rows;
         List<CatalogItemSummaryResponse> items = summaries(pageRows,context);
         String nextCursor = hasMore ? cursors.encode(cursorOf(pageRows.getLast(), query.sort()), scope) : null;
-        return new CatalogDiscoveryResponse(new CatalogDiscoveryResponse.Page(items, hasMore, nextCursor, null, null, null, null));
+        return new CatalogDiscoveryResponse(new CatalogDiscoveryResponse.Page(items, hasMore, nextCursor, null, null, null, null, null));
+    }
+
+    static java.time.Instant discoveryCutoff(String raw, java.time.Instant now) {
+        if (raw == null) return now.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        if (raw.length() > 40) throw invalid("Invalid discovery cutoff.");
+        try {
+            var cutoff = java.time.Instant.parse(raw);
+            if (cutoff.isBefore(java.time.Instant.EPOCH) || cutoff.isAfter(now)) throw invalid("Invalid discovery cutoff.");
+            return cutoff.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        } catch (java.time.format.DateTimeParseException ex) {
+            throw invalid("Invalid discovery cutoff.");
+        }
     }
 
     private CatalogDiscoveryQuery normalize(CatalogDiscoveryQuery query) {
@@ -118,6 +144,7 @@ public class CatalogDiscoveryService {
 
     private static CatalogCursor cursorOf(CatalogDiscoveryRepository.Row row, CatalogSort sort) {
         return switch (sort) {
+            case DISCOVERY -> throw invalid("Discovery ordering uses numbered pages.");
             case RELEVANCE -> new CatalogCursor(sort, row.rank(), row.distanceMeters(), null, null, row.itemId());
             case DISTANCE -> new CatalogCursor(sort, null, row.distanceMeters(), null, null, row.itemId());
             case PRICE_ASC, PRICE_DESC -> new CatalogCursor(sort, null, null, row.minPrice(), null, row.itemId());

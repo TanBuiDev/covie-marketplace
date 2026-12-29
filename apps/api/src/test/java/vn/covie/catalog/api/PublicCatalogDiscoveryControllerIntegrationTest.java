@@ -96,6 +96,25 @@ class PublicCatalogDiscoveryControllerIntegrationTest extends PostgresIntegratio
     }
 
     @Test
+    void discoveryIsOptInForNumberedNonSearchPagesAndRejectsInvalidCutoffs() throws Exception {
+        var path="/api/v1/catalog/items";
+        for(var invalid : java.util.List.of(
+                get(path).param("sort","DISCOVERY"),
+                get(path).param("sort","DISCOVERY").param("page","1").param("q","coffee"),
+                get(path).param("sort","DISCOVERY").param("page","1").param("cursor","x"),
+                get(path).param("sort","DISCOVERY").param("page","1").param("discoveryAsOf","invalid"),
+                get(path).param("sort","DISCOVERY").param("page","1").param("discoveryAsOf","2100-01-01T00:00:00Z"),
+                get(path).param("sort","PRICE_ASC").param("page","1").param("discoveryAsOf","2020-01-01T00:00:00Z"))) {
+            mockMvc.perform(invalid.param("lat","10.8").param("lng","106.7")).andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.error.code").value("CATALOG_FILTER_INVALID"));
+        }
+        mockMvc.perform(get(path).param("lat","10.8").param("lng","106.7").param("sort","DISCOVERY").param("page","1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.page.discoveryAsOf").isNotEmpty());
+        mockMvc.perform(get(path).param("lat","10.8").param("lng","106.7").param("page","1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.page.discoveryAsOf").doesNotExist());
+    }
+
+    @Test
     void returnsThePublicSummaryItemAndPagesWithAnOpaqueCursor() throws Exception {
         Fixture fixture = fixture();
         UUID nextItem = addItem(fixture.merchantId(), fixture.categoryId(), fixture.locationId(), "Second coffee", 30_000);

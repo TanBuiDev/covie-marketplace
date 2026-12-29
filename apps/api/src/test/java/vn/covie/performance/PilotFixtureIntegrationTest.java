@@ -184,6 +184,7 @@ class PilotFixtureIntegrationTest {
     private void verifyCatalogSorts(vn.covie.catalog.persistence.JdbcCatalogDiscoveryRepository catalog,NamedSqlCapture capture,
             java.util.UUID category,vn.covie.location.application.LocationContext context,java.time.Instant now) throws Exception {
         for(var sort:vn.covie.catalog.api.dto.discovery.CatalogSort.values()) {
+            if (sort == vn.covie.catalog.api.dto.discovery.CatalogSort.DISCOVERY) continue; // Numbered only, tested separately.
             var baselineQuery=new vn.covie.catalog.api.dto.discovery.CatalogDiscoveryQuery("rice",vn.covie.catalog.model.CatalogItemType.PRODUCT,
                     null,null,10.7,106.602,null,1000,true,false,10200L,10400L,sort,10000,null);
             var expected=catalog.find(baselineQuery,context,null,now);
@@ -191,6 +192,7 @@ class PilotFixtureIntegrationTest {
             java.util.Comparator<vn.covie.catalog.persistence.CatalogDiscoveryRepository.Row> idOrder=
                     java.util.Comparator.comparing(row->row.itemId().toString());
             java.util.Comparator<vn.covie.catalog.persistence.CatalogDiscoveryRepository.Row> comparator=switch(sort) {
+                case DISCOVERY -> throw new AssertionError("Numbered only");
                 case DISTANCE -> java.util.Comparator.comparing(vn.covie.catalog.persistence.CatalogDiscoveryRepository.Row::distanceMeters).thenComparing(idOrder);
                 case PRICE_ASC -> java.util.Comparator.comparing(vn.covie.catalog.persistence.CatalogDiscoveryRepository.Row::minPrice).thenComparing(idOrder);
                 case PRICE_DESC -> java.util.Comparator.comparing(vn.covie.catalog.persistence.CatalogDiscoveryRepository.Row::minPrice).thenComparing(idOrder).reversed();
@@ -214,7 +216,8 @@ class PilotFixtureIntegrationTest {
                     case RELEVANCE -> new vn.covie.catalog.api.dto.discovery.CatalogCursor(sort,last.rank(),last.distanceMeters(),null,null,last.itemId());
                     case DISTANCE -> new vn.covie.catalog.api.dto.discovery.CatalogCursor(sort,null,last.distanceMeters(),null,null,last.itemId());
                     case PRICE_ASC,PRICE_DESC -> new vn.covie.catalog.api.dto.discovery.CatalogCursor(sort,null,null,last.minPrice(),null,last.itemId());
-                    case NEWEST -> new vn.covie.catalog.api.dto.discovery.CatalogCursor(sort,null,null,null,last.createdAt(),last.itemId());
+                    case DISCOVERY -> throw new AssertionError("Numbered only");
+            case NEWEST -> new vn.covie.catalog.api.dto.discovery.CatalogCursor(sort,null,null,null,last.createdAt(),last.itemId());
                 };
                 var codec=new vn.covie.catalog.application.CatalogCursorCodec();
                 cursor=codec.decode(codec.encode(cursor),sort);
