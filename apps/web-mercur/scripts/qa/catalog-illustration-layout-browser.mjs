@@ -46,7 +46,17 @@ const pick = suffix => {
   return {entry,bytes};
 };
 const illustrated=pick(666), control=pick(665);
-const photoId='11111111-1111-4111-8111-111111111111';
+const actualManifestMode=process.argv.includes('--actual-manifest');
+const registry=JSON.parse(readFileSync(path.join(root,'src','lib','covie','catalog-illustration-provenance.json'),'utf8'));
+const matched=Object.entries(registry).filter(([,entry])=>entry.imageSha256===illustrated.entry.sha256);
+if(actualManifestMode){
+  assert.equal(Object.keys(registry).length,7);
+  assert.equal(matched.length,1);
+  assert.equal(matched[0][1].creator,illustrated.entry.creator);
+  assert.equal(matched[0][1].sourceUrl,illustrated.entry.sourceUrl);
+  assert.equal(matched[0][1].licenseUrl,illustrated.entry.licenseUrl);
+}
+const photoId=actualManifestMode?matched[0][0]:'11111111-1111-4111-8111-111111111111';
 const controlId='22222222-2222-4222-8222-222222222222';
 const itemId='33333333-3333-4333-8333-333333333333';
 const src='/api/v1/catalog/items/'+itemId+'/images/'+photoId;
@@ -54,8 +64,8 @@ const ordinary='/api/v1/catalog/items/'+itemId+'/images/'+controlId;
 const credit={creator:illustrated.entry.creator,sourceUrl:illustrated.entry.sourceUrl,
   license:illustrated.entry.license,licenseUrl:illustrated.entry.licenseUrl,
   modifications:illustrated.entry.changes,imageSha256:illustrated.entry.sha256};
-const {createCatalogIllustrationLookup}=load('lib/catalog-illustration-provenance.ts');
-const lookup=createCatalogIllustrationLookup({[photoId]:credit});
+const {createCatalogIllustrationLookup,catalogIllustrationForImage}=load('lib/catalog-illustration-provenance.ts');
+const lookup=actualManifestMode?catalogIllustrationForImage:createCatalogIllustrationLookup({[photoId]:credit});
 const lib=load('lib/catalog-media-policy.ts');
 const {CatalogMediaImage}=load('components/commerce/CatalogMediaImage.tsx',{
   '@/lib/home-card-images':load('lib/home-card-images.ts'),

@@ -49,6 +49,30 @@ test('the real manifest contains only valid exact media UUID and provenance reco
   assert.equal(policy.catalogIllustrationForImage('/studio/catalog-image-unavailable.svg'), undefined);
 });
 
+test('each of the seven staged and reviewed real media entries resolves its own exact provenance', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../../src/lib/covie/catalog-illustration-provenance.json', import.meta.url),'utf8'));
+  const expected = [
+    '01a2c2cd-d28e-7ef0-9e48-c0609ee47d34',
+    '01a2c2ce-a993-7836-a560-f7a967e8ca14',
+    '01a2c2ce-5e9a-718e-9788-268ed83a6085',
+    '01a2c2ce-7686-7c49-9136-48696abd4acb',
+    '01a2c2ce-bcb3-7e0f-ab5d-10c5209ecdfc',
+    '01a2c2ce-d09b-7d02-9801-38c178c98420',
+    '01a2c2ce-8e81-7ae5-b402-e51cbf6a3990',
+  ].sort();
+  assert.deepEqual(Object.keys(manifest).sort(), expected);
+  assert.equal(new Set(Object.values(manifest).map(p=>p.imageSha256)).size,7);
+  for (const [id, meta] of Object.entries(manifest)) {
+    const route = '/api/v1/catalog/items/' + itemId + '/images/' + id;
+    assert.deepEqual(policy.catalogIllustrationForImage(route), meta);
+    assert.equal(policy.catalogIllustrationForImage('https://unrelated.example.test'+route, origin, id),undefined);
+    assert.equal(policy.catalogIllustrationForImage(route, origin, ordinary),undefined);
+  }
+  assert.equal(Object.values(manifest).filter(p=>p.license==='CC BY-SA 4.0').length,1);
+  assert.equal(Object.values(manifest).filter(p=>p.license==='CC BY 2.0').length,2);
+  assert.equal(Object.values(manifest).filter(p=>p.license==='Pexels License').length,4);
+});
+
 test('exact proxy ID is the only identity, not item/category/title or other URL', () => {
   assert.deepEqual(lookup(src), photo);
   assert.deepEqual(lookup(origin + src, origin), photo);
