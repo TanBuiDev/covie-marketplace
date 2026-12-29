@@ -16,7 +16,7 @@ Plan 10's automation deliberately refuses `https://covie.vn` and requires `COVIE
 
 ## Preconditions
 
-The clean database must migrate successfully through V014 (or an explicitly reviewed later migration). `verify-clean-migration.sh` requires a complete successful 1..14 sequence by default. V014 adds the nullable, non-negative measured distance for service fulfillment reads. Enable the committed Grand Park reference bootstrap once, verify idempotency, then disable it. Bootstrap the first staging Admin only after normal Google + local email/password onboarding and remove the bootstrap email immediately after the grant.
+For the V051 candidate, `verify-clean-migration.sh` requires a complete, successful 1..51 sequence by default. To rehearse an older, pinned artifact, explicitly set `COVIE_EXPECTED_FLYWAY_VERSION` to its reviewed schema version. This clean-database check does not authorize migrating an existing deployment; for that, follow the [V050 to V051 maintenance procedure](altare-needs-v051-upgrade.md). Enable the committed Grand Park reference bootstrap once, verify idempotency, then disable it. Bootstrap the first staging Admin only after normal Google + local email/password onboarding and remove the bootstrap email immediately after the grant.
 
 The repository contains guest Playwright coverage, but it is not evidence for a normal authenticated staging journey. `apps/web/e2e/staging-p0.spec.ts` is the canonical Buyer/Seller/Admin staging flow and authenticates through CSRF plus `/api/v1/auth/login`; it never calls test-support login. `COVIE_STAGING_P0_CMD` may override the command hook, but the rehearsal must not substitute a fake browser test or guest-only suite.
 
