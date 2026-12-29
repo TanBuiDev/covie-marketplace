@@ -32,6 +32,14 @@ PG = Path("/usr/lib/postgresql/18/bin")
 REV = re.compile(r"[a-f0-9]{40}")
 DIGEST = re.compile(r"[a-f0-9]{64}")
 HEARTBEAT = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) paused$", re.M)
+# Exact existing public release.sh probes; regular curl TLS GET, no browser
+# impersonation, credentials, redirects, or Cloudflare policy changes.
+PUBLIC_HEALTH_PROBES = {
+    "https://covie.tanbui.io.vn/api/v1/health": False,
+    "https://covie.tanbui.io.vn/sw.js": False,
+    "https://covie.tanbui.io.vn/api/v1/catalog/items?limit=2&lat=10.841&lng=106.83": True,
+}
+PUBLIC_HEALTH_MAX_BYTES = 1024*1024
 DRY_STEPS = [
     "Verify explicit approved hold plan; reserve owned pause marker before main publication.",
     "Wait for a fresh updater paused heartbeat. No pending release or retention.",
@@ -1005,7 +1013,31 @@ class AltareHost:
     def start_candidate_off(self):
         self.command([self.control,"start","api","webv2"],timeout=180)
 
+    def public_health(self,url,require_json=False):
+        require(url in PUBLIC_HEALTH_PROBES and PUBLIC_HEALTH_PROBES[url] is require_json,
+                "Unexpected public health target.")
+        # --disable must be the first option: never inherit root's .curlrc.
+        # No -L: HTTP 3xx fails the exact status check and is not followed.
+        # self.command uses a stripped environment with no credentials or proxies.
+        args=["/usr/bin/curl","--disable","--silent","--show-error","--fail",
+              "--proto","=https","--max-redirs","0","--max-time","8",
+              "--max-filesize",str(PUBLIC_HEALTH_MAX_BYTES),
+              "--output","-" if require_json else "/dev/null",
+              "--write-out","\n%{http_code}",url]
+        result=self.command(args,timeout=10)
+        body,separator,status=result.rpartition("\n") if require_json else ("","",result)
+        require(status=="200" and (not require_json or bool(separator)),"Unexpected public health HTTP status.")
+        if not require_json:
+            return True
+        require(len(body.encode("utf-8"))<=PUBLIC_HEALTH_MAX_BYTES,"Public health body exceeds bound.")
+        try:
+            return json.loads(body)
+        except (ValueError,TypeError):
+            raise Hold("Malformed public health JSON.") from None
+
     def http(self,url,require_json=False):
+        if url.startswith("https://"):
+            return self.public_health(url,require_json)
         try:
             with urllib.request.urlopen(url,timeout=8) as response:
                 require(response.status==200 and response.url==url,"Unexpected HTTP result.")

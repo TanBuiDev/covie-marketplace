@@ -93,6 +93,57 @@ class FakeHost:
         self.step("hold_forward")
 
 
+class PublicHealthTest(unittest.TestCase):
+    def setUp(self):
+        from unittest.mock import Mock
+        self.host=object.__new__(m.AltareHost)
+        self.host.command=Mock()
+        self.health="https://covie.tanbui.io.vn/api/v1/health"
+        self.sw="https://covie.tanbui.io.vn/sw.js"
+        self.catalog="https://covie.tanbui.io.vn/api/v1/catalog/items?limit=2&lat=10.841&lng=106.83"
+
+    def test_public_get_matches_exact_runbook_and_no_redirect_credentials_or_impersonation(self):
+        self.host.command.return_value="200"
+        for url in (self.health,self.sw):
+            self.assertIs(self.host.http(url),True)
+            args=self.host.command.call_args.args[0]
+            self.assertEqual(args,["/usr/bin/curl","--disable","--silent","--show-error","--fail",
+                "--proto","=https","--max-redirs","0","--max-time","8","--max-filesize",
+                str(m.PUBLIC_HEALTH_MAX_BYTES),"--output","/dev/null","--write-out","\n%{http_code}",url])
+            self.assertEqual(self.host.command.call_args.kwargs,{"timeout":10})
+        self.host.command.return_value='{"items":[]}\n200'
+        self.assertEqual(self.host.http(self.catalog,True),{"items":[]})
+        args=self.host.command.call_args.args[0]
+        self.assertEqual(args[-4:], ["-","--write-out","\n%{http_code}",self.catalog])
+
+    def test_public_rejects_any_non200_redirect_and_wrong_target(self):
+        for status in ("301","302","307","308","403","404","500","204","000",""):
+            self.host.command.return_value=status
+            with self.subTest(status=status),self.assertRaises(m.Hold):
+                self.host.http(self.health)
+        self.host.command.reset_mock()
+        for url,wants_json in (("https://example.com/",False),(self.health+"?extra=1",False),
+                               (self.catalog,False),(self.health,True)):
+            with self.subTest(url=url,wants_json=wants_json),self.assertRaises(m.Hold):
+                self.host.http(url,wants_json)
+        self.host.command.assert_not_called()
+
+    def test_public_transport_fail_and_json_shape_bound_fail_closed(self):
+        from unittest.mock import patch
+        import subprocess
+        # Model curl exit 22 (HTTP 403), timeout (28) and overlarge (63),
+        # plus process-level timeout; command suppresses all response bodies.
+        host=object.__new__(m.AltareHost)
+        for rc in (22,28,63):
+            with patch.object(m.subprocess,"run",return_value=subprocess.CompletedProcess([],rc,b"secret",b"secret")):
+                with self.assertRaises(m.Hold):host.http(self.health)
+        with patch.object(m.subprocess,"run",side_effect=subprocess.TimeoutExpired([],10)):
+            with self.assertRaises(m.Hold):host.http(self.health)
+        for value in ("invalid\n200","{}\n403","200","x"*(m.PUBLIC_HEALTH_MAX_BYTES+1)+"\n200"):
+            self.host.command.return_value=value
+            with self.assertRaises(m.Hold):self.host.http(self.catalog,True)
+
+
 class ControllerTest(unittest.TestCase):
     def test_dry_run_is_side_effect_free(self):
         self.assertTrue(any("exposure" in step.lower() for step in m.DRY_STEPS))
