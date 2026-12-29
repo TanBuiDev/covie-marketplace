@@ -163,3 +163,143 @@ Rehearsal duration and capacity determine downtime, not an invented estimate.
 
 No write to production, control installation, restore, downtime, enabling of enhanced writes
 or claim of live verification is implied by approval of this document.
+
+
+## Implemented offline tools (local; no live release attempted)
+
+This branch includes two deliberately narrow tools, rather than a host-control
+replacement or an automatic artifact promoter:
+
+- `infra/scripts/altare-v051-preflight.py` verifies the independently obtained
+  CI artifact digests, active revision, prior JAR, candidate checksum manifest,
+  exact V051 SQL, full historical migration resources in both lineages (including
+  companions), and presence of the migration-only entrypoint. It rejects partial
+  staging, ambiguous archive paths, edited/additional SQL, wrong artifact identity
+  and missing migration entrypoint. Exit success means **artifact preflight only**,
+  not CI provenance verification, backup proof, owner approval or promotion.
+- `vn.covie.database.NeedV051OfflineMigration` is a candidate fat-JAR entrypoint
+  that does not instantiate the application context. It uses the real
+  `MigrationLineageConfiguration`, validates applied checksums, accepts only the
+  one pending migration, requires a quiesced target and exact snapshot fingerprint,
+  and verifies historical rows, 20 critical business tables, the new constraints,
+  and absence of enhanced posts/photos. Row data remains in PostgreSQL; only
+  aggregate hashes are output. It bounds individual PostgreSQL operations and
+  refuses unknown history or any other client session. This does not hold a DB
+  admission gate; the maintenance controller must independently fence writers
+  across the **entire** operation. Inspect is intended only for unexposed V050/V051,
+  not a monitoring command after traffic/enhanced writes.
+- `python3 -B infra/scripts/tests/test_altare_v051_preflight.py` exercises synthetic
+  archives and the fail-closed recovery classifier. `NeedV051OfflineMigrationTest`
+  rehearses the migrator via pg_dump/pg_restore on isolated PostgreSQL18/PostGIS
+  fixtures, not on actual customer data. The normal installation guard and its
+  tests are unchanged. A production-approved promotion/rollback controller is
+  still required, as described above.
+
+Example **read-only** preflight (values must come from independently verified
+CI evidence; never derive the expected values from the same untrusted bundle):
+
+```sh
+python3 -B infra/scripts/altare-v051-preflight.py \
+  --active-jar /opt/covie/covie-api-0.1.0-SNAPSHOT.jar \
+  --bundle "$VERIFIED_CANDIDATE_DIR" --active-revision-file /opt/covie/active-demo \
+  --prior-revision "$APPROVED_PRIOR_SHA" --candidate-revision "$APPROVED_CANDIDATE_SHA" \
+  --prior-jar-sha256 "$INDEPENDENT_PRIOR_JAR_HASH" \
+  --candidate-jar-sha256 "$INDEPENDENT_CANDIDATE_JAR_HASH" \
+  --candidate-web-sha256 "$INDEPENDENT_CANDIDATE_WEB_HASH"
+```
+
+Candidate archive invocation (not the normal jar main class; credentials supplied
+only via the operator-controlled process environment):
+
+```sh
+java -Dloader.main=vn.covie.database.NeedV051OfflineMigration \
+  -cp "$VERIFIED_CANDIDATE_DIR/api.jar" \
+  org.springframework.boot.loader.launch.PropertiesLauncher inspect "$EXPECTED_DB"
+```
+
+The CLI accepts the exact live loopback target `localhost:5433/covie_demo` or
+`127.0.0.1:5433/covie_demo`, and separate rehearsal names
+`covie_v051_rehearsal_<short-lowercase-id>` at a fixed loopback port 55351. It
+requires `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` and refuses URL overrides/
+embedded credentials. In a controller, capture only those three keys privately
+from the verified existing API PID's environment **before** stopping that PID;
+never source the real API script (it starts servers), print environment values,
+copy credentials to a laptop, expose them as arguments, or persist them in the
+release journal. Separate clone credentials must be independent. Keep operator
+tool output root-only; never run with shell tracing.
+
+**Evidence from 29 December 2026, read-only Altare observation; recheck before any
+approval/window.** The then-active release was catalog SHA dd56cec... with all eight
+services RUNNING. The actual API java process used the expected DB_URL, with
+username/password present, no Spring datasource/Flyway overrides and no composer
+flag. The launcher had no scheduler-disable/main-selector support, and the edge
+proxied the API without a known maintenance switch. The database was PostgreSQL18
+and approximately 26.4 MB (25.2 MiB), with eight client connections before stopping
+the API. The app role was neither superuser nor CREATEDB. Host filesystem reported
+ample **physical** space, but app quota was unmeasured. Local PostgreSQL18 initdb,
+pg_ctl, PostGIS tools and postgres OS account existed. Standard backup directory
+did not exist. These are not guarantees for the next active revision, free tenant
+quota, or permission to initialize a clone.
+
+**Specific clone/backup route to rehearse and approve:**
+
+1. Reserve private, root-owned `/opt/covie/maintenance-v051/<candidate-sha>/backup/`
+   mode 0700, dump/hash/meta 0600. No host data export. Off-host encrypted retention
+   only through an already authorized private destination. Establish tenant quota
+   headroom (not `df`), including dump, scratch and isolated PostgreSQL cluster.
+2. While updater held per pause protocol and API/web stopped, verify no other
+   sessions. Run the inspect command above for source; create a custom-format
+   dump with the documented `postgres-backup.sh` using remapped **private**
+   environment keys (`PGHOST=127.0.0.1`, `PGPORT=5433`,
+   `PGDATABASE=covie_demo`, existing DB user/password), then `verify-dump.sh`.
+   Retain the exact backup hash and snapshot hash; re-inspect source after the
+   dump. Archive/digest and data baseline must match the cutover snapshot.
+3. Do not increase privileges for the real app role. The host role cannot create a
+   separate DB. Proposed alternative is a disposable PG18 cluster under a private
+   checked path owned by the postgres OS user, started on previously verified free
+   loopback port 55351 with private authentication (`initdb` + `pg_ctl`),
+   matching extension/version/locale. A separate generated clone password belongs
+   only to the clone. Restore the dump to the empty rehearsal DB with the normal
+   script and no production override; do not expose it publicly. Cluster
+   ownership/path, authentication, quota, cleanup and actual runtime isolation
+   have **not** been rehearsed on Altare: use a separately reviewed and approved
+   procedure or stop. Do not start the full Spring app with production service
+   credentials on a restored copy. Compare clone inspect output to quiesced source.
+4. With exact clone snapshot equal to source and private backup verified, test
+   the one-off command on the clone (all named variables are reviewed evidence,
+   never placeholders fabricated to satisfy a check):
+
+```sh
+COVIE_V051_OPERATOR_CONFIRM=V051-OFFLINE-MAINTENANCE \
+  java -Dloader.main=vn.covie.database.NeedV051OfflineMigration \
+  -cp "$VERIFIED_CANDIDATE_DIR/api.jar" \
+  org.springframework.boot.loader.launch.PropertiesLauncher apply-v051 "$EXPECTED_DB" \
+  "$QUIESCED_SOURCE_SNAPSHOT_SHA" "$RESTORED_SNAPSHOT_SHA" "$VERIFIED_BACKUP_SHA"
+```
+
+   Compare resulting prior history and business hashes; inspect again. For the
+   later live application this exact command requires separate user maintenance
+   consent, exact pinned artifact pair, source recheck, both held release locks,
+   tested recovery, and validated no other writers. The arguments and environment
+   string are deliberately narrow operator attestations, **not** owner consent
+   or cryptographic proof of restore by themselves.
+5. Since current Altare has no verified routing/worker fence, application startup
+   is normal traffic/worker exposure. Only after offline migration/validation and
+   compatible artifact stage are verified can the approved live procedure start
+   API/web with gate false; record exposure *before* any start. From this point
+   there is no database rollback to the cutover snapshot. First-read smoke happens
+   after exposure, not a false promise of a pre-exposure HTTP smoke. Keep deliberate
+   pause and compatible forward recovery ready if health fails. No automatic
+   generic migration exception or unchecked manual JAR replacement.
+6. Prefer one exact CI candidate with V051-aware backend and new capability-aware web.
+   Basic posting must work with the gate OFF without inventing a default location.
+   After offline upgrade and smoke, retain that exact API/web pair as the V051-aware
+   fallback. Explicit enhanced opt-in comes later; disabling the same write flag
+   rolls back the enhancement, not its stored data or privacy-aware readers. Future
+   releases with identical migration resources can use the ordinary release guard,
+   but fallback pairs must prove compatibility with any enhanced posts. Only consider
+   a separate compatibility release if there is a demonstrated need. Before any
+   exposure a verified, exact offline snapshot may support a separately approved
+   recovery if all writes were fenced and the snapshot remains current. After any
+   mutation/traffic since the snapshot no full restore or unrestricted V050; shut
+   affected paths as necessary and forward-fix.
