@@ -80,5 +80,5 @@ jobs:
           test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
           tag="demo-$GITHUB_SHA"
           gh release create "$tag" --prerelease --target "$GITHUB_SHA" \
-            --title "CoVie demo ${GITHUB_SHA:0:8}" --notes "Altare demo only. Requires V050." \
+            --title "CoVie demo ${GITHUB_SHA:0:8}" --notes "Altare only. The normal updater requires an unchanged migration set; schema upgrades require a separately approved procedure." \
             api.jar web.tgz SHA256SUMS
