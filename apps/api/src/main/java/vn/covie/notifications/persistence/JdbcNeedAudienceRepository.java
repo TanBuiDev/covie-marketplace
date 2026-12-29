@@ -23,7 +23,7 @@ public class JdbcNeedAudienceRepository implements NeedAudienceRepository {
                 and mp.moderation_status in ('NOT_REQUIRED','APPROVED') and mp.deleted_at is null
               join location_variants lv on lv.merchant_location_id=ml.id and lv.is_available and lv.deleted_at is null
               join variants v on v.id=lv.variant_id and v.variant_status='ACTIVE' and v.deleted_at is null
-              join catalog_items ci on ci.id=v.catalog_item_id and ci.item_type=n.need_type and ci.listing_status='ACTIVE'
+              join catalog_items ci on ci.id=v.catalog_item_id and ci.item_type=n.need_type and (n.listing_kind is null or ci.listing_kind=n.listing_kind) and ci.listing_status='ACTIVE'
                 and ci.moderation_status in ('NOT_REQUIRED','APPROVED') and ci.deleted_at is null
               join category_paths cp on cp.descendant_id=ci.primary_category_id and cp.ancestor_id=n.category_id
               left join inventory_balances ib on ib.location_variant_id=lv.id

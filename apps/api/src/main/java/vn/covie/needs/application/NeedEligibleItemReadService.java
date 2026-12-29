@@ -65,7 +65,7 @@ public class NeedEligibleItemReadService {
         List<NeedEligibleItemResponse> accepted = new ArrayList<>();
         while (accepted.size() < pageSize && scanned < scanCeiling) {
             int fetchSize = Math.min(batchSize, scanCeiling - scanned);
-            var rows = candidates.findCandidates(merchantId, locationId, need.getNeedType(), after, fetchSize);
+            var rows = candidates.findCandidates(merchantId, locationId, need.getNeedType(), need.getListingKind(), after, fetchSize);
             if (rows.isEmpty()) break;
             for (var row : rows) {
                 after = row.key();
@@ -83,7 +83,7 @@ public class NeedEligibleItemReadService {
             if (rows.size() < fetchSize) break;
         }
         boolean hasMore = after != null && !candidates.findCandidates(
-                merchantId, locationId, need.getNeedType(), after, 1).isEmpty();
+                merchantId, locationId, need.getNeedType(), need.getListingKind(), after, 1).isEmpty();
         String nextCursor = hasMore ? cursors.encode(merchantId, needId, locationId, after) : null;
         return new NeedEligibleItemCursorPage(List.copyOf(accepted), hasMore, nextCursor, max);
     }

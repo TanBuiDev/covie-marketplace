@@ -152,7 +152,7 @@ public class NeedResponseEligibilityPolicy {
 
         CatalogItemType expectedType = need.getNeedType() == NeedType.PRODUCT
                 ? CatalogItemType.PRODUCT : CatalogItemType.SERVICE;
-        if (item.getItemType() != expectedType) {
+        if (item.getItemType() != expectedType || (need.getListingKind() != null && need.getListingKind() != item.getListingKind())) {
             throw invalid(ErrorCode.NEED_RESPONSE_ITEM_INVALID, "Catalog item type does not match the Need.");
         }
         if (!categories.isSameOrDescendant(need.getCategoryId(), item.getPrimaryCategoryId())) {

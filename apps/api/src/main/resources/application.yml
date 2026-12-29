@@ -83,6 +83,7 @@ covie:
   notifications:
     need-match-max-locations: 100
   needs:
+    enhanced-writes-enabled: ${COVIE_NEED_COMPOSER_WRITES_ENABLED:false}
     max-response-items: 3
   checkout:
     session-ttl: 15m

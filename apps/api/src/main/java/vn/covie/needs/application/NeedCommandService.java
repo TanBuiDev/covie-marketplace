@@ -1,15 +1,19 @@
 package vn.covie.needs.application;
 
 import java.time.Instant;
+import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.covie.auth.security.CurrentActorProvider;
 import vn.covie.location.application.LocationContext;
 import vn.covie.location.application.LocationContextResolver;
+import vn.covie.media.application.BoundedPrivateJpeg;
 import vn.covie.moderation.application.ModerationDecision;
 import vn.covie.moderation.application.ModerationDecisionService;
 import vn.covie.moderation.application.ModerationSubject;
@@ -22,13 +26,14 @@ import vn.covie.needs.model.NeedRequestEntity;
 import vn.covie.needs.model.NeedStatus;
 import vn.covie.needs.model.NeedType;
 import vn.covie.needs.persistence.CategoryHierarchyRepository;
+import vn.covie.needs.persistence.NeedPostData;
 import vn.covie.needs.persistence.NeedRequestRepository;
 import vn.covie.shared.id.UuidV7Generator;
 import vn.covie.shared.idempotency.IdempotencyExecutor;
-import vn.covie.shared.outbox.OutboxEventIntent;
-import vn.covie.shared.outbox.OutboxEventWriter;
 import vn.covie.shared.moderation.ModerationCaseWriter;
 import vn.covie.shared.moderation.ModerationTargetRef;
+import vn.covie.shared.outbox.OutboxEventIntent;
+import vn.covie.shared.outbox.OutboxEventWriter;
 import vn.covie.shared.time.AppClock;
 import vn.covie.shared.web.ApiException;
 import vn.covie.shared.web.ErrorCode;
@@ -46,11 +51,17 @@ public class NeedCommandService {
     private final ModerationCaseWriter moderationCases;
     private final UuidV7Generator ids;
     private final AppClock clock;
+    private final boolean enhancedWritesEnabled;
+    public boolean enhancedWritesEnabled() { return enhancedWritesEnabled; }
+    private final NeedPostData posts;
 
     public NeedCommandService(CurrentActorProvider actors, LocationContextResolver locations,
             CategoryHierarchyRepository categories, NeedLocationSnapshotFactory snapshots, NeedRequestRepository needs,
             IdempotencyExecutor idempotency, OutboxEventWriter outbox, ModerationDecisionService moderation,
-            ModerationCaseWriter moderationCases, UuidV7Generator ids, AppClock clock) {
+            ModerationCaseWriter moderationCases, UuidV7Generator ids, AppClock clock, NeedPostData posts,
+            @Value("${covie.needs.enhanced-writes-enabled:false}") boolean enhancedWritesEnabled) {
+        this.enhancedWritesEnabled = enhancedWritesEnabled;
+        this.posts = posts;
         this.actors = actors; this.locations = locations; this.categories = categories; this.snapshots = snapshots;
         this.needs = needs; this.idempotency = idempotency; this.outbox = outbox; this.moderation = moderation;
         this.moderationCases = moderationCases; this.ids = ids; this.clock = clock;
@@ -72,6 +83,13 @@ public class NeedCommandService {
         if (!categories.supportsNeedType(request.categoryId(), request.type())) {
             throw invalid(ErrorCode.NEED_CATEGORY_TYPE_MISMATCH, "Category is not compatible with need type.");
         }
+        if (!enhancedWritesEnabled && (request.listingKind()!=null || request.budgetMinVnd()!=null || request.budgetMaxVnd()!=null ||
+                request.desiredOn()!=null || (request.referenceImages()!=null && !request.referenceImages().isEmpty())))
+            throw new ApiException(ErrorCode.NEED_ENHANCED_WRITES_DISABLED, HttpStatus.SERVICE_UNAVAILABLE,
+                    "Enhanced need posting is temporarily unavailable. Your post has not been published.");
+        validatePost(request, now);
+        var images = request.referenceImages() == null ? List.<byte[]>of() :
+                request.referenceImages().stream().map(raw -> BoundedPrivateJpeg.clean(raw,262144)).toList();
         LocationContext location;
         try {
             location = locations.resolveForDiscovery(request.lat(), request.lng(), request.addressId());
@@ -83,6 +101,11 @@ public class NeedCommandService {
         NeedRequestEntity need = needs.save(NeedRequestEntity.create(ids.generate(), buyerId, request.type(), request.categoryId(),
                 request.title(), request.queryText(), request.description(), request.requestedQuantity(), location.locationAreaId(),
                 location.point(), snapshots.snapshot(location), request.radiusMeters(), request.expiresAt(), now));
+        need.setPostDetails(request.listingKind(),request.budgetMinVnd(),request.budgetMaxVnd(),request.desiredOn());
+        if (!images.isEmpty()) {
+            needs.flush();
+            posts.attach(need.getId(),images);
+        }
         if (moderation.decide(new ModerationSubject(ModerationTargetType.NEED_REQUEST, buyerId, null,
                 need.getCategoryId(), need.getLocationAreaId())) == ModerationDecision.REQUIRE_MODERATION) {
             need.requireModeration(now);
@@ -94,7 +117,7 @@ public class NeedCommandService {
         outbox.append(new OutboxEventIntent("NEED_CREATED", "NEED_REQUEST", need.getId(), Map.of(
                 "needRequestId", need.getId().toString(), "buyerUserId", buyerId.toString(),
                 "needType", need.getNeedType().name(), "categoryId", need.getCategoryId().toString())));
-        return detail(need, now, 0);
+        return detail(need, now, 0, images.size(), null);
     }
 
     public IdempotencyExecutor.Execution<NeedDetailResponse> cancel(UUID needId, String key) {
@@ -113,10 +136,28 @@ public class NeedCommandService {
         need.cancel(now);
         outbox.append(new OutboxEventIntent("NEED_CANCELLED", "NEED_REQUEST", need.getId(), Map.of(
                 "needRequestId", need.getId().toString(), "buyerUserId", buyerId.toString())));
-        return detail(need, now, 0);
+        var facts = posts.facts(need.getId());
+        return detail(need, now, facts.quotes(), facts.images(), facts.areaLabel());
+    }
+
+    static void validatePost(CreateNeedRequest request, Instant now) {
+        var min=request.budgetMinVnd(); var max=request.budgetMaxVnd();
+        if (request.type()==NeedType.SERVICE && request.listingKind()!=null)
+            throw invalid(ErrorCode.VALIDATION_FAILED,"A service does not have a product listing kind.");
+        if ((min != null && (min < 0 || min > 9007199254740991L)) ||
+                (max != null && (max < 0 || max > 9007199254740991L)) || (min!=null && max!=null && min>max))
+            throw invalid(ErrorCode.VALIDATION_FAILED,"Invalid VND budget range.");
+        if (request.desiredOn()!=null && request.desiredOn().isBefore(now.atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate()))
+            throw invalid(ErrorCode.VALIDATION_FAILED,"Desired date is in the past.");
+        if (request.referenceImages()!=null && request.referenceImages().size()>3)
+            throw invalid(ErrorCode.VALIDATION_FAILED,"At most three reference images are allowed.");
     }
 
     static NeedDetailResponse detail(NeedRequestEntity need, Instant now, long responseCount) {
+        return detail(need,now,responseCount,0,null);
+    }
+
+    static NeedDetailResponse detail(NeedRequestEntity need, Instant now, long responseCount,int imageCount,String areaLabel) {
         NeedStatus status = effectiveStatus(need, now);
         Set<NeedAllowedAction> allowedActions = status == NeedStatus.ACTIVE
                 ? Set.of(NeedAllowedAction.CANCEL)
@@ -126,7 +167,8 @@ public class NeedCommandService {
                 new NeedLocationSummaryResponse(parseUuid(need, "addressId"), need.getLocationAreaId(),
                         need.getLocationSnapshot().path("timezone").asText("UTC")),
                 need.getSearchRadiusMeters(), need.getExpiresAt(), responseCount, need.getFulfilledOrderId(),
-                allowedActions, need.getCreatedAt(), need.getClosedAt());
+                allowedActions, need.getCreatedAt(), need.getClosedAt(),need.getModerationStatus(),areaLabel,
+                need.getListingKind(),need.getBudgetMinVnd(),need.getBudgetMaxVnd(),need.getDesiredOn(),imageCount);
     }
 
     static NeedStatus effectiveStatus(NeedRequestEntity need, Instant now) {

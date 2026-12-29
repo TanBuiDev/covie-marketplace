@@ -74,7 +74,7 @@ public class NeedCheckoutCandidateResolver implements CheckoutCandidateResolver 
                 .orElseThrow(() -> invalid("Need response catalog item changed."));
         CatalogItemType expected = source.need().getNeedType() == NeedType.PRODUCT
                 ? CatalogItemType.PRODUCT : CatalogItemType.SERVICE;
-        if (catalog.getItemType() != expected) throw invalid("Need response type changed.");
+        if (catalog.getItemType() != expected || (source.need().getListingKind() != null && source.need().getListingKind() != catalog.getListingKind())) throw invalid("Need response type changed.");
 
         NeedSourceContext context = new NeedSourceContext(source.need().getId(), source.response().getId(),
                 source.item().getId(), source.response().getVersion());
@@ -97,7 +97,7 @@ public class NeedCheckoutCandidateResolver implements CheckoutCandidateResolver 
                 .filter(v -> buyerUserId.equals(v.getBuyerUserId()))
                 .orElseThrow(() -> invalidOrChanged(lock, "Need source is unavailable."));
         Instant now = clock.now();
-        if (!need.isActiveAt(now)) throw invalidOrChanged(lock, "Need source is no longer active.");
+        if (!need.isActiveAt(now) || !need.isVisibleToSellers()) throw invalidOrChanged(lock, "Need source is no longer active.");
 
         NeedResponseItemEntity item = responseItems.findById(request.needResponseItemId())
                 .orElseThrow(() -> invalidOrChanged(lock, "Need response item is unavailable."));

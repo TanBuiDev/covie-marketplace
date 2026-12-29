@@ -8,15 +8,21 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.locationtech.jts.geom.Point;
+import vn.covie.catalog.model.ListingKind;
 import vn.covie.moderation.model.ContentModerationStatus;
 
 @Entity
 @Table(name = "need_requests")
 public class NeedRequestEntity {
+    @Enumerated(EnumType.STRING) @Column(name="listing_kind") private ListingKind listingKind;
+    @Column(name="budget_min_vnd") private Long budgetMinVnd;
+    @Column(name="budget_max_vnd") private Long budgetMaxVnd;
+    @Column(name="desired_on") private LocalDate desiredOn;
     @Id private UUID id;
     @Column(name = "buyer_user_id", nullable = false) private UUID buyerUserId;
     @Enumerated(EnumType.STRING) @Column(name = "need_type", nullable = false) private NeedType needType;
@@ -64,6 +70,14 @@ public class NeedRequestEntity {
         return entity;
     }
 
+    public void setPostDetails(ListingKind kind, Long min, Long max, LocalDate desired) {
+        listingKind = kind; budgetMinVnd = min; budgetMaxVnd = max; desiredOn = desired;
+    }
+    public ListingKind getListingKind() { return listingKind; }
+    public Long getBudgetMinVnd() { return budgetMinVnd; }
+    public Long getBudgetMaxVnd() { return budgetMaxVnd; }
+    public LocalDate getDesiredOn() { return desiredOn; }
+
     public void cancel(Instant now) {
         if (requestStatus != NeedStatus.ACTIVE) {
             throw new IllegalStateException("Only active needs can be cancelled.");
@@ -96,6 +110,10 @@ public class NeedRequestEntity {
     public void rejectModeration(Instant now) { moderationStatus = ContentModerationStatus.REJECTED; updatedAt = now; }
     public void hide(Instant now) { moderationStatus = ContentModerationStatus.HIDDEN; updatedAt = now; }
     public void restoreVisibility(Instant now) { moderationStatus = ContentModerationStatus.APPROVED; updatedAt = now; }
+
+    public boolean isVisibleToSellers() {
+        return moderationStatus == ContentModerationStatus.NOT_REQUIRED || moderationStatus == ContentModerationStatus.APPROVED;
+    }
 
     public boolean isActiveAt(Instant now) {
         return requestStatus == NeedStatus.ACTIVE && expiresAt.isAfter(now);

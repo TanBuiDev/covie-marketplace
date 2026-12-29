@@ -148,7 +148,8 @@ class NeedOperationLoggingTest {
                 vn.covie.needs.model.NeedType.PRODUCT, vn.covie.needs.model.NeedStatus.ACTIVE,
                 UUID.randomUUID(), "private-title", "private-query", "private-description", 1L,
                 new vn.covie.needs.api.dto.NeedLocationSummaryResponse(UUID.randomUUID(), null, "UTC"),
-                1000, Instant.now().plusSeconds(3600), 0L, null, java.util.Set.of(), Instant.now(), null);
+                1000, Instant.now().plusSeconds(3600), 0L, null, java.util.Set.of(), Instant.now(), null, vn.covie.moderation.model.ContentModerationStatus.NOT_REQUIRED,
+                null,null,null,null,null,0);
         when(commands.create(any(), any())).thenReturn(new IdempotencyExecutor.Execution<>(body, false));
         mvc.perform(post("/api/v1/me/need-requests")
                 .header("X-Request-Id", "need-buyer-request")
@@ -181,6 +182,9 @@ class NeedOperationLoggingTest {
         @Bean NeedResponseReadService responseReads() { return mock(NeedResponseReadService.class); }
         @Bean NeedResponseService responses() { return mock(NeedResponseService.class); }
         @Bean NeedResponseRateLimit rateLimit() { return mock(NeedResponseRateLimit.class); }
+        @Bean vn.covie.needs.persistence.NeedPostData postData() { return mock(vn.covie.needs.persistence.NeedPostData.class); }
+        @Bean vn.covie.needs.persistence.NeedRequestRepository requests() { return mock(vn.covie.needs.persistence.NeedRequestRepository.class); }
+        @Bean vn.covie.auth.security.CurrentActorProvider actors() { return mock(vn.covie.auth.security.CurrentActorProvider.class); }
         @Bean NeedMatchingService matching() { return mock(NeedMatchingService.class); }
         @Bean NeedEligibleItemReadService eligible() { return mock(NeedEligibleItemReadService.class); }
         @Bean GlobalExceptionHandler errors() {

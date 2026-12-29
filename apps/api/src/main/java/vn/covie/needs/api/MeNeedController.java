@@ -32,6 +32,13 @@ public class MeNeedController {
         this.commands = commands; this.reads = reads; this.responseReads = responseReads;
     }
 
+    public record ComposerCapabilities(boolean enhancedWritesEnabled) {}
+    @GetMapping("/composer-capabilities")
+    public ResponseEntity<ComposerCapabilities> capabilities() {
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(new ComposerCapabilities(commands.enhancedWritesEnabled()));
+    }
+
     @GetMapping
     public NeedCursorPage list(@RequestParam(required = false) NeedStatus status,
             @RequestParam(required = false) Integer limit, @RequestParam(required = false) String cursor) {

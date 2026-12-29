@@ -86,7 +86,8 @@ public class NeedMatchingService {
     }
     private MerchantNeedMatchResponse map(UUID merchantId, NeedMatchRow row) {
         int max=policies.resolve(merchantId,row.categoryId(),null).maxResponseItems();
-        return new MerchantNeedMatchResponse(new MerchantNeedMatchResponse.Need(row.needId(),row.type(),row.title(),row.description(),row.categoryId(),row.expiresAt()),
+        return new MerchantNeedMatchResponse(new MerchantNeedMatchResponse.Need(row.needId(),row.type(),row.title(),row.description(),row.categoryId(),row.expiresAt(),
+                row.requestedQuantity(),row.listingKind(),row.budgetMinVnd(),row.budgetMaxVnd(),row.desiredOn(),row.imageCount()),
                 new MerchantNeedMatchResponse.ResolvedLocation(row.merchantLocationId(),row.merchantLocationName()),
                 new MerchantNeedMatchResponse.BuyerArea(row.buyerAreaLabel()),row.distanceMeters(),row.alreadyResponded(),new MerchantNeedMatchResponse.ResponseConstraints(max));
     }

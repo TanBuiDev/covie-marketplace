@@ -2,12 +2,14 @@ package vn.covie.needs.persistence;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
+import vn.covie.catalog.model.ListingKind;
 import vn.covie.needs.application.NeedDiscoveryCursor;
 import vn.covie.needs.model.NeedType;
 
@@ -39,8 +41,11 @@ public class JdbcNeedDiscoveryRepository implements NeedDiscoveryRepository {
                     where parent.parent_id is not null
                 ), candidate as (
                     select n.id need_id, n.need_type, n.category_id, n.title, n.description, n.expires_at,
+                           n.listing_kind, n.budget_min_vnd, n.budget_max_vnd, n.desired_on, n.requested_quantity,
+                           (select count(*) from need_reference_images img where img.need_id=n.id) image_count,
                            ml.id merchant_location_id, ml.name merchant_location_name, area.name buyer_area_label,
-                           st_distance(n.geo_point, ml.geo_point)::bigint distance_meters,
+                           -- Only an approximate distance is exposed to merchants, including in pagination cursors.
+                           (ceil(st_distance(n.geo_point, ml.geo_point) / 1000.0)::bigint * 1000) distance_meters,
                            max(greatest(coalesce(ts_rank(ci.search_vector, websearch_to_tsquery('simple', unaccent(n.query_text))), 0),
                                         similarity(unaccent(lower(ci.name)), unaccent(lower(n.query_text))))) text_rank,
                            ml.pickup_enabled,
@@ -52,7 +57,7 @@ public class JdbcNeedDiscoveryRepository implements NeedDiscoveryRepository {
                         and mp.moderation_status in ('NOT_REQUIRED','APPROVED') and mp.deleted_at is null
                     join location_variants lv on lv.merchant_location_id=ml.id and lv.is_available=true and lv.deleted_at is null
                     join variants v on v.id=lv.variant_id and v.variant_status='ACTIVE' and v.deleted_at is null
-                    join catalog_items ci on ci.id=v.catalog_item_id and ci.item_type=n.need_type and ci.listing_status='ACTIVE'
+                    join catalog_items ci on ci.id=v.catalog_item_id and ci.item_type=n.need_type and (n.listing_kind is null or ci.listing_kind=n.listing_kind) and ci.listing_status='ACTIVE'
                         and ci.moderation_status in ('NOT_REQUIRED','APPROVED') and ci.deleted_at is null
                     join category_paths cp on cp.descendant_id=ci.primary_category_id and cp.ancestor_id=n.category_id
                     left join location_areas area on area.id=n.location_area_id
@@ -76,6 +81,8 @@ public class JdbcNeedDiscoveryRepository implements NeedDiscoveryRepository {
         return jdbc.query(sql, p, (rs, row) -> new NeedMatchRow((UUID) rs.getObject("need_id"), NeedType.valueOf(rs.getString("need_type")),
                 (UUID) rs.getObject("category_id"), rs.getString("title"), rs.getString("description"), rs.getTimestamp("expires_at").toInstant(),
                 (UUID) rs.getObject("merchant_location_id"), rs.getString("merchant_location_name"), rs.getString("buyer_area_label"),
-                rs.getDouble("text_rank"), rs.getLong("distance_meters"), rs.getBoolean("pickup_enabled"), rs.getBoolean("already_responded")));
+                rs.getDouble("text_rank"), rs.getLong("distance_meters"), rs.getBoolean("pickup_enabled"), rs.getBoolean("already_responded"),
+                rs.getObject("requested_quantity", Long.class), rs.getString("listing_kind")==null?null:ListingKind.valueOf(rs.getString("listing_kind")),
+                rs.getObject("budget_min_vnd",Long.class), rs.getObject("budget_max_vnd",Long.class), rs.getObject("desired_on",LocalDate.class), rs.getInt("image_count")));
     }
 }

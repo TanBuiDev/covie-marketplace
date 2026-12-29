@@ -11,16 +11,16 @@ query="${*: -1}"
 if [[ "$query" == *"where not success"* ]]; then
   echo 0
 else
-  seq 1 15
+  seq 1 51
 fi
 STUB
 chmod +x "$stub_dir/psql"
 
 PGDATABASE=covie_test PATH="$stub_dir:$PATH" bash "$repo_root/infra/scripts/verify-clean-migration.sh" \
-  | grep -F "Clean Flyway sequence 1..15 verified"
+  | grep -F "Clean Flyway sequence 1..51 verified"
 
 if PGDATABASE=covie_test COVIE_EXPECTED_FLYWAY_VERSION=14 PATH="$stub_dir:$PATH" \
   bash "$repo_root/infra/scripts/verify-clean-migration.sh" >/dev/null 2>&1; then
-  echo "expected an explicit version 14 check to reject a 15-migration history" >&2
+  echo "expected an explicit version 14 check to reject a 51-migration history" >&2
   exit 1
 fi

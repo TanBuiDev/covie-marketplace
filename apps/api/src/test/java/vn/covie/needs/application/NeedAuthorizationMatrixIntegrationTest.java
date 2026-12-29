@@ -19,13 +19,13 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import vn.covie.auth.security.CurrentActorProvider;
 import vn.covie.needs.model.NeedRequestEntity;
 import vn.covie.needs.persistence.NeedRequestRepository;
-import vn.covie.needs.persistence.NeedResponseRepository;
+import vn.covie.needs.persistence.NeedPostData;
 import vn.covie.shared.time.AppClock;
 import vn.covie.shared.web.ApiException;
 
 class NeedAuthorizationMatrixIntegrationTest {
     private final NeedRequestRepository needs = mock(NeedRequestRepository.class);
-    private final NeedResponseRepository responses = mock(NeedResponseRepository.class);
+    private final NeedPostData responses = mock(NeedPostData.class);
     private final AppClock clock = () -> Instant.parse("2026-08-24T12:00:00Z");
     private final NeedReadService reads = new NeedReadService(
             new CurrentActorProvider(), needs, responses, clock, new ObjectMapper());

@@ -21,6 +21,8 @@ public interface NeedRequestRepository extends JpaRepository<NeedRequestEntity, 
             @Param("id") UUID id,
             @Param("buyerUserId") UUID buyerUserId);
 
+    boolean existsByIdAndBuyerUserId(UUID id, UUID buyerUserId);
+
     List<NeedRequestEntity> findByBuyerUserIdOrderByCreatedAtDescIdDesc(UUID buyerUserId);
 
     @Query(value = """

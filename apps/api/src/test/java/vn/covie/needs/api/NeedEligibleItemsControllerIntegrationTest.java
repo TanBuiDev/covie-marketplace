@@ -56,7 +56,7 @@ import vn.covie.users.persistence.UserRepository;
 import org.springframework.http.MediaType;
 
 @org.springframework.boot.test.context.SpringBootTest(properties = {
-        "covie.outbox.max-events-per-poll=0", "covie.retention.enabled=false"})
+        "covie.needs.enhanced-writes-enabled=true", "covie.outbox.max-events-per-poll=0", "covie.retention.enabled=false"})
 @org.springframework.context.annotation.Import(NeedEligibleItemsControllerIntegrationTest.NeedRaceClockConfiguration.class)
 class NeedEligibleItemsControllerIntegrationTest extends PostgresIntegrationTest {
     @Autowired WebApplicationContext web;
@@ -197,6 +197,75 @@ class NeedEligibleItemsControllerIntegrationTest extends PostgresIntegrationTest
         assertThat(jdbc.queryForObject("select count(*) from moderation_cases where target_need_request_id=?", Long.class, fixture.needId())).isEqualTo(1L);
         assertThat(jdbc.queryForObject("select reporter_user_id from moderation_cases where id=?", UUID.class, caseId)).isEqualTo(fixture.seller().userId());
         assertThat(jdbc.queryForObject("select count(*) from outbox_events where aggregate_id=?", Long.class, caseId)).isEqualTo(1L);
+    }
+
+    @Test
+    void composerStoresPrivateReferencesWithMatchingAndLifecycle() throws Exception {
+        var seller=visibleFixture();
+        var buyer=actor();
+        var client=new ObjectMapper();
+        var data=client.createObjectNode();
+        var now=Instant.now();
+        UUID cat=needs.findById(seller.needId()).orElseThrow().getCategoryId();
+        data.put("type","PRODUCT").put("categoryId",cat.toString()).put("title","Buyer post")
+                .put("queryText","coffee").put("description","Matching local product")
+                .put("listingKind","RESALE").put("budgetMinVnd",120000).put("budgetMaxVnd",160000)
+                .put("desiredOn",java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(10).toString())
+                .put("lat",10.8).put("lng",106.7).put("radiusMeters",5000).put("expiresAt",now.plusSeconds(86400).toString());
+        var buffer=new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(12,12,java.awt.image.BufferedImage.TYPE_INT_RGB),"jpeg",buffer);
+        var images=data.putArray("referenceImages");
+        images.add(java.util.Base64.getEncoder().encodeToString(buffer.toByteArray()));
+        var key=UUID.randomUUID().toString();
+        var csrf=org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf();
+        var publish=mockMvc.perform(post("/api/v1/me/need-requests").with(buyer.jwt()).with(csrf)
+                .header("Idempotency-Key",key).contentType(MediaType.APPLICATION_JSON).content(data.toString()))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.listingKind").value("RESALE"))
+                .andExpect(jsonPath("$.budgetMinVnd").value(120000)).andExpect(jsonPath("$.imageCount").value(1))
+                .andReturn().getResponse();
+        var id=UUID.fromString(client.readTree(publish.getContentAsByteArray()).path("id").asText());
+        var buyerPath="/api/v1/me/need-requests/"+id+"/images/0";
+        var sellerPath="/api/v1/merchants/"+seller.merchantId()+"/need-requests/"+id+"/images/0";
+        var sellerQuery="locationId";
+        mockMvc.perform(get(buyerPath).with(buyer.jwt())).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control","no-store"));
+        mockMvc.perform(get(buyerPath).with(actor().jwt())).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/me/need-requests?limit=1").with(buyer.jwt()))
+                .andExpect(jsonPath("$.items[0].imageCount").value(1)).andExpect(jsonPath("$.items[0].budgetMaxVnd").value(160000))
+                .andExpect(jsonPath("$.items[0].responseCount").value(0)).andExpect(jsonPath("$.items[0].referenceImages").doesNotExist());
+        // Same location, wrong listing kind: not visible even when UUID is known.
+        mockMvc.perform(get(sellerPath).param(sellerQuery,seller.locationId().toString()).with(seller.seller().jwt()))
+                .andExpect(status().isNotFound());
+        jdbc.update("update catalog_items set listing_kind='RESALE' where id=?",seller.itemId());
+        mockMvc.perform(get(sellerPath).param(sellerQuery,UUID.randomUUID().toString()).with(seller.seller().jwt()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get(sellerPath).param(sellerQuery,seller.locationId().toString()).with(seller.seller().jwt()))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/need-requests/{id}/responses",id).with(seller.seller().jwt()).with(csrf)
+                .header("Idempotency-Key",UUID.randomUUID().toString()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"merchantLocationId\":\""+seller.locationId()+"\",\"locationVariantIds\":[\""+seller.offerId()+"\"]}"))
+                .andExpect(status().isCreated());
+        // TTL applies before scheduler runs, and moderation makes reference inaccessible immediately.
+        NeedRaceClock.at(now.plusSeconds(86401),()->mockMvc.perform(get(sellerPath)
+                .param(sellerQuery,seller.locationId().toString()).with(seller.seller().jwt())).andExpect(status().isNotFound()));
+        jdbc.update("update need_requests set moderation_status='HIDDEN' where id=?",id);
+        mockMvc.perform(get(sellerPath).param(sellerQuery,seller.locationId().toString()).with(seller.seller().jwt()))
+                .andExpect(status().isNotFound());
+        jdbc.update("update need_requests set moderation_status='APPROVED' where id=?",id);
+        mockMvc.perform(post("/api/v1/me/need-requests/{id}/cancel",id).with(buyer.jwt()).with(csrf)
+                .header("Idempotency-Key",UUID.randomUUID().toString())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED")).andExpect(jsonPath("$.responseCount").value(1))
+                .andExpect(jsonPath("$.imageCount").value(1));
+        mockMvc.perform(get(sellerPath).param(sellerQuery,seller.locationId().toString()).with(seller.seller().jwt()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get(buyerPath).with(buyer.jwt())).andExpect(status().isOk());
+        // One malformed reference rejects the entire batch; no post/images for the retry key.
+        images.add("not-a-jpeg");
+        mockMvc.perform(post("/api/v1/me/need-requests").with(buyer.jwt()).with(csrf)
+                .header("Idempotency-Key",UUID.randomUUID().toString()).contentType(MediaType.APPLICATION_JSON).content(data.toString()))
+                .andExpect(status().isUnprocessableEntity());
+        assertThat(jdbc.queryForObject("select count(*) from need_requests where buyer_user_id=?",Integer.class,buyer.userId())).isOne();
+        assertThat(jdbc.queryForObject("select count(*) from need_reference_images where need_id=?",Integer.class,id)).isOne();
     }
 
     @BeforeEach

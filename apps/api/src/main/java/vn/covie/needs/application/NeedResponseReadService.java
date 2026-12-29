@@ -164,7 +164,7 @@ public class NeedResponseReadService {
         Long distance = location == null ? null : haversineMeters(need.getGeoPoint().getY(), need.getGeoPoint().getX(),
                 location.getGeoPoint().getY(), location.getGeoPoint().getX());
         boolean needActionable = NeedCommandService.effectiveStatus(need, now).name().equals("ACTIVE")
-                && need.getExpiresAt().isAfter(now);
+                && need.isVisibleToSellers();
         List<NeedResponseItemResponse> items = records.items().getOrDefault(response.getId(), List.of())
                 .stream().map(item -> {
                     var displayCatalog = records.catalogs().get(item.getCatalogItemId());
@@ -180,6 +180,7 @@ public class NeedResponseReadService {
                                 && variant != null && variant.getDeletedAt() == null
                                 && variant.getVariantStatus() == VariantStatus.ACTIVE
                                 && catalog != null && catalog.getDeletedAt() == null
+                                && (need.getListingKind() == null || need.getListingKind() == catalog.getListingKind())
                                 && catalog.getListingStatus() == ListingStatus.ACTIVE
                                 && ("NOT_REQUIRED".equals(catalog.getModerationStatus().name())
                                     || "APPROVED".equals(catalog.getModerationStatus().name()));

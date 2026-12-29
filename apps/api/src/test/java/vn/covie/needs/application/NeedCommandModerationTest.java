@@ -51,11 +51,18 @@ class NeedCommandModerationTest {
         when(moderation.decide(any())).thenReturn(ModerationDecision.REQUIRE_MODERATION);
         NeedCommandService service = new NeedCommandService(Mockito.mock(CurrentActorProvider.class), locations, categories,
                 new NeedLocationSnapshotFactory(new ObjectMapper()), needs, Mockito.mock(IdempotencyExecutor.class),
-                Mockito.mock(OutboxEventWriter.class), moderation, cases, new UuidV7Generator(), () -> now);
+                Mockito.mock(OutboxEventWriter.class), moderation, cases, new UuidV7Generator(), () -> now, Mockito.mock(vn.covie.needs.persistence.NeedPostData.class), false);
 
         service.createInTransaction(buyerId, new CreateNeedRequest(NeedType.PRODUCT, categoryId, "Rice", "rice", null,
                 1L, null, 10.7, 106.7, 1000, now.plusSeconds(3600)));
 
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.createInTransaction(buyerId,
+                new CreateNeedRequest(NeedType.PRODUCT, categoryId,"Buyer post","rice",null,null,null,
+                        10.7,106.7,1000,now.plusSeconds(3600),vn.covie.catalog.model.ListingKind.RESALE,
+                        null,9000L,null,null)))
+                .isInstanceOfSatisfying(vn.covie.shared.web.ApiException.class,
+                        e -> assertThat(e.status().value()).isEqualTo(503));
+        Mockito.verify(needs,Mockito.times(1)).save(any());
         NeedRequestEntity need = Mockito.mockingDetails(needs).getInvocations().stream()
                 .filter(i -> i.getMethod().getName().equals("save")).findFirst()
                 .map(i -> (NeedRequestEntity) i.getArgument(0)).orElseThrow();
