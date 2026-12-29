@@ -50,3 +50,43 @@ Fallback: keep V051-aware API with gate=false and the capability-aware web in it
 minimal mode. The V050 UI supplies hardcoded coordinates/quantity on publish; if
 restoring that UI, disable its old composer until authentic user-selected location
 can be guaranteed. Never expose unrestricted V050 API or silently drop newer data.
+
+## Opt-in cross-role regression (disposable only)
+
+The ordinary web test command must never log in or create real orders. To run
+the real-browser acceptance after an API or UI change, use a private worktree
+and an isolated PostGIS + Redis + API + Next build:
+
+1. Generate a new UUID nonce. On a freshly created loopback-only
+   `postgis/postgis:18-3.6` container (database/user `covie`), set the Docker
+   label `covie.qa.needs-isolated=<nonce>`. Bind only to loopback and use generated
+   credentials. Do not reuse any existing instance, fixture file or browser.
+2. Run the candidate API against that DB and its own Redis. Start with
+   `COVIE_NEED_COMPOSER_WRITES_ENABLED=false`; disable real payments, mail and
+   external delivery. Build **and** run Mercur using `COVIE_API_INTERNAL_URL`
+   pointing to this API. Seed only this container using a throwaway checkout
+   of `scripts/seed-ui-fixture.ps1 -PostgresContainer <owned-id>`. That script
+   creates credentials private to the disposable checkout; never log them.
+3. Set `COVIE_NEEDS_QA_NONCE`, `COVIE_NEEDS_QA_PG_ID` (full container ID),
+   `COVIE_NEEDS_QA_API_PORT`, `COVIE_NEEDS_QA_WEB_PORT` and
+   `COVIE_NEEDS_QA_FIXTURE` (absolute private path to that new fixture).
+   Optionally set `COVIE_PLAYWRIGHT_CHROME` and `COVIE_NEEDS_QA_SCREEN_DIR`
+   (existing private output directory). With root and Mercur deps installed:
+
+   ```sh
+   node apps/web-mercur/scripts/qa/needs-real-browser.mjs --prepare
+   node apps/web-mercur/scripts/qa/needs-real-browser.mjs off
+   # Restart only the isolated API with the enhanced-write gate enabled.
+   node apps/web-mercur/scripts/qa/needs-real-browser.mjs on
+   ```
+
+The preparation command checks the Docker label and fixture categories, then
+gives those two categories unique QA slugs inside the owned container. Before
+authentication, the test requires both loopback HTTP surfaces to expose the
+correct unique category. It checks a buyer, matched seller, unrelated buyer
+and guest; verified prices, quote replacement/withdrawal; private reference
+images, two-way chat, NEED checkout, replay, order confirmation, mobile and
+desktop in both themes. The smoke consumes a synthetic resale unit. Start a
+fresh fixture for a repeat. Remove only the owned processes, containers, test
+credentials and screenshots afterward. This regression does not exercise live
+payments or authorize a schema migration on any shared environment.
