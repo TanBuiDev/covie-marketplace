@@ -80,8 +80,8 @@ public class CartReadService {
             boolean visible=r.trading()&&r.visible()&&entitled.contains(r.merchantId());
             boolean service=r.cartType()==CartType.SERVICE;
             // V005 allows services to omit physical-inventory mode. Missing mode on goods is not stock.
-            boolean hasSupply=service && r.inventoryMode()==null
-                    || "UNTRACKED".equals(r.inventoryMode())
+            boolean hasSupply=service ? r.inventoryMode()==null
+                    : "UNTRACKED".equals(r.inventoryMode())
                     || ("TRACKED".equals(r.inventoryMode()) && r.availableQty()!=null && r.availableQty()>=r.quantity());
             boolean hasFulfillment=service?r.service():r.pickup()||r.delivery();
             boolean available=visible&&r.offerAvailable()&&hasSupply&&hasFulfillment;
