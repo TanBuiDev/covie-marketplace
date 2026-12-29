@@ -596,7 +596,7 @@ Drift/failure is explicit hold; don't infer success or retry automatically.
   CI job's pinned, read-only Python fixture container with private `/tmp` and no
   network or Linux capabilities (real root-owned temporary file checks; no host
   elevation). The runner need not be root. This is the controller fault matrix,
-  actual parser/session/flag guards, durable journal test on Linux). No live
+  actual parser/session/flag guards, and durable journal test on Linux. No live
   execution. Test failures before vs after DDL, mismatched invariants/flag,
   interruptions, explicit enable rollback, no retry or V050 after exposure.
 - `docker run --rm --network none --user 0:0 -e COVIE_V051_FIXTURE_ONLY=YES -v "$PWD/infra/scripts/tests/altare-v051-clone-fixture.sh:/fixture.sh:ro" --entrypoint /bin/bash postgis/postgis:18-3.6 /fixture.sh`
