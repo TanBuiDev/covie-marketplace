@@ -73,6 +73,7 @@ public class PublicCatalogController {
             @RequestParam(required = false) Boolean openNow,
             @RequestParam(required = false) Long minPrice,
             @RequestParam(required = false) Long maxPrice,
+            @io.swagger.v3.oas.annotations.Parameter(description = "DISCOVERY is for numbered, non-search browsing; explicit sorts keep their own order.", schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = CatalogSort.class))
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) Integer limit,
             @RequestParam(required = false) String cursor,
