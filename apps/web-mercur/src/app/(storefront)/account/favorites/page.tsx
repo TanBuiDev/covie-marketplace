@@ -7,6 +7,8 @@ import { ArrowRight, Heart, Store, Trash2 } from 'lucide-react';
 import { BuyerAccountShell } from '@/components/buyer/BuyerAccountShell';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 import { clientApi, formatVnd } from '@/lib/covie-api';
+import { catalogProductHref } from '@/lib/catalog-promotion';
+import { CATALOG_UNAVAILABLE_IMAGE } from '@/lib/catalog-media-policy';
 
 interface FavoriteItemSummary {
   itemId: string;
@@ -17,6 +19,8 @@ interface FavoriteItemSummary {
   merchantId: string;
   merchantName: string;
   priceFromVnd: number | null;
+  locationId?: string | null;
+  variantId?: string | null;
   currencyCode: string;
   primaryImageUrl?: string | null;
   available: boolean;
@@ -166,13 +170,13 @@ export default function BuyerFavoritesPage() {
                   data-testid="favorite-item-card"
                   className="flex flex-col justify-between overflow-hidden rounded-[20px] border border-[#DEDAD1] bg-white"
                 >
-                  <Link href={`/products/${item.itemId}`} className="block">
+                  <Link href={catalogProductHref(item.itemId, item.locationId, item.variantId)} className="block">
                     <div className="covie-catalog-media-frame covie-catalog-media-card aspect-[4/3] w-full overflow-hidden">
                       <CatalogMediaImage
                         surface="favorite"
                         contentType={item.itemType}
                         loading={index === 0 ? "eager" : "lazy"}
-                        src={item.primaryImageUrl || '/studio/item-produce.png'}
+                        src={item.primaryImageUrl || CATALOG_UNAVAILABLE_IMAGE}
                         alt={item.name}
                         className="h-full w-full"
                       />
@@ -190,11 +194,11 @@ export default function BuyerFavoritesPage() {
 
                   <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#DEDAD1]/80 px-4 py-3">
                     <div className="text-[16px] font-bold tabular-nums text-[#252824]">
-                      {item.priceFromVnd != null ? formatVnd(item.priceFromVnd) : 'Liên hệ'}
+                      {!item.available ? (item.itemType === 'SERVICE' ? 'Tạm ngưng nhận dịch vụ' : 'Tạm hết hàng') : item.priceFromVnd != null ? formatVnd(item.priceFromVnd) : 'Liên hệ'}
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Link
-                        href={`/products/${item.itemId}`}
+                        href={catalogProductHref(item.itemId, item.locationId, item.variantId)}
                         className="inline-flex h-8 items-center rounded-full border border-[#DEDAD1] px-3 text-[12px] font-semibold text-[#252824] hover:bg-[#FAF8F4]"
                       >
                         Xem

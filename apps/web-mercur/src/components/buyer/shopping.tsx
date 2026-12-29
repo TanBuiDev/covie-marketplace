@@ -10,6 +10,7 @@ import { Button } from '@/components/atoms/Button/Button';
 import { EnterpriseProductCard } from '@/components/enterprise/EnterpriseProductCard';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 import { clientApi, formatVnd, resolveItemImage, type ShoppingCard } from '@/lib/covie-api';
+import { catalogProductHref } from '@/lib/catalog-promotion';
 
 function useHistoryKey() {
   const { user, isAuthLoading } = useStorefront();
@@ -106,7 +107,7 @@ export function ShoppingResume() {
             {cards.slice(0, expanded ? 24 : 4).map(c => (
               <Link
                 key={c.id}
-                href={'/products/' + c.id}
+                href={catalogProductHref(c.id, c.locationId, c.variantId)}
                 className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#dedad1] bg-white p-3 hover:border-emerald-600"
               >
                 <CatalogMediaImage
@@ -120,7 +121,7 @@ export function ShoppingResume() {
                   <p className="truncate text-xs text-stone-600">{c.merchant.name}</p>
                   <p className="truncate text-sm font-semibold">{c.name}</p>
                   <p className="text-sm font-bold text-emerald-800">
-                    {c.inStock ? formatVnd(c.priceFrom?.amount) : 'Tạm hết hàng'}
+                    {c.inStock ? formatVnd(c.priceFrom?.amount) : c.type === 'SERVICE' ? 'Tạm ngưng nhận dịch vụ' : 'Tạm hết hàng'}
                   </p>
                 </div>
               </Link>
@@ -162,7 +163,7 @@ export function FollowedFeed() {
           <div key={c.id}>
             <p className="mb-2 text-xs font-semibold text-emerald-800">
               {new Date(c.createdAt).toLocaleDateString('vi-VN')}
-              {!c.inStock ? ' · Tạm hết hàng' : ''}
+              {!c.inStock ? (c.type === 'SERVICE' ? ' · Tạm ngưng nhận dịch vụ' : ' · Tạm hết hàng') : ''}
             </p>
             <EnterpriseProductCard item={c} />
           </div>

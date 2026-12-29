@@ -17,7 +17,7 @@ export function validatePromotion(quote: CovieItemPromotion | null | undefined, 
   return { original: original.amount, discounted: discounted.amount, saving, percent, start, end, evaluated };
 }
 
-export function catalogProductHref(id: string, locationId?: string, variantId?: string) {
+export function catalogProductHref(id: string, locationId?: string | null, variantId?: string | null) {
   const path = '/products/' + encodeURIComponent(id);
   if (!locationId || !variantId) return path;
   const params = new URLSearchParams({ location: locationId, variant: variantId });

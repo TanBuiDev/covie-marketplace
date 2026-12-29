@@ -24,4 +24,21 @@ test('exact sale product link with selected same-price variant and location',()=
  const href=catalogProductHref('unsafe/id','my location','v#1'),u=new URL(href,'http://localhost');
  assert.equal(u.pathname,'/products/unsafe%2Fid');assert.equal(u.searchParams.get('location'),'my location');assert.equal(u.searchParams.get('variant'),'v#1');
  assert.equal(catalogProductHref('normal'),'/products/normal');
+ assert.equal(catalogProductHref('normal','loc',null),'/products/normal');
+ assert.equal(catalogProductHref('normal',null,'variant'),'/products/normal');
+});
+
+test('shopping history, watch and favorites use the same exact branch/variant URL with legacy fallback',()=>{
+ const src=new URL('../../src/',import.meta.url);
+ for(const [path,expected,count] of [
+  ['components/buyer/shopping.tsx','catalogProductHref(c.id, c.locationId, c.variantId)',1],
+  ['components/buyer/shopping-alerts.tsx','catalogProductHref(r.id, r.locationId, r.variantId)',1],
+  ['app/(storefront)/account/favorites/page.tsx','catalogProductHref(item.itemId, item.locationId, item.variantId)',2]
+ ]){
+  const source=readFileSync(new URL(path,src),'utf8');
+  assert.equal(source.split(expected).length-1,count);
+ }
+ const favorites=readFileSync(new URL('app/(storefront)/account/favorites/page.tsx',src),'utf8');
+ assert.match(favorites,/item.primaryImageUrl \|\| CATALOG_UNAVAILABLE_IMAGE/);
+ assert.match(favorites,/!item.available \? \(item.itemType === 'SERVICE'/);
 });

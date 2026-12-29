@@ -10,10 +10,13 @@ import { toast } from 'sonner';
 import { Button } from '@/components/atoms/Button/Button';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 import { clientApi, formatVnd } from '@/lib/covie-api';
+import { catalogProductHref } from '@/lib/catalog-promotion';
 
 type Watch = {
   id: string;
   name: string;
+  locationId?: string | null;
+  variantId?: string | null;
   price: number;
   previousPrice?: number;
   priceChangedAt?: string;
@@ -85,7 +88,7 @@ export function ShoppingAlerts() {
           >
             <div>
               <Link
-                href={'/products/' + r.id}
+                href={catalogProductHref(r.id, r.locationId, r.variantId)}
                 className="font-semibold hover:underline"
               >
                 {r.name}
