@@ -4,6 +4,8 @@ import java.util.List;
 import java.time.Instant;
 import java.sql.Timestamp;
 import vn.covie.needs.api.dto.NeedSummaryResponse;
+import vn.covie.needs.api.dto.NeedDetailResponse.RelatedNeedOrder;
+import vn.covie.orders.model.OrderStatus;
 import vn.covie.needs.model.NeedStatus;
 import vn.covie.needs.model.NeedType;
 import vn.covie.catalog.model.ListingKind;
@@ -54,6 +56,21 @@ public class NeedPostData {
                 rs.getString("area_label"),ContentModerationStatus.valueOf(rs.getString("moderation_status")),
                 rs.getString("listing_kind")==null?null:ListingKind.valueOf(rs.getString("listing_kind")),
                 rs.getObject("budget_min_vnd",Long.class),rs.getObject("budget_max_vnd",Long.class),rs.getObject("desired_on",java.time.LocalDate.class),rs.getInt("images")));
+    }
+
+    public record RelatedOrders(List<RelatedNeedOrder> items, boolean hasMore) {
+        public static RelatedOrders empty() { return new RelatedOrders(List.of(), false); }
+    }
+    /** Only include orders from the same buyer AND need, and keep PENDING orders visible first. */
+    public RelatedOrders relatedOrders(UUID buyer, UUID need) {
+        List<RelatedNeedOrder> rows = db.query("""
+                select id, order_code, status, created_at from orders
+                where buyer_user_id=? and source_need_request_id=? and source_type='NEED_REQUEST'
+                order by (status='PENDING_CONFIRMATION') desc, created_at desc, id desc
+                limit 6
+                """, (rs,i) -> new RelatedNeedOrder(rs.getObject("id",UUID.class),rs.getString("order_code"),
+                        OrderStatus.valueOf(rs.getString("status")),rs.getTimestamp("created_at").toInstant()), buyer, need);
+        return new RelatedOrders(List.copyOf(rows.subList(0, Math.min(rows.size(),5))),rows.size()>5);
     }
 
     public byte[] image(UUID need, int ordinal) {

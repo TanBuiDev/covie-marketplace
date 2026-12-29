@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import vn.covie.auth.security.CurrentActorProvider;
 import vn.covie.needs.api.dto.NeedCursorPage;
 import vn.covie.needs.api.dto.NeedDetailResponse;
@@ -45,12 +47,13 @@ public class NeedReadService {
         return new NeedCursorPage(List.copyOf(result), hasMore, next);
     }
 
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public NeedDetailResponse detail(UUID needId) {
         UUID buyerId = actors.currentActor().userId();
         NeedRequestEntity need = needs.findByIdAndBuyerUserId(needId, buyerId)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, HttpStatus.NOT_FOUND, "Resource not found."));
         var facts=posts.facts(needId);
-        return NeedCommandService.detail(need, clock.now(), facts.quotes(), facts.images(), facts.areaLabel());
+        return NeedCommandService.detail(need, clock.now(), facts.quotes(), facts.images(), facts.areaLabel(), posts.relatedOrders(buyerId,needId));
     }
 
 }

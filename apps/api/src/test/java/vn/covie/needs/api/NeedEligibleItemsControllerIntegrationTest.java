@@ -269,6 +269,13 @@ class NeedEligibleItemsControllerIntegrationTest extends PostgresIntegrationTest
                   and i.unit_price=45000 and i.quantity=1 and i.line_total=45000 and o.total_amount=45000
                 """,Integer.class,order,seller.merchantId(),seller.locationId(),id,responseItem,seller.variantId(),seller.offerId())).isOne();
         assertThat(jdbc.queryForObject("select count(*) from orders where source_need_request_id=?",Integer.class,id)).isOne();
+        mockMvc.perform(get("/api/v1/me/need-requests/{needId}",id).with(buyer.jwt()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.relatedOrders[0].id").value(order.toString()))
+                .andExpect(jsonPath("$.relatedOrders[0].status").value("PENDING_CONFIRMATION"))
+                .andExpect(jsonPath("$.relatedOrders[0].orderCode").isNotEmpty())
+                .andExpect(jsonPath("$.hasMoreRelatedOrders").value(false));
+        mockMvc.perform(get("/api/v1/me/need-requests/{needId}",id).with(actor().jwt())).andExpect(status().isNotFound());
         // TTL applies before scheduler runs, and moderation makes reference inaccessible immediately.
         NeedRaceClock.at(now.plusSeconds(86401),()->mockMvc.perform(get(sellerPath)
                 .param(sellerQuery,seller.locationId().toString()).with(seller.seller().jwt())).andExpect(status().isNotFound()));

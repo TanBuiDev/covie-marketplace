@@ -149,7 +149,7 @@ class NeedOperationLoggingTest {
                 UUID.randomUUID(), "private-title", "private-query", "private-description", 1L,
                 new vn.covie.needs.api.dto.NeedLocationSummaryResponse(UUID.randomUUID(), null, "UTC"),
                 1000, Instant.now().plusSeconds(3600), 0L, null, java.util.Set.of(), Instant.now(), null, vn.covie.moderation.model.ContentModerationStatus.NOT_REQUIRED,
-                null,null,null,null,null,0);
+                null,null,null,null,null,0, List.of(),false);
         when(commands.create(any(), any())).thenReturn(new IdempotencyExecutor.Execution<>(body, false));
         mvc.perform(post("/api/v1/me/need-requests")
                 .header("X-Request-Id", "need-buyer-request")

@@ -75,6 +75,9 @@ class NeedOpenApiContractTest extends PostgresIntegrationTest {
         var create=doc.at("/components/schemas/CreateNeedRequest");
         assertThat(create.path("required").toString()).doesNotContain("listingKind","budgetMinVnd","desiredOn","referenceImages");
         assertThat(create.path("properties").has("referenceImages")).isTrue();
+        var detail=doc.at("/components/schemas/NeedDetailResponse/properties");
+        assertThat(detail.has("relatedOrders")).isTrue();
+        assertThat(detail.has("hasMoreRelatedOrders")).isTrue();
         var summary=doc.at("/components/schemas/NeedSummaryResponse/properties");
         assertThat(summary.has("imageCount")).isTrue(); assertThat(summary.has("referenceImages")).isFalse();
     }

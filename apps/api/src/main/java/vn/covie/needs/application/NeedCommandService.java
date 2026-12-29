@@ -117,7 +117,7 @@ public class NeedCommandService {
         outbox.append(new OutboxEventIntent("NEED_CREATED", "NEED_REQUEST", need.getId(), Map.of(
                 "needRequestId", need.getId().toString(), "buyerUserId", buyerId.toString(),
                 "needType", need.getNeedType().name(), "categoryId", need.getCategoryId().toString())));
-        return detail(need, now, 0, images.size(), null);
+        return detail(need, now, 0, images.size(), null, NeedPostData.RelatedOrders.empty());
     }
 
     public IdempotencyExecutor.Execution<NeedDetailResponse> cancel(UUID needId, String key) {
@@ -137,7 +137,7 @@ public class NeedCommandService {
         outbox.append(new OutboxEventIntent("NEED_CANCELLED", "NEED_REQUEST", need.getId(), Map.of(
                 "needRequestId", need.getId().toString(), "buyerUserId", buyerId.toString())));
         var facts = posts.facts(need.getId());
-        return detail(need, now, facts.quotes(), facts.images(), facts.areaLabel());
+        return detail(need, now, facts.quotes(), facts.images(), facts.areaLabel(), posts.relatedOrders(buyerId,needId));
     }
 
     static void validatePost(CreateNeedRequest request, Instant now) {
@@ -154,10 +154,11 @@ public class NeedCommandService {
     }
 
     static NeedDetailResponse detail(NeedRequestEntity need, Instant now, long responseCount) {
-        return detail(need,now,responseCount,0,null);
+        return detail(need,now,responseCount,0,null,NeedPostData.RelatedOrders.empty());
     }
 
-    static NeedDetailResponse detail(NeedRequestEntity need, Instant now, long responseCount,int imageCount,String areaLabel) {
+    static NeedDetailResponse detail(NeedRequestEntity need, Instant now, long responseCount,int imageCount,String areaLabel,
+            NeedPostData.RelatedOrders orders) {
         NeedStatus status = effectiveStatus(need, now);
         Set<NeedAllowedAction> allowedActions = status == NeedStatus.ACTIVE
                 ? Set.of(NeedAllowedAction.CANCEL)
@@ -168,7 +169,8 @@ public class NeedCommandService {
                         need.getLocationSnapshot().path("timezone").asText("UTC")),
                 need.getSearchRadiusMeters(), need.getExpiresAt(), responseCount, need.getFulfilledOrderId(),
                 allowedActions, need.getCreatedAt(), need.getClosedAt(),need.getModerationStatus(),areaLabel,
-                need.getListingKind(),need.getBudgetMinVnd(),need.getBudgetMaxVnd(),need.getDesiredOn(),imageCount);
+                need.getListingKind(),need.getBudgetMinVnd(),need.getBudgetMaxVnd(),need.getDesiredOn(),imageCount,
+                orders.items(),orders.hasMore());
     }
 
     static NeedStatus effectiveStatus(NeedRequestEntity need, Instant now) {

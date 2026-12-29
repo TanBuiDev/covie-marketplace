@@ -7113,6 +7113,7 @@ export interface components {
             expiresAt?: string;
             /** Format: uuid */
             fulfilledOrderId?: string;
+            hasMoreRelatedOrders?: boolean;
             /** Format: uuid */
             id?: string;
             /** Format: int32 */
@@ -7125,6 +7126,7 @@ export interface components {
             queryText?: string;
             /** Format: int32 */
             radiusMeters?: number;
+            relatedOrders?: components["schemas"]["RelatedNeedOrder"][];
             /** Format: int64 */
             requestedQuantity?: number;
             /** Format: int64 */
@@ -8051,6 +8053,15 @@ export interface components {
         };
         RefundConfirmationRequest: {
             basis?: string;
+        };
+        RelatedNeedOrder: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            orderCode?: string;
+            /** @enum {string} */
+            status?: "PENDING_CONFIRMATION" | "CONFIRMED" | "OUT_FOR_DELIVERY" | "READY_FOR_PICKUP" | "AWAITING_BUYER_CONFIRMATION" | "CANCELLATION_REQUESTED" | "DELIVERY_ISSUE_REPORTED" | "SERVICE_ISSUE_REPORTED" | "BUYER_NO_SHOW" | "NO_SHOW_CONTESTED" | "COMPLETED" | "EXPIRED" | "REJECTED_BY_SELLER" | "CANCELLED_BEFORE_CONFIRMATION" | "CANCELLED_BY_BUYER_AFTER_CONFIRMATION" | "CANCELLED_BY_SELLER_AFTER_CONFIRMATION" | "CLOSED_WITH_ISSUE";
         };
         ReplaceLocationHoursRequest: {
             days: components["schemas"]["DayScheduleRequest"][];
