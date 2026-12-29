@@ -101,6 +101,7 @@ class NeedOriginalQueryPlanIntegrationTest {
         UUID location = id("pilot-location-1"), otherLocation = id("pilot-location-1001");
         UUID need = id("pilot-need-501");
 
+        assertSelectedLocationOfferScan(location);
         try {
             SqlCapture.SQL.remove();
             assertThat(needs.findByBuyerUserIdOrderByCreatedAtDescIdDesc(buyer)).hasSize(10);
@@ -159,6 +160,29 @@ class NeedOriginalQueryPlanIntegrationTest {
 
     private UUID id(String value) {
         return jdbc.queryForObject("select md5(?)::uuid", UUID.class, value);
+    }
+
+    private void assertSelectedLocationOfferScan(UUID location) throws Exception {
+        assertThat(jdbc.queryForObject("select count(*) from location_variants", Long.class)).isEqualTo(40_000L);
+        String sql = """
+                select lv.id from location_variants lv
+                where lv.merchant_location_id=? and lv.deleted_at is null and lv.is_available=true
+                order by lv.id limit 30
+                """;
+        List<UUID> offers = jdbc.queryForList(sql, UUID.class, location);
+        // The pilot fixture assigns offers 1,1001,...,29001 to this location.
+        List<UUID> expected = java.util.stream.IntStream.range(0,30)
+                .mapToObj(i -> id("pilot-offer-" + (1+i*1000)))
+                .sorted(java.util.Comparator.comparing(UUID::toString)).toList();
+        assertThat(offers).containsExactlyElementsOf(expected);
+        String plan = jdbc.queryForObject("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + sql, String.class, location);
+        var tree = new ObjectMapper().readTree(plan);
+        assertThat(tree.findValuesAsText("Index Name"))
+                .containsAnyOf("ix_location_variant_location_available", "ux_location_variant_active");
+        assertThat(tree.findValuesAsText("Index Cond")).anyMatch(condition -> condition.contains("merchant_location_id"));
+        assertThat(tree.findValuesAsText("Node Type")).doesNotContain("Seq Scan");
+        assertThat(tree.get(0).path("Plan").path("Actual Rows").asInt()).isEqualTo(30);
+        record("10-eligible-selected-location-offers", sql, location.toString(), plan);
     }
 
     private void explain(String name, String sql, Object... parameters) throws Exception {
