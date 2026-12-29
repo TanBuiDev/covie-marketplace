@@ -537,3 +537,46 @@ html.dark:not([data-orbyn-admin-theme]):not([data-mercur-seller-theme]) .covie-n
   object-position: center;
 }
 .covie-catalog-media-image[data-media-fit="cover"] { object-fit: cover; }
+
+/* A visible disclosure belongs to the exact reviewed illustration, not the
+   photo bytes. Ordinary uploaded media and card dimensions remain unchanged. */
+.covie-catalog-illustration-label {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 2;
+  max-width: calc(100% - 16px);
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #1f2937;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.covie-catalog-media-card[data-promotion-media="true"] > .covie-catalog-illustration-label { bottom: 18px; }
+.covie-catalog-illustration-thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+.covie-catalog-illustration-thumb > .covie-catalog-media-image {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.covie-catalog-illustration-thumb > .covie-catalog-illustration-label {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: none;
+  border-radius: 0;
+  padding: 1px 2px;
+  font-size: 9px;
+  line-height: 1.1;
+  text-align: center;
+  white-space: normal;
+}

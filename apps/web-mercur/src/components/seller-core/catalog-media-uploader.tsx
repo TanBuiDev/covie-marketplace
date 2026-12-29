@@ -233,6 +233,7 @@ export function CatalogMediaUploader({
               <div className="relative aspect-[4/3] w-full bg-[var(--ms-bg-subtle)]">
                 <CatalogMediaImage
                   src={m.url}
+                  mediaId={m.id}
                   surface="seller-preview"
                   alt={`Ảnh mặt hàng ${idx + 1}`}
                   className="h-full w-full"

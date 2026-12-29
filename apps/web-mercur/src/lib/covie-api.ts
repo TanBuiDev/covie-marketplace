@@ -299,9 +299,8 @@ export function completionRatePercent(bps?: number | null): number | null {
 }
 
 /**
- * Resolves the real media URL from CoVie API first; if an item in the local DB has
- * no uploaded media yet, falls back to crisp studio editorial imagery matching the
- * item/category domain (never broken links or ugly wireframe placeholders).
+ * Resolves actual catalog media. Missing uploads use a neutral placeholder;
+ * never substitute a photograph by product title or category.
  */
 export function resolveItemImage(item: {
   imageId?:string;

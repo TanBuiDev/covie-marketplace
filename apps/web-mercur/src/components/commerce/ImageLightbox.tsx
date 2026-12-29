@@ -5,6 +5,8 @@
  * Lightweight keyboard-accessible lightbox with zoom controls and Escape focus restoration.
  */
 import { CatalogMediaImage } from '@/components/commerce/CatalogMediaImage';
+import { CatalogIllustrationCredit } from '@/components/commerce/CatalogIllustrationCredit';
+import { catalogIllustrationForImage } from '@/lib/catalog-illustration-provenance';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -24,6 +26,9 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
   const photos = images?.length ? images : [fallback];
   const [index, select] = useState(0);
   const src = photos[index] || photos[0];
+  const origin = typeof window === 'undefined' ? undefined : window.location.origin;
+  const illustration = catalogIllustrationForImage(src, origin);
+  const illustrationLabel = illustration ? ', ảnh minh họa' : '';
   const count = photos.length;
   const touch = useRef<number | null>(null);
   function move(delta: number) {
@@ -73,7 +78,7 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
             type="button"
             variant="text"
             key={i}
-            aria-label={'Xem ảnh ' + (i + 1)}
+            aria-label={'Xem ảnh ' + (i + 1) + (catalogIllustrationForImage(url, origin) ? ', ảnh minh họa' : '')}
             aria-pressed={i === index}
             className={
               'size-16 shrink-0 overflow-hidden rounded-lg border-2 p-0 ' +
@@ -151,7 +156,7 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
           setScale(1);
           setOpen(true);
         }}
-        aria-label={`Phóng to ảnh ${alt}`}
+        aria-label={`Phóng to ảnh ${alt}${illustrationLabel}`}
         className="covie-catalog-media-frame group relative block aspect-[4/3] w-full overflow-hidden rounded-[22px]"
       >
         <CatalogMediaImage
@@ -171,6 +176,7 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
       </button>
 
       {!open && nav}
+      {!open && illustration && <CatalogIllustrationCredit provenance={illustration}/>}
       {open &&
         typeof document !== 'undefined' &&
         createPortal(
@@ -178,7 +184,7 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
             role="dialog"
             {...swipe}
             aria-modal="true"
-            aria-label={`Xem ảnh phóng to: ${alt}`}
+            aria-label={`Xem ảnh phóng to: ${alt}${illustrationLabel}`}
             className="backdrop-blur-xs fixed inset-0 z-[70] flex flex-col items-center justify-center bg-[#0F172A]/90 p-6"
             onClick={() => {
               setOpen(false);
@@ -202,7 +208,7 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
             </button>
 
             <div
-              className="flex max-h-[82vh] max-w-[90vw] items-center justify-center overflow-auto"
+              className="relative flex max-h-[82vh] max-w-[90vw] items-center justify-center overflow-auto"
               onClick={e => e.stopPropagation()}
             >
               <CatalogMediaImage
@@ -210,7 +216,7 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
                 surface="zoom"
                 alt={alt}
                 style={{ transform: `scale(${scale})` }}
-                className="max-h-[60dvh] max-w-full rounded-2xl transition-transform duration-150"
+                className={(illustration ? 'max-h-[48dvh]' : 'max-h-[60dvh]') + ' max-w-full rounded-2xl transition-transform duration-150 motion-reduce:transition-none'}
               />
             </div>
 
@@ -247,6 +253,9 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
               </button>
             </div>
             {nav}
+            {illustration && <div className="max-w-[90vw]" onClick={e => e.stopPropagation()}>
+              <CatalogIllustrationCredit provenance={illustration} dark/>
+            </div>}
           </div>,
           document.body
         )}

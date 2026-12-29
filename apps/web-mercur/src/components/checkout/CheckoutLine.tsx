@@ -20,7 +20,7 @@ export function CheckoutLine({item, cart, selection, control, quoted}: {item:Cov
     {selection || <span aria-hidden="true"/>}
     <div className={styles.lineCore}>
       <div className={styles.thumb}>
-        <CatalogMediaImage src={item.primaryMedia?.url || ''} alt={name} surface="thumbnail" sizes="80px" className="h-full w-full"/>
+        <CatalogMediaImage src={item.primaryMedia?.url || ''} mediaId={item.primaryMedia?.id} alt={name} surface="thumbnail" sizes="80px" className="h-full w-full"/>
       </div>
       <div className="min-w-0">
         {itemPath ? <Link href={itemPath} className={styles.itemName}>{name}</Link> : <p className={styles.itemName}>{name}</p>}

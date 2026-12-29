@@ -171,7 +171,7 @@ export default function BuyerFavoritesPage() {
                   className="flex flex-col justify-between overflow-hidden rounded-[20px] border border-[#DEDAD1] bg-white"
                 >
                   <Link href={catalogProductHref(item.itemId, item.locationId, item.variantId)} className="block">
-                    <div className="covie-catalog-media-frame covie-catalog-media-card aspect-[4/3] w-full overflow-hidden">
+                    <div className="covie-catalog-media-frame covie-catalog-media-card relative aspect-[4/3] w-full overflow-hidden">
                       <CatalogMediaImage
                         surface="favorite"
                         contentType={item.itemType}

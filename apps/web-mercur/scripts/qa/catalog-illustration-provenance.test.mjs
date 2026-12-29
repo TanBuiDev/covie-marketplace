@@ -1,0 +1,142 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const ts = require('typescript');
+const React = require('react');
+const { renderToStaticMarkup } = require('react-dom/server');
+
+function load(relative, overrides = {}) {
+  const file = fileURLToPath(new URL('../../src/' + relative, import.meta.url));
+  const localRequire = createRequire(file);
+  const m = { exports: {} };
+  const js = ts.transpileModule(readFileSync(file, 'utf8'), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true,
+    },
+  }).outputText;
+  new Function('require', 'module', 'exports', js)(
+    name => Object.hasOwn(overrides, name) ? overrides[name] : localRequire(name), m, m.exports,
+  );
+  return m.exports;
+}
+
+// Synthetic identifiers/metadata below are only unit-test fixtures. They
+// never enter the actual catalog manifest or database and are not photos.
+const mediaId = '11111111-1111-4111-8111-111111111111';
+const ordinary = '22222222-2222-4222-8222-222222222222';
+const itemId = '33333333-3333-4333-8333-333333333333';
+const merchantId = '44444444-4444-4444-8444-444444444444';
+const photo = {
+  creator: 'Test photographer', creatorUrl: 'https://example.test/creator',
+  sourceUrl: 'https://example.test/photo/11', title: 'Test source page',
+  license: 'Test license', licenseUrl: 'https://example.test/license', modifications: 'Test resize and re-encode disclosure',
+  imageSha256: 'a'.repeat(64),
+};
+const src = '/api/v1/catalog/items/' + itemId + '/images/' + mediaId;
+const real = '/api/v1/catalog/items/' + itemId + '/images/' + ordinary;
+const origin = 'https://shop.example.test';
+const policy = load('lib/catalog-illustration-provenance.ts');
+const lookup = policy.createCatalogIllustrationLookup({ [mediaId]: photo });
+
+test('the real manifest contains only valid exact media UUID and provenance records', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../../src/lib/covie/catalog-illustration-provenance.json', import.meta.url),'utf8'));
+  assert.doesNotThrow(() => policy.createCatalogIllustrationLookup(manifest));
+  assert.equal(policy.catalogIllustrationForImage('/studio/catalog-image-unavailable.svg'), undefined);
+});
+
+test('exact proxy ID is the only identity, not item/category/title or other URL', () => {
+  assert.deepEqual(lookup(src), photo);
+  assert.deepEqual(lookup(origin + src, origin), photo);
+  assert.deepEqual(lookup(origin + src, undefined, mediaId), photo);
+  assert.deepEqual(lookup('/api/v1/merchants/' + merchantId + '/catalog-items/' + itemId + '/images/' + mediaId), photo);
+  assert.deepEqual(lookup('/api/v1/admin/catalog-items/' + itemId + '/images/' + mediaId), photo);
+  assert.deepEqual(lookup('/api/v1/media/' + mediaId + '/catalog-preview'), photo);
+  assert.equal(lookup(real), undefined);
+  assert.equal(lookup(src, origin, ordinary), undefined);
+  assert.equal(lookup(real, origin, mediaId), undefined);
+  assert.equal(lookup(src, origin, 'bad-id'), undefined);
+  assert.equal(lookup('https://different.example.test' + src, origin), undefined);
+  assert.equal(lookup(origin + src + '?fake=1', origin), undefined);
+  assert.equal(lookup(src + '#tail'), undefined);
+  assert.equal(lookup('//' + 'shop.example.test' + src, origin), undefined);
+  assert.equal(lookup('https://user:pass@shop.example.test' + src, origin), undefined);
+  for (const unknown of ['', '/studio/catalog-image-unavailable.svg', '/studio/item-cleaning.jpg', 'blob:https://shop.example.test/' + mediaId,
+    '/products/' + mediaId, '/api/v1/catalog/items/' + mediaId + '/images/' + ordinary]) assert.equal(lookup(unknown),undefined);
+});
+
+test('unsafe or incomplete provenance cannot become a buyer-facing link', () => {
+  for (const record of [
+    { ...photo, creator: '' }, { ...photo, sourceUrl: 'javascript:alert(1)' },
+    { ...photo, licenseUrl: 'http://example.test' }, { ...photo, creatorUrl: 'data:text/html,hi' },
+    { ...photo, title: ' ' }, { ...photo, modifications: '' }, { ...photo, imageSha256: 'wrong' }, { ...photo, imageSha256: undefined },
+    { ...photo, sourceUrl: 'https://user:pass@example.test/photo' },
+  ]) assert.throws(() => policy.createCatalogIllustrationLookup({ [mediaId]: record }));
+  assert.throws(() => policy.createCatalogIllustrationLookup({ [mediaId.toUpperCase().replace('1','A')]: photo }));
+  assert.throws(() => policy.createCatalogIllustrationLookup({ 'not-a-uuid': photo }));
+});
+
+const home = load('lib/home-card-images.ts');
+const mediaPolicy = load('lib/catalog-media-policy.ts');
+const { CatalogMediaImage } = load('components/commerce/CatalogMediaImage.tsx', {
+  '@/lib/home-card-images': home,
+  '@/lib/catalog-media-policy': mediaPolicy,
+  '@/lib/catalog-illustration-provenance': { catalogIllustrationForImage: lookup },
+});
+const { CatalogIllustrationCredit } = load('components/commerce/CatalogIllustrationCredit.tsx');
+const image = (source, surface, extras = {}) => renderToStaticMarkup(React.createElement(CatalogMediaImage, {
+  src: source, alt: 'Tên mặt hàng', surface, className: 'h-full w-full', ...extras,
+}));
+
+test('label and accessible indication appear for exact reviewed images on every surface; source never changes', () => {
+  for (const surface of ['card','popular','favorite','thumbnail','gallery','zoom','seller-preview']) {
+    const html = image(src, surface);
+    assert.ok(html.includes('data-media-illustration="true"'), surface);
+    assert.ok(html.includes('Ảnh minh họa'), surface);
+    assert.ok(html.includes('alt="Ảnh minh họa: Tên mặt hàng"'), surface);
+    assert.ok(html.includes('src="' + src + '"'), surface);
+    assert.ok(!html.includes('/studio/cards/'), surface);
+    assert.ok(html.includes('data-media-fit="contain"'), surface);
+    assert.ok(html.includes('covie-catalog-illustration-thumb') === (surface === 'thumbnail'), surface);
+  }
+});
+
+test('ordinary or replacement image and old missing-image sentinel never inherit disclosure', () => {
+  for (const source of [real, '/studio/catalog-image-unavailable.svg', 'https://images.example.test/photo.jpg', '']) {
+    const html = image(source, 'card');
+    assert.ok(!html.includes('data-media-illustration'));
+    assert.ok(!html.includes('covie-catalog-illustration-label'));
+    assert.ok(!html.includes('covie-catalog-illustration-thumb'));
+    if (!source || source === '/studio/catalog-image-unavailable.svg') {
+      assert.ok(html.includes('data-media-unavailable="true"'));
+    }
+  }
+});
+
+test('credit shows named creator, original source, and license links with correct safe target', () => {
+  const html = renderToStaticMarkup(React.createElement(CatalogIllustrationCredit,{provenance:photo}));
+  for (const value of ['Ảnh minh họa', photo.creator, photo.title, photo.license,
+    photo.creatorUrl, photo.sourceUrl, photo.licenseUrl, photo.modifications, 'noopener noreferrer',
+    'Không xác nhận mẫu mã, tình trạng hay chứng nhận của mặt hàng.']) assert.ok(html.includes(value),value);
+});
+
+const { ImageLightbox } = load('components/commerce/ImageLightbox.tsx', {
+  '@/components/commerce/CatalogMediaImage': { CatalogMediaImage },
+  '@/components/commerce/CatalogIllustrationCredit': { CatalogIllustrationCredit },
+  '@/lib/catalog-illustration-provenance': { catalogIllustrationForImage: lookup },
+  '@/components/atoms/Button/Button': { Button: ({children, variant: _variant, ...props}) => React.createElement('button',props,children) },
+});
+test('gallery credit follows selected photo, not the listing: adjacent ordinary image has no credit', () => {
+  const html = renderToStaticMarkup(React.createElement(ImageLightbox,{src,images:[src,real],alt:'Tên mặt hàng'}));
+  assert.ok(html.includes('data-testid="catalog-illustration-credit"'));
+  assert.ok(html.includes(photo.sourceUrl));
+  assert.ok(html.includes('Xem ảnh 1, ảnh minh họa'));
+  assert.ok(html.includes('aria-label="Xem ảnh 2"'));
+  const next = renderToStaticMarkup(React.createElement(ImageLightbox,{src:real,images:[real,src],alt:'Tên mặt hàng'}));
+  assert.ok(!next.includes('data-testid="catalog-illustration-credit"'));
+  assert.ok(next.includes('Xem ảnh 2, ảnh minh họa'));
+});
