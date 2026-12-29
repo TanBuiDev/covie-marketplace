@@ -142,6 +142,51 @@ class BuyerEngagementIntegrationTest extends PostgresIntegrationTest {
     @Autowired vn.covie.engagement.api.ShoppingController shopping;
 
     @Test
+    void actualServiceNullInventoryModeIsAvailableOnlyAtServiceEnabledBranchAcrossPublicAndSavedViews() throws Exception {
+        Actor buyer = createUser("Service Availability Test");
+        UUID shop = createMerchant("Service availability shop"), branch = createLocation(shop), category = createCategory();
+        UUID item = createItem(shop, branch, category, "Service availability fixture", "ACTIVE", 150_000);
+        // Match persisted production services: there is no inventory mode or inventory balance.
+        jdbc.update("update categories set catalog_type='SERVICE' where id=?", category);
+        jdbc.update("update catalog_items set item_type='SERVICE' where id=?", item);
+        jdbc.update("update location_variants set inventory_mode=null where merchant_location_id=?", branch);
+        jdbc.update("update merchant_locations set service_enabled=true, pickup_enabled=false, seller_delivery_enabled=false where id=?", branch);
+        String nearby = "/api/v1/catalog/nearby?lat=10.8&lng=106.7&radiusMeters=300";
+        http.perform(get("/api/v1/catalog/items/{itemId}", item).param("locationId",branch.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.type").value("SERVICE"))
+                .andExpect(jsonPath("$.variants[0].offer.available").value(true))
+                .andExpect(jsonPath("$.variants[0].offer.stockQuantity").doesNotExist());
+        http.perform(get("/api/v1/catalog/merchants/{merchantId}/items",shop))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.page.items[0].inStock").value(true));
+        http.perform(get(nearby).param("q","Service availability fixture"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].inStock").value(true));
+        http.perform(put("/api/v1/me/favorites/items/{id}",item).header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(status().isOk());
+        http.perform(put("/api/v1/me/follows/merchants/{id}",shop).header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(status().isOk());
+        http.perform(get("/api/v1/me/favorites/items").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].available").value(true));
+        http.perform(get("/api/v1/me/shopping/feed").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].inStock").value(true));
+        http.perform(get("/api/v1/me/shopping/watches").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].inStock").value(true));
+
+        jdbc.update("update merchant_locations set service_enabled=false where id=?", branch);
+        http.perform(get("/api/v1/catalog/items/{itemId}", item).param("locationId",branch.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.variants[0].offer.available").value(false));
+        http.perform(get("/api/v1/catalog/merchants/{merchantId}/items",shop))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.page.items[0].inStock").value(false));
+        http.perform(get(nearby).param("q","Service availability fixture"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].inStock").value(false));
+        http.perform(get("/api/v1/me/favorites/items").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].available").value(false));
+        http.perform(get("/api/v1/me/shopping/feed").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].inStock").value(false));
+        http.perform(get("/api/v1/me/shopping/watches").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].inStock").value(false));
+    }
+
+    @Test
     void shoppingFeedFiltersDraftsAndWatchesArePrivate() throws Exception {
         Actor buyer = createUser("Watch A");
         Actor other = createUser("Watch B");

@@ -106,9 +106,10 @@ public class JdbcPublicMerchantCatalogRepository implements PublicMerchantCatalo
                     select distinct on (ci.id)
                            ci.id as item_id, ci.item_type, ci.listing_kind, ci.name, ci.slug, ci.created_at,
                            lv.price, lv.currency_code, v.id as variant_id, ml.id as location_id,
-                           ((ci.item_type <> 'SERVICE' or ml.service_enabled) and
-                              (lv.inventory_mode = 'UNTRACKED' or
-                               (lv.inventory_mode = 'TRACKED' and coalesce(ib.stock_on_hand - ib.reserved_quantity, 0) > 0))) as in_stock
+                           (case when ci.item_type = 'SERVICE' then ml.service_enabled and lv.inventory_mode is null
+                                  when ci.item_type = 'PRODUCT' then coalesce(lv.inventory_mode = 'UNTRACKED' or
+                                    (lv.inventory_mode = 'TRACKED' and coalesce(ib.stock_on_hand - ib.reserved_quantity, 0) > 0), false)
+                                  else false end) as in_stock
                     from catalog_items ci
                     join variants v on v.catalog_item_id = ci.id
                     join location_variants lv on lv.variant_id = v.id

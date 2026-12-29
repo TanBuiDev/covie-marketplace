@@ -200,6 +200,28 @@ class CatalogDetailServiceIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void nullInventoryModeDoesNotMakeAProductAvailableButIsRequiredForAnEnabledService() {
+        Fixture fixture = publicFixture();
+        jdbc.update("update location_variants set inventory_mode=null where id=?", fixture.offerId());
+        entityManager.clear();
+        var malformedProduct = details.get(fixture.itemId(), fixture.locationId(), null, null, null).variants().getFirst().offer();
+        assertThat(malformedProduct.available()).isFalse();
+        jdbc.update("update catalog_items set item_type='SERVICE' where id=?", fixture.itemId());
+        jdbc.update("update merchant_locations set service_enabled=true where id=?", fixture.locationId());
+        entityManager.clear();
+        var service = details.get(fixture.itemId(), fixture.locationId(), null, null, null).variants().getFirst().offer();
+        assertThat(service.stockQuantity()).isNull();
+        assertThat(service.available()).isTrue();
+        jdbc.update("update merchant_locations set service_enabled=false where id=?", fixture.locationId());
+        entityManager.clear();
+        assertThat(details.get(fixture.itemId(), fixture.locationId(), null, null, null).variants().getFirst().offer().available()).isFalse();
+        jdbc.update("update merchant_locations set service_enabled=true where id=?", fixture.locationId());
+        jdbc.update("update location_variants set inventory_mode='UNTRACKED' where id=?", fixture.offerId());
+        entityManager.clear();
+        assertThat(details.get(fixture.itemId(), fixture.locationId(), null, null, null).variants().getFirst().offer().available()).isFalse();
+    }
+
+    @Test
     void exposesOnlyReadyCatalogMediaUsingTheConfiguredPublicUrl() {
         Fixture fixture = publicFixture();
         UUID ownerId = UUID.randomUUID();

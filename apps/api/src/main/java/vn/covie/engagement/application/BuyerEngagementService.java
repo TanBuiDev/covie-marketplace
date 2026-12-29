@@ -169,9 +169,10 @@ public class BuyerEngagementService {
                 JOIN merchant_profiles mp ON mp.id = ci.merchant_profile_id
                 LEFT JOIN LATERAL (
                   SELECT lv.price, lv.currency_code, v.id AS variant_id, ml.id AS location_id,
-                    ((ci.item_type <> 'SERVICE' or ml.service_enabled) and
-                      (lv.inventory_mode = 'UNTRACKED' or
-                       (lv.inventory_mode = 'TRACKED' and coalesce(ib.stock_on_hand - ib.reserved_quantity, 0) > 0))) AS has_offer
+                    (case when ci.item_type = 'SERVICE' then ml.service_enabled and lv.inventory_mode is null
+                                  when ci.item_type = 'PRODUCT' then coalesce(lv.inventory_mode = 'UNTRACKED' or
+                                    (lv.inventory_mode = 'TRACKED' and coalesce(ib.stock_on_hand - ib.reserved_quantity, 0) > 0), false)
+                                  else false end) AS has_offer
                   FROM variants v
                   JOIN location_variants lv ON lv.variant_id = v.id
                   JOIN merchant_locations ml ON ml.id = lv.merchant_location_id AND ml.merchant_profile_id = ci.merchant_profile_id

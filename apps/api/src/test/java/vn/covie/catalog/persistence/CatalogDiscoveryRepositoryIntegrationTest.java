@@ -158,13 +158,13 @@ class CatalogDiscoveryRepositoryIntegrationTest extends PostgresIntegrationTest 
     }
 
     @Test
-    void untrackedServiceAvailabilityRequiresEnabledServiceLocationNotInventoryBalance() {
+    void serviceWithoutInventoryModeRequiresEnabledServiceLocationNotInventoryBalance() {
         Fixture fixture = fixture();
         UUID serviceId = activeItem(fixture.merchantId(), CatalogItemType.SERVICE, ListingKind.STANDARD,
                 fixture.categoryId(), "Service");
         UUID variant = variants.saveAndFlush(VariantEntity.createDefault(UUID.randomUUID(), serviceId, "Default", NOW)).getId();
         offers.saveAndFlush(LocationVariantEntity.create(UUID.randomUUID(), fixture.nearLocationId(), variant,
-                70_000, "VND", true, InventoryMode.UNTRACKED, null, NOW));
+                70_000, "VND", true, null, null, NOW));
         var serviceQuery = new CatalogDiscoveryQuery(null, CatalogItemType.SERVICE, null, fixture.categoryId(),
                 10.8, 106.7, null, 5_000, false, false, null, null, CatalogSort.PRICE_ASC, 20, null);
         assertThat(discovery.find(serviceQuery, context(), null, NOW)).singleElement()
@@ -172,6 +172,15 @@ class CatalogDiscoveryRepositoryIntegrationTest extends PostgresIntegrationTest 
         jdbc.update("update merchant_locations set service_enabled=true where id=?", fixture.nearLocationId());
         assertThat(discovery.find(serviceQuery, context(), null, NOW)).singleElement()
                 .satisfies(row -> assertThat(row.inStock()).isTrue());
+        assertThat(merchantCatalog.selected(fixture.merchantId(), List.of(serviceId))).singleElement()
+                .satisfies(row -> assertThat(row.inStock()).isTrue());
+        // A malformed product with no stock mode is not an untracked product or a service.
+        jdbc.update("update location_variants set inventory_mode=null where variant_id=?", fixture.variantId());
+        assertThat(discovery.find(query(CatalogSort.PRICE_ASC, 5_000, fixture.categoryId()), context(), null, NOW))
+                .filteredOn(row -> row.itemId().equals(fixture.itemId())).singleElement()
+                .satisfies(row -> assertThat(row.inStock()).isFalse());
+        assertThat(merchantCatalog.selected(fixture.merchantId(), List.of(fixture.itemId()))).singleElement()
+                .satisfies(row -> assertThat(row.inStock()).isFalse());
     }
 
     @Test

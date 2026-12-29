@@ -95,9 +95,10 @@ public class NearbyController {
           select * from branches where (not :openNow or is_open) and (not :delivery or delivers)
         ), branch_offers as (
           select ci.id, ci.item_type::text kind, ci.name, lv.price, e.branch_id,
-            ((ci.item_type <> 'SERVICE' or e.service_enabled) and
-             (lv.inventory_mode = 'UNTRACKED' or
-              (lv.inventory_mode = 'TRACKED' and coalesce(ib.stock_on_hand - ib.reserved_quantity, 0) > 0))) in_stock
+            (case when ci.item_type = 'SERVICE' then e.service_enabled and lv.inventory_mode is null
+                                  when ci.item_type = 'PRODUCT' then coalesce(lv.inventory_mode = 'UNTRACKED' or
+                                    (lv.inventory_mode = 'TRACKED' and coalesce(ib.stock_on_hand - ib.reserved_quantity, 0) > 0), false)
+                                  else false end) in_stock
           from eligible e join location_variants lv on lv.merchant_location_id=e.branch_id
             and lv.deleted_at is null and lv.is_available
           join variants v on v.id=lv.variant_id and v.deleted_at is null and v.variant_status='ACTIVE'

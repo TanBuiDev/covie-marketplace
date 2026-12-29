@@ -193,9 +193,10 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
                 ), resolved as (
                     select distinct on (ci.id) ci.id as item_id, cl.id as location_id, cl.distance_meters,
                            lv.currency_code, lv.price as min_price, v.id as variant_id,
-                           ((ci.item_type <> 'SERVICE' or cl.service_enabled) and
-                              (lv.inventory_mode = 'UNTRACKED' or
-                               (lv.inventory_mode = 'TRACKED' and coalesce(ib.stock_on_hand - ib.reserved_quantity, 0) > 0))) as in_stock
+                           (case when ci.item_type = 'SERVICE' then cl.service_enabled and lv.inventory_mode is null
+                                  when ci.item_type = 'PRODUCT' then coalesce(lv.inventory_mode = 'UNTRACKED' or
+                                    (lv.inventory_mode = 'TRACKED' and coalesce(ib.stock_on_hand - ib.reserved_quantity, 0) > 0), false)
+                                  else false end) as in_stock
                     from catalog_items ci
                     join variants v on v.catalog_item_id = ci.id and v.variant_status = 'ACTIVE' and v.deleted_at is null
                     join location_variants lv on lv.variant_id = v.id and lv.deleted_at is null and lv.is_available
