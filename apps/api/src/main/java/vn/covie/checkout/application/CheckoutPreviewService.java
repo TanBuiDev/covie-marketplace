@@ -112,6 +112,8 @@ public class CheckoutPreviewService {
             if(!offer.getVariantId().equals(variant.getId())||!offer.getMerchantLocationId().equals(location.getId()))throw error(ErrorCode.CHECKOUT_ITEM_UNAVAILABLE,"Item unavailable.");
             if(!offer.isAvailable())throw error(ErrorCode.CHECKOUT_ITEM_UNAVAILABLE,"Item unavailable.");
             if(candidate.itemType()==CatalogItemType.SERVICE&&item.quantity()!=1)throw error(ErrorCode.CHECKOUT_ITEMS_INVALID,"Service quantity must be one.");
+            if(candidate.itemType()!=CatalogItemType.SERVICE && offer.getInventoryMode()==null)
+                throw error(ErrorCode.CHECKOUT_ITEM_UNAVAILABLE,"Inventory mode is unavailable for this product.");
             if(offer.getInventoryMode()==InventoryMode.TRACKED){trackedOfferIds.add(offer.getId());var balance=lockedBalances.get(offer.getId());if(balance==null)balance=balances.findById(offer.getId()).orElseThrow(()->error(ErrorCode.INSUFFICIENT_INVENTORY,"Insufficient inventory."));if(balance.availableQuantity()<item.quantity())throw error(ErrorCode.INSUFFICIENT_INVENTORY,"Insufficient inventory.");}
             subtotal=Math.addExact(subtotal,Math.multiplyExact(offer.getPrice(),item.quantity()));comparableItems.add(new CheckoutComparableItem(offer.getId(),item.quantity(),offer.getPrice(),true));
             revalidatedItems.add(new RevalidatedCheckoutItem(item,offer.getPrice(),snapshots.item(catalogItem,variant,offer)));

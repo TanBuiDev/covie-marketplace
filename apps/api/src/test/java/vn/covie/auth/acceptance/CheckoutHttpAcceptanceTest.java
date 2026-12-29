@@ -211,6 +211,22 @@ class CheckoutHttpAcceptanceTest extends AuthAcceptanceSupport {
         assertThat(jdbc.queryForObject("select count(*) from cart_items i join carts c on c.id=i.cart_id where c.user_id=? and c.cart_status='CHECKED_OUT'",Long.class,buyer.getId())).isZero();
     }
 
+    @Test void missingGoodsInventoryModeIsNotAvailabilityForCartOrDirectCheckout() throws Exception {
+        var buyer=activeUser("Missing product inventory buyer");
+        String bearer="Bearer "+issuer.issue(buyer.getId(),device()).accessToken().value();
+        UUID offer=offer();
+        var cart=addForBatch(bearer,offer,1);
+        jdbc.update("update location_variants set inventory_mode=null where id=?",offer);
+        mvc.perform(get("/api/v1/me/carts/"+cart.path("id").asText()).header("Authorization",bearer))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].available").value(false));
+        var request=mapper.writeValueAsString(java.util.Map.of("source",java.util.Map.of("type","DIRECT"),
+                "items",java.util.List.of(java.util.Map.of("locationVariantId",offer,"quantity",1)),
+                "fulfillmentMethod","PICKUP","paymentMethod","COD"));
+        mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer).contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.error.code").value("CHECKOUT_ITEM_UNAVAILABLE"));
+        assertThat(jdbc.queryForObject("select count(*) from checkout_sessions where user_id=?",Long.class,buyer.getId())).isZero();
+    }
+
     @Test void serviceCartRejectsQuantityChangesAndDuplicateAddsWithoutChangingLine() throws Exception {
         var buyer=activeUser("Service cart buyer");
         String bearer="Bearer "+issuer.issue(buyer.getId(),device()).accessToken().value();
@@ -218,6 +234,8 @@ class CheckoutHttpAcceptanceTest extends AuthAcceptanceSupport {
         UUID item=jdbc.queryForObject("select v.catalog_item_id from variants v join location_variants lv on lv.variant_id=v.id where lv.id=?",UUID.class,offer);
         jdbc.update("update categories set catalog_type='SERVICE' where id=(select primary_category_id from catalog_items where id=?)",item);
         jdbc.update("update catalog_items set item_type='SERVICE' where id=?",item);
+        jdbc.update("update location_variants set inventory_mode=null where id=?",offer);
+        jdbc.update("update merchant_locations set service_enabled=true where id=?",locationOf(offer));
         String body=mapper.writeValueAsString(java.util.Map.of("locationVariantId",offer,"quantity",1));
         mvc.perform(post("/api/v1/me/carts/items").header("Authorization",bearer)
                 .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("locationVariantId",offer,"quantity",2))))
@@ -225,11 +243,14 @@ class CheckoutHttpAcceptanceTest extends AuthAcceptanceSupport {
         assertThat(jdbc.queryForObject("select count(*) from carts where user_id=?",Long.class,buyer.getId())).isZero();
         var added=mvc.perform(post("/api/v1/me/carts/items").header("Authorization",bearer)
                 .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.cartType").value("SERVICE")).andReturn();
+                .andExpect(jsonPath("$.cartType").value("SERVICE")).andExpect(jsonPath("$.items[0].available").value(true)).andReturn();
         var cart=mapper.readTree(added.getResponse().getContentAsString());
         String path="/api/v1/me/carts/"+cart.path("id").asText();
         String itemPath=path+"/items/"+cart.path("items").get(0).path("id").asText();
         String etag=added.getResponse().getHeader("ETag");
+        jdbc.update("update merchant_locations set service_enabled=false where id=?",locationOf(offer));
+        mvc.perform(get(path).header("Authorization",bearer)).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].available").value(false));
+        jdbc.update("update merchant_locations set service_enabled=true where id=?",locationOf(offer));
         mvc.perform(post("/api/v1/me/carts/items").header("Authorization",bearer)
                 .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isUnprocessableEntity());
         mvc.perform(patch(itemPath).header("Authorization",bearer).header("If-Match",etag)
@@ -561,6 +582,7 @@ class CheckoutHttpAcceptanceTest extends AuthAcceptanceSupport {
         Timestamp now=Timestamp.from(Instant.now());
         jdbc.update("update categories set catalog_type='SERVICE' where id=(select primary_category_id from catalog_items where id=?)",item);
         jdbc.update("update catalog_items set item_type='SERVICE' where id=?",item);
+        jdbc.update("update location_variants set inventory_mode=null where id=?",offer);
         jdbc.update("update merchant_locations set service_enabled=true where id=?",location);
         jdbc.update("insert into delivery_coverages(id,merchant_location_id,coverage_type,radius_enabled,radius_meters,area_enabled,coverage_status,created_at,updated_at,version) values (?,?,'SERVICE_AREA',true,5000,false,'ACTIVE',?,?,0)",UUID.randomUUID(),location,now,now);
         jdbc.update("insert into user_addresses(id,user_id,label,recipient_name,phone,address_text,geo_point,pin_source,is_default,status,created_at,updated_at,version) values (?,?,'Home','Buyer','0900000001','Street',ST_GeogFromText('SRID=4326;POINT(106.705 10.805)'),'GPS',true,'ACTIVE',?,?,0)",address,buyer.getId(),now,now);
