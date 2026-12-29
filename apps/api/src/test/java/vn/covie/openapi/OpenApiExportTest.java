@@ -22,6 +22,12 @@ class OpenApiExportTest extends PostgresIntegrationTest {
         var document=objectMapper.readTree(mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
         var schemas=document.path("components").path("schemas");
+        for (String name : List.of("Watch", "FavoriteItemSummaryResponse", "ShoppingCard")) {
+            assertThat(schemas.path(name).path("properties").path("variantId").path("format").asText())
+                    .as(name + " variantId").isEqualTo("uuid");
+            assertThat(schemas.path(name).path("properties").path("locationId").path("format").asText())
+                    .as(name + " locationId").isEqualTo("uuid");
+        }
         for (String name : List.of("CatalogItemSummaryResponse", "PublicMerchantCatalogItemResponse", "NearbyHit")) {
             assertThat(schemas.path(name).path("properties").path("inStock").path("type").asText())
                     .as(name + " inStock").isEqualTo("boolean");

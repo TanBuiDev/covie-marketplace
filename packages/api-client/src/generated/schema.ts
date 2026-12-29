@@ -6219,6 +6219,8 @@ export interface components {
             /** @enum {string} */
             listingKind?: "STANDARD" | "RESALE";
             /** Format: uuid */
+            locationId?: string;
+            /** Format: uuid */
             merchantId?: string;
             merchantName?: string;
             merchantSlug?: string;
@@ -6227,6 +6229,8 @@ export interface components {
             priceFromVnd?: number;
             primaryImageUrl?: string;
             slug?: string;
+            /** Format: uuid */
+            variantId?: string;
         };
         FavoriteStatusResponse: {
             favoritedItemIds?: string[];
@@ -8630,6 +8634,8 @@ export interface components {
             /** Format: uuid */
             id?: string;
             inStock?: boolean;
+            /** Format: uuid */
+            locationId?: string;
             name?: string;
             /** Format: int64 */
             previousPrice?: number;
@@ -8640,6 +8646,8 @@ export interface components {
             /** Format: date-time */
             restockedAt?: string;
             unread?: boolean;
+            /** Format: uuid */
+            variantId?: string;
         };
     };
     responses: never;

@@ -18,4 +18,6 @@ public record FavoriteItemSummaryResponse(
         String currencyCode,
         String primaryImageUrl,
         boolean available,
-        Instant favoritedAt) {}
+        Instant favoritedAt,
+        UUID variantId,
+        UUID locationId) {}

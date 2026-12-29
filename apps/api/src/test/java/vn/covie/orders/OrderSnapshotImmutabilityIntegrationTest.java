@@ -477,11 +477,25 @@ class OrderSnapshotImmutabilityIntegrationTest extends PostgresIntegrationTest {
         var extraOffer = UUID.randomUUID();
         jdbc.update("insert into variants(id,catalog_item_id,variant_name,is_default,variant_status,sort_order,created_at,updated_at,version) values (?,?,'Secondary variant',false,'ACTIVE',1,now(),now(),0)", extraVariant,f.productItemId());
         jdbc.update("insert into location_variants(id,merchant_location_id,variant_id,price,currency_code,is_available,inventory_mode,created_at,updated_at,version) values (?,?,?,6000,'VND',true,'TRACKED',now(),now(),0)",extraOffer,f.locationId(),extraVariant);
-        // Ordinary listing keeps existing baseline and counts; no mismatched $6000 strike-through.
+        // Ordinary listing must keep the count and quote the actual buyable base variant,
+        // rather than advertise the cheaper sold-out variant or suppress its valid sale.
         var cheaper = discovery.discover(discoveryQuery(f),1).page();
         assertThat(cheaper.totalItems()).isEqualTo(1L);
-        assertThat(cheaper.items().getFirst().priceFrom().amount()).isEqualTo(6000);
-        assertThat(cheaper.items().getFirst().promotion()).isNull();
+        var actual = cheaper.items().getFirst();
+        assertThat(actual.inStock()).isTrue();
+        assertThat(actual.priceFrom()).isEqualTo(card.priceFrom());
+        assertThat(actual.variantId()).isEqualTo(card.variantId());
+        assertThat(actual.locationId()).isEqualTo(card.locationId());
+        assertThat(actual.promotion().promotionalPrice()).isEqualTo(card.promotion().promotionalPrice());
+        var merchantCard=merchantCatalog.selectedWithPromotions(f.merchantId(),List.of(f.productItemId())).getFirst();
+        assertThat(merchantCard.priceFrom()).isEqualTo(card.priceFrom());
+        assertThat(merchantCard.variantId()).isEqualTo(card.variantId());
+        assertThat(merchantCard.promotion().promotionalPrice()).isEqualTo(card.promotion().promotionalPrice());
+        var recent=shopping.recentItems(List.of(f.productItemId())).getFirst();
+        assertThat(recent.priceFrom()).isEqualTo(card.priceFrom());
+        assertThat(recent.variantId()).isEqualTo(card.variantId());
+        assertThat(recent.locationId()).isEqualTo(card.locationId());
+        assertThat(recent.promotion().promotionalPrice()).isEqualTo(card.promotion().promotionalPrice());
         // Out of stock cheaper variant is not a card price or a discounted quote.
         var detail = catalogDetails.get(f.productItemId(), f.locationId(), null, null, null);
         var first = detail.variants().stream().filter(v->v.id().equals(f.productVariantId())).findFirst().orElseThrow();

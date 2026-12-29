@@ -89,7 +89,19 @@ class BuyerEngagementIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isOk());
         http.perform(get("/api/v1/me/favorites/items").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
                 .andExpect(jsonPath("$.items[0].priceFromVnd").value(25000))
-                .andExpect(jsonPath("$.items[0].available").value(true));
+                .andExpect(jsonPath("$.items[0].available").value(true))
+                .andExpect(jsonPath("$.items[0].variantId").value(baseVariant.toString()))
+                .andExpect(jsonPath("$.items[0].locationId").value(near.toString()));
+        http.perform(put("/api/v1/me/follows/merchants/{id}",shop).header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(status().isOk());
+        http.perform(get("/api/v1/me/shopping/feed").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(jsonPath("$[0].priceFrom.amount").value(25000))
+                .andExpect(jsonPath("$[0].variantId").value(baseVariant.toString()))
+                .andExpect(jsonPath("$[0].locationId").value(near.toString()));
+        http.perform(get("/api/v1/me/shopping/watches").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(jsonPath("$[0].price").value(25000))
+                .andExpect(jsonPath("$[0].variantId").value(baseVariant.toString()))
+                .andExpect(jsonPath("$[0].locationId").value(near.toString()));
 
         jdbc.update("update location_variants set inventory_mode='TRACKED' where variant_id=?",baseVariant);
         UUID far=createLocation(shop);
@@ -99,13 +111,32 @@ class BuyerEngagementIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$[0].branchId").value(far.toString()))
                 .andExpect(jsonPath("$[0].price").value(40000)).andExpect(jsonPath("$[0].inStock").value(true));
 
+        http.perform(get("/api/v1/me/shopping/feed").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(jsonPath("$[0].priceFrom.amount").value(40000))
+                .andExpect(jsonPath("$[0].variantId").value(baseVariant.toString()))
+                .andExpect(jsonPath("$[0].locationId").value(far.toString()));
+        http.perform(get("/api/v1/me/shopping/watches").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(jsonPath("$[0].price").value(40000))
+                .andExpect(jsonPath("$[0].locationId").value(far.toString()));
         jdbc.update("update location_variants set is_available=false where merchant_location_id=?",far);
         http.perform(get(url).param("q","Availability test item")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].branchId").value(near.toString()))
                 .andExpect(jsonPath("$[0].price").value(5000)).andExpect(jsonPath("$[0].inStock").value(false));
         http.perform(get("/api/v1/me/favorites/items").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
                 .andExpect(jsonPath("$.items[0].priceFromVnd").value(5000))
-                .andExpect(jsonPath("$.items[0].available").value(false));
+                .andExpect(jsonPath("$.items[0].available").value(false))
+                .andExpect(jsonPath("$.items[0].variantId").value(cheapVariant.toString()))
+                .andExpect(jsonPath("$.items[0].locationId").value(near.toString()));
+        http.perform(get("/api/v1/me/shopping/feed").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(jsonPath("$[0].priceFrom.amount").value(5000))
+                .andExpect(jsonPath("$[0].inStock").value(false))
+                .andExpect(jsonPath("$[0].variantId").value(cheapVariant.toString()))
+                .andExpect(jsonPath("$[0].locationId").value(near.toString()));
+        jdbc.update("update location_variants set is_available=false where merchant_location_id=?",near);
+        http.perform(get("/api/v1/me/favorites/items").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(jsonPath("$.items[0].available").value(false))
+                .andExpect(jsonPath("$.items[0].variantId").doesNotExist())
+                .andExpect(jsonPath("$.items[0].locationId").doesNotExist());
     }
 
     @Autowired vn.covie.engagement.api.ShoppingController shopping;

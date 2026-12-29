@@ -37,7 +37,7 @@ public class ShoppingController {
         }
     }
     public record Watch(UUID id, String name, long price, Long previousPrice, boolean inStock,
-            Instant priceChangedAt, Instant restockedAt, boolean unread) {}
+            Instant priceChangedAt, Instant restockedAt, boolean unread, UUID variantId, UUID locationId) {}
 
     private static final String VISIBLE = vn.covie.engagement.application.ShoppingOfferSql.CTE + """
             , visible as (
@@ -65,10 +65,11 @@ public class ShoppingController {
                 rs.getString("slug"), rs.getString("item_type"), rs.getString("listing_kind"),
                 new ShopRef(rs.getObject("merchant_id", UUID.class), rs.getString("merchant_name"), rs.getString("merchant_slug")),
                 new Money(rs.getLong("price"), "VND"), rs.getObject("image_id", UUID.class),
-                rs.getTimestamp("created_at").toInstant(), rs.getBoolean("in_stock"), rs.getString("reason")));
+                rs.getTimestamp("created_at").toInstant(), rs.getBoolean("in_stock"), rs.getString("reason"),
+                rs.getObject("variant_id", UUID.class), rs.getObject("location_id", UUID.class), null));
         if(deals==null || cards.isEmpty())return cards;
         var candidates=cards.stream().filter(ShoppingCard::inStock).map(c ->
-            new vn.covie.promotions.application.DealService.SummaryCandidate(c.id,c.merchant.id,null,c.priceFrom)).toList();
+            new vn.covie.promotions.application.DealService.SummaryCandidate(c.id,c.merchant.id,c.locationId,c.priceFrom)).toList();
         java.util.Map<UUID,vn.covie.promotions.application.DealService.ListingPromotion> promos=new java.util.HashMap<>();
         for(int i=0;i<candidates.size();i+=50)
             promos.putAll(deals.listingPromotions(candidates.subList(i,Math.min(i+50,candidates.size()))));
@@ -139,7 +140,7 @@ public class ShoppingController {
     @GetMapping("/me/shopping/watches")
     public List<Watch> watches() {
         return jdbc.query(VISIBLE + """
-            select v.id,v.name,v.price,f.previous_price,v.in_stock,f.price_changed_at,f.restocked_at,
+            select v.id,v.name,v.price,f.previous_price,v.in_stock,f.price_changed_at,f.restocked_at,v.variant_id,v.location_id,
               greatest(f.price_changed_at,case when v.in_stock then f.restocked_at end)
                 > coalesce(f.watch_read_at,'-infinity') unread
             from buyer_product_favorites f join visible v on f.catalog_item_id=v.id
@@ -149,7 +150,7 @@ public class ShoppingController {
                 rs.getObject("previous_price", Long.class), rs.getBoolean("in_stock"),
                 rs.getTimestamp("price_changed_at")==null?null:rs.getTimestamp("price_changed_at").toInstant(),
                 rs.getTimestamp("restocked_at")==null?null:rs.getTimestamp("restocked_at").toInstant(),
-                rs.getBoolean("unread")));
+                rs.getBoolean("unread"),rs.getObject("variant_id",UUID.class),rs.getObject("location_id",UUID.class)));
     }
 
     @PostMapping("/me/shopping/watches/{id}/read")

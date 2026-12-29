@@ -160,7 +160,7 @@ public class BuyerEngagementService {
                   mp.slug AS merchant_slug,
                   offer.price AS price_from_vnd,
                   offer.currency_code,
-                  offer.has_offer,
+                  offer.has_offer, offer.variant_id, offer.location_id,
                   media.id AS primary_media_id,
                   media.storage_key AS primary_media_storage_key,
                   f.created_at AS favorited_at
@@ -168,7 +168,7 @@ public class BuyerEngagementService {
                 JOIN catalog_items ci ON ci.id = f.catalog_item_id
                 JOIN merchant_profiles mp ON mp.id = ci.merchant_profile_id
                 LEFT JOIN LATERAL (
-                  SELECT lv.price, lv.currency_code,
+                  SELECT lv.price, lv.currency_code, v.id AS variant_id, ml.id AS location_id,
                     ((ci.item_type <> 'SERVICE' or ml.service_enabled) and
                       (lv.inventory_mode = 'UNTRACKED' or
                        (lv.inventory_mode = 'TRACKED' and coalesce(ib.stock_on_hand - ib.reserved_quantity, 0) > 0))) AS has_offer
@@ -227,7 +227,8 @@ public class BuyerEngagementService {
                             rs.getString("currency_code") != null ? rs.getString("currency_code") : "VND",
                             mediaId == null ? null : "/api/v1/catalog/items/" + rs.getString("item_id") + "/images/" + mediaId,
                             hasOffer,
-                            rs.getTimestamp("favorited_at").toInstant());
+                            rs.getTimestamp("favorited_at").toInstant(),
+                            rs.getObject("variant_id", UUID.class), rs.getObject("location_id", UUID.class));
                 });
 
         return new PagedFavoritesResponse(items, safePage, safeSize, total, (long) (safePage + 1) * safeSize < total);
