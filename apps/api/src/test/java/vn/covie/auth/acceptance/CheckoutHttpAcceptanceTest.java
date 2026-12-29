@@ -794,7 +794,7 @@ class CheckoutHttpAcceptanceTest extends AuthAcceptanceSupport {
                 .content(mapper.writeValueAsString(java.util.Map.of("checkoutToken",futureToken)))).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("CHECKOUT_CHANGED"));
         var changed=mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer).contentType(MediaType.APPLICATION_JSON).content(req.toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(30000)).andReturn();
-        jdbc.update("update need_responses set response_status='WITHDRAWN',version=version+1 where id=?",response);
+        jdbc.update("update need_responses set response_status='WITHDRAWN',updated_at=now(),withdrawn_at=now(),version=version+1 where id=?",response);
         String updated=mapper.readTree(changed.getResponse().getContentAsString()).path("checkoutToken").asText();
         mvc.perform(post("/api/v1/checkouts/commit").header("Authorization",bearer).header("Idempotency-Key",UUID.randomUUID().toString()).contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(java.util.Map.of("checkoutToken",updated)))).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("CHECKOUT_CHANGED"));
