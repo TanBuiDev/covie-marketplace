@@ -7,7 +7,7 @@ const src=new URL('../../src/',import.meta.url),req=createRequire(import.meta.ur
 const get = p=>readFileSync(new URL(p,src),'utf8');
 const u=new URL('lib/catalog-purchasing.ts',src), f=fileURLToPath(u), compiled=new Module(f);
 compiled._compile(ts.transpileModule(get('lib/catalog-purchasing.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f);
-const {isCatalogOfferBuyable,catalogQuantityLimit,clampCatalogQuantity,MAX_UNTRACKED_SELECTION}=compiled.exports;
+const {isCatalogOfferBuyable,catalogQuantityLimit,clampCatalogQuantity,MAX_UNTRACKED_SELECTION,explicitPdpLinkIssue}=compiled.exports;
 const offer={locationVariantId:'offer',available:true,price:{amount:17000,currency:'VND'},stockQuantity:7};
 
 test('actual positive tracked stock supports bounded quantity; no item identity override',()=>{
@@ -74,4 +74,17 @@ test('nearby search and map show explicit unavailable states but maintain detail
    assert.equal(url,kind==='SHOP'?'/sellers/m':'/products/p?location=b');
  }
  for(const file of ['EnterpriseHeader','Nearby'])assert.match(get('components/enterprise/'+file+'.tsx'),/hitAvailabilityLabel\(/);
+});
+
+test('explicit PDP link notices protect requested variant and exact branch',()=>{
+ const plain={id:'plain',name:'Bánh quế thường',offer:{...offer,stockQuantity:2}};
+ const cream={id:'cream',name:'Bánh quế kem',offer:{...offer,stockQuantity:0}};
+ assert.deepEqual(explicitPdpLinkIssue([plain,cream],plain,'cream','loc-a','loc-a'),{kind:'variant',requestedName:'Bánh quế kem',suggestedName:'Bánh quế thường',requiresChoice:true});
+ assert.equal(explicitPdpLinkIssue([plain,cream],plain,'cream','loc-a','loc-a',true),null);
+ assert.equal(explicitPdpLinkIssue([plain,cream],plain,'PLAIN','loc-a','LOC-A'),null);
+ assert.equal(explicitPdpLinkIssue([plain,cream],plain),null);
+ assert.deepEqual(explicitPdpLinkIssue([plain,cream],plain,'deleted','loc-a','loc-a'),{kind:'variant',requestedName:undefined,suggestedName:'Bánh quế thường',requiresChoice:true});
+ assert.deepEqual(explicitPdpLinkIssue([cream],cream,'cream','loc-a','loc-a'),{kind:'variant',requestedName:'Bánh quế kem',suggestedName:undefined,requiresChoice:false});
+ assert.deepEqual(explicitPdpLinkIssue([plain],plain,'plain','loc-a','loc-b',true),{kind:'location'});
+ assert.deepEqual(explicitPdpLinkIssue([plain],plain,'plain','loc-a',undefined),{kind:'location'});
 });

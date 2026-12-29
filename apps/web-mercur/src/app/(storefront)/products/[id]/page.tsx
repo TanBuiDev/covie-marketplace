@@ -15,7 +15,7 @@ export async function generateMetadata({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
   const [{ id }, sp, area] = await Promise.all([params, searchParams, getActiveAreaFromCookies()]);
-  const detail = await fetchCatalogItemDetailResult(id, area.lat, area.lng, typeof sp.location === 'string' ? sp.location : undefined);
+  const detail = await fetchCatalogItemDetailResult(id, area.lat, area.lng, Array.isArray(sp.location) ? sp.location[0] : sp.location);
   const item = detail.ok ? detail.data : null;
   return {
     title: item?.name || 'Chi tiết mặt hàng',
@@ -36,9 +36,10 @@ export default async function ProductDetailPage({
   const { id } = await params;
   const sp = await searchParams;
   const variantParam = Array.isArray(sp.variant) ? sp.variant[0] : sp.variant;
+  const locationParam = Array.isArray(sp.location) ? sp.location[0] : sp.location;
 
   const activeArea = await getActiveAreaFromCookies();
-  const detail = await fetchCatalogItemDetailResult(id, activeArea.lat, activeArea.lng, typeof sp.location === 'string' ? sp.location : undefined);
+  const detail = await fetchCatalogItemDetailResult(id, activeArea.lat, activeArea.lng, locationParam);
   if (!detail.ok) {
     if (detail.failure.kind === 'not-found') notFound();
     return <CatalogRecoveryPage title="Tạm thời chưa tải được sản phẩm" failure={detail.failure} />;
@@ -52,6 +53,8 @@ export default async function ProductDetailPage({
 
   return (
     <ProductDetailClient
+      key={JSON.stringify([item.id, locationParam ?? '', variantParam ?? ''])}
+      requestedLocationId={locationParam}
       item={item}
       descriptionFacts={getCatalogDescriptionFacts(item)}
       reviews={reviews}

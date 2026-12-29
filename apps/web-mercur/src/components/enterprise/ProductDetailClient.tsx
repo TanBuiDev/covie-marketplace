@@ -6,6 +6,7 @@ import {SlotPicker} from "@/components/appointments/booking"
 import React, { useCallback,useEffect, useId, useMemo, useState } from 'react';
 
 import {
+  AlertTriangle,
   CalendarClock,
   Check,
   CheckCircle2,
@@ -48,7 +49,7 @@ import { EnterpriseProductCard } from './EnterpriseProductCard';
 import { useStorefront } from './StorefrontContext';
 import {saveServicePreference} from '@/lib/service-preference';
 import { useCatalogPromotion } from '@/lib/use-catalog-promotion';
-import { catalogQuantityLimit, isCatalogOfferBuyable, clampCatalogQuantity } from '@/lib/catalog-purchasing';
+import { catalogQuantityLimit, isCatalogOfferBuyable, clampCatalogQuantity, matchesCatalogId, explicitPdpLinkIssue } from '@/lib/catalog-purchasing';
 import { CATALOG_UNAVAILABLE_IMAGE } from '@/lib/catalog-media-policy';
 
 import type { CatalogDescriptionFacts } from '@/lib/covie/catalog-description-facts';
@@ -61,6 +62,7 @@ interface ProductDetailClientProps {
   relatedItems: ShoppingCard[];
   ratingsByItemId: Record<string, ItemRatingSummary>;
   initialVariantId?: string;
+  requestedLocationId?: string;
 }
 
 export function ProductDetailClient({
@@ -69,7 +71,8 @@ export function ProductDetailClient({
   reviews,
   relatedItems,
   ratingsByItemId,
-  initialVariantId
+  initialVariantId,
+  requestedLocationId
 }: ProductDetailClientProps) {
   const {
     user,
@@ -82,6 +85,7 @@ export function ProductDetailClient({
     toggleFavorite
   } = useStorefront();
   const variantGroupLabelId = useId();
+  const selectionNoticeId = useId();
   const [justAddedPrimary, setJustAddedPrimary] = useState(false);
   const [togglingFav, setTogglingFav] = useState(false);
 
@@ -111,13 +115,14 @@ export function ProductDetailClient({
 
   const initialVariant = useMemo(() => {
     if (initialVariantId) {
-      const matched = orderedVariants.find(v => v.id === initialVariantId && canInspect(v));
+      const matched = orderedVariants.find(v => matchesCatalogId(v.id, initialVariantId) && canInspect(v));
       if (matched) return matched;
     }
     return orderedVariants.find(canInspect) || orderedVariants[0] || null;
   }, [initialVariantId, orderedVariants, canInspect]);
 
   const [selectedVariantId, setSelectedVariantId] = useState<string>(initialVariant?.id || '');
+  const [manuallySelectedVariant, setManuallySelectedVariant] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [openAccordion, setOpenAccordion] = useState<string>('specs');
 
@@ -134,7 +139,17 @@ export function ProductDetailClient({
           .filter(Boolean)
       : [primaryImg];
 
-  const canBuy = isCatalogOfferBuyable(selectedVariant?.offer);
+  const explicitLinkIssue = explicitPdpLinkIssue(orderedVariants, selectedVariant, initialVariantId,
+    requestedLocationId, item.resolvedLocation?.id, manuallySelectedVariant);
+  const locationMismatch = explicitLinkIssue?.kind === 'location';
+  const requiresVariantChoice = explicitLinkIssue?.kind === 'variant' && explicitLinkIssue.requiresChoice;
+  const canBuy = !locationMismatch && isCatalogOfferBuyable(selectedVariant?.offer);
+  const selectVariantManually = (id: string) => {
+    if (!orderedVariants.some(v => v.id === id && canInspect(v))) return;
+    setSelectedVariantId(id);
+    setManuallySelectedVariant(true);
+    setJustAddedPrimary(false);
+  };
   const maxQuantity = catalogQuantityLimit(selectedVariant?.offer);
   const effectiveQuantity = clampCatalogQuantity(quantity, maxQuantity);
 
@@ -152,7 +167,7 @@ export function ProductDetailClient({
 
   const handleAddPrimary = async () => {
     const locVarId = selectedVariant?.offer?.locationVariantId;
-    if (!locVarId || !canBuy || (!isService && effectiveQuantity < 1) || (isService && required && !start)) return;
+    if (!locVarId || !canBuy || requiresVariantChoice || (!isService && effectiveQuantity < 1) || (isService && required && !start)) return;
     const label = selectedVariant?.name ? `${item.name} (${selectedVariant.name})` : item.name;
     const ok = await addToCart(locVarId, isService ? 1 : effectiveQuantity, label);
     if (ok) {
@@ -171,11 +186,11 @@ export function ProductDetailClient({
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
       e.preventDefault();
       const nextIdx = availableIndices[(curPos + 1) % availableIndices.length];
-      setSelectedVariantId(orderedVariants[nextIdx].id);
+      selectVariantManually(orderedVariants[nextIdx].id);
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
       e.preventDefault();
       const prevIdx = availableIndices[(curPos - 1 + availableIndices.length) % availableIndices.length];
-      setSelectedVariantId(orderedVariants[prevIdx].id);
+      selectVariantManually(orderedVariants[prevIdx].id);
     }
   };
 
@@ -239,7 +254,7 @@ export function ProductDetailClient({
           )}
         </div>
         {/* 2. Sticky Buybox Card (2nd on mobile right under image, sticky right col on desktop) */}
-        <aside className="order-2 lg:sticky lg:top-[132px] lg:col-span-5 lg:row-span-2">
+        <aside className="order-2 min-w-0 lg:sticky lg:top-[132px] lg:col-span-5 lg:row-span-2">
           <div className="rounded-[22px] border border-[#DEDAD1] bg-white p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <span
@@ -267,7 +282,7 @@ export function ProductDetailClient({
                     ? isResale
                       ? 'Còn hàng'
                       : 'Sẵn sàng tại chi nhánh'
-                    : isService ? 'Tạm ngưng nhận dịch vụ' : 'Tạm hết hàng'}
+                    : locationMismatch ? 'Không xác minh được chi nhánh' : isService ? 'Tạm ngưng nhận dịch vụ' : 'Tạm hết hàng'}
                 </span>
               )}
             </div>
@@ -319,9 +334,23 @@ export function ProductDetailClient({
                     Tiết kiệm {formatVnd(selectedPromotion.saving)} cho 1 sản phẩm · Ưu đãi tự động áp dụng khi thanh toán
                   </p>
                 </>
-              ) : formatVnd(activePrice)}
+              ) : locationMismatch ? "Chưa xác minh được giá" : formatVnd(activePrice)}
             </div>
 
+            {explicitLinkIssue && (
+              <div id={selectionNoticeId} role="status" data-testid="pdp-explicit-selection-notice"
+                className="mt-4 flex min-w-0 items-start gap-2 rounded-xl border border-[var(--covie-border-subtle)] bg-[var(--covie-status-pending-bg)] p-3 text-[13px] leading-relaxed text-[var(--covie-status-pending-ink)]">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <div className="min-w-0 break-words">
+                  {explicitLinkIssue.kind === 'location' ? (
+                    <>Không xác minh được chi nhánh trong liên kết.{item.resolvedLocation?.name ? <> Trang hiện hiển thị <strong>{item.resolvedLocation.name}</strong>.</> : null} Không thể đặt hàng theo chi nhánh này. Hãy chọn lại từ danh mục.</>
+                  ) : (
+                    <><strong>{explicitLinkIssue.requestedName ? `Phiên bản “${explicitLinkIssue.requestedName}”` : 'Phiên bản trong liên kết'}</strong> hiện không khả dụng.
+                    {explicitLinkIssue.suggestedName ? <> Đang hiển thị phiên bản <strong>{explicitLinkIssue.suggestedName}</strong>. Hãy chọn phiên bản đang bán để xác nhận trước khi thêm vào giỏ.</> : <> Chưa có phiên bản nào khả dụng tại chi nhánh này.</>}</>
+                  )}
+                </div>
+              </div>
+            )}
             {/* Semantic Radiogroup Variant / Package Selector */}
             {orderedVariants.length > 0 && (
               <div className="mt-5">
@@ -334,6 +363,7 @@ export function ProductDetailClient({
                 <div
                   role="radiogroup"
                   aria-labelledby={variantGroupLabelId}
+                  aria-describedby={explicitLinkIssue ? selectionNoticeId : undefined}
                   className="space-y-2"
                 >
                   {orderedVariants.map((variant, idx) => {
@@ -347,7 +377,7 @@ export function ProductDetailClient({
                         role="radio"
                         aria-checked={isSelected}
                         disabled={!isAvail}
-                        onClick={() => setSelectedVariantId(variant.id)}
+                        onClick={() => selectVariantManually(variant.id)}
                         onKeyDown={e => handleVariantKeyDown(e, idx)}
                         data-testid={`variant-option-${idx}`}
                         className={`flex min-h-[52px] w-full items-center justify-between rounded-xl px-4 py-3.5 text-left transition-colors duration-150 ${
@@ -374,7 +404,7 @@ export function ProductDetailClient({
               </div>
             )}
 
-{isService&&item.resolvedLocation?.id&&<div className="mt-5">
+{isService&&!locationMismatch&&item.resolvedLocation?.id&&<div className="mt-5">
  <SlotPicker key={item.resolvedLocation.id} location={item.resolvedLocation.id} onChange={selectSlot}/>
  <p className="mt-2 text-xs text-stone-600">Chỗ chỉ được giữ khi đặt đơn thành công. Cửa hàng sẽ xác nhận lịch trên đơn.</p>
  </div>}
@@ -405,14 +435,14 @@ export function ProductDetailClient({
             )}
 
             {/* Stackzero-adapted QuantityInput (products/resale) + CoVie Emerald Primary CTA (5.48:1 AA) */}
-            <div className="mt-5 flex items-center gap-3">
+            <div className={isService ? "mt-5 flex items-center gap-3" : "mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:flex lg:grid xl:flex"}>
               {!isService && (
                 <QuantityInput
                   key={selectedVariant?.id}
                   quantity={effectiveQuantity}
                   min={1}
                   max={maxQuantity}
-                  disabled={!canBuy || isMutatingCart}
+                  disabled={!canBuy || isMutatingCart || requiresVariantChoice}
                   onChange={setQuantity}
                   itemLabel={item.name}
                 />
@@ -420,10 +450,11 @@ export function ProductDetailClient({
 
               <button
                 type="button"
-                disabled={isMutatingCart || !canBuy || (!isService && effectiveQuantity < 1) || (isService && required&&!start)}
+                disabled={isMutatingCart || !canBuy || requiresVariantChoice || (!isService && effectiveQuantity < 1) || (isService && required&&!start)}
                 onClick={handleAddPrimary}
                 data-testid="pdp-add-to-cart"
-                className={`covie-btn-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#EBE9E3] disabled:text-[#62685F] ${
+                aria-describedby={explicitLinkIssue ? selectionNoticeId : undefined}
+                className={`covie-btn-primary flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3 sm:px-6 ${isService ? "" : "order-3 col-span-2 w-full sm:order-none sm:w-auto lg:order-3 lg:w-full xl:order-none xl:w-auto"} text-[15px] font-semibold text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#EBE9E3] disabled:text-[#62685F] ${
                   justAddedPrimary ? 'bg-[#065F46]' : 'bg-[#047857] hover:bg-[#065F46] active:bg-[#064E3B]'
                 }`}
               >
@@ -447,6 +478,10 @@ export function ProductDetailClient({
                       ? isService
                         ? 'Đã thêm dịch vụ vào giỏ'
                         : 'Đã thêm vào giỏ'
+                      : locationMismatch
+                        ? 'Không khả dụng'
+                      : requiresVariantChoice
+                        ? 'Chọn lại'
                       : !canBuy
                         ? isService ? 'Tạm ngưng nhận dịch vụ' : 'Tạm hết hàng'
                         : isService
@@ -466,7 +501,7 @@ export function ProductDetailClient({
                 aria-label={favorited ? `Bỏ yêu thích ${item.name}` : `Lưu ${item.name} vào yêu thích`}
                 aria-pressed={favorited}
                 data-testid="pdp-favorite-btn"
-                className={`inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-[14px] font-semibold transition-colors duration-150 ${
+                className={`inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border px-4 ${isService ? "" : "order-2 justify-self-end sm:order-none lg:order-2 xl:order-none"} text-[14px] font-semibold transition-colors duration-150 ${
                   favorited
                     ? 'border-[#F2B8B5] bg-[#FCEBE7] text-[#942F28]'
                     : 'border-[#DEDAD1] bg-white text-[#252824] hover:border-[#047857] hover:text-[#047857]'
