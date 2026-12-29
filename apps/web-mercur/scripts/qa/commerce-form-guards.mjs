@@ -92,7 +92,7 @@ if (process.argv.includes('--fixture')) {
             await held;
             if(change==='stale-error')return route.fulfill({status:422,json:{message:'Obsolete fixture error'}}).catch(()=>{});
           }
-          return route.fulfill({json:{checkoutToken:'fixture-quote-'+n,expiresAt:new Date(Date.now()+60000).toISOString(),currency:'VND',total:22000,knownTotal:22000,subtotal:20000,shippingFee:2000,fulfillmentMethod:body.fulfillmentMethod,items:[{locationVariantId:'v-a',quantity:1,unitPrice:20000,lineTotal:20000}]}}).catch(()=>{});
+          return route.fulfill({json:{checkoutToken:'fixture-quote-'+n,expiresAt:new Date(Date.now()+60000).toISOString(),currency:'VND',total:body.fulfillmentMethod==="PICKUP"?20000:22000,knownTotal:body.fulfillmentMethod==="PICKUP"?20000:22000,subtotal:20000,shippingFee:body.fulfillmentMethod==="PICKUP"?0:2000,fulfillmentMethod:body.fulfillmentMethod,items:[{locationVariantId:'v-a',quantity:1,unitPrice:20000,lineTotal:20000}]}}).catch(()=>{});
         });
         await page.goto(origin+'/checkout',{waitUntil:'domcontentloaded',timeout:120000});
         const commit=page.getByTestId('checkout-commit-btn');
@@ -158,7 +158,7 @@ if (process.argv.includes('--fixture')) {
       await expect.poll(()=>commit?.checkoutToken).toBe('need-quote');
     });
     await run('Responsive layout and no false order success',async(page,expect)=>{
-      await page.route('**/api/v1/checkouts/preview',route=>route.fulfill({json:{checkoutToken:'layout-quote',expiresAt:new Date(Date.now()+60000).toISOString(),currency:'VND',subtotal:20000,knownTotal:20000,total:null,shippingFee:null,fulfillmentMethod:'SELLER_DELIVERY'}}));
+      await page.route('**/api/v1/checkouts/preview',route=>route.fulfill({json:{checkoutToken:'layout-quote',expiresAt:new Date(Date.now()+60000).toISOString(),currency:'VND',subtotal:20000,knownTotal:20000,fulfillmentMethod:'SELLER_DELIVERY'}}));
       for(const w of [320,390,768,1490]){
         await page.setViewportSize({width:w,height:900});
         for(const scheme of ['light','dark']){
@@ -185,7 +185,7 @@ if (process.argv.includes('--fixture')) {
       await page.route('**/api/v1/checkouts/batch/commit',route=>{postCount++;key=route.request().headers()['idempotency-key'];return route.abort()});
       const ids=['order-one','order-two'];
       await page.route('**/api/v1/checkouts/batch/result',route=>{resultCount++;assert.equal(route.request().headers()['idempotency-key'],key);return resultCount===1?route.fulfill({status:202,json:{}}):route.fulfill({json:{orders:ids.map((id,i)=>({id,cartId:i===0?'cart-a':'cart-b'}))}})});
-      for(const [i,id] of ids.entries())await page.route('**/api/v1/orders/'+id,route=>route.fulfill({json:{id,orderCode:'CV'+i,type:'PRODUCT',status:'PENDING_CONFIRMATION',merchant:{name:'Shop '+i},pricing:{subtotal:20000,knownTotal:20000,totalAmount:i?null:20000},fulfillment:{productMethod:'SELLER_DELIVERY'},paymentMethod:'COD'}}));
+      for(const [i,id] of ids.entries())await page.route('**/api/v1/orders/'+id,route=>route.fulfill({json:{id,orderCode:'CV'+i,type:'PRODUCT',status:'PENDING_CONFIRMATION',merchant:{name:'Shop '+i},pricing:{subtotal:20000,knownTotal:20000,...(i?{shippingFeeType:"NEGOTIATED"}:{totalAmount:20000,shippingFeeType:"FIXED"})},fulfillment:{productMethod:'SELLER_DELIVERY'},paymentMethod:'COD'}}));
       await page.goto(origin+'/checkout',{waitUntil:'domcontentloaded',timeout:120000});
       await expect(page.getByTestId('checkout-commit-btn')).toBeEnabled({timeout:120000});
       await page.getByTestId('checkout-commit-btn').click();
@@ -195,6 +195,41 @@ if (process.argv.includes('--fixture')) {
       assert.equal(postCount,1);assert.ok(resultCount>=2);
       await page.reload();await expect(page.getByTestId('checkout-success-summary')).toHaveCount(2);
       assert.equal(postCount,1);
+    });
+
+    await run('Definitive group rollback requotes same cart and locks address during flush',async(page,expect)=>{
+      let previewCount=0,attemptCount=0,resultReads=0,commitBody;
+      let release;
+      const held=new Promise(r=>release=r);
+      let holdNext=false,draftWriting=false,snapshot={revision:null,draft:null};
+      await page.route('**/api/v1/me/checkout-drafts/*',async route=>{
+        if(route.request().method()==='GET')return route.fulfill({json:snapshot});
+        if(route.request().method()==='PUT'){
+          if(holdNext){draftWriting=true;holdNext=false;await held;}
+          snapshot={revision:'fixture-revision',draft:route.request().postDataJSON().draft};return route.fulfill({json:snapshot});
+        }
+        return route.fulfill({status:204});
+      });
+      await page.route('**/api/v1/checkouts/preview',route=>{previewCount++;return route.fulfill({json:{checkoutToken:'revision-'+previewCount,expiresAt:new Date(Date.now()+60000).toISOString(),currency:'VND',subtotal:20000,knownTotal:20000,total:20000,shippingFee:0,fulfillmentMethod:'SELLER_DELIVERY'}})});
+      await page.route('**/api/v1/checkouts/batch/result',route=>{resultReads++;return route.fulfill({status:404,json:{}})});
+      await page.route('**/api/v1/checkouts/batch/commit',route=>{attemptCount++;commitBody=route.request().postDataJSON();return route.fulfill({status:409,json:{error:{code:'CHECKOUT_CHANGED',message:'Fixture group price changed',details:{cartId:'cart-a',groupIndex:0}}}})});
+      await page.goto(origin+'/checkout',{waitUntil:'domcontentloaded',timeout:120000});
+      const submit=page.getByTestId('checkout-commit-btn');
+      await expect(submit).toBeEnabled({timeout:120000});
+      await page.waitForTimeout(400);
+      holdNext=true;
+      await page.getByLabel('Ghi chú cho cửa hàng (không bắt buộc)').fill('Fixture note');
+      await submit.click();
+      try{
+        await expect.poll(()=>draftWriting).toBe(true);
+        await expect(page.getByRole('button',{name:'Thay đổi địa chỉ'})).toBeDisabled();
+        assert.equal(attemptCount,0);
+      }finally{release()}
+      await expect.poll(()=>attemptCount).toBe(1);
+      assert.equal(commitBody.groups[0].buyerNote,'Fixture note');
+      await expect(page.locator('[data-checkout-group="cart-a"]').getByRole('alert')).toHaveText('Fixture group price changed');
+      await expect.poll(()=>previewCount).toBeGreaterThan(1);
+      await expect(submit).toBeEnabled();assert.equal(resultReads,0);
     });
   } finally {await browser.close();}
   if(errors.length) process.exitCode=1;

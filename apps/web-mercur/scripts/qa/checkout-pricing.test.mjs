@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {validQuote,priceBreakdown,summarizeQuotes} from '../../src/lib/checkout-pricing.ts';
+import {validQuote,normalizeQuote,priceBreakdown,summarizeQuotes,checkoutWithinLimits} from '../../src/lib/checkout-pricing.ts';
 const base={checkoutToken:'fixture',expiresAt:new Date(Date.now()+60000).toISOString(),currency:'VND',fulfillmentMethod:'SELLER_DELIVERY',subtotal:360000,shippingFee:25000,knownTotal:385000,total:385000,promotion:{originalSubtotal:400000,itemDiscount:40000,shippingDiscount:0}};
 test('aggregate fixed prices and per-shop discounts without double deduction',()=>{
  const b={...base,fulfillmentMethod:'PICKUP',subtotal:300000,shippingFee:0,knownTotal:300000,total:300000,promotion:{originalSubtotal:320000,itemDiscount:20000,shippingDiscount:0}};
@@ -24,4 +24,20 @@ test('reject absent, expired, malformed and non-VND quotes',()=>{
 test('shipping voucher shows original fee and subtracts discount once',()=>{
  const q={...base,shippingFee:5000,knownTotal:365000,total:365000,promotion:{...base.promotion,originalFee:25000,shippingDiscount:20000}};
  assert.deepEqual(priceBreakdown(q),{goods:400000,discount:60000,delivery:25000,known:365000,total:365000,pending:false});
+});
+test('Spring NON_NULL wire shape normalizes negotiated delivery and service without inventing zero',()=>{
+ const {shippingFee,total,...rest}=base;
+ const negotiated=normalizeQuote({...rest,knownTotal:360000});
+ assert.equal(negotiated.shippingFee,null);assert.equal(negotiated.total,null);
+ assert.equal(priceBreakdown(negotiated).pending,true);
+ const service=normalizeQuote({...rest,fulfillmentMethod:'SERVICE',knownTotal:360000,total:360000});
+ assert.equal(service.shippingFee,null);assert.equal(priceBreakdown(service).pending,false);
+ assert.equal(normalizeQuote({...rest,fulfillmentMethod:'PICKUP'}),null);
+ assert.equal(normalizeQuote({...rest,total:385000}),null);
+ assert.equal(normalizeQuote({...rest,shippingFee:25000}),null);
+});
+test('batch limits match backend: 20 groups, 50 rows per group, 100 overall',()=>{
+ assert.equal(checkoutWithinLimits([50,50]),true);
+ assert.equal(checkoutWithinLimits(Array(20).fill(5)),true);
+ for(const spans of [[],[51],[50,50,1],Array(21).fill(1),[0],[2.5]])assert.equal(checkoutWithinLimits(spans),false);
 });

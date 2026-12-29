@@ -1,6 +1,6 @@
 'use client';
 
-import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import React,{useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useRouter,useSearchParams} from 'next/navigation';
 import {ShieldCheck,MapPin} from 'lucide-react';
@@ -9,7 +9,7 @@ import {useStorefront} from '@/components/enterprise/StorefrontContext';
 import {readServicePreference,clearServicePreference} from '@/lib/service-preference';
 import {CheckoutAddressPicker} from '@/components/buyer/CheckoutAddressPicker';
 import {useCheckoutDraft,type CheckoutDraft,type CheckoutDraftGroup} from '@/lib/checkout-draft';
-import {validQuote,summarizeQuotes,type CheckoutQuote} from '@/lib/checkout-pricing';
+import {validQuote,summarizeQuotes,checkoutWithinLimits,type CheckoutQuote} from '@/lib/checkout-pricing';
 import {CheckoutGroup,defaultGroup,availableModes,type GroupConfig,type GroupQuote} from './CheckoutGroup';
 import styles from './checkout.module.css';
 
@@ -60,6 +60,8 @@ function CheckoutWorkspaceInner(){
   const [slots,setSlots]=useState<Record<string,{start:string;required:boolean}>>({});
   const [busy,setBusy]=useState(false);
   const [commitError,setCommitError]=useState('');
+  const [quoteRevision,refreshQuotes]=useState(0);
+  const [failedGroup,setFailedGroup]=useState<{cartId:string;message:string}|null>(null);
   const [pendingMessage,setPendingMessage]=useState('');
   const [recoveryRevision,checkAgain]=useState(0);
   const [noRecordedReceipt,setNoRecordedReceipt]=useState(false);
@@ -112,7 +114,7 @@ function CheckoutWorkspaceInner(){
     if(a&&effectiveRef.current.addressId!==a.id){const next={...effectiveRef.current,addressId:a.id};effectiveRef.current=next;save(next)}
   },[save]);
   const changeGroup=useCallback((id:string,patch:Partial<CheckoutDraftGroup>)=>{
-    setCommitError('');
+    setCommitError('');setFailedGroup(null);
     const current=effectiveRef.current;
     if(id==='need'&&current.need){
       const next={...current,need:{...current.need,...patch}};
@@ -141,14 +143,35 @@ function CheckoutWorkspaceInner(){
   const fullyQuoted=configs.length>0&&configs.length===quoteList.length&&configs.every(c=>c.eligible);
   const aggregate=summarizeQuotes(quoteList);
   const needsAddress=configs.some(c=>c.addressNeeded);
-  const outOfBounds=configs.length>20||groups.reduce((n,g)=>n+g.cartItemIds.length,0)>100;
+  const outOfBounds=!isNeed&&groups.length>0&&!checkoutWithinLimits(groups.map(g=>g.cartItemIds.length));
+  const signature=JSON.stringify(configs.map((c,i)=>[c.cartId,c.key,quotes[c.cartId]?.data?.checkoutToken,quoteList[i]?.expiresAt,c.draft.buyerNote,slots[c.cartId]?.start,c.eligible]));
+  const latestSignature=useRef(signature);
+  useLayoutEffect(()=>{latestSignature.current=signature},[signature]);
+  useEffect(()=>{
+    if(!failedGroup||busy||pendingKey)return;
+    const group=document.getElementById('checkout-group-'+failedGroup.cartId);
+    group?.focus({preventScroll:true});group?.scrollIntoView({block:'start',behavior:'instant'});
+  },[failedGroup,busy,pendingKey]);
+  function resetQuotes(){setQuotes({});refreshQuotes(n=>n+1);}
+  function handleFailure(response:{status:number;data:unknown;error?:string}):boolean{
+    const failure=(response.data as {error?:{code?:string;details?:{cartId?:string}}}|null)?.error;
+    const groupId=failure?.details?.cartId;
+    // Only a definitive domain response means no new order was created.
+    const rolledBack=Boolean(groupId&&configs.some(c=>c.cartId===groupId)&&failure?.code&&
+      !['CHECKOUT_SESSION_CONSUMED','IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST'].includes(failure.code));
+    if(![400,403,410,422].includes(response.status)&&!(response.status===409&&rolledBack))return false;
+    const message=response.error||'Thông tin đơn hàng đã thay đổi. Vui lòng kiểm tra lại.';
+    if(groupId&&configs.some(c=>c.cartId===groupId))setFailedGroup({cartId:groupId,message});
+    setCommitError(message);resetQuotes();void refreshCarts();return true;
+  }
   const navigateReceipt=useCallback(async(r:Receipt)=>{
     if(!active.current||finalizing.current)return;finalizing.current=true;
+    const purchasedOffers=r.orders.flatMap(order=>{const selected=effectiveRef.current.groups.find(g=>g.cartId===order.cartId);const cart=cartsRef.current.find(c=>c.id===order.cartId);return cart?.cartType==="SERVICE"&&selected?cart.items.filter(i=>selected.cartItemIds.includes(i.id)).map(i=>i.locationVariantId):[];});
     await clear();
     setPendingKey(null);
     await refreshCarts();
     if(!active.current||isCurrent.current!==owner)return;
-    if(owner&&!isNeed)for(const order of r.orders){const committedCart=cartsRef.current.find(c=>c.id===order.cartId);if(committedCart?.cartType==="SERVICE")for(const item of committedCart.items)clearServicePreference(owner,item.locationVariantId)}
+    if(owner&&!isNeed)for(const offerId of purchasedOffers)clearServicePreference(owner,offerId);
     if(r.orders.length===1)router.replace('/checkout/success/'+encodeURIComponent(r.orders[0].id));
     else router.replace('/checkout/success?orders='+encodeURIComponent(r.orders.map(o=>o.id).join(',')));
   },[clear,setPendingKey,refreshCarts,owner,isNeed,router]);
@@ -171,20 +194,20 @@ function CheckoutWorkspaceInner(){
 
   async function submit(){
     if(commitLock.current||pendingKey||!fullyQuoted||outOfBounds||!owner)return;
-    commitLock.current=true;setBusy(true);setCommitError('');
+    commitLock.current=true;setBusy(true);setCommitError('');setFailedGroup(null);
     try{
       save(effectiveRef.current);
       // Draft save can fail independently; do not let failure fabricate an order.
       // For batch recovery the local idempotency handle must be durable before POST.
       await flush();
-      if(!quoteList.every(validQuote)){setCommitError("Báo giá hết hạn, vui lòng chờ cập nhật.");setQuotes({});return;}
+      if(latestSignature.current!==signature||!quoteList.every(validQuote)){setCommitError("Thông tin hoặc báo giá vừa thay đổi. Vui lòng kiểm tra lại.");resetQuotes();return;}
       if(!active.current||isCurrent.current!==owner)return;
       if(isNeed){
         const quote=quoteList[0];
         const result=await clientApi<{id?:string;orderId?:string;order?:{id?:string}}>('/checkouts/commit',{method:'POST',headers:{'Idempotency-Key':'checkout-'+quote.checkoutToken.slice(0,48)},body:{checkoutToken:quote.checkoutToken,buyerNote:groups[0].buyerNote||undefined,appointmentStart:slots.need?.start||undefined}});
         const id=result.data?.id||result.data?.orderId||result.data?.order?.id;
         if(result.ok&&id){await navigateReceipt({orders:[{id}]});return;}
-        setCommitError(result.error||'Không thể xác nhận kết quả của yêu cầu. Kiểm tra đơn hàng trước khi thử lại.');
+        if(!handleFailure(result))setCommitError(result.error||'Không thể xác nhận kết quả của yêu cầu. Kiểm tra đơn hàng trước khi thử lại.');
         return;
       }
       const key=crypto.randomUUID();
@@ -193,9 +216,7 @@ function CheckoutWorkspaceInner(){
       attempt.current={key,body};setLocalAttemptKey(key);
       const res=await clientApi<Receipt>('/checkouts/batch/commit',{method:'POST',headers:{'Idempotency-Key':key},body});
       if(res.ok&&isReceipt(res.data)){attempt.current=null;setLocalAttemptKey(null);await navigateReceipt(res.data);return;}
-      if([400,403,410,422].includes(res.status)){
-        setPendingKey(null);attempt.current=null;setLocalAttemptKey(null);setCommitError(res.error||'Thông tin đơn hàng đã thay đổi. Vui lòng kiểm tra lại.');setQuotes({});await refreshCarts();return;
-      }
+      if(handleFailure(res)){setPendingKey(null);attempt.current=null;setLocalAttemptKey(null);return;}
       setPendingMessage('Đang kiểm tra lần đặt hàng vừa gửi. Không gửi lại yêu cầu mới.');
     }catch{setCommitError('Kết nối bị gián đoạn. Kiểm tra kết quả trước khi thử lại.');}
     finally{commitLock.current=false;setBusy(false);}
@@ -208,6 +229,7 @@ function CheckoutWorkspaceInner(){
     try{
       const response=await clientApi<Receipt>('/checkouts/batch/commit',{method:'POST',headers:{'Idempotency-Key':request.key},body:request.body});
       if(response.ok&&isReceipt(response.data)){attempt.current=null;setLocalAttemptKey(null);await navigateReceipt(response.data);return;}
+      if(handleFailure(response)){setPendingKey(null);attempt.current=null;setLocalAttemptKey(null);return;}
       setPendingMessage('Chưa xác minh được kết quả. Hệ thống sẽ kiểm tra lại cùng mã yêu cầu.');
     }finally{commitLock.current=false;setBusy(false);checkAgain(i=>i+1);}
   }
@@ -225,18 +247,18 @@ function CheckoutWorkspaceInner(){
       <Link href="/orders" className={styles.link}>Xem đơn hàng của tôi</Link>
       {noRecordedReceipt&&localAttemptKey===pendingKey&&<button disabled={busy} className={styles.secondary} onClick={()=>void retrySameAttempt()}>Thử lại đúng yêu cầu trước (không tạo đơn trùng)</button>}
       {noRecordedReceipt&&<button className={styles.secondary} onClick={()=>{setPendingKey(null);attempt.current=null;setLocalAttemptKey(null);setQuotes({});setPendingMessage('');setNoRecordedReceipt(false);void refreshCarts()}}>Tôi đã kiểm tra đơn hàng, quay lại xem giỏ</button>}
-    </section>:isNeed&&!needData?.cart?<section className={styles.panel+" mt-5"}>{needData?.error?<p role="alert">{needData.error} <button className={styles.link} onClick={()=>reloadNeed(i=>i+1)}>Thử lại</button></p>:<p role="status">Đang tải báo giá đã chọn…</p>}</section>:cartError&&!isNeed?<p className={styles.alert+' mt-4'} role="alert">{cartError} <button className={styles.link} onClick={()=>void refreshCarts()}>Thử lại</button></p>:missingSelection||outOfBounds?<section className={styles.panel+' mt-5 space-y-3'}><p role="alert">{missingSelection?'Một số sản phẩm đã không còn khả dụng trong giỏ. Hãy kiểm tra lại lựa chọn trước khi đặt.':'Chọn tối đa 20 nhóm và 100 dòng sản phẩm mỗi lần đặt.'}</p><Link className={styles.secondary} href="/cart">Quay lại giỏ hàng</Link></section>:configs.length===0?<section className={styles.panel+' mt-5 space-y-3'}><p>Chưa có sản phẩm được chọn.</p><Link className={styles.secondary} href="/cart">Quay lại giỏ hàng</Link></section>:
+    </section>:isNeed&&!needData?.cart?<section className={styles.panel+" mt-5"}>{needData?.error?<p role="alert">{needData.error} <button className={styles.link} onClick={()=>reloadNeed(i=>i+1)}>Thử lại</button></p>:<p role="status">Đang tải báo giá đã chọn…</p>}</section>:cartError&&!isNeed?<p className={styles.alert+' mt-4'} role="alert">{cartError} <button className={styles.link} onClick={()=>void refreshCarts()}>Thử lại</button></p>:missingSelection||outOfBounds?<section className={styles.panel+' mt-5 space-y-3'}><p role="alert">{missingSelection?'Một số sản phẩm đã không còn khả dụng trong giỏ. Hãy kiểm tra lại lựa chọn trước khi đặt.':'Chọn tối đa 20 nhóm, 50 dòng mỗi cửa hàng/chi nhánh và 100 dòng mỗi lần đặt.'}</p><Link className={styles.secondary} href="/cart">Quay lại giỏ hàng</Link></section>:configs.length===0?<section className={styles.panel+' mt-5 space-y-3'}><p>Chưa có sản phẩm được chọn.</p><Link className={styles.secondary} href="/cart">Quay lại giỏ hàng</Link></section>:
       <div className={styles.layout}>
         <div className={styles.stack}>
-          {needsAddress&&<section className={styles.panel}><h2 className={styles.title+" mb-3"}><MapPin/>Địa chỉ nhận hàng / phục vụ</h2><CheckoutAddressPicker ownerId={owner} selectedId={draft?.addressId} onChange={onAddress} recipient={user.displayName}/></section>}
-          {configs.map(c=><CheckoutGroup config={c} key={c.cartId} quote={quotes[c.cartId]} onQuote={onQuote} change={patch=>changeGroup(c.cartId,patch)} onSlot={onSlot} disabled={busy}/>)}
+          {needsAddress&&<section className={styles.panel}><h2 className={styles.title+" mb-3"}><MapPin/>Địa chỉ nhận hàng / phục vụ</h2><fieldset disabled={busy}><CheckoutAddressPicker ownerId={owner} selectedId={draft?.addressId} onChange={onAddress} recipient={user.displayName}/></fieldset></section>}
+          {configs.map(c=><CheckoutGroup config={c} key={c.cartId} quote={quotes[c.cartId]} onQuote={onQuote} change={patch=>changeGroup(c.cartId,patch)} onSlot={onSlot} disabled={busy} quoteRevision={quoteRevision} failedMessage={failedGroup?.cartId===c.cartId?failedGroup.message:undefined}/>)}
         </div>
         <aside className={styles.panel+' '+styles.summary}>
           <h2 className={styles.title}>Tổng kết thanh toán</h2>
           <p className={styles.muted+' mt-1'}>{configs.length} {isNeed?'đơn từ báo giá':'đơn dự kiến'} · Mỗi cửa hàng xử lý độc lập</p>
           {fullyQuoted?<div className={styles.pricing}>
             <div className={styles.amountRow}><span>Tổng tiền hàng</span><span>{formatVnd(aggregate.goods)}</span></div>
-            <div className={styles.amountRow}><span>Phí giao nhận đã xác định</span><span>{formatVnd(aggregate.delivery)}</span></div>
+            <div className={styles.amountRow}><span>Phí giao nhận đã xác định</span><span>{aggregate.pending>0&&aggregate.delivery===0?"Chưa xác định":formatVnd(aggregate.delivery)}</span></div>
             <div className={styles.amountRow}><span>Tổng ưu đãi</span><span>{aggregate.discount?'-'+formatVnd(aggregate.discount):formatVnd(0)}</span></div>
             <div className={styles.amountRow+' '+styles.totalRow}><span>{aggregate.pending?'Tạm tính chưa gồm phí':'Tổng thanh toán'}</span><span>{formatVnd(aggregate.known)}</span></div>
             {aggregate.pending>0&&<p className={styles.notice}>{aggregate.pending} đơn còn phí cần thỏa thuận. Tổng cuối cùng sẽ được cửa hàng xác nhận.</p>}

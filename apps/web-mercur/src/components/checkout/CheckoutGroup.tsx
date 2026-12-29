@@ -5,7 +5,7 @@ import { clientApi,CovieCart,formatVnd } from '@/lib/covie-api';
 import { CheckoutOffers } from '@/components/deals/offers';
 import { SlotPicker } from '@/components/appointments/booking';
 import type { CheckoutDraftGroup } from '@/lib/checkout-draft';
-import { validQuote,priceBreakdown,type CheckoutQuote } from '@/lib/checkout-pricing';
+import { validQuote,normalizeQuote,priceBreakdown,type CheckoutQuote } from '@/lib/checkout-pricing';
 import { CheckoutLine } from './CheckoutLine';
 import styles from './checkout.module.css';
 
@@ -47,11 +47,12 @@ function QuoteRunner({config,onQuote,revision}: {config:GroupConfig;onQuote:(id:
     const timer=setTimeout(async()=>{
       const result=await withPreviewSlot(controller.signal,()=>clientApi<CheckoutQuote>('/checkouts/preview',{method:'POST',body:JSON.parse(bodyString),signal:controller.signal}));
       if(controller.signal.aborted)return;
-      if(!result?.ok||!validQuote(result.data)){
+      const normalized=result?.ok?normalizeQuote(result.data):null;
+      if(!normalized||normalized.fulfillmentMethod!==JSON.parse(bodyString).fulfillmentMethod){
         onQuote(cartId,{key,error:result?.error||'Không thể xác minh chi phí. Vui lòng thử lại.'});
         return;
       }
-      const quote=result.data;
+      const quote=normalized;
       onQuote(cartId,{key,data:quote});
       expires=setTimeout(()=>{onQuote(cartId,{key});refresh(x=>x+1)},Math.max(100,Date.parse(quote.expiresAt)-Date.now()));
     },600);
@@ -71,7 +72,7 @@ export function Pricing({quote}: {quote:CheckoutQuote}) {
   </div>;
 }
 
-export function CheckoutGroup({config,quote,onQuote,change,onSlot,disabled}: {config:GroupConfig;quote?:GroupQuote;onQuote:(id:string,q:GroupQuote)=>void;change:(patch:Partial<CheckoutDraftGroup>)=>void;onSlot:(id:string,start:string,required:boolean)=>void;disabled:boolean}){
+export function CheckoutGroup({config,quote,onQuote,change,onSlot,disabled,quoteRevision,failedMessage}: {config:GroupConfig;quote?:GroupQuote;onQuote:(id:string,q:GroupQuote)=>void;change:(patch:Partial<CheckoutDraftGroup>)=>void;onSlot:(id:string,start:string,required:boolean)=>void;disabled:boolean;quoteRevision:number;failedMessage?:string}){
   const {cart,draft,eligible,cartId,key,addressNeeded}=config;
   const groupField=useId();
   const [revision,retry]=useState(0);
@@ -81,14 +82,15 @@ export function CheckoutGroup({config,quote,onQuote,change,onSlot,disabled}: {co
   const slotChange=useCallback((start:string,required:boolean)=>{onSlot(cartId,start,required)},[cartId,onSlot]);
   const current=quote?.key===key?quote:undefined;
   const currentQuote=current?.data&&validQuote(current.data)?current.data:undefined;
-  return <section className={styles.panel} data-checkout-group={cartId}>
+  return <section className={styles.panel} data-checkout-group={cartId} id={"checkout-group-"+cartId} tabIndex={-1}>
     <header className={styles.groupHead}>
       <div><h2 className={styles.title}><Store/>{cart?.merchantName||cart?.locationName||(cart?'Cửa hàng':'Đơn từ báo giá nhu cầu')}</h2>
       {cart?.locationName&&cart.locationName!==cart.merchantName&&<p className={styles.muted}>{cart.locationName}</p>}
       {cart&&<p className={styles.muted}>{service?'Dịch vụ':'Sản phẩm'} · {draft.cartItemIds.length} mặt hàng</p>}</div>
     </header>
+    {failedMessage&&<p className={styles.alert+" mt-3"} role="alert">{failedMessage}</p>}
     {cart?<div>{cart.items.filter(i=>draft.cartItemIds.includes(i.id)).map(i=><CheckoutLine key={i.id} cart={cart} item={i} quoted={currentQuote?.items?.find(line=>line.locationVariantId===i.locationVariantId)}/>)}</div>:<p className={styles.muted+' mt-3'}>Đơn hàng dựa trên báo giá đã chọn cho nhu cầu tìm mua.</p>}
-    <QuoteRunner config={{...config,eligible:eligible&&!disabled}} onQuote={onQuote} revision={revision}/>
+    <QuoteRunner config={{...config,eligible:eligible&&!disabled}} onQuote={onQuote} revision={revision+quoteRevision}/>
     {!config.isNeed&&cart?.merchantLocationId&&<CheckoutOffers location={cart.merchantLocationId} code={draft.voucherCode||''} disabled={disabled} choose={v=>change({voucherCode:v})}/>}
     <fieldset className={styles.section} disabled={disabled}>
       <legend className={styles.title+' mb-2'}>{service?<CalendarClock/>:<Truck/>}{service?'Thực hiện dịch vụ':'Hình thức giao nhận'}</legend>
@@ -100,7 +102,7 @@ export function CheckoutGroup({config,quote,onQuote,change,onSlot,disabled}: {co
         </span>
       </label>)}
       {addressNeeded&&!eligible&&!service&&<p className={styles.muted+' mt-2'}>Cần địa chỉ nhận hàng hợp lệ để kiểm tra giao nhận.</p>}
-      {service&&cart?.merchantLocationId&&<div className="mt-3"><SlotPicker location={cart.merchantLocationId} onChange={slotChange} initial={draft.appointmentStart} refresh={revision}/></div>}
+      {service&&cart?.merchantLocationId&&<div className="mt-3"><SlotPicker location={cart.merchantLocationId} onChange={slotChange} initial={draft.appointmentStart} refresh={revision+quoteRevision}/></div>}
     </fieldset>
     <fieldset className={styles.section} disabled={disabled}>
       <legend className={styles.title+' mb-2'}><Wallet/>Phương thức thanh toán</legend>

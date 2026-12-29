@@ -69,12 +69,12 @@ export function OrderReceipt({ids}:{ids:string[]}){
       </header>
       {!verified&&<div className={styles.alert} role="alert">{result?.error||'Không thể xác minh thông tin đơn hàng.'} <button className={styles.link} onClick={()=>retry(i=>i+1)}>Thử lại</button></div>}
       {orders.map(o=>{
-        const pending=o.pricing?.totalAmount===null||o.pricing?.total===null;
+        const pending=Boolean(o.pricing&&o.pricing.totalAmount==null&&o.pricing.total==null&&(o.pricing.shippingFeeType==="NEGOTIATED"||o.pricing.totalAmount===null||o.pricing.total===null));
         const total=o.pricing?.totalAmount??o.pricing?.total??o.pricing?.knownTotal;
         const details=[methodLabel(o),paymentLabel(o)].filter(Boolean).join(' · ');
         return <section className={styles.panel} key={o.id} data-testid="checkout-success-summary">
           <div className={styles.groupHead}><div><h2 className={styles.title}><Store/>{o.merchant?.name||o.merchant?.displayName||(o.merchant?.merchantId?'Cửa hàng #'+o.merchant.merchantId.slice(0,8):'Cửa hàng')}</h2>{o.merchant?.locationName&&<p className={styles.muted}>{o.merchant.locationName}</p>}</div><span className={styles.muted}>{o.orderCode||o.id.slice(0,8)}</span></div>
-          <div className={styles.amountRow+' mt-3'}><span>{pending?'Tạm tính chưa gồm phí':'Giá trị đơn hàng'}</span><strong>{formatVnd(total)}</strong></div>
+          <div className={styles.amountRow+' mt-3'}><span>{pending?'Tạm tính chưa gồm phí':o.pricing?.totalAmount==null&&o.pricing?.total==null?'Giá trị chưa xác minh':'Giá trị đơn hàng'}</span><strong>{formatVnd(total)}</strong></div>
           {details&&<p className={styles.muted+' mt-2'}>{details}</p>}
           <p className="mt-2 text-sm font-semibold">{o.type==='SERVICE'?getServiceScheduleStatusVi(o.status):formatOrderStatusVi(o.status)}</p>
           <Link className={styles.link+' mt-3 flex items-center justify-between'} href={'/orders/'+encodeURIComponent(o.id)}>Chi tiết đơn hàng <ArrowRight size={16}/></Link>

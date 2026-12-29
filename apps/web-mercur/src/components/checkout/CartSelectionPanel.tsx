@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ShoppingBag, Store, Ticket } from 'lucide-react';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 import { getCartItemLineTotal,formatVnd } from '@/lib/covie-api';
+import {checkoutWithinLimits} from '@/lib/checkout-pricing';
 import { CheckoutLine } from './CheckoutLine';
 import styles from './checkout.module.css';
 
@@ -22,7 +23,7 @@ export function useCartSelection(){
   const groups=carts.filter(c=>c.items.some(i=>set.has(i.id))).length;
   const total=carts.reduce((n,c)=>n+c.items.filter(i=>set.has(i.id)).reduce((s,i)=>s+getCartItemLineTotal(i),0),0);
   const update=(ids:string[],on:boolean)=>{const next=new Set(selected);ids.forEach(id=>{if(on)next.add(id);else next.delete(id)});setCartSelectedIds([...next])};
-  return { ...context,allIds,selected,set,quantity,groups,total,update,valid:groups>0&&groups<=20&&selected.length<=100 };
+  return { ...context,allIds,selected,set,quantity,groups,total,update,valid:checkoutWithinLimits(carts.map(c=>c.items.filter(i=>set.has(i.id)).length).filter(n=>n>0)) };
 }
 export function CartSelectionPanel({onClose}: {onClose?:()=>void}) {
   const cart=useCartSelection();
@@ -64,7 +65,7 @@ export function CartSelectionSummary({onClose,drawer=false}:{onClose?:()=>void;d
   return <div className={styles.shell+" space-y-3"}>
     <div className={styles.amountRow}><span>Tạm tính ({cart.quantity} sản phẩm / dịch vụ)</span><strong className={styles.price}>{formatVnd(cart.total)}</strong></div>
     <p className={styles.muted}>{cart.groups?cart.groups+' nhóm đặt hàng độc lập':'Chọn sản phẩm để mua'} · Chưa gồm ưu đãi và phí giao nhận</p>
-    {(cart.groups>20||cart.selected.length>100)&&<p className={styles.notice}>Chọn tối đa 20 nhóm và 100 dòng sản phẩm mỗi lần đặt.</p>}
+    {(cart.groups>0&&!cart.valid)&&<p className={styles.notice}>Chọn tối đa 20 nhóm, 50 dòng mỗi cửa hàng/chi nhánh và 100 dòng mỗi lần đặt.</p>}
     {cart.valid&&!cart.isMutatingCart&&!cart.cartError?<Link className={styles.primary} href={href} onClick={onClose}>Mua hàng ({cart.quantity})</Link>:<button className={styles.primary} disabled>Mua hàng ({cart.quantity})</button>}
     {drawer&&<Link className={styles.secondary} href="/cart" onClick={onClose}>Xem chi tiết giỏ hàng</Link>}
   </div>;
