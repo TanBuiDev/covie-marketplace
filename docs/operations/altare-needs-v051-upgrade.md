@@ -212,7 +212,7 @@ Candidate archive invocation (not the normal jar main class; credentials supplie
 only via the operator-controlled process environment):
 
 ```sh
-java -Dloader.main=vn.covie.database.NeedV051OfflineMigration \
+java -Duser.timezone=UTC -Dloader.main=vn.covie.database.NeedV051OfflineMigration \
   -cp "$VERIFIED_CANDIDATE_DIR/api.jar" \
   org.springframework.boot.loader.launch.PropertiesLauncher inspect "$EXPECTED_DB"
 ```
@@ -271,7 +271,7 @@ quota, or permission to initialize a clone.
 
 ```sh
 COVIE_V051_OPERATOR_CONFIRM=V051-OFFLINE-MAINTENANCE \
-  java -Dloader.main=vn.covie.database.NeedV051OfflineMigration \
+  java -Duser.timezone=UTC -Dloader.main=vn.covie.database.NeedV051OfflineMigration \
   -cp "$VERIFIED_CANDIDATE_DIR/api.jar" \
   org.springframework.boot.loader.launch.PropertiesLauncher apply-v051 "$EXPECTED_DB" \
   "$QUIESCED_SOURCE_SNAPSHOT_SHA" "$RESTORED_SNAPSHOT_SHA" "$VERIFIED_BACKUP_SHA"
