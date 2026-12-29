@@ -93,6 +93,7 @@ function CategoryTileMedia({ slug, catalogType }: { slug: string; catalogType: C
 export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const activeNeedNav = pathname === '/needs' ? 'page' : pathname.startsWith('/needs/') ? 'location' : undefined;
   const resaleRoute = useSearchParams().get('listingKind') === 'RESALE';
   const {
     user,
@@ -838,7 +839,9 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
             ) : (
               <Link
                 href="/needs"
-                className="hidden h-11 items-center rounded-full px-3 text-[14px] font-medium text-[#252824] transition-colors duration-150 hover:bg-[#F1EEE8] xl:inline-flex"
+                data-testid="header-needs-link"
+                aria-current={activeNeedNav}
+                className={`hidden h-11 items-center rounded-full px-3 text-[14px] transition-colors duration-150 xl:inline-flex ${activeNeedNav ? 'relative bg-[var(--covie-accent-soft)] font-semibold text-[var(--covie-accent-soft-ink)] after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[var(--covie-accent-primary)] after:content-[""]' : 'font-medium text-[var(--covie-ink-primary)] hover:bg-[var(--covie-bg-subtle)]'}`}
               >
                 Đăng nhu cầu
               </Link>
@@ -1467,7 +1470,9 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
           <Link
             href="/needs"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex min-h-[44px] items-center rounded-xl px-3 text-[14px] font-medium text-[#555C54] hover:bg-[#F1EEE8] hover:text-[#252824]"
+            data-testid="mobile-nav-needs"
+            aria-current={activeNeedNav}
+            className={`flex min-h-[44px] items-center rounded-xl px-3 text-[14px] ${activeNeedNav ? 'bg-[var(--covie-accent-soft)] font-semibold text-[var(--covie-accent-soft-ink)]' : 'font-medium text-[var(--covie-ink-secondary)] hover:bg-[var(--covie-bg-subtle)] hover:text-[var(--covie-ink-primary)]'}`}
           >
             Đăng nhu cầu tìm mua
           </Link>

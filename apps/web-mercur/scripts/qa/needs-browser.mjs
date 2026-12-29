@@ -192,6 +192,26 @@ if(process.argv.includes('--fixture')){
   await form.getByRole('button',{name:'Rút báo giá'}).click();await form.getByRole('button',{name:'Xác nhận rút'}).click();
   await expect.poll(()=>Boolean(withdrawn)).toBe(true);await expect(form.getByText('Đã rút báo giá.',{exact:true})).toBeVisible();
  });
- }finally{await browser.close()}
+
+ await run('Needs active nav identifies exact page and detail in desktop and mobile',async(p,expect)=>{
+  for(const [path,current] of [['/needs','page'],['/needs/need-a','location']]){
+   await p.setViewportSize({width:1490,height:900});
+   await p.goto(origin+path,{waitUntil:'domcontentloaded',timeout:120000});
+   await expect(p.getByTestId('header-needs-link')).toHaveAttribute('aria-current',current,{timeout:120000});
+   const desktopStyle=await p.getByTestId('header-needs-link').evaluate(el=>({weight:getComputedStyle(el).fontWeight,background:getComputedStyle(el).backgroundColor}));
+   assert.ok(Number(desktopStyle.weight)>=600);assert.notEqual(desktopStyle.background,'rgba(0, 0, 0, 0)');
+   await p.setViewportSize({width:390,height:900});
+   await p.goto(origin+path,{waitUntil:'domcontentloaded',timeout:120000});
+   await expect(p.getByTestId(path==='/needs'?'need-card-need-a':'need-response-card-response-a')).toBeVisible({timeout:120000});
+   await p.getByTestId('mobile-menu-trigger').click();
+   await expect(p.getByTestId('mobile-nav-drawer')).toBeVisible({timeout:120000});
+   await expect(p.getByTestId('mobile-nav-needs')).toHaveAttribute('aria-current',current);
+   await expect(p.getByTestId('mobile-nav-needs')).toBeVisible();
+   const mobileStyle=await p.getByTestId('mobile-nav-needs').evaluate(el=>({weight:getComputedStyle(el).fontWeight,background:getComputedStyle(el).backgroundColor}));
+   assert.ok(Number(mobileStyle.weight)>=600);assert.notEqual(mobileStyle.background,'rgba(0, 0, 0, 0)');
+  }
+  await p.setViewportSize({width:1490,height:900});await p.goto(origin+'/categories',{waitUntil:'domcontentloaded',timeout:120000});
+  await expect(p.getByTestId('header-needs-link')).toBeAttached();assert.equal(await p.getByTestId('header-needs-link').getAttribute('aria-current'),null);
+ }); }finally{await browser.close()}
  if(errors.length)process.exitCode=1;
 }
