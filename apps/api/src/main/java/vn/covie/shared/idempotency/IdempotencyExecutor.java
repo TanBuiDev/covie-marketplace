@@ -99,6 +99,20 @@ public class IdempotencyExecutor {
         return new Execution<>(result.response(), false);
     }
 
+    /** A missing receipt is not evidence that a delayed request never reached us. */
+    @Transactional
+    public <T> Lookup<T> lookup(UUID actorId, String operation, String rawKey, Class<T> responseType) {
+        long lockKey = hasher.advisoryLockKey(actorId, operation, rawKey);
+        boolean locked = Boolean.TRUE.equals(jdbc.queryForObject("select pg_try_advisory_xact_lock(?)",
+                Boolean.class, lockKey));
+        if (!locked) return new Lookup<>(true,null);
+        var record=repository.findByActorIdAndOperationAndIdempotencyKeyHash(actorId,operation,hasher.sha256(rawKey));
+        if (record.isEmpty()) return new Lookup<>(false,null);
+        if (record.get().status()!=IdempotencyStatus.COMPLETED) return new Lookup<>(true,null);
+        return new Lookup<>(false,mapper.convertValue(record.get().responseBody(),responseType));
+    }
+    public record Lookup<T>(boolean inFlight,T response) {}
+
     public record StoredResponse<T>(int status, T response) {}
     public record Execution<T>(T response, boolean replayed) {}
 }

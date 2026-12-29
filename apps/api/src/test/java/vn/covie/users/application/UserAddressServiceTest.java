@@ -107,6 +107,21 @@ class UserAddressServiceTest {
         assertThat(replacement.isDefaultAddress()).isTrue();
     }
 
+    @Test
+    void rejectsStaleAddressVersionBeforeApplyingAnyFieldsAndAccountSwitch() {
+        UUID user = UUID.randomUUID(), id = UUID.randomUUID();
+        var repository = mock(UserAddressRepository.class);
+        var saved = address(id,user,true);
+        when(repository.findByIdAndUserIdAndStatus(id,user,"ACTIVE")).thenReturn(Optional.of(saved));
+        var service = serviceFor(user,repository);
+        assertThatThrownBy(() -> service.update(id,updateRequest(false),999L))
+                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.code()).isEqualTo(ErrorCode.RESOURCE_VERSION_CONFLICT));
+        assertThat(saved.getAddressText()).isEqualTo("1 Main Street");
+        assertThat(saved.isDefaultAddress()).isTrue();
+        assertThatThrownBy(() -> service.assertOwner(UUID.randomUUID()))
+                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.code()).isEqualTo(ErrorCode.ACCESS_DENIED));
+        service.assertOwner(user);
+    }
     private UserAddressService serviceFor(UUID userId, UserAddressRepository addresses) {
         CurrentActorProvider actors = mock(CurrentActorProvider.class);
         when(actors.currentActor()).thenReturn(new CurrentActor(userId, Set.of(SystemRole.USER), UUID.randomUUID()));

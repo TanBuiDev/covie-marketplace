@@ -72,7 +72,7 @@ interface OrderDetailPayload {
   cancellation?: {
     status?: string;
     reasonCode?: string;
-    note?: string;
+    note?: string | null;
   };
   timeline?: Array<{
     id: string;
@@ -81,6 +81,7 @@ interface OrderDetailPayload {
     fromStatus?: string;
     toStatus?: string;
     reasonCode?: string;
+    note?: string | null;
     createdAt: string;
   }>;
   allowedActions?: string[];
@@ -520,6 +521,7 @@ export default function SellerOrderDetailPage({
                             })}
                           </span>
                         </div>
+                        {ev.eventType==="ORDER_CREATED"&&ev.note&&<p className="mt-1 whitespace-pre-wrap break-words text-[var(--ms-fg-base)]"><strong>Ghi chú của khách hàng: </strong>{ev.note}</p>}
                         {ev.actorContext && (
                           <p className="text-[11px] text-[var(--ms-fg-subtle)]">
                             Bên thực hiện: {ev.actorContext}

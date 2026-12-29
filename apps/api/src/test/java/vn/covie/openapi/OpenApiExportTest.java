@@ -18,6 +18,34 @@ import vn.covie.support.PostgresIntegrationTest;
 
 @AutoConfigureMockMvc
 class OpenApiExportTest extends PostgresIntegrationTest {
+    @Test void batchAndDraftContractsReflectTheirDistinctShapesAndActualHttpResults() throws Exception {
+        var spec=objectMapper.readTree(mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        var paths=spec.path("paths");
+        var schemas=spec.path("components").path("schemas");
+        var commit=paths.path("/api/v1/checkouts/batch/commit").path("post");
+        var result=paths.path("/api/v1/checkouts/batch/result").path("get");
+        // Public operation names are part of the generated client's API; never renumber pre-existing operations.
+        assertThat(paths.at("/~1api~1v1~1me~1carts~1{cartId}/get/operationId").asText()).isEqualTo("get_6");
+        assertThat(commit.path("operationId").asText()).isEqualTo("commitCheckoutBatch");
+        assertThat(result.path("operationId").asText()).isEqualTo("getCheckoutBatchReceipt");
+        assertThat(commit.path("responses").has("201")).isTrue();
+        for (String code : List.of("200","202","404")) assertThat(result.path("responses").has(code)).isTrue();
+        for (var operation:List.of(commit,result)) assertRequiredHeader(operation,"Idempotency-Key");
+        for (String op : List.of("get","put","delete")) {
+            assertRequiredHeader(paths.path("/api/v1/me/checkout-drafts/{draftId}").path(op),"X-Checkout-Draft-Owner");
+        }
+        var batch=schemas.path("BatchCheckoutCommitGroup").path("properties");
+        var draft=schemas.path("CheckoutDraftGroup").path("properties");
+        assertThat(batch.has("checkoutToken")).isTrue();
+        assertThat(draft.has("checkoutToken")).isFalse();
+        assertThat(draft.has("cartItemIds")).isTrue();
+        assertThat(schemas.path("BatchCheckoutCommitRequest").at("/properties/groups/items/$ref").asText())
+                .endsWith("/BatchCheckoutCommitGroup");
+        assertThat(schemas.path("CheckoutDraft").at("/properties/groups/items/$ref").asText())
+                .endsWith("/CheckoutDraftGroup");
+    }
+
     @Test void catalogSummariesAdvertiseStockAvailability() throws Exception {
         var document=objectMapper.readTree(mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
@@ -206,6 +234,14 @@ class OpenApiExportTest extends PostgresIntegrationTest {
         var input = objectMapper.readTree("{\"z\":[{\"z\":1,\"a\":2},3,1],\"a\":true}");
         assertThat(objectMapper.writeValueAsString(canonicalize(input)))
                 .isEqualTo("{\"a\":true,\"z\":[{\"a\":2,\"z\":1},3,1]}");
+    }
+
+    private static void assertRequiredHeader(JsonNode operation,String name) {
+        assertThat(operation.path("parameters")).anySatisfy(header->{
+            assertThat(header.path("name").asText()).isEqualTo(name);
+            assertThat(header.path("in").asText()).isEqualTo("header");
+            assertThat(header.path("required").asBoolean()).isTrue();
+        });
     }
 
     private void assertHeaderParameter(JsonNode paths, String path, String method, String headerName) {

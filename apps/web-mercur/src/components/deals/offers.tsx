@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useId, useEffect, useRef, useState } from 'react';
 
 import { ArrowRight, Clock3, Copy, Store, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
@@ -98,84 +98,31 @@ export function Saved({ value }: { value?: Saving }) {
     </div>
   );
 }
-export function CheckoutOffers({
-  location,
-  code,
-  choose,
-  disabled
-}: {
-  location: string;
-  code: string;
-  choose: (s: string) => void;
-  disabled: boolean;
-}) {
-  const { data, failure, retry, pending } = useFeed('?locationId=' + encodeURIComponent(location));
-  if (failure) return <CatalogReadRecovery compact title="Tạm thời chưa tải được voucher" failure={failure} onRetry={retry} pending={pending} />;
-  if (!data?.enabled) return null;
-  const manual = data.offers.filter(o => o.deal.kind === 'VOUCHER');
-  return (
-    <section className="mt-4 space-y-3 rounded-2xl border border-dashed border-emerald-600/40 bg-emerald-50/50 p-4 text-sm text-emerald-950">
-      <label
-        className="block font-semibold"
-        htmlFor="voucher-code"
-      >
-        Voucher cửa hàng
-      </label>
-      <div className="flex gap-1">
-        <input
-          id="voucher-code"
-          autoComplete="off"
-          placeholder="Nhập mã ưu đãi"
-          className="min-h-11 min-w-0 flex-1 rounded-xl border bg-white px-3 text-base"
-          maxLength={40}
-          value={code}
-          disabled={disabled}
-          onChange={e => choose(e.target.value.toUpperCase().trim())}
-        />
-        {code && (
-          <Button
-            type="button"
-            variant="text"
-            disabled={disabled}
-            onClick={() => choose('')}
-          >
-            Bỏ mã
-          </Button>
-        )}
-      </div>
-      {manual.length > 0 && (
-        <details>
-          <summary className="cursor-pointer font-semibold">Chọn voucher ({manual.length})</summary>
-          {manual.map(({ deal: d }) => (
-            <Button
-              type="button"
-              key={d.id}
-              disabled={disabled}
-              variant="text"
-              className="my-1 block w-full whitespace-normal break-words rounded-xl bg-white p-3 text-left text-sm text-emerald-900"
-              onClick={() => choose(d.code)}
-            >
-              {d.code} · {benefit(d)} · Đơn từ {formatVnd(d.minimum)}
-            </Button>
-          ))}
-        </details>
-      )}
-      <p className="text-xs leading-5">
-        {code
-          ? 'Mã đã chọn thay thế ưu đãi tự động. Tính lại tổng để kiểm tra mức giảm.'
-          : 'Để trống để tự chọn mức giảm tốt nhất trong các chương trình tự động. Mỗi đơn áp dụng một ưu đãi.'}
-      </p>
-      {data.offers.length > 0 && (
-        <Link
-          className="block underline"
-          target="_blank"
-          href={'/deals?merchantId=' + data.offers[0].deal.merchantId}
-        >
-          Xem điều kiện của {data.offers.length} ưu đãi
-        </Link>
-      )}
-    </section>
-  );
+export function CheckoutOffers({location,code,choose,disabled}: {
+  location:string;code:string;choose:(s:string)=>void;disabled:boolean;
+}){
+  const fieldId=useId();
+  const [input,setInput]=useState({applied:code,typed:code});
+  const typed=input.applied===code?input.typed:code;
+  const {data,failure,retry,pending}=useFeed('?locationId='+encodeURIComponent(location));
+  if(failure)return <div className="space-y-2"><CatalogReadRecovery compact title="Tạm thời chưa tải được voucher" failure={failure} onRetry={retry} pending={pending}/>{code&&<button type="button" disabled={disabled} onClick={()=>choose('')} className="text-sm font-semibold underline">Bỏ mã {code}</button>}</div>;
+  if(!data?.enabled&&!code)return null;
+  const manual=(data?.offers??[]).filter(o=>o.deal.kind==='VOUCHER');
+  return <section className="mt-4 space-y-3 rounded-2xl border border-dashed border-[var(--covie-border-control)] bg-[var(--covie-bg-subtle)] p-3 text-sm text-[var(--covie-ink-primary)]">
+    <label className="block font-semibold" htmlFor={fieldId}>Voucher cửa hàng</label>
+    <div className="flex flex-wrap items-center gap-2">
+      <input id={fieldId} autoComplete="off" placeholder="Nhập mã ưu đãi" className="min-h-11 min-w-[100px] flex-1 rounded-xl border border-[var(--covie-border-control)] bg-[var(--covie-bg-surface)] px-3 text-base text-[var(--covie-ink-primary)]" maxLength={40} value={typed} disabled={disabled}
+        onChange={e=>setInput({applied:code,typed:e.target.value.toUpperCase().trim()})} onKeyDown={e=>{if(e.key==='Enter'&&typed&&typed!==code){e.preventDefault();choose(typed)}}}/>
+      <Button type="button" variant="text" disabled={disabled||!typed||typed===code} onClick={()=>choose(typed)}>Áp dụng</Button>
+      {code&&<Button type="button" variant="text" disabled={disabled} onClick={()=>{setInput({applied:'',typed:''});choose('')}}>Bỏ mã</Button>}
+    </div>
+    {manual.length>0&&<details>
+      <summary className="cursor-pointer font-semibold">Chọn voucher ({manual.length})</summary>
+      {manual.map(({deal:d})=><Button type="button" key={d.id} disabled={disabled} variant="text" className="my-1 block w-full whitespace-normal break-words rounded-xl bg-[var(--covie-bg-surface)] p-3 text-left text-sm text-[var(--covie-accent-primary)]" onClick={()=>choose(d.code)}>{d.code} · {benefit(d)} · Đơn từ {formatVnd(d.minimum)}</Button>)}
+    </details>}
+    <p className="text-xs leading-5 text-[var(--covie-ink-secondary)]">{code?'Mã đang chọn: '+code+'. Tổng tự cập nhật sau khi kiểm tra điều kiện.':'Để trống để tự chọn mức giảm tốt nhất trong các chương trình tự động. Mỗi đơn áp dụng một ưu đãi.'}</p>
+    {(data?.offers?.length??0)>0&&<Link className="block underline" target="_blank" href={'/deals?merchantId='+data!.offers[0].deal.merchantId}>Xem điều kiện của {data!.offers.length} ưu đãi</Link>}
+  </section>;
 }
 export function Offers({ merchant }: { merchant?: string }) {
   const { data, failure, retry, receivedAt, pending } = useFeed(merchant ? '?merchantId=' + encodeURIComponent(merchant) : '');

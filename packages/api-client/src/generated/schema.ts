@@ -2254,6 +2254,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checkouts/batch/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["commitCheckoutBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checkouts/batch/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCheckoutBatchReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/checkouts/commit": {
         parameters: {
             query?: never;
@@ -2531,6 +2563,22 @@ export interface paths {
         put: operations["save_1"];
         post?: never;
         delete: operations["unsave"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/checkout-drafts/{draftId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getBuyerCheckoutDraft"];
+        put: operations["saveBuyerCheckoutDraft"];
+        post?: never;
+        delete: operations["deleteBuyerCheckoutDraft"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5348,6 +5396,31 @@ export interface components {
             source?: string;
             sourceRecordUrl?: string;
         };
+        BatchCheckoutCommitGroup: {
+            /** Format: date-time */
+            appointmentStart?: string;
+            buyerNote?: string;
+            /** Format: uuid */
+            cartId: string;
+            checkoutToken: string;
+        };
+        BatchCheckoutCommitRequest: {
+            groups: components["schemas"]["BatchCheckoutCommitGroup"][];
+        };
+        BatchCheckoutCommitResponse: {
+            orders?: components["schemas"]["BatchCheckoutCreatedOrder"][];
+        };
+        BatchCheckoutCreatedOrder: {
+            /** Format: uuid */
+            cartId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            orderCode?: string;
+            /** @enum {string} */
+            status?: "PENDING_CONFIRMATION" | "CONFIRMED" | "OUT_FOR_DELIVERY" | "READY_FOR_PICKUP" | "AWAITING_BUYER_CONFIRMATION" | "CANCELLATION_REQUESTED" | "DELIVERY_ISSUE_REPORTED" | "SERVICE_ISSUE_REPORTED" | "BUYER_NO_SHOW" | "NO_SHOW_CONTESTED" | "COMPLETED" | "EXPIRED" | "REJECTED_BY_SELLER" | "CANCELLED_BEFORE_CONFIRMATION" | "CANCELLED_BY_BUYER_AFTER_CONFIRMATION" | "CANCELLED_BY_SELLER_AFTER_CONFIRMATION" | "CLOSED_WITH_ISSUE";
+        };
         BatchFavoriteStatusRequest: {
             itemIds: string[];
         };
@@ -5452,15 +5525,27 @@ export interface components {
             version?: number;
         };
         CartItemResponse: {
+            available?: boolean;
+            /** Format: int64 */
+            availableQuantity?: number;
+            /** Format: uuid */
+            catalogItemId?: string;
             /** Format: uuid */
             id?: string;
             itemName?: string;
+            /** @enum {string} */
+            listingKind?: "STANDARD" | "RESALE";
             /** Format: uuid */
             locationVariantId?: string;
             /** Format: int64 */
             priceSnapshot?: number;
+            primaryMedia?: components["schemas"]["PublicMediaResponse"];
             /** Format: int64 */
             quantity?: number;
+            unitPrice?: components["schemas"]["Money"];
+            /** Format: uuid */
+            variantId?: string;
+            variantName?: string;
         };
         CartResponse: {
             /** @enum {string} */
@@ -5468,8 +5553,17 @@ export interface components {
             /** Format: uuid */
             id?: string;
             items?: components["schemas"]["CartItemResponse"][];
+            locationName?: string;
+            /** Format: uuid */
+            merchantId?: string;
             /** Format: uuid */
             merchantLocationId?: string;
+            merchantName?: string;
+            /** Format: int64 */
+            minimumDeliveryOrder?: number;
+            pickupEnabled?: boolean;
+            sellerDeliveryEnabled?: boolean;
+            serviceEnabled?: boolean;
             /** Format: int64 */
             version?: number;
         };
@@ -5773,7 +5867,62 @@ export interface components {
         CheckoutCommitRequest: {
             /** Format: date-time */
             appointmentStart?: string;
+            buyerNote?: string;
             checkoutToken: string;
+        };
+        CheckoutDraft: {
+            /** Format: uuid */
+            addressId?: string;
+            groups: components["schemas"]["CheckoutDraftGroup"][];
+            need?: components["schemas"]["CheckoutDraftNeed"];
+        };
+        CheckoutDraftGroup: {
+            /** Format: uuid */
+            addressId?: string;
+            /** Format: date-time */
+            appointmentStart?: string;
+            buyerNote?: string;
+            /** Format: uuid */
+            cartId: string;
+            cartItemIds: string[];
+            /** @enum {string} */
+            fulfillmentMethod?: "PICKUP" | "SELLER_DELIVERY" | "SERVICE";
+            /** @enum {string} */
+            paymentMethod?: "COD" | "BANK_TRANSFER_NEGOTIATED";
+            voucherCode?: string;
+        };
+        CheckoutDraftNeed: {
+            /** Format: date-time */
+            appointmentStart?: string;
+            buyerNote?: string;
+            /** @enum {string} */
+            fulfillmentMethod?: "PICKUP" | "SELLER_DELIVERY" | "SERVICE";
+            /** Format: uuid */
+            needRequestId: string;
+            /** Format: uuid */
+            needResponseItemId: string;
+            /** @enum {string} */
+            paymentMethod?: "COD" | "BANK_TRANSFER_NEGOTIATED";
+        };
+        CheckoutDraftSnapshot: {
+            draft?: components["schemas"]["CheckoutDraft"];
+            /** Format: uuid */
+            revision?: string;
+        };
+        CheckoutDraftUpdate: {
+            draft: components["schemas"]["CheckoutDraft"];
+            /** Format: uuid */
+            revision?: string;
+        };
+        CheckoutPreviewLine: {
+            /** Format: int64 */
+            lineTotal?: number;
+            /** Format: uuid */
+            locationVariantId?: string;
+            /** Format: int64 */
+            quantity?: number;
+            /** Format: int64 */
+            unitPrice?: number;
         };
         CheckoutPreviewRequest: {
             /** Format: uuid */
@@ -5801,6 +5950,7 @@ export interface components {
             expiresAt?: string;
             /** @enum {string} */
             fulfillmentMethod?: "PICKUP" | "SELLER_DELIVERY" | "SERVICE";
+            items?: components["schemas"]["CheckoutPreviewLine"][];
             /** Format: int64 */
             knownTotal?: number;
             /** Format: uuid */
@@ -8205,6 +8355,7 @@ export interface components {
         Source: {
             /** Format: uuid */
             cartId?: string;
+            cartItemIds?: string[];
             /** Format: uuid */
             needRequestId?: string;
             /** Format: uuid */
@@ -12554,6 +12705,68 @@ export interface operations {
             };
         };
     };
+    commitCheckoutBatch: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchCheckoutCommitRequest"];
+            };
+        };
+        responses: {
+            /** @description All selected orders created, or replay of the original receipt */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BatchCheckoutCommitResponse"];
+                };
+            };
+        };
+    };
+    getCheckoutBatchReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Completed receipt for this buyer and request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BatchCheckoutCommitResponse"];
+                };
+            };
+            /** @description Request is still being processed */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No completed receipt is visible for this buyer and request */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     commit: {
         parameters: {
             query?: never;
@@ -12713,7 +12926,9 @@ export interface operations {
     active_2: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Address-Owner"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -12733,7 +12948,9 @@ export interface operations {
     create_15: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Address-Owner"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -12780,7 +12997,9 @@ export interface operations {
     get_4: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Address-Owner"?: string;
+            };
             path: {
                 addressId: string;
             };
@@ -12802,7 +13021,9 @@ export interface operations {
     delete_9: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Address-Owner"?: string;
+            };
             path: {
                 addressId: string;
             };
@@ -12822,7 +13043,10 @@ export interface operations {
     update_13: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Address-Owner"?: string;
+                "If-Match"?: string;
+            };
             path: {
                 addressId: string;
             };
@@ -13095,6 +13319,81 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["SocialItemSummary"];
                 };
+            };
+        };
+    };
+    getBuyerCheckoutDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Checkout-Draft-Owner": string;
+            };
+            path: {
+                draftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckoutDraftSnapshot"];
+                };
+            };
+        };
+    };
+    saveBuyerCheckoutDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Checkout-Draft-Owner": string;
+            };
+            path: {
+                draftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutDraftUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckoutDraftSnapshot"];
+                };
+            };
+        };
+    };
+    deleteBuyerCheckoutDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Checkout-Draft-Owner": string;
+                "X-Checkout-Draft-Revision"?: string;
+            };
+            path: {
+                draftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Draft removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

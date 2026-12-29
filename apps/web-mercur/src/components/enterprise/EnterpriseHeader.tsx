@@ -798,8 +798,8 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
 
           {/* Right: Utility & Role-Aware Actions (all >= 44px touch height) */}
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
-            {user && <InboxBell key={user.id||user.userId}/>}
-            {user && <ChatIndicator key={user.id || user.userId} />}
+            {user && <InboxBell key={"inbox-"+(user.id||user.userId)}/>}
+            {user && <ChatIndicator key={"chat-"+(user.id||user.userId)} />}
             {myMerchants.length > 0 ? (
               <Link
                 href="/seller"

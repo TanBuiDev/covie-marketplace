@@ -6,15 +6,9 @@ import java.util.UUID;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import vn.covie.users.api.dto.CreateUserAddressRequest;
 import vn.covie.users.api.dto.UpdateUserAddressRequest;
 import vn.covie.users.api.dto.UserAddressResponse;
@@ -29,9 +23,32 @@ public class UserAddressController {
 
     public UserAddressController(UserAddressService addresses) { this.addresses = addresses; }
 
-    @GetMapping @Operation(summary = "List saved addresses") public List<UserAddressResponse> active() { return addresses.active().stream().map(UserAddressResponse::from).toList(); }
-    @GetMapping("/{addressId}") public UserAddressResponse get(@PathVariable UUID addressId) { return UserAddressResponse.from(addresses.get(addressId)); }
-    @PostMapping @Operation(summary = "Create a saved address", description = "Browser mutations use X-CSRF-Token.") public ResponseEntity<UserAddressResponse> create(@Valid @RequestBody CreateUserAddressRequest request) { return ResponseEntity.ok(UserAddressResponse.from(addresses.create(request))); }
-    @PatchMapping("/{addressId}") public UserAddressResponse update(@PathVariable UUID addressId, @Valid @RequestBody UpdateUserAddressRequest request) { return UserAddressResponse.from(addresses.update(addressId, request)); }
-    @DeleteMapping("/{addressId}") public ResponseEntity<Void> delete(@PathVariable UUID addressId) { addresses.delete(addressId); return ResponseEntity.noContent().build(); }
+    @GetMapping @Operation(summary = "List saved addresses")
+    public ResponseEntity<List<UserAddressResponse>> active(@RequestHeader(value = "X-Address-Owner", required = false) UUID owner) {
+        addresses.assertOwner(owner);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(addresses.active().stream().map(UserAddressResponse::from).toList());
+    }
+    @GetMapping("/{addressId}")
+    public ResponseEntity<UserAddressResponse> get(@PathVariable UUID addressId, @RequestHeader(value = "X-Address-Owner", required = false) UUID owner) {
+        addresses.assertOwner(owner);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(UserAddressResponse.from(addresses.get(addressId)));
+    }
+    @PostMapping @Operation(summary = "Create a saved address", description = "Browser mutations use X-CSRF-Token.")
+    public ResponseEntity<UserAddressResponse> create(@Valid @RequestBody CreateUserAddressRequest request,
+            @RequestHeader(value = "X-Address-Owner", required = false) UUID owner) {
+        addresses.assertOwner(owner);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(UserAddressResponse.from(addresses.create(request)));
+    }
+    @PatchMapping("/{addressId}")
+    public ResponseEntity<UserAddressResponse> update(@PathVariable UUID addressId, @Valid @RequestBody UpdateUserAddressRequest request,
+            @RequestHeader(value = "X-Address-Owner", required = false) UUID owner,
+            @RequestHeader(value = "If-Match", required = false) String ifMatch) {
+        addresses.assertOwner(owner);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(UserAddressResponse.from(addresses.update(addressId, request, ifMatch == null ? null : vn.covie.shared.concurrency.VersionPrecondition.parseRequired(ifMatch))));
+    }
+    @DeleteMapping("/{addressId}")
+    public ResponseEntity<Void> delete(@PathVariable UUID addressId, @RequestHeader(value = "X-Address-Owner", required = false) UUID owner) {
+        addresses.assertOwner(owner); addresses.delete(addressId);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
 }
