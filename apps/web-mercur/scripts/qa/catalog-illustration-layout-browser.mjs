@@ -61,6 +61,7 @@ const {CatalogMediaImage}=load('components/commerce/CatalogMediaImage.tsx',{
   '@/lib/home-card-images':load('lib/home-card-images.ts'),
   '@/lib/catalog-media-policy':lib,
   '@/lib/catalog-illustration-provenance':{catalogIllustrationForImage:lookup},
+  '@/lib/use-catalog-image-origin':load('lib/use-catalog-image-origin.ts'),
 });
 const {CatalogIllustrationCredit}=load('components/commerce/CatalogIllustrationCredit.tsx');
 const node=React.createElement;

@@ -52,7 +52,8 @@ test('the real manifest contains only valid exact media UUID and provenance reco
 test('exact proxy ID is the only identity, not item/category/title or other URL', () => {
   assert.deepEqual(lookup(src), photo);
   assert.deepEqual(lookup(origin + src, origin), photo);
-  assert.deepEqual(lookup(origin + src, undefined, mediaId), photo);
+  assert.deepEqual(lookup(origin + src, origin, mediaId), photo);
+  assert.equal(lookup(origin + src, undefined, mediaId), undefined);
   assert.deepEqual(lookup('/api/v1/merchants/' + merchantId + '/catalog-items/' + itemId + '/images/' + mediaId), photo);
   assert.deepEqual(lookup('/api/v1/admin/catalog-items/' + itemId + '/images/' + mediaId), photo);
   assert.deepEqual(lookup('/api/v1/media/' + mediaId + '/catalog-preview'), photo);
@@ -61,6 +62,7 @@ test('exact proxy ID is the only identity, not item/category/title or other URL'
   assert.equal(lookup(real, origin, mediaId), undefined);
   assert.equal(lookup(src, origin, 'bad-id'), undefined);
   assert.equal(lookup('https://different.example.test' + src, origin), undefined);
+  assert.equal(lookup('https://different.example.test' + src, origin, mediaId), undefined);
   assert.equal(lookup(origin + src + '?fake=1', origin), undefined);
   assert.equal(lookup(src + '#tail'), undefined);
   assert.equal(lookup('//' + 'shop.example.test' + src, origin), undefined);
@@ -86,6 +88,7 @@ const { CatalogMediaImage } = load('components/commerce/CatalogMediaImage.tsx', 
   '@/lib/home-card-images': home,
   '@/lib/catalog-media-policy': mediaPolicy,
   '@/lib/catalog-illustration-provenance': { catalogIllustrationForImage: lookup },
+  '@/lib/use-catalog-image-origin': load('lib/use-catalog-image-origin.ts'),
 });
 const { CatalogIllustrationCredit } = load('components/commerce/CatalogIllustrationCredit.tsx');
 const image = (source, surface, extras = {}) => renderToStaticMarkup(React.createElement(CatalogMediaImage, {
@@ -121,13 +124,14 @@ test('credit shows named creator, original source, and license links with correc
   const html = renderToStaticMarkup(React.createElement(CatalogIllustrationCredit,{provenance:photo}));
   for (const value of ['Ảnh minh họa', photo.creator, photo.title, photo.license,
     photo.creatorUrl, photo.sourceUrl, photo.licenseUrl, photo.modifications, 'noopener noreferrer',
-    'Không xác nhận mẫu mã, tình trạng hay chứng nhận của mặt hàng.']) assert.ok(html.includes(value),value);
+    'Không xác nhận mẫu mã, tình trạng, chứng nhận của sản phẩm hoặc đơn vị thực hiện dịch vụ.']) assert.ok(html.includes(value),value);
 });
 
 const { ImageLightbox } = load('components/commerce/ImageLightbox.tsx', {
   '@/components/commerce/CatalogMediaImage': { CatalogMediaImage },
   '@/components/commerce/CatalogIllustrationCredit': { CatalogIllustrationCredit },
   '@/lib/catalog-illustration-provenance': { catalogIllustrationForImage: lookup },
+  '@/lib/use-catalog-image-origin': load('lib/use-catalog-image-origin.ts'),
   '@/components/atoms/Button/Button': { Button: ({children, variant: _variant, ...props}) => React.createElement('button',props,children) },
 });
 test('gallery credit follows selected photo, not the listing: adjacent ordinary image has no credit', () => {

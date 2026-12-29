@@ -3,6 +3,7 @@
 import { useCallback, useState, type ImgHTMLAttributes } from 'react';
 import { homeCardImageProps } from '@/lib/home-card-images';
 import { catalogIllustrationForImage } from '@/lib/catalog-illustration-provenance';
+import { useCatalogImageOrigin } from '@/lib/use-catalog-image-origin';
 import { catalogMediaFit, CATALOG_CARD_IMAGE_SIZES, CATALOG_UNAVAILABLE_IMAGE, type CatalogMediaSurface } from '@/lib/catalog-media-policy';
 
 interface CatalogMediaImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'srcSet' | 'sizes' | 'alt' | 'loading' | 'decoding' | 'onError'> {
@@ -28,9 +29,8 @@ export function CatalogMediaImage({
   const unavailable = !src || src === CATALOG_UNAVAILABLE_IMAGE || failed === src;
   const mediaSrc = unavailable ? CATALOG_UNAVAILABLE_IMAGE : src;
   const fit = unavailable ? 'contain' : catalogMediaFit(src, surface, contentType);
-  const illustration = !unavailable && catalogIllustrationForImage(
-    src, typeof window === 'undefined' ? undefined : window.location.origin, mediaId,
-  );
+  const origin = useCatalogImageOrigin();
+  const illustration = !unavailable && catalogIllustrationForImage(src, origin, mediaId);
   // Only illustrative thumbnails need their own positioning context. Normal
   // merchant photos still render precisely the existing single img element.
   const compact = Boolean(illustration) && surface === 'thumbnail';

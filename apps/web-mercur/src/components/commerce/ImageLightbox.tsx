@@ -7,6 +7,7 @@
 import { CatalogMediaImage } from '@/components/commerce/CatalogMediaImage';
 import { CatalogIllustrationCredit } from '@/components/commerce/CatalogIllustrationCredit';
 import { catalogIllustrationForImage } from '@/lib/catalog-illustration-provenance';
+import { useCatalogImageOrigin } from '@/lib/use-catalog-image-origin';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -26,7 +27,7 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
   const photos = images?.length ? images : [fallback];
   const [index, select] = useState(0);
   const src = photos[index] || photos[0];
-  const origin = typeof window === 'undefined' ? undefined : window.location.origin;
+  const origin = useCatalogImageOrigin();
   const illustration = catalogIllustrationForImage(src, origin);
   const illustrationLabel = illustration ? ', ảnh minh họa' : '';
   const count = photos.length;

@@ -9,7 +9,7 @@ export function CatalogIllustrationCredit({
       data-testid="catalog-illustration-credit"
       className={'mt-2 max-w-full break-words text-xs leading-relaxed ' + (dark ? 'text-white' : 'text-[#555C54] dark:text-[#D1D5DB]')}
     >
-      <strong>Ảnh minh họa.</strong>{' '}Không xác nhận mẫu mã, tình trạng hay chứng nhận của mặt hàng.
+      <strong>Ảnh minh họa.</strong>{' '}Không xác nhận mẫu mã, tình trạng, chứng nhận của sản phẩm hoặc đơn vị thực hiện dịch vụ.
       {' '}Ảnh: {provenance.creatorUrl
         ? <a className={linkClass} href={provenance.creatorUrl} target="_blank" rel="noopener noreferrer">{provenance.creator}</a>
         : provenance.creator}.

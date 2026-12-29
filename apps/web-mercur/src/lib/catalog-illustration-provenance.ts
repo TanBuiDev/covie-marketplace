@@ -43,9 +43,9 @@ export function catalogImageMediaId(
     try {
       const url = new URL(source);
       if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) return undefined;
-      // The explicit ID is an actual API media field. Without it, never
-      // recognize a path copied onto an unrelated external origin.
-      if (url.origin !== trustedOrigin && !explicit) return undefined;
+      // An explicit media ID confirms identity, not the origin of a URL.
+      // Never label a copied path on an external or unknown absolute origin.
+      if (!trustedOrigin || url.origin !== trustedOrigin) return undefined;
       route = url.pathname;
     } catch {
       return undefined;
