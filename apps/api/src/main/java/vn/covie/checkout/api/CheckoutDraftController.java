@@ -1,5 +1,10 @@
 package vn.covie.checkout.api;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -20,21 +25,25 @@ public class CheckoutDraftController {
     private final CheckoutDraftService drafts;
     public CheckoutDraftController(CheckoutDraftService drafts) { this.drafts = drafts; }
 
+    @Operation(operationId="getBuyerCheckoutDraft")
     @GetMapping("/{draftId}")
-    public ResponseEntity<Snapshot> get(@RequestHeader(value = "X-Checkout-Draft-Owner", required = false) UUID owner,
+    public ResponseEntity<Snapshot> get(@Parameter(required=true) @RequestHeader(value = "X-Checkout-Draft-Owner", required = false) UUID owner,
                                          @PathVariable UUID draftId) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(drafts.get(requireOwner(owner), draftId));
     }
 
+    @Operation(operationId="saveBuyerCheckoutDraft")
     @PutMapping("/{draftId}")
-    public ResponseEntity<Snapshot> save(@RequestHeader(value = "X-Checkout-Draft-Owner", required = false) UUID owner,
+    public ResponseEntity<Snapshot> save(@Parameter(required=true) @RequestHeader(value = "X-Checkout-Draft-Owner", required = false) UUID owner,
                                           @PathVariable UUID draftId, @Valid @RequestBody Update request) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(drafts.save(requireOwner(owner), draftId, request.revision(), request.draft()));
     }
 
+    @ApiResponse(responseCode="204", description="Draft removed", content=@Content)
+    @Operation(operationId="deleteBuyerCheckoutDraft")
     @DeleteMapping("/{draftId}")
-    public ResponseEntity<Void> delete(@RequestHeader(value = "X-Checkout-Draft-Owner", required = false) UUID owner,
+    public ResponseEntity<Void> delete(@Parameter(required=true) @RequestHeader(value = "X-Checkout-Draft-Owner", required = false) UUID owner,
                                        @PathVariable UUID draftId,
                                        @RequestHeader(value = "X-Checkout-Draft-Revision", required = false) UUID revision) {
         drafts.delete(requireOwner(owner), draftId, revision);
@@ -46,6 +55,7 @@ public class CheckoutDraftController {
                 org.springframework.http.HttpStatus.BAD_REQUEST, "Checkout draft owner is required.");
         return owner;
     }
+    @Schema(name="CheckoutDraftGroup")
     public record Group(
             @NotNull UUID cartId,
             @NotNull @Size(max = 100) List<@NotNull UUID> cartItemIds,
@@ -56,11 +66,15 @@ public class CheckoutDraftController {
             @Size(max = 500) String buyerNote,
             UUID addressId) {}
     // Need-based checkout is a single source, not a cart group.
+    @Schema(name="CheckoutDraftNeed")
     public record Need(
             @NotNull UUID needRequestId, @NotNull UUID needResponseItemId,
             FulfillmentMethod fulfillmentMethod, PaymentMethod paymentMethod,
             Instant appointmentStart, @Size(max = 500) String buyerNote) {}
+    @Schema(name="CheckoutDraft")
     public record Draft(UUID addressId, @NotNull @Size(max = 20) List<@NotNull @Valid Group> groups, @Valid Need need) {}
+    @Schema(name="CheckoutDraftUpdate")
     public record Update(UUID revision, @NotNull @Valid Draft draft) {}
+    @Schema(name="CheckoutDraftSnapshot")
     public record Snapshot(UUID revision, Draft draft) {}
 }

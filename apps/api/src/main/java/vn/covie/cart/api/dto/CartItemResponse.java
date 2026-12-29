@@ -6,9 +6,9 @@ import vn.covie.catalog.model.ListingKind;
 import vn.covie.shared.money.Money;
 
 public record CartItemResponse(UUID id, UUID locationVariantId, long quantity, long priceSnapshot, String itemName,
-        UUID catalogItemId, String variantName, ListingKind listingKind, PublicMediaResponse primaryMedia,
+        UUID catalogItemId, UUID variantId, String variantName, ListingKind listingKind, PublicMediaResponse primaryMedia,
         Money unitPrice, boolean available, Long availableQuantity) {
     public CartItemResponse(UUID id,UUID locationVariantId,long quantity,long priceSnapshot,String itemName) {
-        this(id,locationVariantId,quantity,priceSnapshot,itemName,null,null,null,null,null,false,null);
+        this(id,locationVariantId,quantity,priceSnapshot,itemName,null,null,null,null,null,null,false,null);
     }
 }

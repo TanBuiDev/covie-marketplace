@@ -1,5 +1,10 @@
 package vn.covie.checkout.api;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.CacheControl;
@@ -26,8 +31,12 @@ public class BatchCheckoutController {
         this.actors=actors; this.idempotency=idempotency; this.batches=batches;
     }
 
+    @ApiResponse(responseCode="201", description="All selected orders created, or replay of the original receipt",
+            content=@Content(schema=@Schema(implementation=BatchCheckoutCommitResponse.class)))
+    @Operation(operationId="commitCheckoutBatch")
     @PostMapping("/commit")
     public ResponseEntity<BatchCheckoutCommitResponse> commit(
+            @Parameter(required=true, schema=@Schema(type="string",format="uuid"))
             @RequestHeader(value="Idempotency-Key",required=false) String header,
             @Valid @RequestBody BatchCheckoutCommitRequest request) {
         String key=key(header);
@@ -37,8 +46,14 @@ public class BatchCheckoutController {
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore().cachePrivate()).body(result);
     }
 
+    @ApiResponse(responseCode="200", description="Completed receipt for this buyer and request",
+            content=@Content(schema=@Schema(implementation=BatchCheckoutCommitResponse.class)))
+    @ApiResponse(responseCode="202", description="Request is still being processed", content=@Content)
+    @ApiResponse(responseCode="404", description="No completed receipt is visible for this buyer and request", content=@Content)
+    @Operation(operationId="getCheckoutBatchReceipt")
     @GetMapping("/result")
     public ResponseEntity<BatchCheckoutCommitResponse> result(
+            @Parameter(required=true, schema=@Schema(type="string",format="uuid"))
             @RequestHeader(value="Idempotency-Key",required=false) String header) {
         var result=idempotency.lookup(actors.currentActor().userId(),OPERATION,key(header),BatchCheckoutCommitResponse.class);
         var status=result.inFlight()?HttpStatus.ACCEPTED:result.response()==null?HttpStatus.NOT_FOUND:HttpStatus.OK;

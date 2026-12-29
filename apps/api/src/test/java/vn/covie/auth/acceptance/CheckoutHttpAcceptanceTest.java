@@ -654,6 +654,8 @@ class CheckoutHttpAcceptanceTest extends AuthAcceptanceSupport {
         assertThat(one.path("merchantName").asText()).isEqualTo("Shop");
         assertThat(one.path("pickupEnabled").asBoolean()).isTrue();
         assertThat(one.path("items").get(0).path("variantName").asText()).isEqualTo("Default");
+        assertThat(one.path("items").get(0).path("variantId").asText()).isEqualTo(
+                jdbc.queryForObject("select variant_id::text from location_variants where id=?",String.class,first));
         assertThat(one.path("items").get(0).path("unitPrice").path("amount").asLong()).isEqualTo(10000L);
         assertThat(one.path("items").get(0).path("available").asBoolean()).isTrue();
         var combined=addForBatch(bearer,leftover,2);
@@ -701,6 +703,88 @@ class CheckoutHttpAcceptanceTest extends AuthAcceptanceSupport {
                 .andExpect(jsonPath("$.items[0].quantity").value(2));
         assertThat(jdbc.queryForObject("select version from carts where id=?",Long.class,cartOne)).isGreaterThan(version);
         mvc.perform(get("/api/v1/me/carts/"+cartTwo).header("Authorization",bearer)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void twoBranchesOfOneSellerAndAnotherSellerKeepThreeIndependentOrderSnapshots() throws Exception {
+        var buyer=activeUser("Multi-location buyer");
+        var bearer="Bearer "+issuer.issue(buyer.getId(),device()).accessToken().value();
+        UUID first=offer(), secondBranch=offer(), otherSeller=offer();
+        UUID firstLocation=locationOf(first), secondLocation=locationOf(secondBranch);
+        UUID merchant=jdbc.queryForObject("select merchant_profile_id from merchant_locations where id=?",UUID.class,firstLocation);
+        jdbc.update("update merchant_locations set merchant_profile_id=?,name='Second branch',seller_delivery_enabled=true where id=?",
+                merchant,secondLocation);
+        jdbc.update("update catalog_items set merchant_profile_id=? where id=(select v.catalog_item_id from variants v join location_variants lv on lv.variant_id=v.id where lv.id=?)",
+                merchant,secondBranch);
+        var now=Timestamp.from(Instant.now());
+        var address=UUID.randomUUID();
+        jdbc.update("insert into delivery_coverages(id,merchant_location_id,coverage_type,radius_enabled,radius_meters,area_enabled,coverage_status,created_at,updated_at,version) values (?,?,'PRODUCT_DELIVERY',true,5000,false,'ACTIVE',?,?,0)",
+                UUID.randomUUID(),secondLocation,now,now);
+        jdbc.update("insert into user_addresses(id,user_id,label,recipient_name,phone,address_text,geo_point,pin_source,is_default,status,created_at,updated_at,version) values (?,?,'QA','QA buyer','0900000001','Synthetic address',ST_GeogFromText('SRID=4326;POINT(106.705 10.805)'),'GPS',true,'ACTIVE',?,?,0)",
+                address,buyer.getId(),now,now);
+        jdbc.update("insert into shipping_policies(id,merchant_location_id,mode,base_fee,currency_code,rule_match_mode,policy_status,created_at,updated_at,version) values (?,?,'NEGOTIATED',null,'VND',null,'ACTIVE',?,?,0)",
+                UUID.randomUUID(),secondLocation,now,now);
+        var groups=mapper.createArrayNode();
+        var ids=new java.util.HashSet<String>();
+        for (UUID offer : java.util.List.of(first,secondBranch,otherSeller)) {
+            var cart=addForBatch(bearer,offer,1);
+            var cartId=cart.path("id").asText();
+            assertThat(ids.add(cartId)).as("separate cart per branch").isTrue();
+            var delivery=offer.equals(secondBranch);
+            var req=mapper.createObjectNode();
+            req.putObject("source").put("type","CART").put("cartId",cartId).putArray("cartItemIds").add(cart.at("/items/0/id").asText());
+            req.put("fulfillmentMethod",delivery?"SELLER_DELIVERY":"PICKUP");
+            req.put("paymentMethod",delivery?"BANK_TRANSFER_NEGOTIATED":"COD");
+            if(delivery)req.put("addressId",address.toString());
+            var response=mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer)
+                    .contentType(MediaType.APPLICATION_JSON).content(req.toString())).andExpect(status().isOk()).andReturn();
+            var quote=mapper.readTree(response.getResponse().getContentAsString());
+            assertThat(quote.path("knownTotal").asLong()).isEqualTo(10000);
+            assertThat(quote.hasNonNull("total")).isEqualTo(!delivery);
+            assertThat(quote.hasNonNull("shippingFee")).isEqualTo(!delivery);
+            groups.addObject().put("cartId",cartId).put("checkoutToken",quote.path("checkoutToken").asText());
+        }
+        var body=mapper.createObjectNode().set("groups",groups);
+        mvc.perform(post("/api/v1/checkouts/batch/commit").header("Authorization",bearer).header("Idempotency-Key",UUID.randomUUID().toString())
+                .contentType(MediaType.APPLICATION_JSON).content(body.toString())).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.orders.length()").value(3));
+        assertThat(jdbc.queryForObject("select count(distinct merchant_profile_id) from orders where buyer_user_id=?",Integer.class,buyer.getId())).isEqualTo(2);
+        assertThat(jdbc.queryForObject("select count(distinct merchant_location_id) from orders where buyer_user_id=?",Integer.class,buyer.getId())).isEqualTo(3);
+        assertThat(jdbc.queryForObject("select count(*) from orders where buyer_user_id=? and payment_method='COD' and total_amount=10000",Integer.class,buyer.getId())).isEqualTo(2);
+        assertThat(jdbc.queryForObject("select count(*) from orders where buyer_user_id=? and merchant_location_id=? and payment_method='BANK_TRANSFER_NEGOTIATED' and shipping_fee_type='NEGOTIATED' and shipping_fee is null and total_amount is null and known_total=10000",
+                Integer.class,buyer.getId(),secondLocation)).isEqualTo(1);
+    }
+
+    @Test
+    void needSingleCommitPreservesExactQuotedItemQuantityAttributionAndIdempotency() throws Exception {
+        var buyer=activeUser("Need checkout buyer");
+        var seller=activeUser("Need checkout seller");
+        var bearer="Bearer "+issuer.issue(buyer.getId(),device()).accessToken().value();
+        UUID offer=offer(), need=UUID.randomUUID(), response=UUID.randomUUID(), item=UUID.randomUUID();
+        var row=jdbc.queryForMap("select ml.id location,ml.merchant_profile_id merchant,ci.id item,v.id variant,ci.primary_category_id category from location_variants lv join variants v on v.id=lv.variant_id join catalog_items ci on ci.id=v.catalog_item_id join merchant_locations ml on ml.id=lv.merchant_location_id where lv.id=?",offer);
+        jdbc.update("insert into need_requests(id,buyer_user_id,need_type,category_id,title,query_text,requested_quantity,geo_point,location_snapshot,search_radius_meters,request_status,expires_at,created_at,updated_at) values (?,?,'PRODUCT',?,'Test request','test',2,ST_GeogFromText('SRID=4326;POINT(106.7 10.8)'),'{}',1000,'ACTIVE',now()+interval '1 hour',now(),now())",
+                need,buyer.getId(),row.get("category"));
+        jdbc.update("insert into need_responses(id,need_request_id,merchant_profile_id,merchant_location_id,response_status,created_by_user_id,created_at,updated_at,version) values (?,?,?,?,'ACTIVE',?,now(),now(),0)",
+                response,need,row.get("merchant"),row.get("location"),seller.getId());
+        jdbc.update("insert into need_response_items(id,need_response_id,catalog_item_id,variant_id,location_variant_id,item_status,price_snapshot,currency_code,availability_snapshot,created_at) values (?,?,?,?,?,'ACTIVE',10000,'VND','{}',now())",
+                item,response,row.get("item"),row.get("variant"),offer);
+        var req=mapper.createObjectNode();
+        req.putObject("source").put("type","NEED_REQUEST").put("needRequestId",need.toString()).put("needResponseItemId",item.toString());
+        req.put("fulfillmentMethod","PICKUP").put("paymentMethod","COD");
+        mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer).contentType(MediaType.APPLICATION_JSON).content(req.toString()))
+                .andExpect(status().isUnprocessableEntity());
+        req.putArray("items").addObject().put("locationVariantId",offer.toString()).put("quantity",2);
+        var preview=mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer).contentType(MediaType.APPLICATION_JSON).content(req.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(20000)).andReturn();
+        var quote=mapper.readTree(preview.getResponse().getContentAsString());
+        assertThat(quote.at("/items/0/locationVariantId").asText()).isEqualTo(offer.toString());
+        String body=mapper.writeValueAsString(java.util.Map.of("checkoutToken",quote.path("checkoutToken").asText(),"buyerNote","Quoted offer"));
+        String key=UUID.randomUUID().toString();
+        String created=mvc.perform(post("/api/v1/checkouts/commit").header("Authorization",bearer).header("Idempotency-Key",key)
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        mvc.perform(post("/api/v1/checkouts/commit").header("Authorization",bearer).header("Idempotency-Key",key).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andExpect(content().json(created));
+        assertThat(jdbc.queryForObject("select count(*) from orders where buyer_user_id=? and source_type='NEED_REQUEST' and source_need_request_id=? and source_need_response_item_id=? and total_amount=20000",Integer.class,buyer.getId(),need,item)).isEqualTo(1);
     }
 
     @Test

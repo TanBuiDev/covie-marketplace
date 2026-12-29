@@ -39,7 +39,7 @@ public class CartReadService {
                    line.id line_id,line.location_variant_id,line.quantity,line.price_snapshot,line.item_name_snapshot,
                    line.currency_code snapshot_currency,
                    line.variant_snapshot ->> 'variantName' snapshot_variant_name,
-                   ci.id catalog_id,v.variant_name,ci.listing_kind,lv.price live_price,lv.currency_code,
+                   ci.id catalog_id,v.id variant_id,v.variant_name,ci.listing_kind,lv.price live_price,lv.currency_code,
                    coalesce(ci.deleted_at is null and ci.listing_status='ACTIVE'
                        and ci.moderation_status in ('APPROVED','NOT_REQUIRED')
                        and v.deleted_at is null and v.variant_status='ACTIVE'
@@ -86,7 +86,7 @@ public class CartReadService {
                         mediaUrls.publicCatalogImage(r.catalogId(),r.mediaId(),r.storageKey()));
             }
             lines.add(new CartItemResponse(r.lineId(),r.locationVariantId(),r.quantity(),r.snapshotPrice(),r.itemName(),
-                    visible?r.catalogId():null,visible?r.variantName():r.snapshotVariantName(),
+                    visible?r.catalogId():null,visible?r.variantId():null,visible?r.variantName():r.snapshotVariantName(),
                     visible?ListingKind.valueOf(r.listingKind()):null,media,
                     visible?new Money(r.livePrice(),r.currency()):null,available,
                     visible?r.availableQty():null));
@@ -106,7 +106,7 @@ public class CartReadService {
                 r.getBoolean("pickup_enabled"),r.getBoolean("seller_delivery_enabled"),r.getBoolean("service_enabled"),
                 r.getObject("minimum_delivery_order",Long.class),r.getObject("line_id",UUID.class),
                 r.getObject("location_variant_id",UUID.class),r.getLong("quantity"),r.getLong("price_snapshot"),
-                r.getString("item_name_snapshot"),r.getString("snapshot_variant_name"),r.getObject("catalog_id",UUID.class),
+                r.getString("item_name_snapshot"),r.getString("snapshot_variant_name"),r.getObject("catalog_id",UUID.class),r.getObject("variant_id",UUID.class),
                 r.getString("variant_name"),r.getString("listing_kind"),r.getBoolean("visible"),r.getLong("live_price"),
                 r.getString("currency_code"),r.getBoolean("is_available"),r.getString("inventory_mode"),
                 r.getObject("available_qty",Long.class),r.getObject("media_id",UUID.class),r.getString("mime_type"),
@@ -115,6 +115,6 @@ public class CartReadService {
     private record Row(UUID cartId,UUID locationId,CartType cartType,long version,UUID merchantId,String merchantName,
             String locationName,boolean trading,boolean pickup,boolean delivery,boolean service,Long minimum,
             UUID lineId,UUID locationVariantId,long quantity,long snapshotPrice,String itemName,String snapshotVariantName,
-            UUID catalogId,String variantName,String listingKind,boolean visible,long livePrice,String currency,
+            UUID catalogId,UUID variantId,String variantName,String listingKind,boolean visible,long livePrice,String currency,
             boolean offerAvailable,String inventoryMode,Long availableQty,UUID mediaId,String mimeType,String storageKey) {}
 }
