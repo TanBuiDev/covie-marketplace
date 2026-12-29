@@ -322,7 +322,10 @@ or create a production need/order to prove rollout.
 Use root-owned mode 0700 directory
 `/opt/covie/maintenance-v051/<exact-40-character-candidate-sha>/`, beneath a
 root-owned 0700 `maintenance-v051` parent. Place the independently reviewed
-controller and neighboring `altare-v051-preflight.py` there. These are manual
+controller and neighboring `altare-v051-preflight.py` there, each owner-only.
+Independently hash their reviewed Git commit bytes **before invoking Python**,
+then bind both hashes in the hold plan (the controller checks them again before
+loading its sibling). These are manual
 tools, not a replacement for host `release.sh`, `update.py`, monitoring, or
 the disk guard. Every plan and evidence file below is mode 0600; pass the
 SHA-256 computed and explicitly approved for the exact file, not a convenient
@@ -331,14 +334,22 @@ placeholder. The scripts cannot themselves manufacture owner consent.
 `hold.json` contains exactly:
 
 - `expires_epoch` (actual approved window end, UTC seconds); `prior_revision`
-  and `candidate_revision` (distinct full Git SHAs). Before publishing to main,
-  prior must equal both active-demo and current main.
+  and `candidate_revision` (distinct full Git SHAs). Candidate must be a true
+  Git descendant of prior, checked by exact GitHub compare (ahead, behind=0,
+  merge-base=prior); it must be reachable from reviewed temporary CI before hold.
+  Before main push prior must equal active-demo and current main, rechecked after
+  the fresh paused heartbeat.
 - `prior_api_sha256`, `prior_web_tree_sha256` (controller `tree_hash` of current
   web-v2, ignoring only .next/cache; verify prior pair against the reviewed CI
   release).
 - `launcher_sha256`, `supervisor_sha256`, `space_helper_sha256`,
-  `ctl_sha256`, `updater_sha256`, `release_guard_sha256` of exact existing
-  root-owned controls. Review changes; don't just re-attest modified files.
+  `ctl_sha256`, `updater_sha256`, `release_guard_sha256`, `web_launcher_sha256`,
+  `edge_config_sha256`, `https_config_sha256`, `public_config_sha256` of exact
+  root-owned controls. `service_manifest_sha256` is SHA-256 of sorted exact eight
+  services/*.ini entries `filename=sha256\n`; API and webv2 commands must match
+  /opt/covie/api and /opt/covie/webserver-v2. `expected_web_trust_forwarded_ip:true`
+  preserves the existing approved web flag. `controller_sha256`, `preflight_sha256`
+  pin the reviewed manual tools. Review changes rather than re-attesting them.
 
 Read-only historical observation: 29 December 2026, the authenticated Altare
 CoVie overview on Dallas03 reported actual node-fed disk usage **4.55 GiB of
@@ -378,13 +389,15 @@ Stage the untouched three CI release assets in root-only `bundle/`, with mode
 digest evidence. `ci-evidence.json` attestation contains full
 `candidate_revision`, `ci_conclusion`, `codeql_conclusion`, `bundle_conclusion`
 (all three actual "success"), `candidate_api_sha256`, `candidate_web_sha256`,
-and reviewed run identifiers. The controller also independently verifies current
-main, successful push CI, GitHub Actions publisher/tag and exact three asset
-digests before stopping anything.
+and positive integer `ci_run_id`, `codeql_run_id`, `bundle_run_id` (bundle may have
+the same run ID as CI when called as a reusable workflow). It directly verifies
+each exact run ID, main candidate, conclusion, workflow identity, publisher/tag,
+ancestry, and exact three asset digests before stopping anything.
 
 `clone-procedure-review.json` records actual reviewed host/disposable evidence:
 `pg_major=18`, `private_loopback_port=55351`,
-`source_db_role_unchanged=true`, `disposable_host_style_rehearsal_passed=true`,
+`source_db_role_unchanged=true`, `exclusive_db_writer_window_confirmed=true`,
+`disposable_host_style_rehearsal_passed=true`,
 `disposable_v051_migrator_rehearsal_passed=true`,
 `no_production_service_credentials_in_clone=true`. These are review
 attestations, not fabricated proof. Review extension/locale availability,
@@ -393,7 +406,9 @@ these and actually restores/migrates the exact quiesced dump before touching V05
 
 `upgrade.json` contains exactly `expires_epoch`, `hold_sha256`,
 `candidate_api_sha256`, `candidate_web_sha256`, `ci_provenance_sha256`,
-`reviewed_clone_procedure_sha256`, `dispose_rehearsal_clone=true` (explicit
+`reviewed_clone_procedure_sha256`, `exclusive_db_writer_window_approved=true`,
+`private_backup_only=true`, `backup_retain_until_epoch` (approved on-host
+retention horizon later than maintenance expiry), `dispose_rehearsal_clone=true` (explicit
 authorization to remove **only the exact owned stopped disposable clone**
 after successful rehearsal; failed/uncertain clone remains stopped and private
 for review). Backup/metadata/checksum remain private on host through the agreed
@@ -408,7 +423,10 @@ python3 -B "$MAINT/altare-v051-maintenance.py" upgrade --candidate "$CANDIDATE_S
 The controller captures only existing private DB process environment keys
 in memory, never prints/writes credentials; stops updater, takes update then
 release lock, stages app pair, stops API/web (this is the buyer/seller downtime),
-requires zero other client sessions, takes exact offline custom dump plus
+requires zero other client sessions. Operator/user must reserve an exclusive
+no-direct-DB-writer window: stop concurrent admin SQL, fixture jobs and local
+maintenance. The session checks are point-in-time, not a PG admission firewall;
+no edits to PG config or roles. It takes exact offline custom dump plus
 standard checksum/meta, restores private new PostgreSQL18 cluster, applies V051
 to clone and checks both digests. After successful clone disposal and rechecking
 source, artifact main, approvals, quota, controls and writers, it journals the
@@ -439,7 +457,8 @@ correct. Only read-only authenticated checks and UI inspection here; mutation
 tests belong on disposable clones. Keep normalized redacted evidence (no
 tokens, identity data or records) containing:
 
-- `candidate_revision`, `method:"GET"`,
+- `observed_epoch` (actual UTC observation seconds, at/after corresponding saved
+  phase and within 300s when checked; never restamp), `candidate_revision`, `method:"GET"`,
   `path:"/api/v1/me/need-requests/composer-capabilities"`, `status:200`;
 - `composer_capabilities_enabled:false` (or true for later verified ON);
 - `authenticated_basic_composer_verified:true`,
@@ -484,11 +503,61 @@ python3 -B "$MAINT/altare-v051-maintenance.py" finalize --candidate "$CANDIDATE_
   --approved-stage-sha256 "$APPROVED_FINALIZE_FILE_SHA"
 ```
 
-It refuses wrong capability, current main/active SHA, API artifact/control/launcher
+It refuses wrong/stale capability, current main/active SHA, API/web artifact/control/launcher
 hash, stale health, pending retention or another pause marker. On failed ON
 proof prior to unpause, it attempts scoped flag rollback. On success it removes
-only its own marker and verifies a **new** updater current-candidate heartbeat
-and all eight services healthy. No mutation of other flags or release policy.
+only its own marker and verifies a **new** updater current-candidate heartbeat, then independently
+rechecks exact active/main/JAR/web/launcher/controls and all eight services healthy. No mutation of other flags or release policy.
+
+
+### Fresh emergency feature-off after finalized exposure
+
+Feature-disable is not a database downgrade. If the exact V051-aware release is
+already finalized as `serving-on`, or an enable attempt is interrupted and its
+old approval expired, obtain a **new** narrow owner approval. Old hold file is
+read only to bind already verified identity; it does not authorize new action.
+Current main, active-demo, JAR, staged web fingerprint, web/edge and Supervisor
+controls must still agree with the same V051 candidate. If another release is
+active, this one-candidate tool refuses to modify it.
+
+`emergency-off.json` contains exactly `expires_epoch`, `hold_sha256`,
+`upgrade_sha256`, `enable_sha256`, `candidate_api_sha256`,
+`candidate_web_tree_sha256`, `enabled_launcher_sha256`,
+`expected_phase` (exact approved journal phase, e.g. `serving-on`), and
+`disable_enhanced_writes:true`. Identity hashes must match the saved journal.
+The original protected launcher and enabled-byte digest must verify. From
+finalized state, reserve a fresh owned pause and wait for a fresh paused
+heartbeat; from interrupted enable, prove the existing owned pause. Take regular
+root-owned non-symlink release lock, verify exact artifacts/controls, restore
+only the original launcher bytes, restart/start only the same V051-aware API.
+An unhealthy API does not itself prevent emergency correction; other seven
+services must match reviewed topology. Actual gate must be OFF and health
+verified. Updater stays paused awaiting fresh authenticated OFF evidence.
+No V050, DB restore, deleting stored posts/photos or other setting changes.
+
+```sh
+python3 -B "$MAINT/altare-v051-maintenance.py" emergency-disable --candidate "$CANDIDATE_SHA" \
+  --approved-hold-sha256 "$ORIGINAL_HOLD_FILE_SHA" \
+  --approved-stage-sha256 "$FRESH_EMERGENCY_OFF_SHA"
+```
+
+With phase `emergency-awaiting-off-proof`, repeat authenticated read-only
+capability GET. Evidence must be actual OFF, correct candidate, observation
+at/after phase and ≤300s old. Fresh `emergency-finalize.json` adds
+`emergency_sha256` to normal final approval fields with
+`expected_enhanced_writes_enabled:false`.
+
+```sh
+python3 -B "$MAINT/altare-v051-maintenance.py" emergency-finalize --candidate "$CANDIDATE_SHA" \
+  --approved-hold-sha256 "$ORIGINAL_HOLD_FILE_SHA" \
+  --approved-stage-sha256 "$FRESH_EMERGENCY_FINALIZE_SHA"
+```
+
+Before and **after** unpause verify exact current main, active-demo, JAR, staged
+web tree (runtime .next/cache only exempt), original/enabled launcher digest,
+all service/edge control hashes, live existing forwarded-IP trust flag, actual
+gate and eight-service health. Fresh current heartbeat alone is insufficient.
+Drift/failure is explicit hold; don't infer success or retry automatically.
 
 ### Reproducible isolated testing
 

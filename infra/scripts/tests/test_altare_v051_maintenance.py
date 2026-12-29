@@ -49,6 +49,7 @@ class FakeHost:
     def stage_candidate(self):
         assert self.locked
         self.step("stage")
+        return "f"*64
     def quiesce(self):
         assert self.j.data["phase"]=="quiesce-intent"
         self.step("quiesce")
@@ -231,18 +232,18 @@ class FlagTests(unittest.TestCase):
         j=Journal()
         h=FakeEnableHost(j)
         with self.assertRaises(m.Hold):
-            m.run_enable(h,j,{},'e'*64)
+            m.run_enable(h,j,{'expires_epoch':4102444800},'e'*64)
         self.assertEqual([],h.trace)
         j=self.fresh()
         h=FakeEnableHost(j,"verify_off")
         with self.assertRaises(m.Hold):
-            m.run_enable(h,j,{},'e'*64)
+            m.run_enable(h,j,{'expires_epoch':4102444800},'e'*64)
         self.assertNotIn("insert",h.trace)
 
     def test_enable_success_only_api_restart_and_auth_proof_checkpoint(self):
         j=self.fresh()
         h=FakeEnableHost(j)
-        m.run_enable(h,j,{},'e'*64)
+        m.run_enable(h,j,{'expires_epoch':4102444800},'e'*64)
         self.assertEqual(j.data["phase"],"awaiting-enabled-proof")
         self.assertEqual(h.trace,["verify_off","backup","insert","restart_api","verify_on"])
 
@@ -251,7 +252,7 @@ class FlagTests(unittest.TestCase):
             j=self.fresh()
             h=FakeEnableHost(j,fault)
             with self.assertRaises(m.Hold):
-                m.run_enable(h,j,{},'e'*64)
+                m.run_enable(h,j,{'expires_epoch':4102444800},'e'*64)
             self.assertIn("restore_off",h.trace)
             self.assertTrue(j.data["enable_reverted"])
             self.assertEqual(j.data["phase"],"awaiting-capability-proof")
@@ -263,13 +264,13 @@ class FlagTests(unittest.TestCase):
             raise m.Hold("restore failed")
         h.restore_flag_off=failrestore
         with self.assertRaises(m.Hold):
-            m.run_enable(h,j,{},'e'*64)
+            m.run_enable(h,j,{'expires_epoch':4102444800},'e'*64)
         self.assertEqual(j.data["phase"],"hold-enable-recovery-unverified")
 
     def test_disable_only_for_original_scoped_enable(self):
         j=self.fresh()
         h=FakeEnableHost(j)
-        m.run_enable(h,j,{},'e'*64)
+        m.run_enable(h,j,{'expires_epoch':4102444800},'e'*64)
         with self.assertRaises(m.Hold):
             m.run_disable(h,j,'f'*64)
         m.run_disable(h,j,'e'*64)
@@ -324,5 +325,171 @@ class DurableCheckpointTests(unittest.TestCase):
             with self.assertRaises(m.Hold):
                 m.Journal(path,{"phase":"paused"})
             self.assertFalse((Path(tmp)/"state.json.new").exists())
+
+class HardeningTests(unittest.TestCase):
+    def test_exact_ancestry_refuses_divergence_and_wrong_base(self):
+        prior,rev="1"*40,"2"*40
+        valid={"status":"ahead","base_commit":{"sha":prior},"merge_base_commit":{"sha":prior},
+               "ahead_by":3,"behind_by":0}
+        m.verify_ancestry_result(valid,prior,rev)
+        for bad in ({**valid,"status":"diverged"},{**valid,"behind_by":1},
+                    {**valid,"merge_base_commit":{"sha":"3"*40}},{**valid,"ahead_by":0},
+                    {**valid,"base_commit":{"sha":"3"*40}}):
+            with self.assertRaises(m.Hold):
+                m.verify_ancestry_result(bad,prior,rev)
+
+    def test_capability_proof_must_be_after_exact_phase_and_fresh(self):
+        import json,tempfile,time
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"proof.json"
+            now=int(time.time())
+            proof={"observed_epoch":now,"candidate_revision":"b"*40,"method":"GET",
+                   "path":"/api/v1/me/need-requests/composer-capabilities","status":200,
+                   "composer_capabilities_enabled":True,"authenticated_basic_composer_verified":True,
+                   "read_authorization_checked":True,"no_business_mutations":True}
+            with patch.object(m,"verify_evidence"):
+                p.write_text(json.dumps(proof))
+                m.capability_evidence(p,"x","b"*40,True,now-1)
+                with self.assertRaises(m.Hold):
+                    m.capability_evidence(p,"x","b"*40,True,now+1)
+                for obs in (now-301,now+60):
+                    p.write_text(json.dumps({**proof,"observed_epoch":obs}))
+                    with self.assertRaises(m.Hold):
+                        m.capability_evidence(p,"x","b"*40,True,now-1000)
+
+    def test_post_unpause_checks_exact_active_pair_or_holds(self):
+        import tempfile, time
+        from unittest.mock import patch
+        class Host:
+            def __init__(self,root,drift):
+                self.hold={"candidate_revision":"c"*40,"launcher_sha256":"d"*64}
+                self.launcher=root/"api"
+                self.marker=root/"pause-updates"
+                self.drift=drift
+                self.checked=False
+            @contextlib.contextmanager
+            def manual_release_lock(self): yield
+            def active_v051(self,require_marker=True):
+                assert require_marker is False
+                self.checked=True
+                if self.drift:
+                    raise m.Hold("active candidate drift")
+            def health_all(self,enabled):
+                assert enabled is False
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"logs").mkdir()
+            now=int(time.time())
+            (root/"logs/demo-update.log").write_bytes((time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime(now+2))+" current "+"c"*40+"\n").encode("ascii"))
+            with patch.object(m,"ROOT",root),patch.object(m.time,"time",return_value=now),patch.object(m,"sha_file",return_value="d"*64),patch.object(m.time,"sleep",return_value=None):
+                for drift in (False,True):
+                    h=Host(root,drift)
+                    j=Journal()
+                    j.data.update(phase="unpause-intent",enhanced_enabled=False)
+                    if drift:
+                        with self.assertRaises(m.Hold):
+                            m.await_current(h,j)
+                        self.assertEqual(j.data["phase"],"hold-post-unpause-drift")
+                    else:
+                        m.await_current(h,j)
+                        self.assertEqual(j.data["phase"],"serving-off")
+                    self.assertTrue(h.checked)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"),"Linux host topology fixture")
+    def test_service_manifest_and_lock_identity_fail_closed(self):
+        import os,tempfile
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"services").mkdir()
+            for name in m.SERVICES:
+                command="/opt/covie/"+({"api":"api","webv2":"webserver-v2"}.get(name,name))
+                (root/"services"/(name+".ini")).write_text("[program:"+name+"]\ncommand="+command+"\n")
+            with patch.object(m,"ROOT",root):
+                expected=m.service_manifest()
+                self.assertEqual(64,len(expected))
+                (root/"services"/"api.ini").write_text("[program:api]\ncommand=/other/api\n")
+                with self.assertRaises(m.Hold):
+                    m.service_manifest()
+            path=root/".release.lock"
+            path.write_text("")
+            path.chmod(0o600)
+            with m.existing_lock(path) as f:
+                self.assertGreaterEqual(f.fileno(),0)
+            path.chmod(0o644)
+            with self.assertRaises(m.Hold):
+                with m.existing_lock(path): pass
+            link=root/"symlink"
+            link.symlink_to(path)
+            with self.assertRaises(OSError):
+                with m.existing_lock(link): pass
+
+
+class EmergencyTests(unittest.TestCase):
+    class Host:
+        def __init__(self,j,fault=None):
+            self.j=j
+            self.fault=fault
+            self.trace=[]
+        def step(self,k):
+            self.trace.append(k)
+            if self.fault==k:
+                raise m.Hold("fixture")
+        def verify_emergency_target(self,already):
+            self.step("existing-pause" if already else "exact-finalized")
+        def reserve_emergency_pause(self,p):
+            assert self.j.data["phase"]=="emergency-pause-intent"
+            self.step("new-pause")
+        @contextlib.contextmanager
+        def manual_release_lock(self):
+            self.step("lock")
+            yield
+        def verify_emergency_paused(self,already): self.step("verify-paused")
+        def restore_flag_off(self,prior,new):
+            assert self.j.data["phase"]=="emergency-off-intent"
+            self.step("restore-exact-flag")
+
+    def sample(self,phase="serving-on"):
+        import time
+        j=Journal()
+        j.data.update(phase=phase,hold_sha256="1"*64,upgrade_sha256="2"*64,
+                      enable_sha256="3"*64,candidate_api_sha256="4"*64,
+                      candidate_web_tree_sha256="5"*64,enabled_launcher_sha256="6"*64,
+                      original_launcher_sha256="7"*64)
+        p={k:j.data[k] for k in ("hold_sha256","upgrade_sha256","enable_sha256",
+             "candidate_api_sha256","candidate_web_tree_sha256","enabled_launcher_sha256")}
+        p.update(expires_epoch=int(time.time())+300,disable_enhanced_writes=True,expected_phase=phase)
+        return j,p
+
+    def test_finalized_emergency_reserves_own_pause_and_restores_same_api(self):
+        j,p=self.sample()
+        h=self.Host(j)
+        m.run_emergency_disable(h,j,p,"a"*64)
+        self.assertEqual(j.data["phase"],"emergency-awaiting-off-proof")
+        self.assertEqual(h.trace,["exact-finalized","new-pause","lock","verify-paused","restore-exact-flag"])
+
+    def test_interrupted_existing_pause_does_not_reserve_another(self):
+        j,p=self.sample("awaiting-enabled-proof")
+        h=self.Host(j)
+        m.run_emergency_disable(h,j,p,"a"*64)
+        self.assertNotIn("new-pause",h.trace)
+        self.assertEqual(j.data["phase"],"emergency-awaiting-off-proof")
+
+    def test_emergency_expired_or_different_artifact_refuses_before_pause(self):
+        for change in ({"expires_epoch":0},{"candidate_api_sha256":"x"*64},{"expected_phase":"other"}):
+            j,p=self.sample()
+            h=self.Host(j)
+            with self.assertRaises(m.Hold):
+                m.run_emergency_disable(h,j,{**p,**change},"a"*64)
+            self.assertNotIn("new-pause",h.trace)
+
+    def test_emergency_failure_preserves_hold_no_legacy_db_rollback(self):
+        j,p=self.sample()
+        h=self.Host(j,"restore-exact-flag")
+        with self.assertRaises(m.Hold):
+            m.run_emergency_disable(h,j,p,"a"*64)
+        self.assertEqual(j.data["phase"],"hold-emergency-gate-off-unverified")
+
 if __name__=="__main__":
     unittest.main()

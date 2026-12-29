@@ -86,16 +86,43 @@ def private(path, directory=False):
             "Expected owner-only private regular material.")
 
 
-def load_approval(path, expected, keys):
+def load_approval(path, expected, keys, allow_expired=False):
     private(path)
     check_hash(expected)
     require(path.stat().st_size <= 16384 and sha_file(path) == expected, "Approval file changed.")
     obj = json.loads(path.read_text(encoding="utf-8"))
     require(isinstance(obj, dict) and set(obj) == keys, "Unexpected approval fields.")
-    require(type(obj["expires_epoch"]) is int and time.time() < obj["expires_epoch"],
+    require(type(obj["expires_epoch"]) is int and (allow_expired or time.time() < obj["expires_epoch"]),
             "Approval expired.")
     return obj
 
+
+def sync_dir(path):
+    dfd=os.open(path,os.O_DIRECTORY)
+    try:
+        os.fsync(dfd)
+    finally:
+        os.close(dfd)
+
+
+def sync_file(path):
+    with path.open("rb") as inp:
+        os.fsync(inp.fileno())
+
+
+def sync_tree(root):
+    directories=[root]
+    for path in root.rglob("*"):
+        if path.is_symlink():
+            continue
+        if path.is_dir():
+            directories.append(path)
+        elif path.is_file():
+            sync_file(path)
+        else:
+            raise Hold("Unexpected staged web material.")
+    for directory in sorted(directories,key=lambda p:len(p.parts),reverse=True):
+        sync_dir(directory)
 
 def persist(path, value):
     """Atomic and durable owner-only evidence. No credentials or private rows."""
@@ -171,8 +198,9 @@ def run_upgrade(host, journal):
         host.stop_updater()
         with host.held_locks():
             host.verify_locked()
-            host.stage_candidate()
-            journal.mark("candidate-staged")
+            staged_web=host.stage_candidate()
+            check_hash(staged_web)
+            journal.mark("candidate-staged",candidate_web_tree_sha256=staged_web)
             host.verify_locked()
             journal.mark("quiesce-intent")
             host.quiesce()
@@ -222,9 +250,9 @@ def run_upgrade(host, journal):
 
 
 HOLD_KEYS = {"expires_epoch", "prior_revision", "candidate_revision", "prior_api_sha256",
-             "prior_web_tree_sha256", "launcher_sha256", "supervisor_sha256", "space_helper_sha256", "ctl_sha256", "updater_sha256", "release_guard_sha256"}
+             "prior_web_tree_sha256", "launcher_sha256", "supervisor_sha256", "space_helper_sha256", "ctl_sha256", "updater_sha256", "release_guard_sha256", "web_launcher_sha256", "edge_config_sha256", "https_config_sha256", "public_config_sha256", "service_manifest_sha256", "expected_web_trust_forwarded_ip", "controller_sha256", "preflight_sha256"}
 UPGRADE_KEYS = {"expires_epoch", "hold_sha256", "candidate_api_sha256", "candidate_web_sha256",
-                "ci_provenance_sha256", "reviewed_clone_procedure_sha256", "dispose_rehearsal_clone"}
+                "ci_provenance_sha256", "reviewed_clone_procedure_sha256", "dispose_rehearsal_clone", "exclusive_db_writer_window_approved", "backup_retain_until_epoch", "private_backup_only"}
 FINAL_KEYS = {"expires_epoch", "hold_sha256", "upgrade_sha256", "capability_evidence_sha256", "expected_enhanced_writes_enabled"}
 
 
@@ -248,10 +276,12 @@ def patch_launcher(raw):
     return b"".join(lines[:i]+[FLAG_LINE]+lines[i:])
 
 
-def capability_evidence(path,digest,revision,enabled):
+def capability_evidence(path,digest,revision,enabled,phase_epoch):
     verify_evidence(path,digest)
     e=json.loads(path.read_text())
-    require(e.get("candidate_revision")==revision and e.get("method")=="GET"
+    require(type(e.get("observed_epoch")) is int and phase_epoch<=e["observed_epoch"]<=time.time()
+            and time.time()-e["observed_epoch"]<=300 and
+            e.get("candidate_revision")==revision and e.get("method")=="GET"
             and e.get("path")=="/api/v1/me/need-requests/composer-capabilities"
             and e.get("status")==200 and e.get("composer_capabilities_enabled") is enabled
             and e.get("authenticated_basic_composer_verified") is True
@@ -264,6 +294,7 @@ def run_enable(host,journal,plan,approval_sha):
     require(journal.data["phase"]=="awaiting-capability-proof","Need verified V051 serving OFF first.")
     host.verify_enable_preconditions(plan)
     prior_hash,new_hash=host.prepare_flag_backup()
+    require(time.time()<plan["expires_epoch"], "Enable approval expired before mutation.")
     journal.mark("enable-intent",enable_sha256=approval_sha,original_launcher_sha256=prior_hash,
                  enabled_launcher_sha256=new_hash)
     try:
@@ -291,6 +322,79 @@ def run_disable(host,journal,approval_sha):
         journal.mark("hold-enable-recovery-unverified")
         raise
 
+EMERGENCY_KEYS = {"expires_epoch","hold_sha256","upgrade_sha256","enable_sha256",
+                  "candidate_api_sha256","candidate_web_tree_sha256","enabled_launcher_sha256",
+                  "disable_enhanced_writes","expected_phase"}
+EMERGENCY_FINAL_KEYS = FINAL_KEYS | {"emergency_sha256"}
+
+
+def run_emergency_disable(host,journal,plan,approval_sha):
+    require(journal.data["phase"] in ("serving-on","awaiting-enabled-proof","enable-intent","hold-enable-recovery-unverified")
+            and plan["expected_phase"]==journal.data["phase"],"Emergency OFF phase no longer matches approved candidate.")
+    already_paused=journal.data["phase"]!="serving-on"
+    for key in ("hold_sha256","upgrade_sha256","enable_sha256","candidate_api_sha256",
+                "candidate_web_tree_sha256","enabled_launcher_sha256"):
+        require(plan[key]==journal.data.get(key),"Emergency plan does not bind exact finalized V051 identity.")
+    require(plan["disable_enhanced_writes"] is True,"Explicit fresh emergency OFF approval required.")
+    host.verify_emergency_target(already_paused)
+    require(time.time()<plan["expires_epoch"],"Emergency OFF approval expired.")
+    journal.mark("emergency-pause-intent",emergency_sha256=approval_sha)
+    try:
+        if not already_paused:
+            host.reserve_emergency_pause(plan)
+        with host.manual_release_lock():
+            host.verify_emergency_paused(already_paused)
+            require(time.time()<plan["expires_epoch"],"Emergency approval expired before flag restoration.")
+            journal.mark("emergency-off-intent")
+            host.restore_flag_off(journal.data["original_launcher_sha256"],journal.data["enabled_launcher_sha256"])
+            journal.mark("emergency-awaiting-off-proof",enable_reverted=True)
+    except BaseException:
+        journal.mark("hold-emergency-gate-off-unverified")
+        raise
+
+def verify_ancestry_result(compare,prior,rev):
+    require(REV.fullmatch(prior) and REV.fullmatch(rev) and prior!=rev and
+            compare.get("status")=="ahead" and compare.get("base_commit",{}).get("sha")==prior
+            and compare.get("merge_base_commit",{}).get("sha")==prior
+            and type(compare.get("ahead_by")) is int and compare["ahead_by"]>0
+            and type(compare.get("behind_by")) is int and compare["behind_by"]==0,
+            "Candidate is not a descendant of approved active prior.")
+
+def service_manifest():
+    import configparser
+    import shlex
+    directory=ROOT/"services"
+    require(directory.is_dir() and not directory.is_symlink() and directory.stat().st_uid==0,
+            "Supervisor service directory changed.")
+    paths=sorted(directory.glob("*.ini"))
+    require({p.name for p in paths}=={n+".ini" for n in SERVICES},"Supervisor included service set changed.")
+    h=hashlib.sha256()
+    for path in paths:
+        st=path.lstat()
+        require(stat.S_ISREG(st.st_mode) and st.st_uid==0 and st.st_mode&0o022==0 and st.st_size<=64*1024,
+                "Untrusted Supervisor service INI.")
+        h.update((path.name+"="+sha_file(path)+"\n").encode("ascii"))
+    for name,target in (("api","/opt/covie/api"),("webv2","/opt/covie/webserver-v2")):
+        c=configparser.RawConfigParser()
+        try:
+            c.read(directory/(name+".ini"))
+            require(shlex.split(c.get("program:"+name,"command"))==[target],"Supervisor service command drift.")
+        except (configparser.Error,ValueError):
+            raise Hold("Supervisor service command configuration changed.") from None
+    return h.hexdigest()
+
+
+@contextlib.contextmanager
+def existing_lock(path):
+    fd=os.open(path,os.O_RDWR|os.O_NOFOLLOW)
+    with os.fdopen(fd,"r+b") as f:
+        st=os.fstat(f.fileno())
+        current=path.lstat()
+        require(stat.S_ISREG(st.st_mode) and st.st_uid==0 and stat.S_IMODE(st.st_mode)==0o600
+                and (st.st_dev,st.st_ino)==(current.st_dev,current.st_ino),
+                "Release lock path identity or permissions changed.")
+        yield f
+
 class AltareHost:
     def __init__(self, maintenance, hold, journal):
         require(os.geteuid() == 0 and ROOT.resolve() == ROOT and ROOT.is_dir(), "Expected exact Altare root context.")
@@ -308,15 +412,23 @@ class AltareHost:
         self._manifest_ok = False
         self._locked = False
         self._started_stop = False
-        self.preflight_module = module("v051_preflight", Path(__file__).with_name("altare-v051-preflight.py"))
+        controller=Path(__file__).resolve()
+        preflight=controller.with_name("altare-v051-preflight.py")
+        private(controller)
+        private(preflight)
+        require(sha_file(controller)==hold["controller_sha256"] and sha_file(preflight)==hold["preflight_sha256"],
+                "Exact reviewed operator/preflight script identity differs.")
+        self.preflight_module = module("v051_preflight", preflight)
         require(self.controls_match(),"Reviewed host control identity changed.")
         self.space = module("v051_space", ROOT / "altare_space.py")
 
     def controls_match(self):
         mapping={"super.conf":"supervisor_sha256","ctl":"ctl_sha256",
                  "altare_space.py":"space_helper_sha256","update.py":"updater_sha256",
-                 "release.sh":"release_guard_sha256"}
-        return all(sha_file(ROOT/name)==self.hold[key] for name,key in mapping.items())
+                 "release.sh":"release_guard_sha256","webserver-v2":"web_launcher_sha256",
+                 "edge.conf":"edge_config_sha256","https.conf":"https_config_sha256","public.inc":"public_config_sha256"}
+        return (all(sha_file(ROOT/name)==self.hold[key] for name,key in mapping.items())
+                and service_manifest()==self.hold["service_manifest_sha256"])
     def command(self, args, env=None, timeout=60, capture=True, accepted=(0,)):
         """Fixed argv only, no shell, no private output on failure."""
         try:
@@ -390,6 +502,13 @@ class AltareHost:
                 "Unexpected runtime database/flag override.")
         return {key:env[key] for key in ("DB_URL","DB_USERNAME","DB_PASSWORD")}
 
+    def verify_web_runtime(self):
+        pid=int(self.command([self.control,"pid","webv2"]))
+        require(pid>1,"Web PID invalid.")
+        raw=Path(f"/proc/{pid}/environ").read_bytes()
+        env=dict(x.split("=",1) for x in raw.decode("utf-8").split("\0") if "=" in x)
+        require(self.hold["expected_web_trust_forwarded_ip"] is True and
+                env.get("COVIE_TRUST_EDGE_FORWARDED_IP")=="true","Approved web edge trust flag drift.")
     def pg_env(self, db_env, name, port):
         return {"PATH":"/usr/bin:/bin","LANG":"C.UTF-8","PGHOST":"127.0.0.1","PGPORT":str(port),
                 "PGDATABASE":name,"PGUSER":db_env["DB_USERNAME"],"PGPASSWORD":db_env["DB_PASSWORD"],
@@ -429,6 +548,7 @@ class AltareHost:
                 raise Hold("Reserved clone port is occupied.") from None
 
     def verify_ci(self):
+        self.verify_ancestry()
         rev=self.hold["candidate_revision"]
         require(self.current_main()==rev,"Candidate is not current repository main.")
         base="https://api.github.com/repos/TanBuiDev/covie-marketplace"
@@ -439,9 +559,25 @@ class AltareHost:
                     return json.loads(r.read(2*1024*1024).decode())
             except (OSError,ValueError):
                 raise Hold("GitHub verification unavailable.") from None
-        runs=fetch("/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha="+rev+"&per_page=1")["workflow_runs"]
-        require(bool(runs) and runs[0]["head_sha"]==rev and runs[0]["head_branch"]=="main"
-                and runs[0]["event"]=="push" and runs[0]["conclusion"]=="success","CI not verified for exact candidate.")
+        evidence=self.maintenance/"ci-evidence.json"
+        verify_evidence(evidence,self.upgrade_plan["ci_provenance_sha256"])
+        attestation=json.loads(evidence.read_text())
+        for key,kind in (("ci_run_id","CI"),("codeql_run_id","CodeQL"),("bundle_run_id","Bundle")):
+            run_id=attestation.get(key)
+            require(type(run_id) is int and run_id>0,"Missing exact verified workflow run ID.")
+            run=fetch("/actions/runs/"+str(run_id))
+            require(run.get("id")==run_id and run.get("head_sha")==rev and run.get("head_branch")=="main"
+                    and run.get("conclusion")=="success","Exact approved workflow run is not successful.")
+            if kind=="CI":
+                require(run.get("name")=="CI" and run.get("event")=="push","Unexpected CI workflow identity.")
+            elif kind=="CodeQL":
+                require(isinstance(run.get("name"),str) and run["name"].lower().startswith("codeql"),
+                        "Unexpected CodeQL workflow identity.")
+            else:
+                # Reusable Altare bundle may be in the successful CI run itself.
+                require(run.get("name")=="Altare demo bundle" or
+                        (run_id==attestation["ci_run_id"] and run.get("name")=="CI"),
+                        "Unexpected bundle workflow identity.")
         release=fetch("/releases/tags/demo-"+rev)
         require(not release["draft"] and release["prerelease"] and release["tag_name"]=="demo-"+rev
                 and release["target_commitish"]==rev and release["author"]["login"]=="github-actions[bot]",
@@ -492,7 +628,7 @@ class AltareHost:
     @contextlib.contextmanager
     def held_locks(self):
         import fcntl
-        with (ROOT/".update.lock").open("r+b") as u, (ROOT/".release.lock").open("r+b") as r:
+        with existing_lock(ROOT/".update.lock") as u, existing_lock(ROOT/".release.lock") as r:
             for f in (u,r):
                 try:
                     fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -513,6 +649,7 @@ class AltareHost:
     def stage_candidate(self):
         self.release.mkdir(mode=0o700)
         private(self.release,True)
+        sync_dir(self.release.parent)
         shutil.copy2(self.jar,self.release/"prior.jar")
         require(sha_file(self.release/"prior.jar")==self.hold["prior_api_sha256"],"Prior JAR copy mismatch.")
         stage=self.release/"candidate"
@@ -528,6 +665,11 @@ class AltareHost:
         shutil.copy2(self.bundle/"api.jar",self.release/"candidate-api.jar")
         require(sha_file(self.release/"candidate-api.jar")==self.upgrade_plan["candidate_api_sha256"],
                 "Staged candidate JAR mismatch.")
+        sync_file(self.release/"prior.jar")
+        sync_file(self.release/"candidate-api.jar")
+        sync_tree(stage)
+        sync_dir(self.release)
+        return self.staged_web
 
     def quiesce(self):
         self.command([self.control,"stop","webv2","api"],timeout=250)
@@ -569,6 +711,7 @@ class AltareHost:
                     self.pg_env(self.db_env,"covie_demo",5433),timeout=180,capture=False)
         os.chmod(dump,0o600)
         self.command(["/usr/bin/pg_restore","--list",dump],timeout=30,capture=False)
+        sync_file(dump)
         backup_sha=sha_file(dump)
         # Compatible with the repository's checked restore tools; use root-only
         # durable sidecars and never log the dump, roles or private data.
@@ -582,7 +725,8 @@ class AltareHost:
                 f.write(body)
                 f.flush()
                 os.fsync(f.fileno())
-        persist(self.backup/"metadata.json",{"sha256":backup_sha,"source_snapshot":initial["snapshot_sha256"]})
+        persist(self.backup/"metadata.json",{"sha256":backup_sha,"source_snapshot":initial["snapshot_sha256"],
+                 "retain_until_epoch":self.upgrade_plan["backup_retain_until_epoch"],"private_host_only":True})
         require(self.inspect_source()==initial,"Source changed while backing up.")
         restored=self.rehearse_clone(dump,initial,backup_sha)
         require(self.inspect_source()==initial and sha_file(dump)==backup_sha,"Source/backup drift after rehearsal.")
@@ -666,6 +810,7 @@ class AltareHost:
         require(sha_file(self.bundle/"api.jar")==self.upgrade_plan["candidate_api_sha256"],
                 "Migration JAR changed.")
         self.quota(fresh_margin=True)
+        require(time.time()<min(self.hold["expires_epoch"],self.upgrade_plan["expires_epoch"]),"Maintenance approval expired before DDL.")
 
     def migrate_source(self,initial,proof):
         return self.offline("apply-v051",self.db_env,"covie_demo",initial["snapshot_sha256"],
@@ -683,16 +828,23 @@ class AltareHost:
         self.quota()
 
     def promote(self):
+        require(time.time()<min(self.hold["expires_epoch"],self.upgrade_plan["expires_epoch"]),"Maintenance approval expired before promotion.")
         os.replace(self.release/"candidate-api.jar",self.jar)
+        sync_dir(ROOT)
+        sync_dir(self.release)
         os.replace(self.web,self.release/"prior-web")
+        sync_dir(ROOT)
+        sync_dir(self.release)
         os.replace(self.release/"candidate",self.web)
+        sync_dir(ROOT)
+        sync_dir(self.release)
 
     def verify_promoted_offline(self):
         self.marker_owned()
         self.services({"demo-update","api","webv2"})
         self.no_clients()
         require(sha_file(self.jar)==self.upgrade_plan["candidate_api_sha256"]
-                and tree_hash(self.web)==self.staged_web
+                and tree_hash(self.web)==self.staged_web==self.journal.data["candidate_web_tree_sha256"]
                 and sha_file(self.launcher)==self.hold["launcher_sha256"]
                 and self.controls_match(),"Candidate pair/launcher drift.")
 
@@ -715,6 +867,7 @@ class AltareHost:
             try:
                 self.services({"demo-update"})
                 self.api_environment()  # Verify actual live flag is unset/false, same safe DB target.
+                self.verify_web_runtime()
                 require(self.http("http://127.0.0.1:8081/api/v1/auth/google/status",True).get("configured") is True,
                         "OAuth status changed.")
                 self.http("http://127.0.0.1:3002/")
@@ -729,7 +882,9 @@ class AltareHost:
                 time.sleep(2)
 
     def record_active(self):
-        require(sha_file(self.jar)==self.upgrade_plan["candidate_api_sha256"],"Active JAR differs.")
+        require(sha_file(self.jar)==self.upgrade_plan["candidate_api_sha256"] and
+                tree_hash(self.web)==self.journal.data["candidate_web_tree_sha256"] and self.controls_match(),
+                "Active API/web or controls differ.")
         temp=ROOT/"active-demo.v051.new"
         fd=os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
         with os.fdopen(fd,"w") as f:
@@ -753,7 +908,7 @@ class AltareHost:
     @contextlib.contextmanager
     def manual_release_lock(self):
         import fcntl
-        with (ROOT/".release.lock").open("r+b") as f:
+        with existing_lock(ROOT/".release.lock") as f:
             try:
                 fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
             except OSError:
@@ -800,11 +955,13 @@ class AltareHost:
                 and st.st_size<=64*1024,"API launcher ownership/mode/layout changed.")
         return path.read_bytes()
 
-    def active_v051(self, verify_main=True):
-        self.marker_owned()
+    def active_v051(self, verify_main=True, require_marker=True):
+        if require_marker:
+            self.marker_owned()
         require(self.active.read_text().strip()==self.hold["candidate_revision"] and
                 (not verify_main or self.current_main()==self.hold["candidate_revision"]) and
-                sha_file(self.jar)==self.journal.data["candidate_api_sha256"] and self.controls_match(),
+                sha_file(self.jar)==self.journal.data["candidate_api_sha256"] and
+                tree_hash(self.web)==self.journal.data["candidate_web_tree_sha256"] and self.controls_match(),
                 "Active V051 candidate or Supervisor drift.")
 
     def verify_enable_preconditions(self,plan):
@@ -814,7 +971,7 @@ class AltareHost:
                 and plan.get("enable_enhanced_writes") is True,
                 "Enable approval is not exact and affirmative.")
         capability_evidence(self.maintenance/"capability-off-evidence.json",plan["off_evidence_sha256"],
-                            self.hold["candidate_revision"],False)
+                            self.hold["candidate_revision"],False,self.journal.data["updated_epoch"])
         self.health_all()
         self.latest_paused(self.journal.data["pause_created_epoch"],wait=False)
         raw=self.launcher_bytes(self.launcher)
@@ -875,7 +1032,10 @@ class AltareHost:
 
     def restart_api_only(self):
         self._flag_restart_epoch=int(time.time())
-        self.command([self.control,"restart","api"],timeout=180)
+        state=self.ctl_status().get("api")
+        require(state in {"RUNNING","STOPPED","EXITED","FATAL"},"API is transitioning; hold before restart.")
+        action="restart" if state=="RUNNING" else "start"
+        self.command([self.control,action,"api"],timeout=180)
 
     def verify_flag_health(self,enabled,expected_launcher):
         deadline=time.monotonic()+180
@@ -906,6 +1066,53 @@ class AltareHost:
             self.replace_launcher(new_hash,old)
         self.restart_api_only()
         self.verify_flag_health(False,prior_hash)
+    def verify_emergency_target(self,already_paused):
+        # API may be unhealthy; do not make repairing the flag depend on healthy API.
+        self.active_v051(require_marker=already_paused)
+        require((already_paused or not os.path.lexists(self.marker)) and not (ROOT/"retention-request.json").exists(),
+                "Unexpected pause or retention ownership.")
+        states=self.ctl_status()
+        require(set(states)==SERVICES and all(states[n]=="RUNNING" for n in SERVICES-{"api"})
+                and states["api"] in {"RUNNING","STARTING","STOPPED","EXITED","FATAL","BACKOFF"},
+                "Unexpected emergency Supervisor topology.")
+        prior=self.flag_backup_path()
+        private(prior)
+        require(sha_file(prior)==self.journal.data["original_launcher_sha256"]==self.hold["launcher_sha256"]
+                and hashlib.sha256(self.launcher_bytes(self.launcher)).hexdigest() in ((self.journal.data["enabled_launcher_sha256"],self.journal.data["original_launcher_sha256"]) if already_paused else (self.journal.data["enabled_launcher_sha256"],))
+                and hashlib.sha256(patch_launcher(prior.read_bytes())).hexdigest()==self.journal.data["enabled_launcher_sha256"],
+                "Emergency flag rollback pair differs.")
+
+    def reserve_emergency_pause(self,plan):
+        require(time.time()<plan["expires_epoch"],"Emergency approval expired before pause.")
+        fd=os.open(self.marker,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+        with os.fdopen(fd,"wb") as marker:
+            os.fsync(marker.fileno())
+            st=os.fstat(marker.fileno())
+        sync_dir(ROOT)
+        since=int(time.time())
+        self.journal.mark("emergency-pause-awaiting-heartbeat",pause_identity=[st.st_dev,st.st_ino],
+                          pause_created_epoch=since)
+        stamp=self.latest_paused(since)
+        self.journal.mark("emergency-paused",paused_heartbeat_epoch=stamp)
+
+    def verify_emergency_paused(self,already_paused):
+        self.active_v051()
+        self.latest_paused(self.journal.data["pause_created_epoch"],wait=False)
+        require(sha_file(self.launcher) in ((self.journal.data["enabled_launcher_sha256"],self.journal.data["original_launcher_sha256"]) if already_paused else (self.journal.data["enabled_launcher_sha256"],))
+                and not (ROOT/"retention-request.json").exists(),"Emergency runtime drift.")
+    def verify_ancestry(self):
+        prior,rev=self.hold["prior_revision"],self.hold["candidate_revision"]
+        require(REV.fullmatch(prior) and REV.fullmatch(rev) and prior!=rev,
+                "Exact prior/candidate required for ancestry.")
+        request=urllib.request.Request(
+            "https://api.github.com/repos/TanBuiDev/covie-marketplace/compare/"+prior+"..."+rev+"?per_page=1",
+            headers={"User-Agent":"CoVie-v051-maintenance","Accept":"application/vnd.github+json"})
+        try:
+            with urllib.request.urlopen(request,timeout=20) as r:
+                compare=json.loads(r.read(8*1024*1024).decode())
+            verify_ancestry_result(compare,prior,rev)
+        except (OSError,ValueError,KeyError,TypeError):
+            raise Hold("Exact Git ancestry unavailable or invalid.") from None
     def current_main(self):
         req=urllib.request.Request("https://api.github.com/repos/TanBuiDev/covie-marketplace/commits/main",
                 headers={"User-Agent":"CoVie-v051-maintenance","Accept":"application/vnd.github+json"})
@@ -922,6 +1129,7 @@ class AltareHost:
         self.http("https://covie.tanbui.io.vn/api/v1/health")
         self.http("https://covie.tanbui.io.vn/sw.js")
         self.api_environment(enabled)
+        self.verify_web_runtime()
 
 
 @contextlib.contextmanager
@@ -941,7 +1149,8 @@ def operator_lock(maintenance):
 def validate_hold(hold,candidate):
     require(hold["candidate_revision"]==candidate and REV.fullmatch(hold["prior_revision"])
             and hold["prior_revision"]!=candidate,"Invalid prior/candidate revision.")
-    for k in HOLD_KEYS-{"expires_epoch","prior_revision","candidate_revision"}:
+    require(hold["expected_web_trust_forwarded_ip"] is True,"Existing approved web trust flag must remain enabled.")
+    for k in HOLD_KEYS-{"expires_epoch","prior_revision","candidate_revision","expected_web_trust_forwarded_ip"}:
         check_hash(hold[k])
 
 
@@ -951,26 +1160,35 @@ def prepublication_hold(maintenance,hold,hold_digest):
             "prior_revision":hold["prior_revision"],"candidate_revision":hold["candidate_revision"]})
     h=AltareHost(maintenance,hold,j)
     h.health_all()
+    h.verify_ancestry()
     require(h.active.read_text().strip()==hold["prior_revision"] and
             h.current_main()==hold["prior_revision"] and sha_file(h.jar)==hold["prior_api_sha256"] and
             sha_file(h.launcher)==hold["launcher_sha256"] and
             h.controls_match() and
             tree_hash(h.web)==hold["prior_web_tree_sha256"] and not h.release.exists() and
             not (ROOT/"retention-request.json").exists(),"Prior release changed before hold.")
+    sample=ROOT/"altare-quota.json"
+    private(sample)
+    require(sample.stat().st_size<=1024,"Unexpected quota sample size.")
+    sample_sha=sha_file(sample)
     quota=h.space.inspect(ROOT)
-    require(quota["app_quota_status"]=="measured" and quota["physical_free_bytes"]>=1536*1024**2
+    require(sha_file(sample)==sample_sha and quota["app_quota_status"]=="measured" and quota["physical_free_bytes"]>=1536*1024**2
             and quota["app_free_bytes"]>=1536*1024**2,"Verified tenant headroom required before publication.")
+    require(time.time()<hold["expires_epoch"],"Hold approval expired before pause.")
     j.mark("pause-intent")
     fd=os.open(h.marker,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
     with os.fdopen(fd,"wb") as marker:
         os.fsync(marker.fileno())
         st=os.fstat(marker.fileno())
+    sync_dir(ROOT)
     since=int(time.time())
     j.mark("pause-awaiting-heartbeat",pause_identity=[st.st_dev,st.st_ino],pause_created_epoch=since)
     stamp=h.latest_paused(since)
     with h.manual_release_lock():
         h.baseline()
         h.services()
+        require(h.current_main()==hold["prior_revision"],"Main changed during pre-publication hold.")
+        h.verify_ancestry()
         j.mark("paused",paused_heartbeat_epoch=stamp)
 
 
@@ -988,14 +1206,16 @@ def final_unpause(host,journal,plan):
 
 
 def authorize_unpause(host,journal,plan):
-    require(journal.data["phase"] in ("awaiting-capability-proof","awaiting-enabled-proof"),"Candidate not ready for finalize.")
+    require(journal.data["phase"] in ("awaiting-capability-proof","awaiting-enabled-proof","emergency-awaiting-off-proof"),"Candidate not ready for finalize.")
+    if journal.data["phase"]=="emergency-awaiting-off-proof":
+        require(plan.get("emergency_sha256")==journal.data.get("emergency_sha256"),"Emergency finalize plan mismatch.")
     enabled=journal.data["phase"]=="awaiting-enabled-proof"
     require(plan["expected_enhanced_writes_enabled"] is enabled,"Finalize flag expectation differs.")
     host.marker_owned()
     require(plan["hold_sha256"]==journal.data["hold_sha256"] and
             plan["upgrade_sha256"]==journal.data["upgrade_sha256"],"Finalize plan mismatch.")
     capability_evidence(host.maintenance/"capability-evidence.json",plan["capability_evidence_sha256"],
-                        host.hold["candidate_revision"],enabled)
+                        host.hold["candidate_revision"],enabled,journal.data["updated_epoch"])
     expected_launcher=journal.data["enabled_launcher_sha256"] if enabled else host.hold["launcher_sha256"]
     require(host.active.read_text().strip()==host.hold["candidate_revision"] and
             host.current_main()==host.hold["candidate_revision"] and
@@ -1005,9 +1225,11 @@ def authorize_unpause(host,journal,plan):
             not (ROOT/"retention-request.json").exists(),"Final active state changed.")
     host.health_all(enabled)
     host.latest_paused(journal.data["pause_created_epoch"],wait=False)
+    require(time.time()<plan["expires_epoch"],"Finalize approval expired before unpause.")
     journal.mark("unpause-intent",enhanced_enabled=enabled)
     host.marker_owned()
     host.marker.unlink()
+    sync_dir(ROOT)
 
 
 def await_current(host,journal):
@@ -1022,10 +1244,18 @@ def await_current(host,journal):
         stamps=re.findall(r"(?m)^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) current "+
                          re.escape(host.hold["candidate_revision"])+r"$",log)
         if any(calendar.timegm(time.strptime(s,"%Y-%m-%dT%H:%M:%SZ"))>after for s in stamps):
-            host.health_all(journal.data["enhanced_enabled"])
-            require(not host.marker.exists(),"Pause restored externally; review.")
-            journal.mark("serving-on" if journal.data["enhanced_enabled"] else "serving-off")
-            return
+            try:
+                with host.manual_release_lock():
+                    host.active_v051(require_marker=False)
+                    expected=journal.data["enabled_launcher_sha256"] if journal.data["enhanced_enabled"] else host.hold["launcher_sha256"]
+                    require(sha_file(host.launcher)==expected and not os.path.lexists(host.marker)
+                            and not (ROOT/"retention-request.json").exists(),"Post-unpause runtime drift.")
+                    host.health_all(journal.data["enhanced_enabled"])
+                    journal.mark("serving-on" if journal.data["enhanced_enabled"] else "serving-off")
+                    return
+            except BaseException:
+                journal.mark("hold-post-unpause-drift")
+                raise
         time.sleep(3)
     journal.mark("hold-unpause-unverified")
     raise Hold("Updater intent restored but fresh current heartbeat not verified.")
@@ -1033,7 +1263,7 @@ def await_current(host,journal):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action",choices=("dry-run","hold","upgrade","enable","disable","finalize"))
+    p.add_argument("action",choices=("dry-run","hold","upgrade","enable","disable","finalize","emergency-disable","emergency-finalize"))
     p.add_argument("--candidate")
     p.add_argument("--approved-hold-sha256")
     p.add_argument("--approved-stage-sha256")
@@ -1053,7 +1283,8 @@ def main():
         private(ROOT/"maintenance-v051",True)
         maintenance=ROOT/"maintenance-v051"/a.candidate
         private(maintenance,True)
-        hold=load_approval(maintenance/"hold.json",a.approved_hold_sha256,HOLD_KEYS)
+        hold=load_approval(maintenance/"hold.json",a.approved_hold_sha256,HOLD_KEYS,
+                           allow_expired=a.action in ("emergency-disable","emergency-finalize"))
         validate_hold(hold,a.candidate)
         with operator_lock(maintenance):
             if a.action=="hold":
@@ -1065,14 +1296,18 @@ def main():
                 if a.action=="upgrade":
                     plan=load_approval(maintenance/"upgrade.json",a.approved_stage_sha256,UPGRADE_KEYS)
                     require(plan["hold_sha256"]==a.approved_hold_sha256,"Upgrade approval not bound to hold.")
-                    require(plan["dispose_rehearsal_clone"] is True,"Explicit disposable clone cleanup approval required.")
-                    for k in UPGRADE_KEYS-{"expires_epoch","dispose_rehearsal_clone"}:
+                    require(plan["dispose_rehearsal_clone"] is True and plan["exclusive_db_writer_window_approved"] is True,
+                            "Explicit clone cleanup and exclusive no-other-writers window approval required.")
+                    require(type(plan["backup_retain_until_epoch"]) is int and plan["backup_retain_until_epoch"]>plan["expires_epoch"]
+                            and plan["private_backup_only"] is True,"Explicit private backup retention window required.")
+                    for k in UPGRADE_KEYS-{"expires_epoch","dispose_rehearsal_clone","exclusive_db_writer_window_approved","backup_retain_until_epoch","private_backup_only"}:
                         check_hash(plan[k])
                     verify_evidence(maintenance/"ci-evidence.json",plan["ci_provenance_sha256"])
                     ci=json.loads((maintenance/"ci-evidence.json").read_text())
                     require(ci.get("candidate_revision")==hold["candidate_revision"] and
                             ci.get("ci_conclusion")=="success" and ci.get("codeql_conclusion")=="success" and
                             ci.get("bundle_conclusion")=="success" and
+                            all(type(ci.get(key)) is int and ci[key]>0 for key in ("ci_run_id","codeql_run_id","bundle_run_id")) and
                             ci.get("candidate_api_sha256")==plan["candidate_api_sha256"] and
                             ci.get("candidate_web_sha256")==plan["candidate_web_sha256"],
                             "Exact reviewer CI/security/package attestation differs.")
@@ -1080,6 +1315,7 @@ def main():
                     clone_review=json.loads((maintenance/"clone-procedure-review.json").read_text())
                     require(clone_review.get("pg_major")==18 and clone_review.get("private_loopback_port")==55351 and
                             clone_review.get("source_db_role_unchanged") is True and
+                            clone_review.get("exclusive_db_writer_window_confirmed") is True and
                             clone_review.get("disposable_host_style_rehearsal_passed") is True and
                             clone_review.get("disposable_v051_migrator_rehearsal_passed") is True and
                             clone_review.get("no_production_service_credentials_in_clone") is True,
@@ -1100,6 +1336,13 @@ def main():
                             run_enable(h,j,plan,a.approved_stage_sha256)
                         else:
                             run_disable(h,j,a.approved_stage_sha256)
+                elif a.action=="emergency-disable":
+                    plan=load_approval(maintenance/"emergency-off.json",a.approved_stage_sha256,EMERGENCY_KEYS)
+                    run_emergency_disable(h,j,plan,a.approved_stage_sha256)
+                elif a.action=="emergency-finalize":
+                    plan=load_approval(maintenance/"emergency-finalize.json",a.approved_stage_sha256,EMERGENCY_FINAL_KEYS)
+                    require(j.data["phase"]=="emergency-awaiting-off-proof","Emergency OFF not yet verified.")
+                    final_unpause(h,j,plan)
                 else:
                     plan=load_approval(maintenance/"finalize.json",a.approved_stage_sha256,FINAL_KEYS)
                     try:
