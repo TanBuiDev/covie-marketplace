@@ -7,7 +7,7 @@ const require=createRequire(import.meta.url);
 function load(name){
  const u=new URL('../../src/lib/'+name,import.meta.url),f=fileURLToPath(u);
  const ts=require('typescript'),{outputText}=ts.transpileModule(readFileSync(u,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},fileName:f});
- const m=new Module(f);m.filename=f;m.paths=Module._nodeModulePaths(fileURLToPath(new URL('.',u)));m.require=(id)=>{if(id==='server-only')return {};if(id==='next/headers')return {headers:async()=>{throw Error('No request')}};if(id==='./covie-api')return load('covie-api.ts');if(id==='./catalog-read')return load('catalog-read.ts');if(id==='@/lib/auth/client-refresh')return {refreshClientSession:()=>{throw Error('Public discovery cannot refresh auth')}}; return Module.prototype.require.call(m,id)};m._compile(outputText,f);return m.exports;
+ const m=new Module(f);m.filename=f;m.paths=Module._nodeModulePaths(fileURLToPath(new URL('.',u)));m.require=(id)=>{if(id==='server-only')return {};if(id==='next/headers')return {headers:async()=>{throw Error('No request')}};if(id==='./covie-api')return load('covie-api.ts');if(id==='./catalog-read')return load('catalog-read.ts');if(id==='./catalog-media-policy')return load('catalog-media-policy.ts');if(id==='@/lib/auth/client-refresh')return {refreshClientSession:()=>{throw Error('Public discovery cannot refresh auth')}}; return Module.prototype.require.call(m,id)};m._compile(outputText,f);return m.exports;
 }
 const scope=load('covie-areas.ts'),{fetchCatalogItems,fetchCatalogItemsForCategory}=load('covie-server-api.ts');
 test('guest or unknown cookie uses public HCM browse scope, never a false GPS/address',()=>{

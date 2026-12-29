@@ -1,80 +1,56 @@
-// Local-only regression for the explicitly illustrative (not customer) review surface.
-import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {createRequire,Module} from 'node:module';
+import {fileURLToPath} from 'node:url';
+const src=new URL('../../src/',import.meta.url),req=createRequire(import.meta.url),ts=req('typescript');
+const get = p=>readFileSync(new URL(p,src),'utf8');
+const u=new URL('lib/catalog-purchasing.ts',src), f=fileURLToPath(u), module=new Module(f);
+module._compile(ts.transpileModule(get('lib/catalog-purchasing.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f);
+const {isCatalogOfferBuyable,catalogQuantityLimit,clampCatalogQuantity,MAX_UNTRACKED_SELECTION}=module.exports;
+const offer={locationVariantId:'offer',available:true,price:{amount:17000,currency:'VND'},stockQuantity:7};
 
-const require = createRequire(import.meta.url);
-const fixture = JSON.parse(readFileSync(new URL('../../src/lib/catalog-example-reviews.json', import.meta.url), 'utf8'));
-const crab = '01a2a402-453e-74a1-9b4c-31579b05e3c6';
-const locksmith = '66666666-6666-4666-8666-666666666662';
-const cleaning = '66666666-6666-4666-8666-666666666666';
-const base = new URL('../../src/', import.meta.url);
-
-// Render the actual JSX without executing Next.js, loading the server, or connecting to an account.
-function renderExampleReviews(rows) {
-  const ts = require('typescript');
-  const React = require('react');
-  const { renderToStaticMarkup } = require('react-dom/server');
-  const src = new URL('components/enterprise/CatalogExampleReviews.tsx', base);
-  const filename = fileURLToPath(src);
-  const { outputText } = ts.transpileModule(readFileSync(src, 'utf8'), {
-    fileName: filename,
-    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
-  });
-  const compiled = new (require('node:module').Module)(filename);
-  compiled.filename = filename;
-  compiled.paths = require('node:module').Module._nodeModulePaths(fileURLToPath(new URL('.', src)));
-  compiled._compile(outputText, filename);
-  return renderToStaticMarkup(React.createElement(compiled.exports.CatalogExampleReviews, { rows }));
-}
-test('seed includes all 61 allowlisted product/service IDs with 62 unique written examples', () => {
-  assert.equal(fixture.schemaVersion, 1);
-  assert.equal(fixture.origin, 'COVIE_ILLUSTRATIVE');
-  assert.equal(Object.keys(fixture.items).length, 61);
-  const comments = new Set();
-  for (const [id, rows] of Object.entries(fixture.items)) {
-    assert.match(id, /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/);
-    assert.ok(rows.length > 0);
-    assert.equal(new Set(rows.map(row => row.persona)).size, rows.length);
-    for (const row of rows) {
-      assert.deepEqual(Object.keys(row).sort(), ['comment','persona','score']);
-      assert.ok(Number.isInteger(row.score) && row.score >= 1 && row.score <= 5);
-      assert.ok(row.persona.trim() && row.comment.length > 45 && !comments.has(row.comment));
-      comments.add(row.comment);
-    }
+test('actual positive tracked stock supports bounded quantity; no item identity override',()=>{
+  assert(isCatalogOfferBuyable(offer));
+  assert.equal(catalogQuantityLimit(offer),7);
+  assert.equal(clampCatalogQuantity(10,7),7);
+  assert.equal(clampCatalogQuantity(2,7),2);
+  assert.equal(clampCatalogQuantity(1,catalogQuantityLimit({...offer,stockQuantity:1})),1);
+});
+test('zero, inactive, missing and invalid offers are not buyable',()=>{
+  for(const bad of [null, {...offer,stockQuantity:0}, {...offer,available:false}, {...offer,stockQuantity:-1}, {...offer,stockQuantity:0.5}, {...offer,locationVariantId:''}, {...offer,price:{amount:-1}}, {...offer,price:{amount:NaN}}]) {
+    assert.equal(isCatalogOfferBuyable(bad),false);assert.equal(catalogQuantityLimit(bad),0);
   }
-  assert.equal(comments.size, 62);
-  assert.ok(fixture.items[locksmith][0].comment.includes('khóa'));
-  assert.ok(fixture.items[cleaning][0].comment.includes('vệ sinh'));
+  assert.equal(clampCatalogQuantity(2,0),0);
 });
-test('crab detail discloses example authors and stars without customer verification or reputation', () => {
-  const html = renderExampleReviews(fixture.items[crab]);
-  assert.match(html, /aria-describedby="catalog-data-disclosure"/);
-  assert.match(html, /aria-label="Thông tin về đánh giá"/);
-  assert.match(html, /aria-expanded="false"/);
-  assert.match(html, /hidden/);
-  const source = readFileSync(new URL('components/enterprise/CatalogExampleReviews.tsx', base), 'utf8');
-  assert.match(source, /không phải đánh giá của khách đã mua/);
-  assert.match(source, /createPortal/);
-  for(const row of fixture.items[crab]) assert.ok(html.includes(row.persona));
-  assert.equal((html.match(/trên 5 sao/g) || []).length, 2);
-  assert.doesNotMatch(html, /Đánh giá mẫu|Nhân vật mẫu:|\(mẫu\)|CoVie biên soạn|Nhận xét tham khảo/);
-  assert.doesNotMatch(html, /Đã mua hàng|verifiedPurchase|aggregateRating|reviewCount/);
+test('null stock means untracked, not zero or 99 units in inventory; service may be booked',()=>{
+  assert(isCatalogOfferBuyable({...offer,stockQuantity:null}));
+  assert.equal(catalogQuantityLimit({...offer,stockQuantity:null}),MAX_UNTRACKED_SELECTION);
+  assert(!isCatalogOfferBuyable({...offer,available:false,stockQuantity:null}));
 });
-test('unknown items show no sample block', () => {
-  assert.equal(fixture.items['an-external-product'], undefined);
-  assert.equal(renderExampleReviews([]), '');
+test('only API review data renders, zero and failed reads stay distinct',()=>{
+  const route=get('app/(storefront)/products/[id]/page.tsx');
+  const detail=get('components/enterprise/ProductDetailClient.tsx'),card=get('components/enterprise/EnterpriseProductCard.tsx');
+  for(const path of ['lib/catalog-example-stock.json','lib/catalog-example-reviews.json','lib/catalog-example-review-scores.json'])
+    assert(!existsSync(new URL(path,src)));
+  for(const s of [route,detail,card])assert.doesNotMatch(s,/exampleReviews|exampleScore|exampleVariantStock|CatalogDataInfo|catalog-example|sampleAverage/);
+  assert.match(detail,/reviews\.failure \?/); assert.match(detail,/reviews\.reviewCount > 0/);
+  assert.match(detail,/Chưa có đánh giá từ người mua/);assert.match(detail,/reviews\.items\.map/);
+  assert.match(card,/rating\.reviewCount > 0/);assert.match(card,/Chưa có đánh giá từ người mua/);
 });
-test('customer ledger remains separate; route looks up confirmed item ID, not a URL parameter', () => {
-  const route = readFileSync(new URL('app/(storefront)/products/[id]/page.tsx', base), 'utf8');
-  assert.match(route, /reviews=\{reviews\}/);
-  assert.match(route, /exampleReviews=\{getCatalogExampleReviews\(item\.id\)\}/);
-  const ui = readFileSync(new URL('components/enterprise/ProductDetailClient.tsx', base), 'utf8');
-  assert.match(ui, /reviews\.averageRating\.toFixed\(1\)/);
-  assert.match(ui, /rev\.verifiedPurchase/);
-  assert.match(ui, /href="#reviews"/);
-  assert.match(ui, /showExampleReviews = reviews\.reviewCount === 0 && reviews\.items\.length === 0/);
-  assert.match(ui, /<CatalogExampleReviews rows=\{exampleReviews\}/);
+test('no unrelated product image is substituted, category artwork remains available',()=>{
+  const api=get('lib/covie-api.ts'),resolver=api.slice(api.indexOf('export function resolveItemImage'),api.indexOf('export type CategoryVisual'));
+  assert.match(resolver,/return CATALOG_UNAVAILABLE_IMAGE/);
+  assert.doesNotMatch(resolver,/studio\/item-|studio\/cat-/);
+  assert.match(api,/CATEGORY_VISUAL_BY_SLUG/);
+});
+test('payment sandbox and genuine server quote remain explicit',()=>{
+  for(const name of ['EnterpriseFooter','EnterpriseHeader']) {
+    const s=get('components/enterprise/'+name+'.tsx');
+    assert.match(s,/Thanh toán trực tuyến đang ở chế độ thử nghiệm/);
+    assert.doesNotMatch(s,/Tồn kho và đánh giá có dữ liệu mô phỏng/);
+  }
+  const checkout=get('app/(storefront)/checkout/page.tsx');
+  assert.match(checkout,/checkouts\/preview/); assert.match(checkout,/checkouts\/commit/);
+  assert.match(checkout,/checkoutToken/);
 });

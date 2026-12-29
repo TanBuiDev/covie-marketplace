@@ -26,31 +26,17 @@ const {getCatalogDescriptionFacts}=tsModule('lib/covie/catalog-description-facts
 const {CatalogDescriptionDetails}=tsModule('components/enterprise/CatalogDescriptionDetails.tsx');
 const render = x => require('react-dom/server').renderToStaticMarkup(require('react').createElement(CatalogDescriptionDetails,{facts:x}));
 const input = (s,description) => ({id:s.id,name:s.name,type:s.itemType,merchant:{id:s.merchantId},description});
-test('61 allowlisted identities; each has original structured facts, not invented inventory or reviews',()=>{
-  const all=specs.concat(alt);assert.equal(all.length,61);assert.equal(new Set(all.map(i=>i.id)).size,61);
-  assert.equal(all.filter(i=>i.itemType==='PRODUCT').length,59);assert.equal(all.filter(i=>i.itemType==='SERVICE').length,2);
-  assert.equal(all.reduce((n,i)=>n+i.specifications.length,0),160);
-  for(const i of all){assert.ok(i.specifications.length>=2);assert.equal(new Set(i.specifications.map(s=>s.label)).size,i.specifications.length);
-    for(const f of i.specifications) { assert.ok(f.label && f.value);assert.deepEqual(Object.keys(f).sort(),['label','value']); }
-  }
-});
 test('seller crab description unlocks exact weight grades, rendering product facts not seller verification',()=>{
   const crab=specs.find(i=>i.name==='Cua gạch Cà Mau');
   const body='Cua gạch Cà Mau bán theo ký, có hai cỡ để chọn theo cách lên món. Cỡ vừa khoảng 3 con/kg, tiện chia phần khi hấp; cỡ lớn khoảng 1–2 con/kg nếu thích con to hơn. Số con là ước tính theo cân nặng, không phải số con cố định trong mỗi ký.';
   assert.equal(crab.descriptionSha256,createHash('sha256').update(body).digest('hex'));
-  const data=getCatalogDescriptionFacts(input(crab,body));assert.equal(data?.sample,undefined);assert.ok(data);
-  const html=render(data); for(const text of ['Đặc điểm và quy cách','Đơn vị tính','Cỡ vừa','Khoảng 3 con/kg','Cỡ lớn','Khoảng 1–2 con/kg'])assert.ok(html.includes(text));
+  const data=getCatalogDescriptionFacts(input(crab,body));assert.ok(data);
+  const html=render(data); for(const text of ['Đặc điểm và quy cách','Cỡ vừa','Khoảng 3 con/kg','Cỡ lớn','Khoảng 1–2 con/kg'])assert.ok(html.includes(text));
   assert.doesNotMatch(html,/đã mua|xác minh|thông tin minh họa/i);
   for(const field of [{id:'other'},{description:'Cập nhật của người bán'},{type:'SERVICE'},{merchant:{id:'other'}},{name:'Mặt hàng khác'}]) assert.equal(getCatalogDescriptionFacts({...input(crab,body),...field}),undefined);
 });
-test('3 cross-merchant seeds: example text follows actual seller copy, never merged into it',()=>{
-  assert.deepEqual(alt.map(s=>s.id.slice(-3)),['662','665','666']);
-  for(const row of alt){const original=input(row,row.expectedSellerDescription); const facts=getCatalogDescriptionFacts(original);
-    assert.ok(facts.sample);assert.equal(facts.sample.label,'Đặc điểm và quy cách');assert.equal(original.description,row.expectedSellerDescription);
-    const html=render(facts);assert.ok(html.includes('Đặc điểm và quy cách'));assert.ok(html.includes(row.description));
-    assert.equal(getCatalogDescriptionFacts({...original,description:original.description+'!'}),undefined);
-    assert.equal(getCatalogDescriptionFacts({...original,merchant:{id:'someone-else'}}),undefined);
-  }
+test('editorial sample descriptions are never displayed as seller facts',()=>{
+  for(const row of alt) assert.equal(getCatalogDescriptionFacts(input(row,row.expectedSellerDescription)),undefined);
 });
 test('server sends only the active item and the PDP renders it after real copy; no fixture module in client',()=>{
   const route=readFileSync(new URL('app/(storefront)/products/[id]/page.tsx',src),'utf8');

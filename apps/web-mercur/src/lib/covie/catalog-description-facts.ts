@@ -2,11 +2,9 @@ import { createHash } from 'node:crypto';
 
 import type { CovieItemDetail } from '@/lib/covie-api';
 import specs from './catalog-specifications.vi.json';
-import supplements from './catalog-description-supplements.vi.json';
 
 export interface CatalogDescriptionFacts {
   specs: Array<{ label: string; value: string }>;
-  sample?: { label: string; text: string };
 }
 
 type Identity = Pick<CovieItemDetail, 'id' | 'name' | 'type' | 'description' | 'merchant'>;
@@ -20,11 +18,10 @@ export function getCatalogDescriptionFacts(item: Identity): CatalogDescriptionFa
   const row = specs.items.find(matches);
   if (row && typeof item.description === 'string'
       && createHash('sha256').update(item.description, 'utf8').digest('hex') === row.descriptionSha256) {
-    return { specs: row.specifications };
-  }
-  const example = supplements.items.find(matches);
-  if (example && item.description === example.expectedSellerDescription) {
-    return { specs: example.specifications, sample: { label: supplements.label, text: example.description } };
+    const source = (item.name + '\n' + item.description).normalize('NFC').toLocaleLowerCase('vi');
+    const confirmed = row.specifications.filter(({ value }) =>
+      source.includes(value.normalize('NFC').toLocaleLowerCase('vi')));
+    if (confirmed.length > 0) return { specs: confirmed };
   }
   return undefined;
 }

@@ -531,7 +531,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
   return (
     <>
       {isHomeRoute && <div id="catalog-experience-notice" data-testid="catalog-experience-notice" aria-hidden={!isAtPageTop} className={`flex min-h-8 items-center border-b border-[#DEDAD1] bg-[#E6F3EB] px-3 py-1 text-center text-[12px] font-medium leading-4 text-[#284A39] md:h-8 md:justify-center ${isAtPageTop ? '' : 'invisible'}`}>
-        <p>Bản trải nghiệm · Tồn kho và đánh giá có dữ liệu mô phỏng. Không thực hiện giao dịch thật.</p>
+        <p>Thanh toán trực tuyến đang ở chế độ thử nghiệm; không thu tiền thật.</p>
       </div>}
       <div className="sticky top-0 z-40 bg-[#FAF8F4]">
       <header

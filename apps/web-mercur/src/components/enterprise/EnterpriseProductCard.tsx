@@ -15,13 +15,11 @@ import {
   ItemRatingSummary,
   resolveItemImage,
 } from '@/lib/covie-api';
-import { isShowcaseStockItem } from '@/lib/catalog-example-availability';
-import exampleScores from '@/lib/catalog-example-review-scores.json';
-import { CatalogDataInfo } from './CatalogExampleReviews';
 import { CatalogMediaImage } from '@/components/commerce/CatalogMediaImage';
 import { useStorefront } from './StorefrontContext';
 import { catalogProductHref } from '@/lib/catalog-promotion';
 import { useCatalogPromotion } from '@/lib/use-catalog-promotion';
+import { isCatalogOfferBuyable } from '@/lib/catalog-purchasing';
 import styles from './promotional-product-card.module.css';
 
 interface EnterpriseProductCardProps {
@@ -68,16 +66,13 @@ export function EnterpriseProductCard({
 
   // Do not turn listingKind into an unsupported certification claim.
   const badgeLabel = isResale ? 'Thanh lý' : isService ? 'Dịch vụ' : null;
-  const sample = isShowcaseStockItem(item.id);
-  const inStock = 'inStock' in item && typeof item.inStock === 'boolean' ? item.inStock : undefined;
-  const exampleScore = rating?.reviewCount === 0 && Object.hasOwn(exampleScores, item.id)
-    ? (exampleScores as Record<string, number>)[item.id] : null;
-  const promotion = useCatalogPromotion(!sample && !isService && inStock !== false && item.locationId && item.variantId ? item.promotion : null, item.priceFrom);
+  const inStock = item.inStock;
+  const promotion = useCatalogPromotion(!isService && inStock === true && item.locationId && item.variantId ? item.promotion : null, item.priceFrom);
   const isPromotional = promotion !== null;
   const productHref = catalogProductHref(item.id, item.locationId, item.variantId);
   // Exact location+variant is bound to a sale card. Navigate instead of adding
   // an arbitrary cheaper base-price variant; PDP checks availability again.
-  const openDetail = isPromotional || isService || sample || inStock === undefined;
+  const openDetail = isPromotional || isService || inStock === undefined;
   const detailLabel = isService ? 'Chọn gói' : 'Xem sản phẩm';
   const badgeClass = isService
     ? 'bg-white/95 text-[#065F46] border border-[#DEDAD1]/80'
@@ -93,7 +88,7 @@ export function EnterpriseProductCard({
     const detailRes = await clientApi<CovieItemDetail>(
       `/catalog/items/${encodeURIComponent(item.id)}?lat=${activeArea.lat}&lng=${activeArea.lng}${item.locationId && item.variantId ? '&locationId=' + encodeURIComponent(item.locationId) : ''}`
     );
-    const availableVariants = (detailRes.data?.variants || []).filter((v) => v.offer?.available);
+    const availableVariants = (detailRes.data?.variants || []).filter((v) => isCatalogOfferBuyable(v.offer));
     const lowestVar = item.locationId && item.variantId
       ? (detailRes.data?.resolvedLocation?.id === item.locationId
         ? availableVariants.find(v => v.id === item.variantId)
@@ -115,15 +110,15 @@ export function EnterpriseProductCard({
 
   // Fulfillment / booking summary line
   const fulfillmentLine = isService
-    ? 'Dịch vụ theo gói · Xác nhận lịch khi đặt'
+    ? 'Dịch vụ theo gói · Xem chi tiết đặt dịch vụ'
     : isResale
-    ? 'Đồ thanh lý chọn lọc · Giao hoặc tự đến lấy'
-    : 'Giao tận nơi hoặc tự đến lấy';
+    ? 'Đồ thanh lý · Xem cách nhận hàng'
+    : 'Xem hình thức nhận hàng tại chi tiết';
 
   // Secondary metadata line (shop + distance without duplicating shop name on seller page)
   const secondaryMeta = hideMerchantName
     ? [item.resolvedLocation?.name, dist].filter(Boolean).join(' · ')
-    : [item.merchant?.name || 'Đối tác CoVie', dist].filter(Boolean).join(' · ');
+    : [item.merchant?.name, dist].filter(Boolean).join(' · ');
 
   return (
     <article
@@ -226,12 +221,6 @@ export function EnterpriseProductCard({
                     </span>
                     <span className="text-[#555C54]">({rating.reviewCount})</span>
                   </>
-                ) : exampleScore != null ? (
-                  <span data-testid="card-example-rating" className="inline-flex max-w-full flex-wrap items-center gap-1 text-[#555C54]" aria-describedby="catalog-data-disclosure">
-                    <Star className="h-3.5 w-3.5 fill-[#D97706] text-[#D97706]" aria-hidden="true" />
-                    <strong className="tabular-nums text-[#252824]">{exampleScore.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</strong>
-                    <CatalogDataInfo kind="reviews" />
-                  </span>
                 ) : (
                   <span className="text-[#555C54]">Chưa có đánh giá từ người mua</span>
                 )}

@@ -325,7 +325,7 @@ export function Offers({ merchant }: { merchant?: string }) {
           {promoted.length > 0 && (
             <section aria-labelledby="deals-products-heading">
               <h2 id="deals-products-heading" className="text-xl font-bold tracking-tight text-[#252824] sm:text-2xl">Sản phẩm đang giảm giá</h2>
-              <p className="mt-2 text-sm leading-6 text-[#555C54]">Mức giá cho phiên bản và cửa hàng được chọn, có hiệu lực theo thời gian của chương trình. Sản phẩm chưa có ảnh riêng sử dụng ảnh minh họa.</p>
+              <p className="mt-2 text-sm leading-6 text-[#555C54]">Mức giá cho phiên bản và cửa hàng được chọn, có hiệu lực theo thời gian của chương trình. Sản phẩm chưa có ảnh riêng được hiển thị với biểu tượng thay thế.</p>
               <div data-testid="deals-product-grid" className={'mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ' + (promoted.length === 3 ? '' : 'xl:grid-cols-4')}>
                 {promoted.map((item, index) => (
                   <EnterpriseProductCard

@@ -42,14 +42,13 @@ import {
   ShoppingCard
 } from '@/lib/covie-api';
 
-import { exampleVariantStock, isShowcaseStockItem } from '@/lib/catalog-example-availability';
-import { CatalogDataInfo, CatalogExampleReviews } from './CatalogExampleReviews';
-import type { CatalogExampleReview } from '@/lib/catalog-example-reviews';
 import type { CatalogReadFailure } from '@/lib/catalog-read';
 import { CatalogReadRecovery } from './CatalogReadRecovery';
 import { EnterpriseProductCard } from './EnterpriseProductCard';
 import { useStorefront } from './StorefrontContext';
 import { useCatalogPromotion } from '@/lib/use-catalog-promotion';
+import { catalogQuantityLimit, isCatalogOfferBuyable, clampCatalogQuantity } from '@/lib/catalog-purchasing';
+import { CATALOG_UNAVAILABLE_IMAGE } from '@/lib/catalog-media-policy';
 
 import type { CatalogDescriptionFacts } from '@/lib/covie/catalog-description-facts';
 import { CatalogDescriptionDetails } from './CatalogDescriptionDetails';
@@ -58,7 +57,6 @@ interface ProductDetailClientProps {
   descriptionFacts?: CatalogDescriptionFacts;
   item: CovieItemDetail;
   reviews: { items: CovieReview[]; averageRating: number; reviewCount: number; failure?: CatalogReadFailure };
-  exampleReviews?: readonly CatalogExampleReview[];
   relatedItems: ShoppingCard[];
   ratingsByItemId: Record<string, ItemRatingSummary>;
   initialVariantId?: string;
@@ -68,7 +66,6 @@ export function ProductDetailClient({
   item,
   descriptionFacts,
   reviews,
-  exampleReviews = [],
   relatedItems,
   ratingsByItemId,
   initialVariantId
@@ -82,8 +79,6 @@ export function ProductDetailClient({
     ensureFavoriteHydrated,
     toggleFavorite
   } = useStorefront();
-  const showExampleReviews = !reviews.failure && reviews.reviewCount === 0 && reviews.items.length === 0 && exampleReviews.length > 0;
-  const sampleAverage = showExampleReviews ? (exampleReviews.reduce((sum, row) => sum + row.score, 0) / exampleReviews.length).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
   const variantGroupLabelId = useId();
   const [justAddedPrimary, setJustAddedPrimary] = useState(false);
   const [togglingFav, setTogglingFav] = useState(false);
@@ -100,16 +95,13 @@ export function ProductDetailClient({
   const isService = item.type === 'SERVICE';
   const isResale = item.listingKind === 'RESALE';
 
-  const sample = !isService && isShowcaseStockItem(item.id);
-  const canInspect = useCallback((variant: CovieItemDetail['variants'][number]) =>
-    sample ? variant.offer != null && exampleVariantStock(item.id, variant.id) != null : Boolean(variant.offer?.available),
-    [sample, item.id]);
+  const canInspect = useCallback((variant: CovieItemDetail['variants'][number]) => isCatalogOfferBuyable(variant.offer), []);
 
   // Sort variants ascending by available price so starting selection matches card "Giá từ"
   const orderedVariants = useMemo(() => {
     return item.variants.slice().sort((a, b) => {
-      const aAvail = a.offer?.available ? 0 : 1;
-      const bAvail = b.offer?.available ? 0 : 1;
+      const aAvail = isCatalogOfferBuyable(a.offer) ? 0 : 1;
+      const bAvail = isCatalogOfferBuyable(b.offer) ? 0 : 1;
       if (aAvail !== bAvail) return aAvail - bAvail;
       return (a.offer?.price?.amount ?? Infinity) - (b.offer?.price?.amount ?? Infinity);
     });
@@ -140,13 +132,13 @@ export function ProductDetailClient({
           .filter(Boolean)
       : [primaryImg];
 
-  const exampleStock = sample && selectedVariant?.offer ? exampleVariantStock(item.id, selectedVariant.id) : null;
-  const maxQuantity = sample ? exampleStock ?? 0 : selectedVariant?.offer?.available ? selectedVariant.offer.stockQuantity ?? 99 : 0;
-  const effectiveQuantity = Math.min(quantity, Math.max(0, maxQuantity));
+  const canBuy = isCatalogOfferBuyable(selectedVariant?.offer);
+  const maxQuantity = catalogQuantityLimit(selectedVariant?.offer);
+  const effectiveQuantity = clampCatalogQuantity(quantity, maxQuantity);
 
   const activePrice = selectedVariant?.offer?.price?.amount ?? null;
   const selectedPromotion = useCatalogPromotion(
-    !sample && !isService && selectedVariant?.offer?.available ? selectedVariant.offer.promotion : null,
+    !isService && canBuy ? selectedVariant?.offer?.promotion : null,
     selectedVariant?.offer?.price
   );
   const prepMinutes = selectedVariant?.offer?.preparationTimeMinutes;
@@ -159,7 +151,7 @@ export function ProductDetailClient({
 
   const handleAddPrimary = async () => {
     const locVarId = selectedVariant?.offer?.locationVariantId;
-    if (sample || !locVarId || !selectedVariant?.offer?.available || (!isService && effectiveQuantity < 1)) return;
+    if (!locVarId || !canBuy || (!isService && effectiveQuantity < 1) || (isService && required && !start)) return;
     const label = selectedVariant?.name ? `${item.name} (${selectedVariant.name})` : item.name;
     const ok = await addToCart(locVarId, isService ? 1 : effectiveQuantity, label);
     if (ok) {
@@ -241,8 +233,8 @@ export function ProductDetailClient({
             images={galleryImages}
             alt={item.name}
           />
-          {!item.media?.some(m => m.url) && (
-            <p className="mt-2 text-xs text-[#555C54]">Ảnh minh họa · Cửa hàng chưa đăng ảnh sản phẩm.</p>
+          {primaryImg === CATALOG_UNAVAILABLE_IMAGE && !item.media?.some(m => m.id || m.url) && (
+            <p className="mt-2 text-xs text-[#555C54]">Cửa hàng chưa đăng ảnh cho mặt hàng này.</p>
           )}
         </div>
         {/* 2. Sticky Buybox Card (2nd on mobile right under image, sticky right col on desktop) */}
@@ -260,18 +252,17 @@ export function ProductDetailClient({
               >
                 {listingModeLabel}
               </span>
-              {sample && <><span aria-describedby="catalog-data-disclosure" data-testid="pdp-example-stock" className="rounded-md bg-[#F1EEE8] px-2 py-0.5 text-[11px] font-semibold text-[#555C54]">{exampleStock == null ? 'Không khả dụng' : `Có thể chọn: ${exampleStock}`}</span><CatalogDataInfo kind="stock" /></>}
-              {!sample && selectedVariant?.offer && (
+              {selectedVariant?.offer && (
                 <span
                   className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
-                    selectedVariant.offer.available
+                    canBuy
                       ? 'bg-[#E6F3EB] text-[#047857]'
                       : 'bg-[#FCEBE7] text-[#942F28]'
                   }`}
                 >
-                  {selectedVariant.offer.available && !isService && selectedVariant.offer.stockQuantity != null
+                  {canBuy && !isService && selectedVariant.offer.stockQuantity != null
                     ? `Còn ${selectedVariant.offer.stockQuantity} tại chi nhánh`
-                    : selectedVariant.offer.available
+                    : canBuy
                     ? isResale
                       ? 'Còn hàng'
                       : 'Sẵn sàng tại chi nhánh'
@@ -284,7 +275,7 @@ export function ProductDetailClient({
               {item.name}
             </h1>
             <p className="mt-1.5 text-[13px] text-[#555C54]">
-              {item.merchant.name} · {item.resolvedLocation?.name || 'TP. Hồ Chí Minh'}
+              {item.merchant.name}{item.resolvedLocation?.name ? ` · ${item.resolvedLocation.name}` : ''}
               {dist ? ` · ${dist}` : ''}
             </p>
 
@@ -309,17 +300,8 @@ export function ProductDetailClient({
                     ({reviews.reviewCount} đánh giá)
                   </a>
                 </>
-              ) : sampleAverage !== null ? (
-                <span className="inline-flex flex-wrap items-center gap-1.5" aria-describedby="catalog-data-disclosure">
-                  <Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
-                  <strong className="tabular-nums text-[#252824]">{sampleAverage}/5</strong>
-                  <CatalogDataInfo kind="reviews" />
-                </span>
               ) : (
                 <span className="text-[#555C54]">Chưa có đánh giá từ người mua</span>
-              )}
-              {showExampleReviews && (
-                <a href="#reviews" className="text-[#3C5744] underline decoration-[#BBC8BD] underline-offset-2">({exampleReviews.length} đánh giá)</a>
               )}
             </div>
 
@@ -429,20 +411,15 @@ export function ProductDetailClient({
                   quantity={effectiveQuantity}
                   min={1}
                   max={maxQuantity}
-                  disabled={sample ? maxQuantity < 1 : !selectedVariant?.offer?.available || isMutatingCart}
+                  disabled={!canBuy || isMutatingCart}
                   onChange={setQuantity}
                   itemLabel={item.name}
                 />
               )}
 
-              {sample ? (
-                <div className="flex min-h-12 flex-1 flex-col justify-center rounded-xl bg-[#F1EEE8] px-4 py-2 text-[13px] text-[#555C54]" data-testid="pdp-example-total" aria-live="polite">
-                  {activePrice != null && effectiveQuantity > 0 && <strong className="text-[#252824]">{selectedPromotion ? 'Tạm tính trước ưu đãi: ' : 'Tạm tính: '}{formatVnd(activePrice * effectiveQuantity)}</strong>}
-                  <span>Chỉ xem trước</span>
-                </div>
-              ) : <button
+              <button
                 type="button"
-                disabled={isMutatingCart || !selectedVariant?.offer?.available || (!isService && effectiveQuantity < 1) || (isService && required&&!start)}
+                disabled={isMutatingCart || !canBuy || (!isService && effectiveQuantity < 1) || (isService && required&&!start)}
                 onClick={handleAddPrimary}
                 data-testid="pdp-add-to-cart"
                 className={`covie-btn-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:bg-[#EBE9E3] disabled:text-[#62685F] ${
@@ -467,15 +444,15 @@ export function ProductDetailClient({
                     ? 'Đang thêm...'
                     : justAddedPrimary
                       ? isService
-                        ? 'Đã thêm yêu cầu · Chờ cửa hàng xác nhận'
+                        ? 'Đã thêm dịch vụ vào giỏ'
                         : 'Đã thêm vào giỏ'
-                      : !selectedVariant?.offer?.available
+                      : !canBuy
                         ? 'Tạm hết hàng'
                         : isService
                           ? 'Thêm dịch vụ vào giỏ'
                           : 'Thêm vào giỏ'}
                 </span>
-              </button>}
+              </button>
 
               <button
                 type="button"
@@ -559,11 +536,11 @@ export function ProductDetailClient({
                         ? isService
                           ? `Tiếp nhận trong ${prepMinutes} phút`
                           : `Chuẩn bị trong ${prepMinutes} phút`
-                        : 'Phục vụ nhanh trong ngày'}
+                        : 'Chưa công bố thời gian chuẩn bị'}
                     </span>
-                    <span className="rounded-md bg-[#E6F3EB] px-2 py-0.5 text-[11px] font-bold text-[#047857]">
-                      GẦN BẠN
-                    </span>
+                    {dist && <span className="rounded-md bg-[#E6F3EB] px-2 py-0.5 text-[11px] font-bold text-[#047857]">
+                      {dist}
+                    </span>}
                   </div>
                 </div>
               </div>
@@ -666,10 +643,7 @@ export function ProductDetailClient({
           <section>
             <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#252824]">Mô tả</h2>
             <p className="mt-3 text-[15px] leading-relaxed text-[#555C54]">
-              {item.description ||
-                `${item.name} được cung cấp trực tiếp bởi ${item.merchant.name} tại khu vực ${
-                  item.resolvedLocation?.name || 'TP. Hồ Chí Minh'
-                }.`}
+              {item.description || 'Cửa hàng chưa bổ sung mô tả cho mặt hàng này.'}
             </p>
             {descriptionFacts ? <CatalogDescriptionDetails facts={descriptionFacts} /> : (
               <p className="mt-2.5 text-[14px] leading-relaxed text-[#555C54]">
@@ -704,18 +678,18 @@ export function ProductDetailClient({
                 <div className="pb-6">
                   <dl className="divide-y divide-[#DEDAD1] text-[14px]">
                     {[
-                      ['Phân loại', isService ? 'Dịch vụ tận nơi' : 'Sản phẩm tiêu dùng'],
+                      ['Phân loại', isService ? 'Dịch vụ' : isResale ? 'Đồ thanh lý' : 'Sản phẩm'],
                       ['Hình thức cung cấp', listingModeLabel],
                       ['Đơn vị cung cấp', item.merchant.name],
-                      ['Chi nhánh phục vụ', item.resolvedLocation?.name || 'Chi nhánh chính'],
-                      ['Địa chỉ chi nhánh', item.resolvedLocation?.addressText || 'TP. Hồ Chí Minh'],
+                      ...(item.resolvedLocation?.name ? [['Chi nhánh phục vụ', item.resolvedLocation.name]] : []),
+                      ...(item.resolvedLocation?.addressText ? [['Địa chỉ chi nhánh', item.resolvedLocation.addressText]] : []),
                       ...(dist ? [['Khoảng cách ước tính', dist]] : []),
                       ...(prepMinutes
                         ? [[isService ? 'Thời gian tiếp nhận' : 'Thời gian chuẩn bị', `${prepMinutes} phút`]]
                         : []),
                       [
                         isService ? 'Gói đang chọn' : 'Phiên bản đang chọn',
-                        selectedVariant?.name || 'Tiêu chuẩn'
+                        selectedVariant?.name || 'Chưa có phiên bản'
                       ]
                     ].map(([label, val]) => (
                       <div
@@ -878,11 +852,7 @@ export function ProductDetailClient({
       >
         <h2 id="reviews-heading" className="text-[24px] font-bold tracking-[-0.025em] text-[#252824]">{reviews.reviewCount > 0 ? 'Đánh giá từ người mua' : 'Đánh giá'}</h2>
 
-        {reviews.failure ? <CatalogReadRecovery failure={reviews.failure} title="Tạm thời chưa tải được đánh giá" /> : showExampleReviews ? (
-          <div className="mt-4">
-            <CatalogExampleReviews rows={exampleReviews} average={sampleAverage} />
-          </div>
-        ) : <>
+        {reviews.failure ? <CatalogReadRecovery failure={reviews.failure} title="Tạm thời chưa tải được đánh giá" /> : <>
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <div className="text-[13px] font-semibold text-[#555C54]">Điểm trung bình</div>

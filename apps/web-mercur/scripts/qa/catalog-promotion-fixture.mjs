@@ -6,7 +6,7 @@ const ids=['sale','normal','expired','mismatch'];
 const quotes=(now,start,end,price=45000,old=60000)=>({evaluatedAt:new Date(now).toISOString(),startsAt:new Date(start).toISOString(),endsAt:new Date(end).toISOString(),originalPrice:money(old),promotionalPrice:money(price)});
 function rows(short=false) {
  const now=Date.now();
- return ids.map((id,index)=>({id,slug:id,name:['Trái cây hộp','Rau củ tươi','Trái cây hộp hết hạn','Trái cây hộp giá thay đổi'][index],type:'PRODUCT',listingKind:'STANDARD',variantId:id+'-v1',variantName:'Hộp tiêu chuẩn',locationId:'location',merchant,priceFrom:money(60000),primaryImage:{url:'/studio/item-fruits.jpg'},...(id==='sale'?{promotion:quotes(now,now-60000,now+(short?10000:600000))}:id==='expired'?{promotion:quotes(now,now-60000,now-1)}:id==='mismatch'?{promotion:quotes(now,now-60000,now+600000,45000,65000)}:{})}));
+ return ids.map((id,index)=>({id,slug:id,name:['Trái cây hộp','Rau củ tươi','Trái cây hộp hết hạn','Trái cây hộp giá thay đổi'][index],type:'PRODUCT',listingKind:'STANDARD',inStock:true,variantId:id+'-v1',variantName:'Hộp tiêu chuẩn',locationId:'location',merchant,priceFrom:money(60000),primaryImage:{url:'/studio/item-fruits.jpg'},...(id==='sale'?{promotion:quotes(now,now-60000,now+(short?10000:600000))}:id==='expired'?{promotion:quotes(now,now-60000,now-1)}:id==='mismatch'?{promotion:quotes(now,now-60000,now+600000,45000,65000)}:{})}));
 }
 createServer((req,res)=>{
  if(req.method!=='GET'){res.writeHead(405);return res.end()}

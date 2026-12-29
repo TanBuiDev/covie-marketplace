@@ -150,8 +150,8 @@ export default function SellerAnalyticsPage() {
     () =>
       inventory.filter((row) => {
         if (row.mode && row.mode !== 'TRACKED') return false;
-        const avail = row.availableQuantity ?? row.stockOnHand ?? 999;
-        return avail <= 5;
+        const avail = row.availableQuantity ?? row.stockOnHand;
+        return avail != null && avail <= 5;
       }),
     [inventory]
   );

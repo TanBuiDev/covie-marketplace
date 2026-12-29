@@ -204,8 +204,8 @@ export default function SellerInventoryPage() {
     return rows.filter((r) => {
       if (locationFilter !== 'ALL' && r.locationId !== locationFilter) return false;
       if (lowOnly) {
-        const avail = r.availableQuantity ?? r.stockOnHand ?? 999;
-        if (r.mode !== 'TRACKED' || avail > 5) return false;
+        const avail = r.availableQuantity ?? r.stockOnHand;
+        if (r.mode !== 'TRACKED' || avail == null || avail > 5) return false;
       }
       if (q) {
         const hay = `${r.itemName} ${r.variantName} ${r.locationName}`.toLowerCase();
@@ -249,7 +249,7 @@ export default function SellerInventoryPage() {
       <div data-testid="seller-inventory-page" className="flex flex-col gap-y-3">
         <MercurPageHeader
           title="Quản lý tồn kho theo chi nhánh"
-          subtitle="Theo dõi chính xác số lượng hiện có, đang giữ chỗ và khả dụng (không giả lập số giữ chỗ · S31–S36)."
+          subtitle="Theo dõi chính xác số lượng hiện có, đang giữ chỗ và khả dụng."
           badge={<MercurBadge tone="neutral">{rows.length} dòng tồn kho</MercurBadge>}
           actions={
             <button

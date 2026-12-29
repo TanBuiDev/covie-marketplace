@@ -1,4 +1,5 @@
 import type { CatalogReadFailure } from './catalog-read';
+import { CATALOG_UNAVAILABLE_IMAGE } from './catalog-media-policy';
 
 export interface CovieMoney {
   amount: number;
@@ -55,6 +56,7 @@ export interface CovieCatalogItem {
     resolutionSource?: string;
   };
   priceFrom?: CovieMoney;
+  inStock?: boolean;
   primaryMedia?: { id?: string; url?: string } | null;
   primaryImage?: { url?: string } | null;
   primaryImageUrl?: string | null;
@@ -315,23 +317,7 @@ export function resolveItemImage(item: {
     return realUrl;
   }
 
-  const hay = `${item.slug || ''} ${item.name || ''}`.toLowerCase();
-  if (hay.includes('ke-go') || hay.includes('kệ') || item.listingKind === 'RESALE') {
-    return '/studio/item-shelf.png';
-  }
-  if (hay.includes('ve-sinh') || hay.includes('vệ sinh')) {
-    return '/studio/item-cleaning.jpg';
-  }
-  if (hay.includes('sua-khoa') || hay.includes('khóa') || item.type === 'SERVICE') {
-    return '/studio/item-service.png';
-  }
-  if (hay.includes('trai-cay') || hay.includes('trái cây')) {
-    return '/studio/cat-fruits.webp';
-  }
-  if (hay.includes('mat-ong') || hay.includes('mật ong') || hay.includes('gao') || hay.includes('gạo')) {
-    return '/studio/cat-rice-grains.jpg';
-  }
-  return '/studio/item-produce.png';
+  return CATALOG_UNAVAILABLE_IMAGE;
 }
 
 export type CategoryVisual =
