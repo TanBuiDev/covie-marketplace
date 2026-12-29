@@ -16,7 +16,7 @@ const server=createServer((req,res)=>{
   let items=products.filter(p=>(!c||(['root','child'].includes(c)&&p.categoryId==='child'))&&(!q||p.name.toLocaleLowerCase('vi').includes(q.toLocaleLowerCase('vi'))));
   if(s.get('sort')==='PRICE_DESC')items=items.toReversed();
   const totalItems=items.length,totalPages=Math.ceil(totalItems/size),pageNumber=Math.max(1,Math.min(wanted,totalPages));
-  data={page:{items:items.slice((pageNumber-1)*size,pageNumber*size),hasMore:pageNumber<totalPages,nextCursor:null,pageNumber,pageSize:size,totalItems,totalPages}};
+  data={page:{discoveryAsOf:s.get('sort')==='DISCOVERY'?(s.get('discoveryAsOf')||'2026-12-29T07:00:00Z'):null,items:items.slice((pageNumber-1)*size,pageNumber*size),hasMore:pageNumber<totalPages,nextCursor:null,pageNumber,pageSize:size,totalItems,totalPages}};
  }
  if(pathname.endsWith('/reviews')) data={items:[],rating:{averageRating:0,reviewCount:0}};
  if(pathname.endsWith('/me')||pathname.endsWith('/session'))res.statusCode=401;

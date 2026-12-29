@@ -43,9 +43,9 @@ try{
  const goto=async u=>{await page.goto(base+u,{waitUntil:'domcontentloaded',timeout:120000})};
  await goto('/categories/cong-nghe?page=999&sort=NEWEST');await page.waitForURL('**/categories/cong-nghe?page=3&sort=NEWEST');
  assert.equal(await page.getByTestId('catalog-product-grid').getByTestId('enterprise-product-card').count(),2);
- await page.getByTestId('plp-sort-btn').click();await page.getByRole('option',{name:'Giá cao đến thấp'}).click();
+ await page.getByTestId('plp-sort-btn').click();await page.getByRole('option',{name:'Giá niêm yết: cao đến thấp'}).click();
  await page.waitForURL('**/categories/cong-nghe?sort=PRICE_DESC');assert.match(await page.getByTestId('plp-result-count').innerText(),/1–24.*50/);
- await goto('/categories/man-hinh?cursor=obsolete');await page.waitForURL('**/categories/man-hinh');
+ await goto('/categories/man-hinh?cursor=obsolete');await page.waitForURL(u=>u.pathname==='/categories/man-hinh'&&!u.searchParams.has('cursor'));
  assert.match(await page.getByTestId('plp-result-count').innerText(),/1–24.*50/);
  await goto('/categories?q=no-match&page=999');await page.waitForURL('**/categories?q=no-match');await page.getByTestId('plp-empty-state').waitFor();assert.equal(await page.getByTestId('catalog-pagination').count(),0);
  await ctx.close();console.log('PASS parent subtree, leaf, out-of-range canonicalization, filter reset, old cursor, no results');

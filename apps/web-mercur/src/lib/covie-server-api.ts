@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { headers } from 'next/headers';
 import { isIP } from 'node:net';
 import {
-  getApiBase, DEFAULT_LOCATION,
+  getApiBase, DEFAULT_LOCATION, isDiscoveryAnchor,
   type CovieCatalogItem, type CovieCategory, type CovieItemDetail,
   type CatalogItemsPage, type CatalogPageInfo, type DiscoverQuery,
   type CovieLocationArea, type CovieMerchant, type CoviePublicStorefrontCms,
@@ -32,9 +32,21 @@ const requestEdgeIp = cache(async () => {
   }
 });
 
-export async function fetchSuggestions(id:string){
- const items = await serverGet<ShoppingCard[]>('/catalog/items/'+encodeURIComponent(id)+'/suggestions');
- return Array.isArray(items) ? items.filter(item => item && typeof item.id==='string' && typeof item.name==='string') : [];
+export async function fetchSuggestions(id: string): Promise<ShoppingCard[]> {
+  const rows = await serverGet<ShoppingCard[]>('/catalog/items/' + encodeURIComponent(id) + '/suggestions');
+  if (!Array.isArray(rows)) return [];
+  // A staggered rollout may still return legacy PAIR suggestions (mixed
+  // provenance). Only display the two factual relationships, never the
+  // current item or the same item in multiple shelves.
+  const seen = new Set([id]);
+  const remaining = { SHOP: 4, RELATED: 4 };
+  return rows.filter(row => {
+    if (!row || typeof row.id !== 'string' || typeof row.name !== 'string' ||
+        (row.reason !== 'SHOP' && row.reason !== 'RELATED') || seen.has(row.id) || !remaining[row.reason]) return false;
+    seen.add(row.id);
+    remaining[row.reason]--;
+    return true;
+  });
 }
 
 export async function fetchPublicStorefrontCms(): Promise<CoviePublicStorefrontCms | null> {
@@ -141,6 +153,7 @@ export async function fetchCatalogItems(query: DiscoverQuery = {}): Promise<Cata
   if (query.listingKind) params.set('listingKind', query.listingKind);
   if (query.categoryId) params.set('categoryId', query.categoryId);
   if (query.sort) params.set('sort', query.sort);
+  if (query.sort === 'DISCOVERY' && isDiscoveryAnchor(query.discoveryAsOf)) params.set('discoveryAsOf', query.discoveryAsOf);
   if (query.minPrice != null) params.set('minPrice', String(query.minPrice));
   if (query.maxPrice != null) params.set('maxPrice', String(query.maxPrice));
   if (query.pickup) params.set('pickup', 'true');
@@ -159,8 +172,9 @@ export async function fetchCatalogItems(query: DiscoverQuery = {}): Promise<Cata
         typeof pageSize === 'number' && Number.isSafeInteger(pageSize) && pageSize >= 1 &&
         typeof totalItems === 'number' && Number.isSafeInteger(totalItems) && totalItems >= 0 &&
         typeof totalPages === 'number' && totalPages === Math.ceil(totalItems / pageSize) &&
-        pageNumber <= Math.max(1, totalPages)) {
-      pagination = { pageNumber, pageSize, totalItems, totalPages };
+        pageNumber <= Math.max(1, totalPages) &&
+        (query.sort !== 'DISCOVERY' || isDiscoveryAnchor(page.discoveryAsOf))) {
+      pagination = { pageNumber, pageSize, totalItems, totalPages, ...(query.sort === 'DISCOVERY' ? { discoveryAsOf: page.discoveryAsOf } : {}) };
     }
   }
   // Do not invent a last page or silently render page one if the API is stale.

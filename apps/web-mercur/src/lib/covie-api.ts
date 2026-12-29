@@ -443,7 +443,7 @@ export interface DiscoverQuery {
   type?: 'PRODUCT' | 'SERVICE';
   listingKind?: 'STANDARD' | 'RESALE';
   categoryId?: string;
-  sort?: 'RELEVANCE' | 'DISTANCE' | 'PRICE_ASC' | 'PRICE_DESC' | 'NEWEST';
+  sort?: 'DISCOVERY' | 'RELEVANCE' | 'DISTANCE' | 'PRICE_ASC' | 'PRICE_DESC' | 'NEWEST';
   minPrice?: number;
   maxPrice?: number;
   pickup?: boolean;
@@ -454,9 +454,27 @@ export interface DiscoverQuery {
   radiusMeters?: number;
   cursor?: string;
   page?: number;
+  discoveryAsOf?: string;
+}
+
+export type CatalogSort = NonNullable<DiscoverQuery['sort']>;
+
+// Preserve explicit commercial sorts. A text query always gets a relevance-based
+// default, and opting into a location still means nearest-first unless overridden.
+export function resolveCatalogSort(raw: string | undefined, q: string | undefined, publicScope: boolean): CatalogSort {
+  if (raw === 'PRICE_ASC' || raw === 'PRICE_DESC' || raw === 'NEWEST' || raw === 'DISTANCE') return raw;
+  if (q?.trim()) return 'RELEVANCE';
+  if (raw === 'DISCOVERY' || publicScope) return 'DISCOVERY';
+  return 'DISTANCE';
+}
+
+export function isDiscoveryAnchor(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/.test(value)
+    && Number.isFinite(Date.parse(value));
 }
 
 export interface CatalogPageInfo {
+  discoveryAsOf?: string;
   pageNumber: number;
   pageSize: number;
   totalItems: number;

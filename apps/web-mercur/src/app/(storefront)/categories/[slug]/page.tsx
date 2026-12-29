@@ -2,7 +2,7 @@ import { CATALOG_PAGE_SIZE, catalogPageHref, needsCatalogRedirect, requestedCata
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { notFound, redirect } from 'next/navigation';
-import { CovieCategory, DiscoverQuery, getCanonicalRootCategories } from '@/lib/covie-api';
+import { CovieCategory, DiscoverQuery, resolveCatalogSort, getCanonicalRootCategories } from '@/lib/covie-api';
 import { fetchCatalogItemsForCategory, fetchCategoriesWithChildren, fetchCategoryTree, fetchRatingsForItems } from '@/lib/covie-server-api';
 import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { isPublicBrowseScope } from '@/lib/covie-areas';
@@ -66,11 +66,10 @@ export default async function CategorySlugPage({
     notFound();
   }
 
-  const q = pick('q');
+  const q = pick('q')?.trim() || undefined;
   const page = requestedCatalogPage(pick('page'));
   const type = pick('type') as DiscoverQuery['type'] | undefined;
   const listingKind = pick('listingKind') as DiscoverQuery['listingKind'] | undefined;
-  const sort = pick('sort') as DiscoverQuery['sort'] | undefined;
   const minPriceRaw = pick('minPrice');
   const maxPriceRaw = pick('maxPrice');
   const pickup = pick('pickup') === 'true';
@@ -81,6 +80,7 @@ export default async function CategorySlugPage({
   const priceInvalid = parsedMin != null && parsedMax != null && parsedMin > parsedMax;
 
   const activeArea = await getActiveAreaFromCookies();
+  const sort = resolveCatalogSort(pick('sort'), q, isPublicBrowseScope(activeArea));
   // Strictly fetch items belonging to this category (or its own valid child subcategories) — ZERO cross-category leakage
   const catalogRes = priceInvalid
     ? { items: [], hasMore: false, nextCursor: null, unavailable: false, failure: undefined, pagination: undefined }
@@ -88,7 +88,8 @@ export default async function CategorySlugPage({
         q,
         type,
         listingKind,
-        sort: sort || (isPublicBrowseScope(activeArea) && !q ? 'NEWEST' : undefined),
+        sort,
+        discoveryAsOf: sort === 'DISCOVERY' ? pick('discoveryAsOf') : undefined,
         page,
         minPrice: parsedMin,
         maxPrice: parsedMax,
@@ -119,6 +120,7 @@ export default async function CategorySlugPage({
         failure={catalogRes.failure}
         ratingsByItemId={ratingsByItemId}
         categories={canonicalCategories}
+        childCategories={matched.children}
         priceRangeError={
           priceInvalid ? 'Giá tối thiểu đang lớn hơn giá tối đa. Vui lòng điều chỉnh khoảng giá.' : undefined
         }

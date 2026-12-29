@@ -6,7 +6,10 @@ import { catalogPageHref, catalogPageTokens } from '@/lib/catalog-pagination';
 export function CatalogPagination({ page, path, query }: { page: CatalogPageInfo; path: string; query: string }) {
   const { pageNumber, totalPages } = page;
   if (totalPages < 2) return null;
-  const href = (n: number) => catalogPageHref(path, query, n);
+  const params = new URLSearchParams(query);
+  if (page.discoveryAsOf) params.set('discoveryAsOf', page.discoveryAsOf);
+  else params.delete('discoveryAsOf');
+  const href = (n: number) => catalogPageHref(path, params.toString(), n);
   const button = 'inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full px-1 text-[13px] font-semibold tabular-nums sm:h-10 sm:min-w-10 sm:px-2 sm:text-sm';
   const link = button + ' text-[#555C54] transition-colors hover:bg-[#E6F3EB] hover:text-[#065F46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]';
   function arrow(previous: boolean) {

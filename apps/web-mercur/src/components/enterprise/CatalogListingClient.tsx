@@ -1,13 +1,10 @@
 'use client';
 
-import { CatalogMediaImage } from '@/components/commerce/CatalogMediaImage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
@@ -15,13 +12,12 @@ import {
   CovieCatalogItem,
   CovieCategory,
   formatVnd,
+  resolveCatalogSort,
   ItemRatingSummary,
-  resolveItemImage,
 } from '@/lib/covie-api';
 import type { CatalogReadFailure } from '@/lib/catalog-read';
 import { CatalogReadRecovery } from './CatalogReadRecovery';
 import type { CatalogPageInfo } from '@/lib/covie-api';
-import { catalogPageHref } from '@/lib/catalog-pagination';
 import { CatalogPagination } from './CatalogPagination';
 import { AccessibleDialog } from './AccessibleDialog';
 import { EnterpriseProductCard } from './EnterpriseProductCard';
@@ -29,11 +25,12 @@ import { CatalogScopeReset } from './CatalogScopeReset';
 import { useStorefront } from './StorefrontContext';
 import { discoveryAreaLabel, isPublicBrowseScope } from '@/lib/covie-areas';
 
-const SORT_OPTIONS: Array<{ key: string; label: string }> = [
+const SORT_OPTIONS = [
+  { key: 'DISCOVERY', label: 'Khám phá' },
   { key: 'RELEVANCE', label: 'Phù hợp nhất' },
   { key: 'DISTANCE', label: 'Gần tâm khu vực nhất' },
-  { key: 'PRICE_ASC', label: 'Giá thấp đến cao' },
-  { key: 'PRICE_DESC', label: 'Giá cao đến thấp' },
+  { key: 'PRICE_ASC', label: 'Giá niêm yết: thấp đến cao' },
+  { key: 'PRICE_DESC', label: 'Giá niêm yết: cao đến thấp' },
   { key: 'NEWEST', label: 'Mới nhất' },
 ];
 
@@ -46,6 +43,7 @@ interface CatalogListingClientProps {
   failure?: CatalogReadFailure;
   ratingsByItemId: Record<string, ItemRatingSummary>;
   categories: CovieCategory[];
+  childCategories?: CovieCategory[];
   activeCategorySlug?: string;
   priceRangeError?: string;
   initialFilters: {
@@ -69,6 +67,7 @@ export function CatalogListingClient({
   failure,
   ratingsByItemId,
   categories,
+  childCategories,
   activeCategorySlug,
   priceRangeError,
   initialFilters,
@@ -77,7 +76,6 @@ export function CatalogListingClient({
   const searchParams = useSearchParams();
   const { activeArea } = useStorefront();
   const publicScope = isPublicBrowseScope(activeArea);
-  const popularScrollRef = useRef<HTMLDivElement>(null);
   const sortTriggerRef = useRef<HTMLButtonElement>(null);
   const sortMenuRef = useRef<HTMLDivElement>(null);
 
@@ -85,8 +83,6 @@ export function CatalogListingClient({
   const [sortOpen, setSortOpen] = useState(false);
   const [drawerValidationError, setDrawerValidationError] = useState<string | null>(null);
 
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
 
   const [typeFilter, setTypeFilter] = useState(initialFilters.type || '');
   const [listingKindFilter, setListingKindFilter] = useState(initialFilters.listingKind || '');
@@ -106,7 +102,9 @@ export function CatalogListingClient({
     setFilterDrawerOpen(true);
   };
 
-  const currentSort = initialFilters.sort || (initialFilters.q ? 'RELEVANCE' : publicScope ? 'NEWEST' : 'DISTANCE');
+  const currentSort = resolveCatalogSort(initialFilters.sort, initialFilters.q, publicScope);
+  const sortOptions = SORT_OPTIONS.filter(({ key }) => initialFilters.q ? key !== 'DISCOVERY' : key !== 'RELEVANCE');
+  const browseCategories = activeCategorySlug ? childCategories || [] : categories;
   const currentSortLabel =
     SORT_OPTIONS.find((s) => s.key === currentSort)?.label || 'Phù hợp nhất';
   const basePath = activeCategorySlug ? `/categories/${activeCategorySlug}` : '/categories';
@@ -125,67 +123,21 @@ export function CatalogListingClient({
     }
   }, [basePath, searchParams]);
 
-  // Compare Popular rail set vs active grid set by item ID (order-insensitive).
-  // Omit the Popular rail whenever it would repeat the exact same item set as the grid (or for <= 1 item).
-  const popularItems = useMemo(() => {
-    if (items.length <= 1) return [];
-    const ranked = items
-      .filter(item => Object.hasOwn(ratingsByItemId, item.id))
-      .slice()
-      .sort((a, b) => {
-        const ra = ratingsByItemId[a.id]?.reviewCount || 0;
-        const rb = ratingsByItemId[b.id]?.reviewCount || 0;
-        if (rb !== ra) return rb - ra;
-        return (ratingsByItemId[b.id]?.averageRating || 0) - (ratingsByItemId[a.id]?.averageRating || 0);
-      })
-      .slice(0, 6);
-    return ranked;
-  }, [items, ratingsByItemId]);
-
-  const showPopularRail = useMemo(() => {
-    if (items.length === 0 || popularItems.length === 0) return false;
-    const gridIds = new Set(items.map((i) => i.id));
-    const popularIds = new Set(popularItems.map((i) => i.id));
-    if (popularIds.size === gridIds.size) {
-      let identical = true;
-      for (const id of popularIds) {
-        if (!gridIds.has(id)) {
-          identical = false;
-          break;
-        }
-      }
-      if (identical) return false;
-    }
-    return popularIds.size < gridIds.size;
-  }, [items, popularItems]);
-
-  const updatePopularScroll = useCallback(() => {
-    const el = popularScrollRef.current;
-    if (!el) return;
-    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-    setCanScrollLeft(el.scrollLeft > 2);
-    setCanScrollRight(maxScroll - el.scrollLeft > 2);
-  }, []);
-
+  // Pin the database observation time on first load without another SSR/API
+  // request. Reload, Back, and numbered links now describe the same browse.
+  const boundAnchor = pagination?.discoveryAsOf;
   useEffect(() => {
-    if (!showPopularRail) return;
-    updatePopularScroll();
-    const el = popularScrollRef.current;
-    if (!el) return;
-    const onScroll = () => updatePopularScroll();
-    el.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', updatePopularScroll);
-    let ro: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => updatePopularScroll());
-      ro.observe(el);
-    }
-    return () => {
-      el.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', updatePopularScroll);
-      ro?.disconnect();
-    };
-  }, [showPopularRail, items.length, updatePopularScroll]);
+    if (unavailable) return;
+    const url = new URL(window.location.href);
+    if (url.pathname !== basePath || url.searchParams.toString() !== searchParams.toString()) return;
+    const previous = url.searchParams.get('discoveryAsOf');
+    if (currentSort === 'DISCOVERY' && boundAnchor && previous !== boundAnchor) {
+      url.searchParams.set('discoveryAsOf', boundAnchor);
+    } else if (currentSort !== 'DISCOVERY' && previous !== null) {
+      url.searchParams.delete('discoveryAsOf');
+    } else return;
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }, [boundAnchor, currentSort, unavailable, basePath, searchParams]);
 
   // Close sort dropdown on Escape or outside click, returning focus to trigger
   useEffect(() => {
@@ -220,6 +172,7 @@ export function CatalogListingClient({
       const next = new URLSearchParams(searchParams.toString());
       next.delete('cursor');
       next.delete('page');
+      next.delete('discoveryAsOf');
       for (const [k, v] of Object.entries(overrides)) {
         if (v === null || v === undefined || v === '') {
           next.delete(k);
@@ -301,7 +254,7 @@ export function CatalogListingClient({
       const toText = initialFilters.maxPrice ? formatVnd(Number(initialFilters.maxPrice)) : 'Không giới hạn';
       chips.push({
         id: 'price',
-        label: `Giá: ${fromText} – ${toText}`,
+        label: `Giá niêm yết: ${fromText} – ${toText}`,
         remove: () => pushParams({ minPrice: null, maxPrice: null }),
       });
     }
@@ -321,15 +274,6 @@ export function CatalogListingClient({
     }
     return chips;
   }, [initialFilters, pushParams]);
-
-  const scrollPopular = (delta: number) => {
-    const el = popularScrollRef.current;
-    if (!el) return;
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollBy({ left: delta, behavior: prefersReduced ? 'auto' : 'smooth' });
-  };
 
   return (
     <main id="main-content" className="mercur-container py-6">
@@ -369,69 +313,18 @@ export function CatalogListingClient({
         </div>
       )}
 
-      {/* Pastel-Tile "Popular in ..." Rail — hidden automatically when items.length < 5 to prevent duplication */}
-      {showPopularRail && (
-        <section className="mt-7" data-testid="plp-popular-rail">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-[20px] font-bold tracking-[-0.02em] text-[#252824]">
-              Phổ biến trong {heading}
-            </h2>
-            {(canScrollLeft || canScrollRight) && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={!canScrollLeft}
-                  onClick={() => scrollPopular(-360)}
-                  aria-label="Cuộn trái mục phổ biến"
-                  data-testid="popular-rail-prev"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DEDAD1] bg-white text-[#555C54] transition-colors duration-150 hover:bg-[#F1EEE8] disabled:cursor-not-allowed disabled:opacity-35"
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  disabled={!canScrollRight}
-                  onClick={() => scrollPopular(360)}
-                  aria-label="Cuộn phải mục phổ biến"
-                  data-testid="popular-rail-next"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DEDAD1] bg-white text-[#555C54] transition-colors duration-150 hover:bg-[#F1EEE8] disabled:cursor-not-allowed disabled:opacity-35"
-                >
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div
-            ref={popularScrollRef}
-            className="flex snap-x snap-proximity gap-4 overflow-x-auto pb-2 no-scrollbar"
-          >
-            {popularItems.map((item, index) => (
-              <Link
-                key={item.id}
-                prefetch={false}
-                href={`/products/${item.id}`}
-                className="group flex w-[200px] shrink-0 snap-start flex-col"
-              >
-                <div className="covie-catalog-media-frame covie-catalog-media-card mb-2.5 aspect-[4/3] w-full overflow-hidden rounded-2xl">
-                  <CatalogMediaImage
-                    src={resolveItemImage(item)}
-                    surface="popular"
-                    contentType={item.type}
-                    sizes="200px"
-                    loading={index === 0 ? 'eager' : 'lazy'}
-                    alt=""
-                    aria-hidden="true"
-                    className="h-full w-full"
-                  />
-                </div>
-                <span className="line-clamp-2 text-[14px] leading-5 font-semibold text-[#252824] transition-colors duration-150 group-hover:text-[#047857]">
-                  {item.name}
-                </span>
+      {currentSort === 'DISCOVERY' && !unavailable && pagination?.pageNumber === 1 && activeChips.length === 0 && browseCategories.length > 0 && (
+        <nav aria-label="Khám phá theo danh mục" className="mt-5" data-testid="plp-explore-categories">
+          <h2 className="mb-2 text-sm font-semibold text-[#252824]">Khám phá theo danh mục</h2>
+          <div className="flex flex-wrap gap-2">
+            {browseCategories.map(category => (
+              <Link key={category.id} prefetch={false} href={`/categories/${encodeURIComponent(category.slug)}`}
+                className="rounded-full border border-[#DEDAD1] px-3 py-2 text-[13px] font-medium text-[#065F46] hover:bg-[#E6F3EB] focus-visible:outline-2 focus-visible:outline-[#047857]">
+                {category.name}
               </Link>
             ))}
           </div>
-        </section>
+        </nav>
       )}
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DEDAD1] bg-[#FAF8F4] px-4 py-3 text-[13px] text-[#555C54]" data-testid="plp-discovery-scope">
@@ -476,7 +369,7 @@ export function CatalogListingClient({
                 aria-label="Sắp xếp kết quả"
                 className="covie-popover-enter absolute left-0 top-12 z-30 w-52 rounded-2xl border border-[#DEDAD1] bg-white p-1.5 shadow-xl"
               >
-                {SORT_OPTIONS.map((opt) => (
+                {sortOptions.map((opt) => (
                   <button
                     key={opt.key}
                     type="button"
@@ -484,7 +377,7 @@ export function CatalogListingClient({
                     aria-selected={currentSort === opt.key}
                     onClick={() => {
                       setSortOpen(false);
-                      pushParams({ sort: opt.key === 'RELEVANCE' ? null : opt.key });
+                      pushParams({ sort: opt.key });
                       sortTriggerRef.current?.focus();
                     }}
                     className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] font-medium transition-colors duration-150 ${
@@ -545,6 +438,10 @@ export function CatalogListingClient({
         </span>
       </div>
 
+      {(currentSort === 'PRICE_ASC' || currentSort === 'PRICE_DESC' || initialFilters.minPrice || initialFilters.maxPrice) && (
+        <p className="mt-2 text-[13px] text-[#555C54]">Sắp xếp và lọc theo giá niêm yết, chưa trừ ưu đãi.</p>
+      )}
+
       {/* Removable Active Filter Chips */}
       {activeChips.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="plp-active-chips">
@@ -577,7 +474,7 @@ export function CatalogListingClient({
             <EnterpriseProductCard
               key={item.id}
               item={item}
-              imageLoading={index === 0 && !showPopularRail ? 'eager' : 'lazy'}
+              imageLoading={index === 0 ? 'eager' : 'lazy'}
               rating={ratingsByItemId[item.id]}
             />
           ))}
@@ -715,8 +612,9 @@ export function CatalogListingClient({
 
           <div>
             <h3 className="mb-2.5 text-[13px] font-semibold text-[#555C54]">
-              Khoảng giá (VND)
+              Khoảng giá niêm yết (VND)
             </h3>
+            <p className="mb-2 text-xs text-[#555C54]">Lọc theo giá niêm yết, chưa trừ ưu đãi.</p>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="filter-min-price" className="mb-1 block text-[12px] text-[#555C54]">
@@ -777,7 +675,7 @@ export function CatalogListingClient({
               Chuyển nhanh danh mục
             </h3>
             <div className="flex flex-wrap gap-1.5">
-              {categories.slice(0, 8).map((c) => (
+              {categories.map((c) => (
                 <Link
                   key={c.id}
                   href={`/categories/${c.slug}`}

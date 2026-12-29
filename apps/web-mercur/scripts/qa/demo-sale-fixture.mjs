@@ -25,7 +25,7 @@ if(process.argv.includes('--fixture')){
   if(p.match(/\/merchants\/qa-(demo|ordinary)\/deals$/))data={enabled:true,demoSaleOnly:p.includes('qa-demo'),allowedItemIds:[berry,cinnamon,'inactive'],deals:[],reports:[]};
   if(p.match(/\/merchants\/qa-(demo|ordinary)\/catalog-items$/))data=all;
   if(p.match(/\/merchants\/qa-(demo|ordinary)\/promotion-drafts$/))data=drafts;
-  if(p.endsWith('/catalog/items')){const rows=items(u.searchParams.get('q')!=='zero');data={page:{items:rows,hasMore:false,pageNumber:1,pageSize:24,totalItems:rows.length,totalPages:1}}}
+  if(p.endsWith('/catalog/items')){const rows=items(u.searchParams.get('q')!=='zero');data={page:{discoveryAsOf:u.searchParams.get('sort')==='DISCOVERY'?(u.searchParams.get('discoveryAsOf')||'2026-12-29T07:00:00Z'):null,items:rows,hasMore:false,pageNumber:1,pageSize:24,totalItems:rows.length,totalPages:1}}}
   if(p.match(/\/catalog\/items\/[^/]+$/))data=items(u.searchParams.get('locationId')!=='zero').find(it=>p.endsWith('/'+it.id))||null;
   if(p.endsWith('/catalog/items/ratings'))data=Object.fromEntries(items(true).map(item=>[item.id,{averageRating:0,reviewCount:0}]));
   if(p.endsWith('/reviews'))data={items:[],rating:{averageRating:0,reviewCount:0}};

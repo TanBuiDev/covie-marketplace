@@ -1,7 +1,7 @@
 import { CATALOG_PAGE_SIZE, catalogPageHref, needsCatalogRedirect, requestedCatalogPage } from '@/lib/catalog-pagination';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
-import { DiscoverQuery, getCanonicalRootCategories } from '@/lib/covie-api';
+import { DiscoverQuery, resolveCatalogSort, getCanonicalRootCategories } from '@/lib/covie-api';
 import { fetchCatalogItems, fetchCategoriesWithChildren, fetchRatingsForItems } from '@/lib/covie-server-api';
 import { getActiveAreaFromCookies } from '@/lib/covie-server-area';
 import { isPublicBrowseScope } from '@/lib/covie-areas';
@@ -20,11 +20,10 @@ export default async function CategoriesPage({
     return Array.isArray(v) ? v[0] : v;
   };
 
-  const q = pick('q');
+  const q = pick('q')?.trim() || undefined;
   const page = requestedCatalogPage(pick('page'));
   const type = pick('type') as DiscoverQuery['type'] | undefined;
   const listingKind = pick('listingKind') as DiscoverQuery['listingKind'] | undefined;
-  const sort = pick('sort') as DiscoverQuery['sort'] | undefined;
   const minPriceRaw = pick('minPrice');
   const maxPriceRaw = pick('maxPrice');
   const pickup = pick('pickup') === 'true';
@@ -35,6 +34,7 @@ export default async function CategoriesPage({
   const priceInvalid = parsedMin != null && parsedMax != null && parsedMin > parsedMax;
 
   const activeArea = await getActiveAreaFromCookies();
+  const sort = resolveCatalogSort(pick('sort'), q, isPublicBrowseScope(activeArea));
   const [allCategories, catalogRes] = await Promise.all([
     fetchCategoriesWithChildren(),
     priceInvalid
@@ -43,7 +43,8 @@ export default async function CategoriesPage({
           q,
           type,
           listingKind,
-          sort: sort || (isPublicBrowseScope(activeArea) && !q ? 'NEWEST' : undefined),
+          sort,
+          discoveryAsOf: sort === 'DISCOVERY' ? pick('discoveryAsOf') : undefined,
           page,
           minPrice: parsedMin,
           maxPrice: parsedMax,
@@ -63,18 +64,11 @@ export default async function CategoriesPage({
   const ratingsByItemId = await fetchRatingsForItems(catalogRes.items.map((i) => i.id));
   const categories = getCanonicalRootCategories(allCategories);
 
-  const heading =
-    listingKind === 'RESALE'
-      ? 'Đồ thanh lý chọn lọc'
-      : type === 'SERVICE'
-      ? 'Dịch vụ tận nơi'
-      : type === 'PRODUCT' && listingKind === 'STANDARD'
-      ? 'Thực phẩm tươi mỗi ngày'
-      : type === 'PRODUCT'
-      ? 'Sản phẩm & Thực phẩm'
-      : q
-      ? `Tìm kiếm: ${q}`
-      : 'Tất cả sản phẩm & dịch vụ';
+  const heading = q ? `Tìm kiếm: ${q}`
+    : listingKind === 'RESALE' ? 'Đồ thanh lý'
+    : type === 'SERVICE' ? 'Dịch vụ'
+    : type === 'PRODUCT' ? 'Sản phẩm'
+    : 'Tất cả sản phẩm & dịch vụ';
 
   return (
     <Suspense fallback={<div className="mercur-container py-12 text-[#555C54]">Đang tải danh mục...</div>}>

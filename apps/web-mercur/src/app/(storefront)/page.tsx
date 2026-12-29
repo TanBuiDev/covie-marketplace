@@ -37,8 +37,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const SHOP_BY_NEED = [
   {
-    title: 'Thực phẩm tươi mỗi ngày',
-    subtitle: 'Rau củ theo mùa, trái cây và đặc sản địa phương giao tận cửa.',
+    title: 'Mua sắm sản phẩm',
+    subtitle: 'Khám phá sản phẩm từ các cửa hàng trong nhiều ngành hàng.',
     image: '/studio/need-fresh.jpg',
     href: '/categories?type=PRODUCT&listingKind=STANDARD',
   },
@@ -60,7 +60,7 @@ export default async function HomePage() {
   const activeArea = await getActiveAreaFromCookies();
   const [allCategories, catalogRes, publicCms] = await Promise.all([
     fetchCategoriesWithChildren(),
-    fetchCatalogItems({ limit: 12, lat: activeArea.lat, lng: activeArea.lng, sort: isPublicBrowseScope(activeArea) ? 'NEWEST' : undefined }),
+    fetchCatalogItems({ limit: 12, page: 1, lat: activeArea.lat, lng: activeArea.lng, sort: isPublicBrowseScope(activeArea) ? 'DISCOVERY' : 'DISTANCE' }),
     fetchPublicStorefrontCms(),
   ]);
 
@@ -287,7 +287,7 @@ export default async function HomePage() {
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
             <h2 className="covie-type-section text-[#252824]" data-testid="cms-home-collection-title">
-              {collectionBlock?.title || 'Nổi bật gần bạn'}
+              {collectionBlock?.title || (isPublicBrowseScope(activeArea) ? 'Khám phá trên CoVie' : 'Mặt hàng gần bạn')}
             </h2>
             <p
               className="mt-1 text-[14px] leading-5 text-[#555C54]"

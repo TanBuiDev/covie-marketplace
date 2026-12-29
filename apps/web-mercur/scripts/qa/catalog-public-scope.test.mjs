@@ -95,3 +95,32 @@ test('pagination windows, boundary URLs and canonical redirects',()=>{
  assert.equal(catalogPageHref('/categories','cursor=old&page=8',1),'/categories');
  for(const [params,page,result] of [[{},1,false],[{page:'2'},2,false],[{cursor:'old'},1,true],[{page:'999'},3,true],[{page:'1'},1,true],[{page:['2','3']},2,true]]) assert.equal(needsCatalogRedirect(params,page),result);
 });
+
+test('browse mode honors explicit ordering, query intent and selected geographic scope',()=>{
+ const {resolveCatalogSort:sort,isDiscoveryAnchor}=load('covie-api.ts');
+ for(const m of ['NEWEST','PRICE_ASC','PRICE_DESC','DISTANCE']){
+  assert.equal(sort(m,undefined,true),m);assert.equal(sort(m,'máy in',true),m);
+ }
+ assert.equal(sort(undefined,undefined,true),'DISCOVERY');assert.equal(sort(undefined,undefined,false),'DISTANCE');
+ assert.equal(sort('DISCOVERY',undefined,false),'DISCOVERY');assert.equal(sort(undefined,'máy in',true),'RELEVANCE');
+ assert.equal(sort('DISCOVERY','máy in',true),'RELEVANCE');assert.equal(sort('nonsense','máy in',true),'RELEVANCE');
+ assert(isDiscoveryAnchor('2026-12-29T07:11:22.123456Z'));for(const bad of [null,'latest','2026-99-45','123456','today'])assert(!isDiscoveryAnchor(bad));
+});
+
+test('only discovery requests preserve the exact database anchor; do not silently serve an unanchored page',async t=>{
+ const old=globalThis.fetch;t.after(()=>{globalThis.fetch=old});const stamp='2026-12-29T07:11:22.123456Z';
+ const qs=[];let anchor=stamp;
+ globalThis.fetch=async url=>{qs.push(new URL(url).searchParams);return new Response(JSON.stringify({page:{items:[],pageSize:24,pageNumber:1,totalItems:0,totalPages:0,discoveryAsOf:anchor}}))};
+ const opts={sort:'DISCOVERY',page:1};let res=await fetchCatalogItems(opts);
+ assert.equal(res.pagination.discoveryAsOf,stamp);assert(!qs.at(-1).has('discoveryAsOf'));assert.equal(qs.at(-1).get('sort'),'DISCOVERY');
+ res=await fetchCatalogItems({...opts,discoveryAsOf:stamp});assert.equal(qs.at(-1).get('discoveryAsOf'),stamp);assert(!qs.at(-1).has('cursor'));
+ await fetchCatalogItems({...opts,sort:'PRICE_ASC',discoveryAsOf:stamp});assert(!qs.at(-1).has('discoveryAsOf'));
+ for(const bad of [undefined,null,'bogus']){anchor=bad;res=await fetchCatalogItems(opts);assert(res.unavailable);assert.equal(res.failure.kind,'malformed');}
+});
+
+test('PDP uses only factual SHOP/RELATED groups even with a legacy suggestions API',async t=>{
+ const old=globalThis.fetch;t.after(()=>{globalThis.fetch=old});
+ const fixture=[['self','RELATED'],['x','PAIR'],['a','SHOP'],['a','RELATED'],['b','RELATED'],['b','RELATED'],['c','SHOP'],['d','SHOP'],['e','SHOP'],['f','SHOP']];
+ globalThis.fetch=async()=>new Response(JSON.stringify(fixture.map(([id,reason])=>({id,name:id,reason}))));
+ assert.deepEqual((await load('covie-server-api.ts').fetchSuggestions('self')).map(x=>x.id),['a','b','c','d','e']);
+});

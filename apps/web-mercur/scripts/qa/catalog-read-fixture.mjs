@@ -33,7 +33,7 @@ createServer((req,res)=>{
  if(p.endsWith('/catalog/items')){
    state=failure(q.get('q'),n);const items=q.get('q')==='empty'?[]:rows;
    const size=Number(q.get('limit')||24),totalItems=items.length,totalPages=Math.ceil(totalItems/size),pageNumber=Math.max(1,Math.min(Number(q.get('page')||1),totalPages));
-   data={page:{items:items.slice((pageNumber-1)*size,pageNumber*size),pageNumber,pageSize:size,totalItems,totalPages,hasMore:pageNumber<totalPages,nextCursor:null}};
+   data={page:{discoveryAsOf:q.get('sort')==='DISCOVERY'?(q.get('discoveryAsOf')||'2026-12-29T07:00:00Z'):null,items:items.slice((pageNumber-1)*size,pageNumber*size),pageNumber,pageSize:size,totalItems,totalPages,hasMore:pageNumber<totalPages,nextCursor:null}};
  }
  if(p.endsWith('/catalog/items/ratings'))data=Object.fromEntries((q.get('itemIds')||'').split(',').filter(Boolean).map(id=>[id,{averageRating:0,reviewCount:0}]));
  if(p.match(/\/catalog\/items\/qa-\d+$/)){

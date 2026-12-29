@@ -149,7 +149,6 @@ export function ProductDetailClient({
 
   const sameShopItems = relatedItems.filter(r => r.reason === 'SHOP');
   const otherDiscoverItems = relatedItems.filter(r => r.reason === 'RELATED');
-  const pairs = relatedItems.filter(r => r.reason === 'PAIR');
 
   const handleAddPrimary = async () => {
     const locVarId = selectedVariant?.offer?.locationVariantId;
@@ -340,7 +339,7 @@ export function ProductDetailClient({
                   {orderedVariants.map((variant, idx) => {
                     const isSelected = variant.id === selectedVariant?.id;
                     const isAvail = canInspect(variant);
-                    const showPopularBadge = orderedVariants.length > 1 && variant.defaultVariant;
+                    const showDefaultBadge = orderedVariants.length > 1 && variant.defaultVariant;
                     return (
                       <button
                         key={variant.id}
@@ -359,7 +358,7 @@ export function ProductDetailClient({
                       >
                         <span className="flex items-center gap-2 text-[14px]">
                           <span>{variant.name}</span>
-                          {showPopularBadge && (
+                          {showDefaultBadge && (
                             <span className="rounded-full bg-[#E6F3EB] px-2 py-0.5 text-[11px] font-semibold text-[#047857]">
                               Mặc định
                             </span>
@@ -804,20 +803,6 @@ export function ProductDetailClient({
         </div>
       </div>
 
-      {pairs.length > 0 && (
-        <section className="mt-14 border-t border-[#DEDAD1] pt-10">
-          <h2 className="mb-5 text-2xl font-bold">Thường mua cùng</h2>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {pairs.map(r => (
-              <EnterpriseProductCard
-                key={r.id}
-                item={r}
-                rating={ratingsByItemId[r.id]}
-              />
-            ))}
-          </div>
-        </section>
-      )}
       {/* Independent Same-Shop Suggestions (no misleading pre-checked co-purchase bundle) */}
       {sameShopItems.length > 0 && (
         <section

@@ -19,7 +19,7 @@ createServer((req,res)=>{
  }
  if(path.endsWith('/catalog/items/ratings'))data=Object.fromEntries(rows().map(item=>[item.id,{averageRating:0,reviewCount:0}]));
  if(path.endsWith('/catalog/merchants/merchant'))data={...merchant,description:'Cửa hàng mẫu',locations:[{id:'location',name:'Chi nhánh QA',addressText:'Mẫu QA'}],contacts:[],reputation:{eligibleOrders:0,completedOrders:0,completionRateBasisPoints:0}};
- if(path.endsWith('/catalog/merchants/merchant/items'))data={page:{items:rows()}};
+ if(path.endsWith('/catalog/merchants/merchant/items'))data={page:{discoveryAsOf:u.searchParams.get('sort')==='DISCOVERY'?(u.searchParams.get('discoveryAsOf')||'2026-12-29T07:00:00Z'):null,items:rows()}};
  if(path.endsWith('/catalog/merchants/merchant/showcase'))data=null;
  if(path.endsWith('/reviews'))data={items:[],averageRating:0,reviewCount:0};
  if(path.endsWith('/suggestions'))data=[];

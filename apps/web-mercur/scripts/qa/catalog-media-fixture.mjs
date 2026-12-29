@@ -37,14 +37,14 @@ createServer((req,res)=>{
   if(!raw||photo[1]==='qa-broken'){res.writeHead(404);return res.end();}
   res.setHeader('content-type','image/svg+xml');return res.end(image(...raw));
  }
- if(p.endsWith('/catalog/items')){const filtered=u.searchParams.get('q')==='broken'?rows.filter(x=>x.id==='qa-broken'):rows;data={page:{items:filtered,pageNumber:1,pageSize:24,totalItems:filtered.length,totalPages:1,hasMore:false}};}
+ if(p.endsWith('/catalog/items')){const filtered=u.searchParams.get('q')==='broken'?rows.filter(x=>x.id==='qa-broken'):rows;data={page:{discoveryAsOf:u.searchParams.get('sort')==='DISCOVERY'?(u.searchParams.get('discoveryAsOf')||'2026-12-29T07:00:00Z'):null,items:filtered,pageNumber:1,pageSize:24,totalItems:filtered.length,totalPages:1,hasMore:false}};}
  if(p.match(/\/catalog\/items\/[^/]+$/))data=rows.find(x=>p.endsWith('/'+x.id))||null;
  if(p.endsWith('/categories')||p.endsWith('/categories/tree')||p.endsWith('/location-areas')||p.endsWith('/location-areas/browse')||p.endsWith('/suggestions')||p.endsWith('/chat/rooms'))data=[];
  if(p.endsWith('/catalog/items/ratings'))data=Object.fromEntries((u.searchParams.get('itemIds')||'').split(',').filter(Boolean).map(id=>[id,{reviewCount:0,averageRating:0}]));
  if(p.endsWith('/reviews'))data={items:[],rating:{reviewCount:0,averageRating:0}};
  if(p.endsWith('/catalog/deals')){const r=rows[0];data={enabled:true,serverNow:new Date().toISOString(),offers:[{deal:{id:'qa-deal',merchantId:merchant.id,merchantName:merchant.name,code:'QA',title:'QA only',kind:'SALE',discountType:'PERCENT',discountValue:25,minimum:0,minQuantity:1,state:'ACTIVE',startsAt:r.promotion.startsAt,endsAt:r.promotion.endsAt,itemIds:[r.id]},products:{[r.id]:r.name},productCards:[r]}]};}
  if(p.endsWith('/catalog/merchants/qa-merchant'))data={...merchant,description:'QA Fixture',locations:[],contacts:[]};
- if(p.endsWith('/catalog/merchants/qa-merchant/items'))data={page:{items:rows}};
+ if(p.endsWith('/catalog/merchants/qa-merchant/items'))data={page:{discoveryAsOf:u.searchParams.get('sort')==='DISCOVERY'?(u.searchParams.get('discoveryAsOf')||'2026-12-29T07:00:00Z'):null,items:rows}};
  if(p.endsWith('/catalog/merchants/qa-merchant/showcase'))data=null;
  // Read-only fake seller session for the actual seller preview route.
  const seller=String(req.headers.cookie||'').includes('qa_media_session=synthetic');
