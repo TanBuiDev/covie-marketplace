@@ -20,13 +20,41 @@ import vn.covie.orders.application.OrderCreationService;import vn.covie.shared.o
         return commit(userId, checkoutToken, null);
     }
     @Transactional public OrderCreatedResponse commit(UUID userId,String checkoutToken,Instant appointmentStart){
-        var session=sessions.lock(checkoutToken,userId);CheckoutPreviewRequest request;CheckoutComparableSnapshot accepted;try{request=mapper.treeToValue(session.getRequestSnapshot(),CheckoutPreviewRequest.class);accepted=mapper.treeToValue(session.getPreviewSnapshot(),CheckoutComparableSnapshot.class);}catch(Exception exception){throw new ApiException(ErrorCode.CHECKOUT_SESSION_INVALID,HttpStatus.CONFLICT,"Checkout session is invalid.");}CartEntity cart=lockCartIfRequired(userId,session);previews.lockSourceForCommit(userId,request);CheckoutRevalidation initial=revalidateTradingForCommit(userId,request,null);Map<UUID,InventoryBalanceEntity> lockedBalances=lockTrackedBalances(initial);CheckoutRevalidation revalidated=revalidateTradingForCommit(userId,request,lockedBalances);List<CheckoutChange> changes=comparison.compare(accepted,revalidated.comparableSnapshot());if(!changes.isEmpty())throw new ApiException(ErrorCode.CHECKOUT_CHANGED,HttpStatus.CONFLICT,"Checkout has changed.",Map.of("changes",changes));var created=orders.createPending(revalidated.checkout());
+        return commitInternal(userId,checkoutToken,appointmentStart,null,null);
+    }
+    @Transactional public OrderCreatedResponse commit(UUID userId,String checkoutToken,Instant appointmentStart,String buyerNote){
+        return commitInternal(userId,checkoutToken,appointmentStart,null,buyerNote);
+    }
+    @Transactional public OrderCreatedResponse commitCartGroup(UUID userId,UUID cartId,String checkoutToken,Instant appointmentStart,String buyerNote){
+        return commitInternal(userId,checkoutToken,appointmentStart,cartId,buyerNote);
+    }
+    private OrderCreatedResponse commitInternal(UUID userId,String checkoutToken,Instant appointmentStart,UUID requiredCartId,String buyerNote){
+        var session=sessions.lock(checkoutToken,userId);
+        if(requiredCartId!=null&&(session.getSourceType()!=vn.covie.checkout.model.CheckoutSourceType.CART
+                ||!requiredCartId.toString().equals(session.getSourceContext().path("cartId").asText())))
+            throw checkoutChanged("Checkout token does not match the selected cart.");
+        String note=buyerNote==null||buyerNote.isBlank()?null:buyerNote.strip();
+        if(note!=null&&note.length()>500)throw new ApiException(ErrorCode.CHECKOUT_SOURCE_INVALID,HttpStatus.UNPROCESSABLE_ENTITY,"Order note is too long.");
+        CheckoutPreviewRequest request;CheckoutComparableSnapshot accepted;try{request=mapper.treeToValue(session.getRequestSnapshot(),CheckoutPreviewRequest.class);accepted=mapper.treeToValue(session.getPreviewSnapshot(),CheckoutComparableSnapshot.class);}catch(Exception exception){throw new ApiException(ErrorCode.CHECKOUT_SESSION_INVALID,HttpStatus.CONFLICT,"Checkout session is invalid.");}CartEntity cart=lockCartIfRequired(userId,session);previews.lockSourceForCommit(userId,request);CheckoutRevalidation initial=revalidateTradingForCommit(userId,request,null);Map<UUID,InventoryBalanceEntity> lockedBalances=lockTrackedBalances(initial);CheckoutRevalidation revalidated=revalidateTradingForCommit(userId,request,lockedBalances);List<CheckoutChange> changes=comparison.compare(accepted,revalidated.comparableSnapshot());if(!changes.isEmpty())throw new ApiException(ErrorCode.CHECKOUT_CHANGED,HttpStatus.CONFLICT,"Checkout has changed.",Map.of("changes",changes));var created=note==null?orders.createPending(revalidated.checkout()):orders.createPending(revalidated.checkout(),note);
         var promotion=revalidated.comparableSnapshot().promotion();
         if(promotion!=null)deals.record(created.id(),revalidated.checkout().candidate().merchantProfileId(),promotion);
         if(request.fulfillmentMethod()==vn.covie.checkout.model.FulfillmentMethod.SERVICE){
             appointments.reserve(created.id(),appointmentStart);
         } else if(appointmentStart!=null) throw checkoutChanged("Chỉ đơn dịch vụ mới được đặt lịch.");
-        reserveTrackedItems(userId,revalidated,created,lockedBalances);outbox.append(new OutboxEventIntent("ORDER_CREATED","ORDER",created.id(),Map.of("orderId",created.id(),"orderCode",created.orderCode())));hook.afterOrderCreated(created);Instant now=clock.now();session.consume(now);if(cart!=null){cartItems.deleteAllByCartId(cart.getId());cart.checkOut(now);}return new OrderCreatedResponse(created.id(),created.orderCode(),vn.covie.orders.model.OrderStatus.PENDING_CONFIRMATION,now);}
+        reserveTrackedItems(userId,revalidated,created,lockedBalances);outbox.append(new OutboxEventIntent("ORDER_CREATED","ORDER",created.id(),Map.of("orderId",created.id(),"orderCode",created.orderCode())));hook.afterOrderCreated(created);Instant now=clock.now();session.consume(now);if(cart!=null){consumeSelectedRows(cart,request,now);}return new OrderCreatedResponse(created.id(),created.orderCode(),vn.covie.orders.model.OrderStatus.PENDING_CONFIRMATION,now);}
+    private void consumeSelectedRows(CartEntity cart,CheckoutPreviewRequest request,Instant now){
+        var selected=request.source()==null?null:request.source().cartItemIds();
+        if(selected==null){cartItems.deleteAllByCartId(cart.getId());cart.checkOut(now);return;}
+        var all=cartItems.findByCartIdOrderByAddedAtAsc(cart.getId());
+        var selectedIds=new java.util.HashSet<>(selected);
+        var purchased=all.stream().filter(line->selectedIds.contains(line.getId())).toList();
+        if(purchased.size()!=selectedIds.size()||purchased.isEmpty())throw checkoutChanged("Selected cart items have changed.");
+        cartItems.deleteAll(purchased);
+        if(purchased.size()==all.size())cart.checkOut(now);
+        else cart.touch(now);
+        // Flush the deletion and cart version change within the checkout transaction.
+        carts.saveAndFlush(cart);
+    }
     private CartEntity lockCartIfRequired(UUID userId,vn.covie.checkout.model.CheckoutSessionEntity session){if(session.getSourceType()!=vn.covie.checkout.model.CheckoutSourceType.CART)return null;UUID cartId;try{cartId=UUID.fromString(session.getSourceContext().required("cartId").asText());}catch(RuntimeException exception){throw checkoutChanged("Cart is no longer available.");}CartEntity cart=carts.findActiveByIdAndUserIdForUpdate(cartId,userId).orElseThrow(()->checkoutChanged("Cart is no longer available."));if(session.getCartVersion()==null||session.getCartVersion()!=cart.getVersion())throw checkoutChanged("Cart has changed.");return cart;}
     private CheckoutRevalidation revalidateTradingForCommit(UUID userId,CheckoutPreviewRequest request,Map<UUID,InventoryBalanceEntity> balances) {
         try { return balances == null ? previews.revalidate(userId,request) : previews.revalidate(userId,request,balances); }

@@ -57,6 +57,13 @@ import vn.covie.users.model.PinSource;
 import vn.covie.users.model.UserAddressEntity;
 
 class CheckoutPreviewSnapshotTest {
+    private static CatalogItemEntity published(UUID id,UUID merchant,CatalogItemType type,ListingKind kind,
+            UUID category,String name,String slug,String description,Instant now) {
+        var item=CatalogItemEntity.create(id,merchant,type,kind,category,name,slug,description,now);
+        item.publish(now);
+        return item;
+    }
+
     @Test
     void usesEligibleProductDeliveryDistanceForShipping() {
         CoverageFixture fixture = coverageFixture(CatalogItemType.PRODUCT, FulfillmentMethod.SELLER_DELIVERY);
@@ -186,7 +193,7 @@ class CheckoutPreviewSnapshotTest {
         CatalogItemRepository catalogItems = mock(CatalogItemRepository.class);
         VariantRepository variants = mock(VariantRepository.class);
         when(catalogItems.findById(candidate.items().getFirst().catalogItemId())).thenReturn(Optional.of(
-                CatalogItemEntity.create(candidate.items().getFirst().catalogItemId(), candidate.merchantProfileId(),
+                published(candidate.items().getFirst().catalogItemId(), candidate.merchantProfileId(),
                         CatalogItemType.PRODUCT, ListingKind.STANDARD, UUID.randomUUID(), "Sản phẩm", "san-pham", null, Instant.now())));
         when(variants.findByIdAndCatalogItemIdAndDeletedAtIsNull(candidate.items().getFirst().variantId(),
                 candidate.items().getFirst().catalogItemId())).thenReturn(Optional.of(VariantEntity.createDefault(
@@ -251,7 +258,7 @@ class CheckoutPreviewSnapshotTest {
         DeliveryCoverageEvaluator coverage = mock(DeliveryCoverageEvaluator.class);
         CatalogItemRepository catalogItems = mock(CatalogItemRepository.class);
         VariantRepository variants = mock(VariantRepository.class);
-        when(catalogItems.findById(itemId)).thenReturn(Optional.of(CatalogItemEntity.create(itemId,
+        when(catalogItems.findById(itemId)).thenReturn(Optional.of(published(itemId,
                 candidate.merchantProfileId(), type, ListingKind.STANDARD, UUID.randomUUID(), "Mục", "muc", null, Instant.now())));
         when(variants.findByIdAndCatalogItemIdAndDeletedAtIsNull(variantId, itemId)).thenReturn(Optional.of(
                 VariantEntity.createDefault(variantId, itemId, "Mặc định", Instant.now())));

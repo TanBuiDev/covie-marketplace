@@ -637,6 +637,169 @@ class CheckoutHttpAcceptanceTest extends AuthAcceptanceSupport {
                 .andExpect(jsonPath("$.items[0].reviewEligibility.reason").value("ALREADY_REVIEWED"));
     }
 
+    @Test
+    void marketplaceBatchSelectsRowsPersistsNotesAndRecoversActorBoundReceipt() throws Exception {
+        var buyer=activeUser("Batch buyer");
+        var outsider=activeUser("Batch outsider");
+        String bearer="Bearer "+issuer.issue(buyer.getId(),device()).accessToken().value();
+        String other="Bearer "+issuer.issue(outsider.getId(),device()).accessToken().value();
+        UUID first=offer(),second=offer(),leftover=offer();
+        UUID firstLocation=locationOf(first);
+        // A distinct variant in the same merchant/branch cart must survive a partial purchase.
+        jdbc.update("update catalog_items set merchant_profile_id=(select merchant_profile_id from merchant_locations where id=?) where id=(select v.catalog_item_id from variants v join location_variants lv on lv.variant_id=v.id where lv.id=?)",firstLocation,leftover);
+        jdbc.update("update location_variants set merchant_location_id=? where id=?",firstLocation,leftover);
+        var one=addForBatch(bearer,first,1);
+        UUID cartOne=UUID.fromString(one.path("id").asText());
+        UUID lineOne=UUID.fromString(one.path("items").get(0).path("id").asText());
+        assertThat(one.path("merchantName").asText()).isEqualTo("Shop");
+        assertThat(one.path("pickupEnabled").asBoolean()).isTrue();
+        assertThat(one.path("items").get(0).path("variantName").asText()).isEqualTo("Default");
+        assertThat(one.path("items").get(0).path("unitPrice").path("amount").asLong()).isEqualTo(10000L);
+        assertThat(one.path("items").get(0).path("available").asBoolean()).isTrue();
+        var combined=addForBatch(bearer,leftover,2);
+        long version=combined.path("version").asLong();
+        UUID remain=UUID.fromString(jdbc.queryForObject("select id::text from cart_items where location_variant_id=? and cart_id=?",String.class,leftover,cartOne));
+        var two=addForBatch(bearer,second,1);
+        UUID cartTwo=UUID.fromString(two.path("id").asText());
+        UUID lineTwo=UUID.fromString(two.path("items").get(0).path("id").asText());
+        mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(selectedBody(cartOne,java.util.List.of(lineTwo),"COD")))
+                .andExpect(status().isUnprocessableEntity());
+        var quoteOne=quoteForBatch(bearer,cartOne,lineOne,"COD");
+        var quoteTwo=quoteForBatch(bearer,cartTwo,lineTwo,"BANK_TRANSFER_NEGOTIATED");
+        assertThat(quoteOne.path("items").size()).isEqualTo(1);
+        assertThat(quoteOne.path("items").get(0).path("unitPrice").asLong()).isEqualTo(10000L);
+        String key=UUID.randomUUID().toString();
+        String body=batchBody(cartTwo,quoteTwo,cartOne,quoteOne);
+        mvc.perform(get("/api/v1/checkouts/batch/result").header("Authorization",bearer).header("Idempotency-Key",key))
+                .andExpect(status().isNotFound());
+        var firstReply=mvc.perform(post("/api/v1/checkouts/batch/commit").header("Authorization",bearer)
+                .header("Idempotency-Key",key).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.orders.length()").value(2))
+                .andExpect(jsonPath("$.orders[0].cartId").value(cartTwo.toString()))
+                .andExpect(jsonPath("$.orders[1].cartId").value(cartOne.toString())).andReturn();
+        String firstJson=firstReply.getResponse().getContentAsString();
+        mvc.perform(post("/api/v1/checkouts/batch/commit").header("Authorization",bearer)
+                .header("Idempotency-Key",key).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andExpect(content().json(firstJson));
+        mvc.perform(get("/api/v1/checkouts/batch/result").header("Authorization",bearer).header("Idempotency-Key",key))
+                .andExpect(status().isOk()).andExpect(content().json(firstJson))
+                .andExpect(header().string("Cache-Control",org.hamcrest.Matchers.containsString("no-store")));
+        mvc.perform(get("/api/v1/checkouts/batch/result").header("Authorization",other).header("Idempotency-Key",key))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/checkouts/batch/commit").header("Authorization",bearer)
+                .header("Idempotency-Key",key).contentType(MediaType.APPLICATION_JSON).content(batchBody(cartOne,quoteOne,cartTwo,quoteTwo)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"));
+        mvc.perform(post("/api/v1/checkouts/batch/commit").header("Authorization",bearer)
+                .header("Idempotency-Key",UUID.randomUUID().toString()).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("select count(*) from orders where buyer_user_id=?",Long.class,buyer.getId())).isEqualTo(2);
+        assertThat(jdbc.queryForObject("select count(*) from order_events e join orders o on o.id=e.order_id where o.buyer_user_id=? and e.note='Batch note' and e.event_type='ORDER_CREATED'",Long.class,buyer.getId())).isEqualTo(2);
+        mvc.perform(get("/api/v1/me/carts/"+cartOne).header("Authorization",bearer))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(remain.toString()))
+                .andExpect(jsonPath("$.items[0].quantity").value(2));
+        assertThat(jdbc.queryForObject("select version from carts where id=?",Long.class,cartOne)).isGreaterThan(version);
+        mvc.perform(get("/api/v1/me/carts/"+cartTwo).header("Authorization",bearer)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void invalidSecondBatchGroupRollsBackFirstOrderInventoryOutboxAndNotes() throws Exception {
+        var buyer=activeUser("Batch rollback buyer");
+        String bearer="Bearer "+issuer.issue(buyer.getId(),device()).accessToken().value();
+        UUID a=offer(),b=offer();
+        UUID first=locationOf(a).compareTo(locationOf(b))<0?a:b;
+        UUID second=first.equals(a)?b:a;
+        jdbc.update("update location_variants set inventory_mode='TRACKED' where id=?",first);
+        jdbc.update("insert into inventory_balances(location_variant_id,stock_on_hand,reserved_quantity,updated_at,version) values (?,1,0,?,0)",first,Timestamp.from(Instant.now()));
+        var one=addForBatch(bearer,first,1);
+        var two=addForBatch(bearer,second,1);
+        UUID cartOne=UUID.fromString(one.path("id").asText()),cartTwo=UUID.fromString(two.path("id").asText());
+        var quoteOne=quoteForBatch(bearer,cartOne,UUID.fromString(one.path("items").get(0).path("id").asText()),"COD");
+        var quoteTwo=quoteForBatch(bearer,cartTwo,UUID.fromString(two.path("items").get(0).path("id").asText()),"COD");
+        jdbc.update("update location_variants set price=20000,version=version+1 where id=?",second);
+        String key=UUID.randomUUID().toString();
+        mvc.perform(post("/api/v1/checkouts/batch/commit").header("Authorization",bearer)
+                .header("Idempotency-Key",key).contentType(MediaType.APPLICATION_JSON)
+                .content(batchBody(cartTwo,quoteTwo,cartOne,quoteOne)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error.details.cartId").value(cartTwo.toString()));
+        assertThat(jdbc.queryForObject("select count(*) from orders where buyer_user_id=?",Long.class,buyer.getId())).isZero();
+        assertThat(jdbc.queryForObject("select reserved_quantity from inventory_balances where location_variant_id=?",Long.class,first)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from inventory_reservations where location_variant_id=?",Long.class,first)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from inventory_movements where location_variant_id=?",Long.class,first)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from checkout_sessions where user_id=? and consumed_at is not null",Long.class,buyer.getId())).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from cart_items where cart_id in (?,?)",Long.class,cartOne,cartTwo)).isEqualTo(2);
+        mvc.perform(get("/api/v1/checkouts/batch/result").header("Authorization",bearer).header("Idempotency-Key",key))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void reversedGroupOrderConcurrentBuyersCannotOversellOrPartiallyCommit() throws Exception {
+        var buyerA=activeUser("Batch racing A"); var buyerB=activeUser("Batch racing B");
+        String bearerA="Bearer "+issuer.issue(buyerA.getId(),device()).accessToken().value();
+        String bearerB="Bearer "+issuer.issue(buyerB.getId(),device()).accessToken().value();
+        UUID a=offer(),b=offer();
+        for(UUID id:java.util.List.of(a,b)){
+            jdbc.update("update location_variants set inventory_mode='TRACKED' where id=?",id);
+            jdbc.update("insert into inventory_balances(location_variant_id,stock_on_hand,reserved_quantity,updated_at,version) values (?,1,0,?,0)",id,Timestamp.from(Instant.now()));
+        }
+        String[] bearers={bearerA,bearerB};
+        String[] bodies=new String[2];
+        for(int i=0;i<2;i++){
+            var first=addForBatch(bearers[i],i==0?a:b,1);
+            var second=addForBatch(bearers[i],i==0?b:a,1);
+            UUID c1=UUID.fromString(first.path("id").asText()),c2=UUID.fromString(second.path("id").asText());
+            var q1=quoteForBatch(bearers[i],c1,UUID.fromString(first.path("items").get(0).path("id").asText()),"COD");
+            var q2=quoteForBatch(bearers[i],c2,UUID.fromString(second.path("items").get(0).path("id").asText()),"COD");
+            bodies[i]=batchBody(c1,q1,c2,q2);
+        }
+        var gate=new java.util.concurrent.CyclicBarrier(2);
+        try(var workers=java.util.concurrent.Executors.newFixedThreadPool(2)){
+            var results=new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+            for(int i=0;i<2;i++){
+                final int n=i;
+                results.add(workers.submit(()->{
+                    gate.await(5,java.util.concurrent.TimeUnit.SECONDS);
+                    return mvc.perform(post("/api/v1/checkouts/batch/commit").header("Authorization",bearers[n])
+                        .header("Idempotency-Key",UUID.randomUUID().toString()).contentType(MediaType.APPLICATION_JSON)
+                        .content(bodies[n])).andReturn().getResponse().getStatus();
+                }));
+            }
+            assertThat(java.util.List.of(results.get(0).get(20,java.util.concurrent.TimeUnit.SECONDS),
+                    results.get(1).get(20,java.util.concurrent.TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(201,409);
+        }
+        assertThat(jdbc.queryForObject("select count(*) from orders where buyer_user_id in (?,?)",Long.class,buyerA.getId(),buyerB.getId())).isEqualTo(2);
+        assertThat(jdbc.queryForObject("select count(distinct buyer_user_id) from orders where buyer_user_id in (?,?)",Long.class,buyerA.getId(),buyerB.getId())).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select sum(reserved_quantity) from inventory_balances where location_variant_id in (?,?)",Long.class,a,b)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("select count(*) from cart_items where location_variant_id in (?,?)",Long.class,a,b)).isEqualTo(2);
+    }
+
+    private UUID locationOf(UUID offer) {
+        return jdbc.queryForObject("select merchant_location_id from location_variants where id=?",UUID.class,offer);
+    }
+    private com.fasterxml.jackson.databind.JsonNode addForBatch(String bearer,UUID offer,int quantity) throws Exception {
+        var response=mvc.perform(post("/api/v1/me/carts/items").header("Authorization",bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of(
+                        "locationVariantId",offer,"quantity",quantity)))).andExpect(status().isCreated()).andReturn();
+        return mapper.readTree(response.getResponse().getContentAsString());
+    }
+    private String selectedBody(UUID cart,java.util.List<UUID> selected,String payment) throws Exception {
+        return mapper.writeValueAsString(java.util.Map.of("source",java.util.Map.of("type","CART","cartId",cart,
+                "cartItemIds",selected),"fulfillmentMethod","PICKUP","paymentMethod",payment));
+    }
+    private com.fasterxml.jackson.databind.JsonNode quoteForBatch(String bearer,UUID cart,UUID line,String payment) throws Exception {
+        return mapper.readTree(mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(selectedBody(cart,java.util.List.of(line),payment)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+    private String batchBody(UUID cartOne,com.fasterxml.jackson.databind.JsonNode qOne,
+            UUID cartTwo,com.fasterxml.jackson.databind.JsonNode qTwo) throws Exception {
+        return mapper.writeValueAsString(java.util.Map.of("groups",java.util.List.of(
+                java.util.Map.of("cartId",cartOne,"checkoutToken",qOne.path("checkoutToken").asText(),"buyerNote","Batch note"),
+                java.util.Map.of("cartId",cartTwo,"checkoutToken",qTwo.path("checkoutToken").asText(),"buyerNote","Batch note"))));
+    }
+
     private UUID offer() {
         UUID merchant=UUID.randomUUID(),location=UUID.randomUUID(),category=UUID.randomUUID();
         UUID item=UUID.randomUUID(),variant=UUID.randomUUID(),offer=UUID.randomUUID();

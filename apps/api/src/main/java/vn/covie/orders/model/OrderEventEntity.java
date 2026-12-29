@@ -28,7 +28,11 @@ public class OrderEventEntity {
     @Column(name = "created_at", nullable = false) private Instant createdAt;
     protected OrderEventEntity() {}
     public static OrderEventEntity created(UUID id, UUID orderId, UUID actorUserId, JsonNode metadata, Instant now) {
+        return created(id,orderId,actorUserId,metadata,null,now);
+    }
+    public static OrderEventEntity created(UUID id, UUID orderId, UUID actorUserId, JsonNode metadata, String note, Instant now) {
         OrderEventEntity event = new OrderEventEntity(); event.id=id; event.orderId=orderId; event.eventType=OrderEventType.ORDER_CREATED;
+        event.note=note;
         event.actorUserId=actorUserId; event.metadata=metadata; event.createdAt=now; return event;
     }
 

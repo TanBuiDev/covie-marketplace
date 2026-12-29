@@ -40,6 +40,8 @@ public class CheckoutController {
         this.commits = commits;
     }
 
+    private record LegacyCommitRequest(String checkoutToken, java.time.Instant appointmentStart) {}
+
     @PostMapping("/preview")
     public ResponseEntity<CheckoutPreviewResponse> preview(@RequestBody CheckoutPreviewRequest request) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(previews.preview(request));
@@ -50,8 +52,13 @@ public class CheckoutController {
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody CheckoutCommitRequest request) {
         var actor = actors.currentActor();
-        OrderCreatedResponse result = idempotency.execute(actor.userId(), "CHECKOUT_COMMIT", key, request, 201,
-                OrderCreatedResponse.class, () -> request.appointmentStart()==null
+        // Preserve the old two-field idempotency hash across an additive deployment.
+        Object fingerprint = request.buyerNote()==null
+                ? new LegacyCommitRequest(request.checkoutToken(),request.appointmentStart()) : request;
+        OrderCreatedResponse result = idempotency.execute(actor.userId(), "CHECKOUT_COMMIT", key, fingerprint, 201,
+                OrderCreatedResponse.class, () -> request.buyerNote()!=null&&!request.buyerNote().isBlank()
+                    ? commits.commit(actor.userId(),request.checkoutToken(),request.appointmentStart(),request.buyerNote())
+                    : request.appointmentStart()==null
                     ? commits.commit(actor.userId(), request.checkoutToken())
                     : commits.commit(actor.userId(), request.checkoutToken(), request.appointmentStart()));
         return ResponseEntity.created(URI.create("/api/v1/orders/" + result.id())).body(result);

@@ -745,6 +745,53 @@ class OrderSnapshotImmutabilityIntegrationTest extends PostgresIntegrationTest {
 
     private CurrentActor currentActor() { return actors.currentActor(); }
 
+    @Autowired vn.covie.cart.application.CartService batchCarts;
+    @Autowired vn.covie.checkout.application.BatchCheckoutService batchCommits;
+
+    @Test
+    void batchVoucherIsMerchantScopedAndMixedServiceCartRemainsSeparate() {
+        var f=seedFixture();
+        var other=seedFixture();
+        var voucherId=launch(f,DealService.Kind.VOUCHER,List.of());
+        actAs(f.buyerId(),SystemRole.USER);
+        var buyA=batchCarts.add(new vn.covie.cart.api.dto.AddCartItemRequest(f.productOfferId(),1));
+        var buyB=batchCarts.add(new vn.covie.cart.api.dto.AddCartItemRequest(other.productOfferId(),1));
+        var service=batchCarts.add(new vn.covie.cart.api.dto.AddCartItemRequest(f.serviceOfferId(),1));
+        assertThat(buyA.id()).isNotEqualTo(service.id());
+        assertThat(buyA.merchantLocationId()).isEqualTo(service.merchantLocationId());
+        CheckoutPreviewRequest a=batchRequest(buyA,FulfillmentMethod.PICKUP,null,"TEST-VOUCHER");
+        CheckoutPreviewRequest bWrong=batchRequest(buyB,FulfillmentMethod.PICKUP,null,"TEST-VOUCHER");
+        assertThatThrownBy(()->previews.preview(bWrong)).isInstanceOf(ApiException.class);
+        var qA=previews.preview(a);
+        var qB=previews.preview(batchRequest(buyB,FulfillmentMethod.PICKUP,null,null));
+        var qS=previews.preview(batchRequest(service,FulfillmentMethod.SERVICE,f.addressId(),null));
+        assertThat(qA.total()).isEqualTo(9000L);
+        assertThat(qB.total()).isEqualTo(10000L);
+        assertThat(qB.promotion()).isNull();
+        assertThat(qS.shippingFee()).isNull();
+        assertThat(qS.total()).isNotNull();
+        var result=batchCommits.commit(f.buyerId(),new vn.covie.checkout.api.dto.BatchCheckoutCommitRequest(List.of(
+                new vn.covie.checkout.api.dto.BatchCheckoutCommitRequest.Group(buyA.id(),qA.checkoutToken(),null,"Product note"),
+                new vn.covie.checkout.api.dto.BatchCheckoutCommitRequest.Group(buyB.id(),qB.checkoutToken(),null,null),
+                new vn.covie.checkout.api.dto.BatchCheckoutCommitRequest.Group(service.id(),qS.checkoutToken(),null,"Service note"))));
+        var oa=reads.detail(result.orders().get(0).id());
+        var ob=reads.detail(result.orders().get(1).id());
+        var os=reads.detail(result.orders().get(2).id());
+        assertThat(oa.pricing().promotion().dealId()).isEqualTo(voucherId);
+        assertThat(ob.pricing().promotion()).isNull();
+        assertThat(os.type()).isEqualTo(vn.covie.orders.model.OrderType.SERVICE);
+        assertThat(os.timeline().stream().anyMatch(e->"Service note".equals(e.note()))).isTrue();
+        assertThat(batchCarts.list()).isEmpty();
+    }
+
+    private CheckoutPreviewRequest batchRequest(vn.covie.cart.api.dto.CartResponse cart,
+            FulfillmentMethod mode,UUID address,String voucher) {
+        var source=new CheckoutPreviewRequest.Source(CheckoutSourceType.CART,cart.id(),null,null,
+                cart.items().stream().map(vn.covie.cart.api.dto.CartItemResponse::id).toList());
+        return new CheckoutPreviewRequest(source,CheckoutSourceType.CART,cart.id(),null,null,null,mode,address,
+                PaymentMethod.COD,voucher);
+    }
+
     private record Actor(UUID userId, Set<SystemRole> roles) {}
     private record ItemIds(UUID itemId, UUID variantId, UUID offerId) {}
     private record Fixture(UUID buyerId, UUID merchantUserId, UUID adminId, UUID unrelatedId, UUID merchantId,

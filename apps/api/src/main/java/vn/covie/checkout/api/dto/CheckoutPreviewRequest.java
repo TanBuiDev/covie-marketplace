@@ -57,6 +57,11 @@ public record CheckoutPreviewRequest(
                 items, fulfillmentMethod, addressId, paymentMethod);
     }
 
-    public record Source(CheckoutSourceType type, UUID cartId, UUID needRequestId, UUID needResponseItemId) {}
+    public record Source(CheckoutSourceType type, UUID cartId, UUID needRequestId, UUID needResponseItemId,
+            List<UUID> cartItemIds) {
+        public Source(CheckoutSourceType type, UUID cartId, UUID needRequestId, UUID needResponseItemId) {
+            this(type,cartId,needRequestId,needResponseItemId,null);
+        }
+    }
     public record DirectItem(UUID locationVariantId, long quantity) {}
 }
