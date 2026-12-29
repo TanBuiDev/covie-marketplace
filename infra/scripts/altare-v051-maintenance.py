@@ -193,10 +193,21 @@ def route_cache_json(path):
             require(key not in obj,"Duplicate runtime metadata key.")
             obj[key]=value
         return obj
+    def invalid_constant(_):
+        raise Hold("Nonfinite runtime metadata number.")
     try:
-        return json.loads(path.read_bytes(),object_pairs_hook=unique)
+        return json.loads(path.read_bytes(),object_pairs_hook=unique,parse_constant=invalid_constant)
     except (UnicodeError,ValueError):
         raise Hold("Malformed runtime route-cache metadata.") from None
+
+
+def canonical_route_json(value):
+    try:
+        # Canonical serialized comparison preserves JSON types; Python equality
+        # alone incorrectly treats false == 0, true == 1, and 200 == 200.0.
+        return json.dumps(value,sort_keys=True,separators=(",",":"),allow_nan=False)
+    except (ValueError,TypeError):
+        raise Hold("Unsupported runtime metadata JSON value.") from None
 
 def validate_static_route_cache(root,allow_route_cache):
     """Permit only exact copies of reviewed static metadata-route artifacts.
@@ -240,11 +251,13 @@ def validate_static_route_cache(root,allow_route_cache):
                                "key":"/route-cache/APP_ROUTE/"+namespace.name+"/$/"+name,
                                "isFallback":False}
                         require(isinstance(original,dict) and set(original)=={"headers","routeCache","status"}
-                                and original["routeCache"]==route and original["status"]==200
+                                and canonical_route_json(original["routeCache"])==canonical_route_json(route)
+                                and type(original["status"]) is int and original["status"]==200
                                 and isinstance(actual,dict) and set(actual)==set(original)|{"routeCacheLastModified"}
                                 and type(actual["routeCacheLastModified"]) is int
-                                and actual["routeCacheLastModified"]>=0
-                                and {k:v for k,v in actual.items() if k!="routeCacheLastModified"}==original,
+                                and 0<=actual["routeCacheLastModified"]<=9007199254740991
+                                and canonical_route_json({k:v for k,v in actual.items() if k!="routeCacheLastModified"})
+                                ==canonical_route_json(original),
                                 "Cached metadata differs from immutable compiled metadata route.")
 
 def tree_hash(root,allow_route_cache=True):

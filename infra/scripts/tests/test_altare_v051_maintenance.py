@@ -746,6 +746,39 @@ class StaticRouteCacheTests(unittest.TestCase):
                 with self.assertRaises(m.Hold):
                     m.tree_hash(root)
 
+
+    def test_metadata_type_strict_and_timestamp_js_safe(self):
+        import tempfile,json,copy
+        for mode in ("false-to-zero","status-float","timestamp-bool","timestamp-negative",
+                     "timestamp-overflow","timestamp-float","timestamp-nan","timestamp-infinity","exotic-exponent"):
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as tmp:
+                root,cache,app,before,compiled=self.fixture(tmp)
+                actual={**copy.deepcopy(compiled),"routeCacheLastModified":1}
+                if mode=="false-to-zero":actual["routeCache"]["isFallback"]=0
+                elif mode=="status-float":actual["status"]=200.0
+                elif mode=="timestamp-bool":actual["routeCacheLastModified"]=True
+                elif mode=="timestamp-negative":actual["routeCacheLastModified"]=-1
+                elif mode=="timestamp-overflow":actual["routeCacheLastModified"]=9007199254740992
+                elif mode=="timestamp-float":actual["routeCacheLastModified"]=1.0
+                elif mode=="timestamp-nan":actual["routeCacheLastModified"]=float("nan")
+                elif mode=="timestamp-infinity":actual["routeCacheLastModified"]=float("inf")
+                raw=json.dumps(actual)
+                if mode=="exotic-exponent":
+                    raw=raw.replace('"routeCacheLastModified": 1','"routeCacheLastModified": 1e999')
+                (cache/"favicon.ico.meta").write_text(raw,encoding="utf-8")
+                with self.assertRaises(m.Hold):
+                    m.tree_hash(root)
+        with tempfile.TemporaryDirectory() as tmp:
+            root,cache,app,before,compiled=self.fixture(tmp)
+            for stamp in (0,9007199254740991):
+                (cache/"favicon.ico.meta").write_text(json.dumps({**compiled,"routeCacheLastModified":stamp}))
+                self.assertEqual(before,m.tree_hash(root))
+            wrong=copy.deepcopy(compiled)
+            wrong["routeCache"]["isFallback"]=0
+            (app/"favicon.ico.meta").write_text(json.dumps(wrong))
+            (cache/"favicon.ico.meta").write_text(json.dumps({**wrong,"routeCacheLastModified":1}))
+            with self.assertRaises(m.Hold):
+                m.tree_hash(root)
     def test_immutable_route_code_still_hashed(self):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
