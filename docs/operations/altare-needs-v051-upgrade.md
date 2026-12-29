@@ -592,7 +592,10 @@ Drift/failure is explicit hold; don't infer success or retry automatically.
 ### Reproducible isolated testing
 
 - `python3 -B infra/scripts/tests/test_altare_v051_preflight.py` (archive tests).
-- `python3 -B infra/scripts/tests/test_altare_v051_maintenance.py` (fault matrix,
+- Run `python3 -B infra/scripts/tests/test_altare_v051_maintenance.py` inside the
+  CI job's pinned, read-only Python fixture container with private `/tmp` and no
+  network or Linux capabilities (real root-owned temporary file checks; no host
+  elevation). The runner need not be root. This is the controller fault matrix,
   actual parser/session/flag guards, durable journal test on Linux). No live
   execution. Test failures before vs after DDL, mismatched invariants/flag,
   interruptions, explicit enable rollback, no retry or V050 after exposure.

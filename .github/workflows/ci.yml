@@ -70,7 +70,15 @@ jobs:
           python3 -B infra/scripts/tests/test_altare_release_retention.py
           python3 -B infra/scripts/tests/test_altare_controls.py
           python3 -B infra/scripts/tests/test_altare_v051_preflight.py
-          python3 -B infra/scripts/tests/test_altare_v051_maintenance.py
+          # The controller deliberately demands root-owned files. Test real
+          # ownership in an isolated, read-only container rather than weakening
+          # that guard or running repository test code as root on the runner.
+          docker run --rm --network none --user 0:0 --cap-drop=ALL \
+            --security-opt=no-new-privileges --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m \
+            --mount "type=bind,source=$PWD/infra/scripts,target=/workspace/infra/scripts,readonly" \
+            python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2 \
+            python3 -B /workspace/infra/scripts/tests/test_altare_v051_maintenance.py
           bash infra/scripts/verify-production-artifacts.sh
           bash infra/scripts/verify-monitoring-config.sh
           python3 infra/scripts/check-mail.py
