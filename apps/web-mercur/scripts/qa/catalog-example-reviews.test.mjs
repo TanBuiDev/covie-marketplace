@@ -50,9 +50,16 @@ test('payment sandbox and genuine server quote remain explicit',()=>{
     assert.match(s,/Thanh toán trực tuyến đang ở chế độ thử nghiệm/);
     assert.doesNotMatch(s,/Tồn kho và đánh giá có dữ liệu mô phỏng/);
   }
-  const checkout=get('app/(storefront)/checkout/page.tsx');
-  assert.match(checkout,/checkouts\/preview/); assert.match(checkout,/checkouts\/commit/);
-  assert.match(checkout,/checkoutToken/);
+  const route=get('app/(storefront)/checkout/page.tsx');
+  const workspace=get('components/checkout/CheckoutWorkspace.tsx');
+  const group=get('components/checkout/CheckoutGroup.tsx');
+  assert.match(route,/<CheckoutWorkspace/);
+  assert.match(workspace,/<CheckoutGroup/);
+  assert.match(group,/checkouts\/preview/);
+  assert.match(workspace,/checkouts\/commit/); // individual NEED flow
+  assert.match(workspace,/checkouts\/batch\/commit/);
+  assert.match(workspace,/checkouts\/batch\/result/);
+  assert.match(workspace,/checkoutToken/);
 });
 
 test('nearby search and map show explicit unavailable states but maintain detail links',()=>{

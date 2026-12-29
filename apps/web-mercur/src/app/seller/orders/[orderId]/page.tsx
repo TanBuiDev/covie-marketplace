@@ -73,7 +73,6 @@ interface OrderDetailPayload {
     status?: string;
     reasonCode?: string;
     note?: string | null;
-    note?: string;
   };
   timeline?: Array<{
     id: string;
