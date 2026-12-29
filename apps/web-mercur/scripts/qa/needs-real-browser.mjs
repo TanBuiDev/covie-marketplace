@@ -8,7 +8,10 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const mode = process.argv[2];
-assert(['--prepare', 'off', 'on'].includes(mode), 'Expected --prepare, off or on.');
+assert(
+  ['--prepare', 'off', 'on', 'off-after'].includes(mode),
+  'Expected --prepare, off, on or off-after.'
+);
 const id = process.env.COVIE_NEEDS_QA_NONCE || '';
 const pg = process.env.COVIE_NEEDS_QA_PG_ID || '';
 assert(/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id), 'Disposable UUID missing.');
@@ -207,13 +210,11 @@ async function publish(kind, extras = false) {
       g.fillRect(0, 0, 28, 18);
       return c.toDataURL('image/png').split(',')[1];
     });
-    await bp
-      .locator('input[type=file]')
-      .setInputFiles({
-        name: 'local-fixture.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(b64, 'base64')
-      });
+    await bp.locator('input[type=file]').setInputFiles({
+      name: 'local-fixture.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(b64, 'base64')
+    });
     await expect(bp.getByRole('button', { name: 'Bỏ ảnh 1' })).toBeVisible();
   }
   const resp = bp.waitForResponse(
@@ -290,7 +291,28 @@ try {
   await checkLogin(buyer, f.buyerEmail, f.buyerPassword);
   const cap = await ok(await call(buyer, own('composer-capabilities')));
   assert.equal(cap.enhancedWritesEnabled, enabled);
-  if (!enabled) {
+  if (mode === 'off-after') {
+    // Exercise the same V051-aware fallback after a completed enhanced write, not an old binary.
+    const recent = await ok(await call(buyer, '/api/v1/me/need-requests?limit=50'));
+    const saved = recent.items.find(
+      n => n.listingKind === 'RESALE' && n.imageCount === 1 && n.status === 'FULFILLED'
+    );
+    assert(saved, 'Run on first: a fulfilled illustrated smoke request is required.');
+    const detail = await ok(await call(buyer, own(saved.id)));
+    assert.equal(detail.budgetMaxVnd, 500000);
+    assert(
+      detail.fulfilledOrderId && detail.relatedOrders.some(o => o.id === detail.fulfilledOrderId)
+    );
+    assert.equal((await call(buyer, own(saved.id) + '/images/0')).status(), 200);
+    await checkUrl(bp, '/needs/' + saved.id);
+    await expect(bp.locator('a[href="/orders/' + detail.fulfilledOrderId + '"]')).toBeVisible();
+    await checkUrl(bp, '/needs');
+    await expect(bp.locator('#need-title')).toBeVisible();
+    await expect(bp.getByRole('radio', { name: 'Đồ thanh lý' })).toHaveCount(0);
+    console.log(
+      'PASS gate OFF after real exposure: illustrated Need, budget, own order link and private image preserved; no new resale controls.'
+    );
+  } else if (!enabled) {
     await checkUrl(bp, '/needs');
     await expect(bp.locator('#need-title')).toBeVisible();
     await expect(bp.getByRole('radio', { name: 'Đồ thanh lý' })).toHaveCount(0);

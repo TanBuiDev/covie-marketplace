@@ -78,6 +78,8 @@ and an isolated PostGIS + Redis + API + Next build:
    node apps/web-mercur/scripts/qa/needs-real-browser.mjs off
    # Restart only the isolated API with the enhanced-write gate enabled.
    node apps/web-mercur/scripts/qa/needs-real-browser.mjs on
+   # Restart the same candidate API with the gate disabled again.
+   node apps/web-mercur/scripts/qa/needs-real-browser.mjs off-after
    ```
 
 The preparation command checks the Docker label and fixture categories, then
