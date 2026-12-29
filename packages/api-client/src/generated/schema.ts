@@ -5624,6 +5624,7 @@ export interface components {
         CatalogItemSummaryResponse: {
             /** Format: uuid */
             id?: string;
+            inStock?: boolean;
             /** @enum {string} */
             listingKind?: "STANDARD" | "RESALE";
             /** Format: uuid */
@@ -6832,6 +6833,7 @@ export interface components {
             id?: string;
             /** Format: uuid */
             imageId?: string;
+            inStock?: boolean;
             kind?: string;
             /** Format: double */
             lat?: number;
@@ -7637,6 +7639,7 @@ export interface components {
         PublicMerchantCatalogItemResponse: {
             /** Format: uuid */
             id?: string;
+            inStock?: boolean;
             /** @enum {string} */
             listingKind?: "STANDARD" | "RESALE";
             /** Format: uuid */

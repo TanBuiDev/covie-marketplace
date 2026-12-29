@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +18,16 @@ import vn.covie.support.PostgresIntegrationTest;
 
 @AutoConfigureMockMvc
 class OpenApiExportTest extends PostgresIntegrationTest {
+    @Test void catalogSummariesAdvertiseStockAvailability() throws Exception {
+        var document=objectMapper.readTree(mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        var schemas=document.path("components").path("schemas");
+        for (String name : List.of("CatalogItemSummaryResponse", "PublicMerchantCatalogItemResponse", "NearbyHit")) {
+            assertThat(schemas.path(name).path("properties").path("inStock").path("type").asText())
+                    .as(name + " inStock").isEqualTo("boolean");
+        }
+    }
+
     @Test void sellerDecisionReasonIsAnOptionalReadOnlyCode() throws Exception {
         var document=objectMapper.readTree(mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());

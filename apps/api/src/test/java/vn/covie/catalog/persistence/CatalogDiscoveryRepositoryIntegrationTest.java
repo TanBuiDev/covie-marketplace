@@ -45,6 +45,7 @@ class CatalogDiscoveryRepositoryIntegrationTest extends PostgresIntegrationTest 
     private static final Instant NOW = Instant.parse("2026-01-01T10:00:00Z");
 
     @Autowired CatalogDiscoveryRepository discovery;
+    @Autowired PublicMerchantCatalogRepository merchantCatalog;
     @Autowired MerchantProfileRepository merchants;
     @Autowired MerchantLocationRepository locations;
     @Autowired CategoryRepository categories;
@@ -80,6 +81,97 @@ class CatalogDiscoveryRepositoryIntegrationTest extends PostgresIntegrationTest 
         assertThat(discovery.find(free, context(), null, NOW)).isEmpty();
         assertThat(discovery.find(query(CatalogSort.DISTANCE, 5_000, fixture.categoryId()), context(), null, NOW))
                 .extracting(Row::locationId).containsExactly(fixture.nearLocationId());
+    }
+
+    @Test
+    void buyablePriceIgnoresFullyReservedCheapOfferAndPreservesSoldOutFallback() {
+        Fixture fixture = fixture();
+        UUID cheapVariant = variants.saveAndFlush(VariantEntity.create(UUID.randomUUID(), fixture.itemId(),
+                null, "Cheap", false, 1, NOW)).getId();
+        UUID cheapOffer = offers.saveAndFlush(LocationVariantEntity.create(UUID.randomUUID(), fixture.nearLocationId(),
+                cheapVariant, 5_000, "VND", true, InventoryMode.TRACKED, null, NOW)).getId();
+        jdbc.update("insert into inventory_balances(location_variant_id,stock_on_hand,reserved_quantity,updated_at,version) values (?,5,5,now(),0)", cheapOffer);
+        var query = query(CatalogSort.PRICE_ASC, 5_000, fixture.categoryId());
+        var cheapOnly = new CatalogDiscoveryQuery(null, null, null, fixture.categoryId(), 10.8, 106.7,
+                null, 5_000, false, false, null, 10_000L, CatalogSort.PRICE_ASC, 20, null);
+
+        Row available = discovery.find(query, context(), null, NOW).getFirst();
+        assertThat(available.minPrice()).isEqualTo(25_000);
+        assertThat(available.variantId()).isEqualTo(fixture.variantId());
+        assertThat(available.inStock()).isTrue();
+        assertThat(discovery.findNumbered(cheapOnly, context(), 1, NOW).totalItems()).isZero();
+        assertThat(merchantCatalog.selected(fixture.merchantId(), List.of(fixture.itemId()))).singleElement()
+                .satisfies(row -> {
+                    assertThat(row.price()).isEqualTo(25_000);
+                    assertThat(row.variantId()).isEqualTo(fixture.variantId());
+                    assertThat(row.inStock()).isTrue();
+                });
+        assertThat(jdbc.queryForObject(vn.covie.engagement.application.ShoppingOfferSql.CTE
+                + "select price from shopping_offers where id=?", Long.class, fixture.itemId())).isEqualTo(25_000);
+
+        jdbc.update("update inventory_balances set reserved_quantity=4 where location_variant_id=?", cheapOffer);
+        Row restocked = discovery.find(cheapOnly, context(), null, NOW).getFirst();
+        assertThat(restocked.minPrice()).isEqualTo(5_000);
+        assertThat(restocked.variantId()).isEqualTo(cheapVariant);
+        assertThat(restocked.inStock()).isTrue();
+        assertThat(discovery.findNumbered(cheapOnly, context(), 1, NOW).totalItems()).isEqualTo(1);
+
+        jdbc.update("update inventory_balances set reserved_quantity=5 where location_variant_id=?", cheapOffer);
+        jdbc.update("update location_variants set inventory_mode='TRACKED' where variant_id=?", fixture.variantId());
+        var soldOut = discovery.findNumbered(query, context(), 1, NOW);
+        assertThat(soldOut.totalItems()).isEqualTo(1);
+        assertThat(soldOut.rows()).singleElement().satisfies(row -> {
+            assertThat(row.minPrice()).isEqualTo(5_000);
+            assertThat(row.inStock()).isFalse();
+            assertThat(row.variantId()).isEqualTo(cheapVariant);
+        });
+        assertThat(merchantCatalog.selected(fixture.merchantId(), List.of(fixture.itemId()))).singleElement()
+                .satisfies(row -> {
+                    assertThat(row.price()).isEqualTo(5_000);
+                    assertThat(row.inStock()).isFalse();
+                });
+        assertThat(jdbc.queryForObject(vn.covie.engagement.application.ShoppingOfferSql.CTE
+                + "select in_stock from shopping_offers where id=?", Boolean.class, fixture.itemId())).isFalse();
+    }
+
+    @Test
+    void prefersBuyableBranchWithoutEscapingRadiusOrDiscardingOutOfStockLocation() {
+        Fixture fixture = fixture();
+        jdbc.update("update location_variants set inventory_mode='TRACKED' where variant_id=?", fixture.variantId());
+        UUID farther = locations.saveAndFlush(MerchantLocationEntity.create(UUID.randomUUID(), fixture.merchantId(),
+                "Farther with stock", "Far", 10.807, 106.707, NOW)).getId();
+        offers.saveAndFlush(LocationVariantEntity.create(UUID.randomUUID(), farther, fixture.variantId(),
+                40_000, "VND", true, InventoryMode.UNTRACKED, null, NOW));
+
+        var nearOnly = discovery.find(query(CatalogSort.DISTANCE, 100, fixture.categoryId()), context(), null, NOW);
+        assertThat(nearOnly).singleElement().satisfies(row -> {
+            assertThat(row.locationId()).isEqualTo(fixture.nearLocationId());
+            assertThat(row.inStock()).isFalse();
+            assertThat(row.minPrice()).isEqualTo(25_000);
+        });
+        var bothBranches = discovery.find(query(CatalogSort.DISTANCE, 5_000, fixture.categoryId()), context(), null, NOW);
+        assertThat(bothBranches).singleElement().satisfies(row -> {
+            assertThat(row.locationId()).isEqualTo(farther);
+            assertThat(row.minPrice()).isEqualTo(40_000);
+            assertThat(row.inStock()).isTrue();
+        });
+    }
+
+    @Test
+    void untrackedServiceAvailabilityRequiresEnabledServiceLocationNotInventoryBalance() {
+        Fixture fixture = fixture();
+        UUID serviceId = activeItem(fixture.merchantId(), CatalogItemType.SERVICE, ListingKind.STANDARD,
+                fixture.categoryId(), "Service");
+        UUID variant = variants.saveAndFlush(VariantEntity.createDefault(UUID.randomUUID(), serviceId, "Default", NOW)).getId();
+        offers.saveAndFlush(LocationVariantEntity.create(UUID.randomUUID(), fixture.nearLocationId(), variant,
+                70_000, "VND", true, InventoryMode.UNTRACKED, null, NOW));
+        var serviceQuery = new CatalogDiscoveryQuery(null, CatalogItemType.SERVICE, null, fixture.categoryId(),
+                10.8, 106.7, null, 5_000, false, false, null, null, CatalogSort.PRICE_ASC, 20, null);
+        assertThat(discovery.find(serviceQuery, context(), null, NOW)).singleElement()
+                .satisfies(row -> assertThat(row.inStock()).isFalse());
+        jdbc.update("update merchant_locations set service_enabled=true where id=?", fixture.nearLocationId());
+        assertThat(discovery.find(serviceQuery, context(), null, NOW)).singleElement()
+                .satisfies(row -> assertThat(row.inStock()).isTrue());
     }
 
     @Test

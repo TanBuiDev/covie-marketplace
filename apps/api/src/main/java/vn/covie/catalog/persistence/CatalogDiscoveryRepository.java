@@ -20,7 +20,7 @@ public interface CatalogDiscoveryRepository {
     record Row(UUID itemId, CatalogItemType itemType, ListingKind listingKind, String name, String slug,
                Instant createdAt, UUID merchantId, String merchantName, String merchantSlug,
                UUID locationId, String locationName, String addressText, String timezone,
-               long distanceMeters, long minPrice, String currencyCode,
+               long distanceMeters, long minPrice, String currencyCode, UUID variantId, boolean inStock,
                UUID primaryMediaId, String primaryMediaMimeType, String primaryMediaStorageKey,
                BigDecimal rank) {}
 }

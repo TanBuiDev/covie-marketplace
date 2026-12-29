@@ -71,6 +71,43 @@ class BuyerEngagementIntegrationTest extends PostgresIntegrationTest {
         http.perform(get("/api/v1/catalog/nearby?lat=10.9&lng=106.7&radiusMeters=300"))
                 .andExpect(jsonPath("$.length()").value(0));
     }
+    @Test
+    void nearbyAndFavoritesUseBuyableOfferPriceAndKeepOutOfStockResultsVisible() throws Exception {
+        Actor buyer=createUser("Availability Test");
+        UUID shop=createMerchant("Availability shop"), near=createLocation(shop), category=createCategory();
+        UUID item=createItem(shop, near, category, "Availability test item", "ACTIVE", 25000);
+        UUID baseVariant=jdbc.queryForObject("select id from variants where catalog_item_id=?",UUID.class,item);
+        UUID cheapVariant=UUID.randomUUID(), cheapOffer=UUID.randomUUID();
+        jdbc.update("insert into variants(id,catalog_item_id,variant_name,is_default,variant_status,sort_order,created_at,updated_at,version) values (?,?,'Cheap',false,'ACTIVE',1,now(),now(),0)",cheapVariant,item);
+        jdbc.update("insert into location_variants(id,merchant_location_id,variant_id,price,currency_code,is_available,inventory_mode,created_at,updated_at,version) values (?,?,?,5000,'VND',true,'TRACKED',now(),now(),0)",cheapOffer,near,cheapVariant);
+        jdbc.update("insert into inventory_balances(location_variant_id,stock_on_hand,reserved_quantity,updated_at,version) values (?,4,4,now(),0)",cheapOffer);
+        String url="/api/v1/catalog/nearby?lat=10.8&lng=106.7&radiusMeters=300";
+        http.perform(get(url).param("q","Availability test item")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(item.toString()))
+                .andExpect(jsonPath("$[0].price").value(25000)).andExpect(jsonPath("$[0].inStock").value(true));
+        http.perform(put("/api/v1/me/favorites/items/{id}",item).header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(status().isOk());
+        http.perform(get("/api/v1/me/favorites/items").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(jsonPath("$.items[0].priceFromVnd").value(25000))
+                .andExpect(jsonPath("$.items[0].available").value(true));
+
+        jdbc.update("update location_variants set inventory_mode='TRACKED' where variant_id=?",baseVariant);
+        UUID far=createLocation(shop);
+        jdbc.update("update merchant_locations set geo_point=ST_SetSRID(ST_MakePoint(106.701, 10.801),4326)::geography where id=?",far);
+        jdbc.update("insert into location_variants(id,merchant_location_id,variant_id,price,currency_code,is_available,inventory_mode,created_at,updated_at,version) values (?,?,?,40000,'VND',true,'UNTRACKED',now(),now(),0)",UUID.randomUUID(),far,baseVariant);
+        http.perform(get(url).param("q","Availability test item")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].branchId").value(far.toString()))
+                .andExpect(jsonPath("$[0].price").value(40000)).andExpect(jsonPath("$[0].inStock").value(true));
+
+        jdbc.update("update location_variants set is_available=false where merchant_location_id=?",far);
+        http.perform(get(url).param("q","Availability test item")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].branchId").value(near.toString()))
+                .andExpect(jsonPath("$[0].price").value(5000)).andExpect(jsonPath("$[0].inStock").value(false));
+        http.perform(get("/api/v1/me/favorites/items").header(HttpHeaders.AUTHORIZATION,buyer.bearer()))
+                .andExpect(jsonPath("$.items[0].priceFromVnd").value(5000))
+                .andExpect(jsonPath("$.items[0].available").value(false));
+    }
+
     @Autowired vn.covie.engagement.api.ShoppingController shopping;
 
     @Test

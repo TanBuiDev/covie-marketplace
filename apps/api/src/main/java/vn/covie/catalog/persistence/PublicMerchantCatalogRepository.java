@@ -28,6 +28,7 @@ public interface PublicMerchantCatalogRepository {
             Instant createdAt,
             long price,
             String currencyCode,
+            UUID variantId, UUID locationId, boolean inStock,
             UUID primaryMediaId,
             String primaryMediaMimeType,
             String primaryMediaStorageKey) {}

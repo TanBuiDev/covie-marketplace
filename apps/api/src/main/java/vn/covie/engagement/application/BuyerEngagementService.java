@@ -75,7 +75,7 @@ public class BuyerEngagementService {
                         ErrorCode.RESOURCE_NOT_FOUND, HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm hoặc dịch vụ."));
         merchants.requireVisible(item.getMerchantProfileId());
 
-        jdbc.update("""
+        jdbc.update(ShoppingOfferSql.CTE + """
                 INSERT INTO buyer_product_favorites (id, user_id, catalog_item_id, created_at, observed_price, observed_stock)
                 SELECT :id, :userId, :itemId, :createdAt, s.price, coalesce(s.in_stock,false)
                 FROM (values (1)) seed(x) LEFT JOIN shopping_offers s ON s.id=:itemId
@@ -168,10 +168,14 @@ public class BuyerEngagementService {
                 JOIN catalog_items ci ON ci.id = f.catalog_item_id
                 JOIN merchant_profiles mp ON mp.id = ci.merchant_profile_id
                 LEFT JOIN LATERAL (
-                  SELECT lv.price, lv.currency_code, true AS has_offer
+                  SELECT lv.price, lv.currency_code,
+                    ((ci.item_type <> 'SERVICE' or ml.service_enabled) and
+                      (lv.inventory_mode = 'UNTRACKED' or
+                       (lv.inventory_mode = 'TRACKED' and coalesce(ib.stock_on_hand - ib.reserved_quantity, 0) > 0))) AS has_offer
                   FROM variants v
                   JOIN location_variants lv ON lv.variant_id = v.id
-                  JOIN merchant_locations ml ON ml.id = lv.merchant_location_id
+                  JOIN merchant_locations ml ON ml.id = lv.merchant_location_id AND ml.merchant_profile_id = ci.merchant_profile_id
+                  LEFT JOIN inventory_balances ib ON ib.location_variant_id = lv.id
                   WHERE v.catalog_item_id = ci.id
                     AND v.deleted_at IS NULL
                     AND v.variant_status = 'ACTIVE'
@@ -179,7 +183,7 @@ public class BuyerEngagementService {
                     AND lv.is_available
                     AND ml.deleted_at IS NULL
                     AND ml.location_status = 'ACTIVE'
-                  ORDER BY lv.price ASC, lv.id ASC
+                  ORDER BY has_offer DESC, lv.price ASC, lv.id ASC
                   LIMIT 1
                 ) offer ON true
                 LEFT JOIN LATERAL (

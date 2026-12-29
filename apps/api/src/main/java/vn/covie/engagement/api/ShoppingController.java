@@ -39,8 +39,8 @@ public class ShoppingController {
     public record Watch(UUID id, String name, long price, Long previousPrice, boolean inStock,
             Instant priceChangedAt, Instant restockedAt, boolean unread) {}
 
-    private static final String VISIBLE = """
-            with visible as (
+    private static final String VISIBLE = vn.covie.engagement.application.ShoppingOfferSql.CTE + """
+            , visible as (
               select s.* from shopping_offers s where not :enforced or exists (
                 select 1 from billing_entitlement_grants g where g.merchant_id=s.merchant_id
                 and g.revoked_at is null and g.valid_from<=now() and g.valid_until>now()
@@ -118,11 +118,11 @@ public class ShoppingController {
             """, params().addValue("user", actors.currentActor().userId()).addValue("skip", Math.max(page,0)*12L));
     }
 
-    // Compare the lowest listed price across branches. Never treat reserved units as available.
+    // Compare the lowest buyable price across branches, retaining a listed-price fallback while sold out.
     @Scheduled(fixedDelay=30000, initialDelay=15000)
     public void observeFavorites() {
-        jdbc.getJdbcTemplate().update("""
-            with observations as (
+        jdbc.getJdbcTemplate().update(vn.covie.engagement.application.ShoppingOfferSql.CTE + """
+            , observations as (
               select f.id, v.price, coalesce(v.in_stock,false) stock from buyer_product_favorites f
               left join shopping_offers v on v.id=f.catalog_item_id
             )

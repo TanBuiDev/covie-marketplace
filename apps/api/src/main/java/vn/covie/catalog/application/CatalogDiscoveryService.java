@@ -99,7 +99,7 @@ public class CatalogDiscoveryService {
 
     private List<CatalogItemSummaryResponse> summaries(List<CatalogDiscoveryRepository.Row> rows,LocationContext context) {
         var promotions=deals==null ? java.util.Map.<java.util.UUID,vn.covie.promotions.application.DealService.ListingPromotion>of()
-                : deals.listingPromotions(rows.stream().map(row->new vn.covie.promotions.application.DealService.SummaryCandidate(
+                : deals.listingPromotions(rows.stream().filter(CatalogDiscoveryRepository.Row::inStock).map(row->new vn.covie.promotions.application.DealService.SummaryCandidate(
                     row.itemId(),row.merchantId(),row.locationId(),new Money(row.minPrice(),row.currencyCode()))).toList());
         return rows.stream().map(row->summary(row,context,promotions.get(row.itemId()))).toList();
     }
@@ -112,8 +112,8 @@ public class CatalogDiscoveryService {
                 new PublicMerchantSummary(row.merchantId(), row.merchantName(), row.merchantSlug()),
                 new ResolvedMerchantLocationResponse(row.locationId(), row.locationName(), row.addressText(),
                         (double) row.distanceMeters(), context.source()),
-                new Money(row.minPrice(), row.currencyCode()),promo==null?null:promo.variantId(),
-                promo==null?null:promo.locationId(),promo==null?null:promo.promotion());
+                new Money(row.minPrice(), row.currencyCode()),promo==null?row.variantId():promo.variantId(),
+                promo==null?row.locationId():promo.locationId(),row.inStock(),promo==null?null:promo.promotion());
     }
 
     private static CatalogCursor cursorOf(CatalogDiscoveryRepository.Row row, CatalogSort sort) {

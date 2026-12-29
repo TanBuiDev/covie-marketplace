@@ -108,12 +108,15 @@ public class CatalogDetailService {
                 .filter(offer -> variantsById.containsKey(offer.getVariantId()))
                 .filter(offer -> locationsById.containsKey(offer.getMerchantLocationId()))
                 .toList();
-        Resolution resolution = resolve(merchant.getId(), locationId, addressId, lat, lng, locationsById, visibleOffers);
+        Map<UUID, Long> availableStock = availableStock(visibleOffers);
+        Resolution resolution = resolve(merchant.getId(), item.getItemType(), locationId, addressId, lat, lng,
+                locationsById, visibleOffers, availableStock);
 
         return new CatalogItemDetailResponse(item.getId(), item.getSlug(), item.getItemType(), item.getListingKind(),
                 item.getName(), item.getDescription(), merchantViews.toResponse(merchant),
                 merchantViews.locationResponse(resolution.location(), resolution.distanceMeters(), resolution.source()),
-                media(itemId), optionGroups(itemId), variantResponses(activeVariants, visibleOffers, resolution.location().getId(), merchant.getId(), item.getId()));
+                media(itemId), optionGroups(itemId), variantResponses(activeVariants, visibleOffers, resolution.location().getId(), merchant.getId(), item.getId(),
+                        availableStock, canFulfill(item.getItemType(), resolution.location())));
     }
 
     private CatalogItemEntity requireVisibleItem(UUID itemId) {
@@ -136,8 +139,9 @@ public class CatalogDetailService {
         return result;
     }
 
-    private Resolution resolve(UUID merchantId, UUID locationId, UUID addressId, Double lat, Double lng,
-            Map<UUID, MerchantLocationEntity> locationsById, List<LocationVariantEntity> visibleOffers) {
+    private Resolution resolve(UUID merchantId, vn.covie.catalog.model.CatalogItemType type, UUID locationId,
+            UUID addressId, Double lat, Double lng, Map<UUID, MerchantLocationEntity> locationsById,
+            List<LocationVariantEntity> visibleOffers, Map<UUID, Long> availableStock) {
         Map<UUID, List<LocationVariantEntity>> offersByLocation = new HashMap<>();
         for (LocationVariantEntity offer : visibleOffers) {
             offersByLocation.computeIfAbsent(offer.getMerchantLocationId(), unused -> new ArrayList<>()).add(offer);
@@ -150,6 +154,10 @@ public class CatalogDetailService {
             }
             return new Resolution(location, null, LocationResolutionSource.EXPLICIT_MERCHANT_LOCATION);
         }
+        // Explicit location is never silently overridden. Only implicit resolution prefers buyable branches.
+        Comparator<MerchantLocationEntity> buyableFirst = Comparator.comparing(location ->
+                !canFulfill(type, location) || offersByLocation.get(location.getId()).stream()
+                        .noneMatch(offer -> isBuyable(offer, availableStock)));
         boolean hasContext = addressId != null || lat != null || lng != null;
         if (hasContext) {
             LocationContext context = contexts.resolveForDiscovery(lat, lng, addressId);
@@ -157,7 +165,7 @@ public class CatalogDetailService {
                     .filter(entry -> hasAvailableOffer(entry.getValue()))
                     .map(entry -> locationsById.get(entry.getKey()))
                     .filter(java.util.Objects::nonNull)
-                    .min(Comparator.comparingDouble((MerchantLocationEntity location) -> distanceMeters(context.point(), location.getGeoPoint()))
+                    .min(buyableFirst.thenComparingDouble(location -> distanceMeters(context.point(), location.getGeoPoint()))
                             .thenComparing(MerchantLocationEntity::getId))
                     .orElseThrow(CatalogDetailService::notFound);
             return new Resolution(nearest, distanceMeters(context.point(), nearest.getGeoPoint()), context.source());
@@ -166,7 +174,7 @@ public class CatalogDetailService {
                 .filter(entry -> hasAvailableOffer(entry.getValue()))
                 .map(entry -> locationsById.get(entry.getKey()))
                 .filter(java.util.Objects::nonNull)
-                .min(Comparator.comparing(MerchantLocationEntity::getCreatedAt).thenComparing(MerchantLocationEntity::getId))
+                .min(buyableFirst.thenComparing(MerchantLocationEntity::getCreatedAt).thenComparing(MerchantLocationEntity::getId))
                 .orElseThrow(CatalogDetailService::notFound);
         return new Resolution(fallback, null, LocationResolutionSource.DEFAULT_MERCHANT_LOCATION);
     }
@@ -196,26 +204,17 @@ public class CatalogDetailService {
     }
 
     private List<PublicVariantResponse> variantResponses(List<VariantEntity> activeVariants,
-            List<LocationVariantEntity> visibleOffers, UUID resolvedLocationId, UUID merchantId, UUID itemId) {
+            List<LocationVariantEntity> visibleOffers, UUID resolvedLocationId, UUID merchantId, UUID itemId,
+            Map<UUID, Long> availableStock, boolean canFulfill) {
         Map<UUID, LocationVariantEntity> offersAtResolvedLocation = new HashMap<>();
         for (LocationVariantEntity offer : visibleOffers) {
             if (resolvedLocationId.equals(offer.getMerchantLocationId())) {
                 offersAtResolvedLocation.put(offer.getVariantId(), offer);
             }
         }
-        var trackedOfferIds = offersAtResolvedLocation.values().stream()
-                .filter(offer -> offer.getInventoryMode() == vn.covie.catalog.model.InventoryMode.TRACKED)
-                .map(LocationVariantEntity::getId).toList();
-        Map<UUID, Long> availableStock = new HashMap<>();
-        if (!trackedOfferIds.isEmpty()) {
-            for (var balance : inventoryBalances.findAllById(trackedOfferIds)) {
-                availableStock.put(balance.getLocationVariantId(), Math.max(0L, balance.availableQuantity()));
-            }
-        }
         Map<UUID,Money> buyablePrices=new HashMap<>();
         offersAtResolvedLocation.forEach((variantId,offer) -> {
-            if (offer.isAvailable() && (offer.getInventoryMode()!=vn.covie.catalog.model.InventoryMode.TRACKED
-                    || availableStock.getOrDefault(offer.getId(),0L)>0))
+            if (canFulfill && isBuyable(offer, availableStock))
                 buyablePrices.put(variantId,new Money(offer.getPrice(),offer.getCurrencyCode()));
         });
         var salePrices=deals==null ? Map.<UUID,vn.covie.promotions.application.DealService.ItemPromotion>of()
@@ -233,11 +232,34 @@ public class CatalogDetailService {
             Long stock = offer != null && offer.getInventoryMode() == vn.covie.catalog.model.InventoryMode.TRACKED
                     ? availableStock.getOrDefault(offer.getId(), 0L) : null;
             PublicOfferResponse publicOffer = offer == null ? null : new PublicOfferResponse(offer.getId(),
-                    offer.isAvailable() && (stock == null || stock > 0), new Money(offer.getPrice(), offer.getCurrencyCode()), offer.getPreparationTimeMinutes(), stock,salePrices.get(variant.getId()));
+                    canFulfill && isBuyable(offer, availableStock), new Money(offer.getPrice(), offer.getCurrencyCode()), offer.getPreparationTimeMinutes(), stock,salePrices.get(variant.getId()));
             List<UUID> optionValueIds = optionValuesByVariant.getOrDefault(variant.getId(), List.of());
             return new PublicVariantResponse(variant.getId(), variant.getVariantName(), variant.isDefaultVariant(),
                     optionValueIds, publicOffer);
         }).toList();
+    }
+
+    private Map<UUID, Long> availableStock(List<LocationVariantEntity> visibleOffers) {
+        var trackedOfferIds = visibleOffers.stream()
+                .filter(offer -> offer.getInventoryMode() == vn.covie.catalog.model.InventoryMode.TRACKED)
+                .map(LocationVariantEntity::getId).toList();
+        Map<UUID, Long> stock = new HashMap<>();
+        if (!trackedOfferIds.isEmpty()) {
+            for (var balance : inventoryBalances.findAllById(trackedOfferIds)) {
+                stock.put(balance.getLocationVariantId(), Math.max(0L, balance.availableQuantity()));
+            }
+        }
+        return stock;
+    }
+
+    private static boolean isBuyable(LocationVariantEntity offer, Map<UUID, Long> availableStock) {
+        return offer.isAvailable() && (offer.getInventoryMode() == vn.covie.catalog.model.InventoryMode.UNTRACKED
+                || (offer.getInventoryMode() == vn.covie.catalog.model.InventoryMode.TRACKED
+                    && availableStock.getOrDefault(offer.getId(), 0L) > 0));
+    }
+
+    private static boolean canFulfill(vn.covie.catalog.model.CatalogItemType type, MerchantLocationEntity location) {
+        return type != vn.covie.catalog.model.CatalogItemType.SERVICE || location.isServiceEnabled();
     }
 
     private static boolean hasAvailableOffer(List<LocationVariantEntity> locationOffers) {

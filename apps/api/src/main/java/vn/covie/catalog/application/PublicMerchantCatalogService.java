@@ -63,9 +63,9 @@ public class PublicMerchantCatalogService {
         // Showcase collections can contain more than one page; cap each batch at 50.
         java.util.Map<UUID,vn.covie.promotions.application.DealService.ListingPromotion> promotions=new java.util.HashMap<>();
         if(deals!=null) for(int i=0;i<rows.size();i+=50){
-            promotions.putAll(deals.listingPromotions(rows.subList(i,Math.min(i+50, rows.size())).stream()
+            promotions.putAll(deals.listingPromotions(rows.subList(i,Math.min(i+50, rows.size())).stream().filter(PublicMerchantCatalogRepository.Row::inStock)
                 .map(row->new vn.covie.promotions.application.DealService.SummaryCandidate(
-                    row.itemId(),merchantId,null,new Money(row.price(),row.currencyCode()))).toList()));
+                    row.itemId(),merchantId,row.locationId(),new Money(row.price(),row.currencyCode()))).toList()));
         }
         return rows.stream().map(row->response(row,promotions.get(row.itemId()))).toList();
     }
@@ -87,7 +87,8 @@ public class PublicMerchantCatalogService {
                 row.primaryMediaId(), row.primaryMediaMimeType(), urls.publicCatalogImage(row.itemId(), row.primaryMediaId(), row.primaryMediaStorageKey()));
         return new PublicMerchantCatalogItemResponse(row.itemId(), row.itemType(), row.listingKind(), row.name(),
                 row.slug(), primaryMedia, new Money(row.price(), row.currencyCode()),
-                promo==null?null:promo.variantId(),promo==null?null:promo.locationId(),promo==null?null:promo.promotion());
+                promo==null?row.variantId():promo.variantId(),promo==null?row.locationId():promo.locationId(),
+                row.inStock(),promo==null?null:promo.promotion());
     }
 
     private static PublicMerchantCatalogCursor cursorOf(PublicMerchantCatalogRepository.Row row) {

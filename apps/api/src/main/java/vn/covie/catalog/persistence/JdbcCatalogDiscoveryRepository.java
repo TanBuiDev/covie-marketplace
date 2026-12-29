@@ -191,12 +191,17 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
                             )
                           ))
                 ), resolved as (
-                    select distinct on (ci.id) ci.id as item_id, cl.id as location_id, cl.distance_meters, cl.currency_code
+                    select distinct on (ci.id) ci.id as item_id, cl.id as location_id, cl.distance_meters,
+                           lv.currency_code, lv.price as min_price, v.id as variant_id,
+                           ((ci.item_type <> 'SERVICE' or cl.service_enabled) and
+                              (lv.inventory_mode = 'UNTRACKED' or
+                               (lv.inventory_mode = 'TRACKED' and coalesce(ib.stock_on_hand - ib.reserved_quantity, 0) > 0))) as in_stock
                     from catalog_items ci
                     join variants v on v.catalog_item_id = ci.id and v.variant_status = 'ACTIVE' and v.deleted_at is null
                     join location_variants lv on lv.variant_id = v.id and lv.deleted_at is null and lv.is_available
                     join candidate_locations cl on cl.id = lv.merchant_location_id
                         and cl.merchant_profile_id = ci.merchant_profile_id
+                    left join inventory_balances ib on ib.location_variant_id = lv.id
                     where ci.listing_status = 'ACTIVE'
                       and ci.moderation_status in ('NOT_REQUIRED', 'APPROVED') and ci.deleted_at is null
                       and (:canServe = false or (
@@ -227,15 +232,9 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
                                   )
                             ))
                           ))
-                    order by ci.id, cl.distance_meters, cl.id
-                ), resolved_pricing as (
-                    select r.item_id, r.location_id, r.distance_meters, min(lv.price)::bigint as min_price,
-                           r.currency_code
-                    from resolved r
-                    join variants v on v.catalog_item_id = r.item_id and v.variant_status = 'ACTIVE' and v.deleted_at is null
-                    join location_variants lv on lv.variant_id = v.id and lv.merchant_location_id = r.location_id
-                        and lv.is_available and lv.deleted_at is null
-                    group by r.item_id, r.location_id, r.distance_meters, r.currency_code
+                    -- Prefer a buyable offer, then retain nearest-branch and cheapest-price ordering.
+                    -- If every eligible offer is sold out, the nearest branch remains visible.
+                    order by ci.id, in_stock desc, cl.distance_meters, cl.id, lv.price asc, lv.id asc
                 ), query_term as (
                     select case when :q is null or btrim(:q) = '' then null
                         else websearch_to_tsquery('simple', unaccent(cast(:q as text))) end as query
@@ -244,10 +243,10 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
                 select ci.id as item_id, ci.item_type, ci.listing_kind, ci.name, ci.slug, ci.created_at,
                        mp.id as merchant_id, mp.name as merchant_name, mp.slug as merchant_slug,
                        cl.id as location_id, cl.name as location_name, cl.address_text, cl.timezone,
-                       rp.distance_meters, rp.min_price, rp.currency_code,
+                       rp.distance_meters, rp.min_price, rp.currency_code, rp.variant_id, rp.in_stock,
                        case when qt.query is null then null
                             else round(ts_rank_cd(ci.search_vector, qt.query)::numeric, 8) end as rank_key
-                from resolved_pricing rp
+                from resolved rp
                 join catalog_items ci on ci.id = rp.item_id
                 join merchant_profiles mp on mp.id = ci.merchant_profile_id
                     and mp.merchant_status = 'ACTIVE' and mp.moderation_status in ('NOT_REQUIRED', 'APPROVED') and mp.deleted_at is null
@@ -312,6 +311,7 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
                 result.getString("merchant_name"), result.getString("merchant_slug"), result.getObject("location_id", UUID.class),
                 result.getString("location_name"), result.getString("address_text"), result.getString("timezone"),
                 result.getLong("distance_meters"), result.getLong("min_price"), result.getString("currency_code"),
+                result.getObject("variant_id", UUID.class), result.getBoolean("in_stock"),
                 result.getObject("primary_media_id", UUID.class), result.getString("primary_media_mime_type"),
                 result.getString("primary_media_storage_key"), result.getBigDecimal("rank_key"));
     }

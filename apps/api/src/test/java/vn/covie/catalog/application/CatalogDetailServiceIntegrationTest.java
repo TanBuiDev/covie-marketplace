@@ -134,6 +134,31 @@ class CatalogDetailServiceIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void implicitResolutionPrefersAvailableBranchButExplicitSoldOutBranchRemainsVisible() {
+        Fixture fixture = publicFixture();
+        jdbc.update("update location_variants set inventory_mode='TRACKED' where id=?", fixture.offerId());
+        jdbc.update("insert into inventory_balances(location_variant_id,stock_on_hand,reserved_quantity,updated_at,version) values (?,3,3,now(),0)",
+                fixture.offerId());
+        UUID secondLocation = locations.saveAndFlush(MerchantLocationEntity.create(UUID.randomUUID(), fixture.merchantId(),
+                "Available", "2 CoVie", 10.817, 106.717, NOW.plusSeconds(1))).getId();
+        UUID secondOffer = offers.saveAndFlush(LocationVariantEntity.create(UUID.randomUUID(), secondLocation,
+                fixture.variantId(), 39_000, "VND", true, InventoryMode.UNTRACKED, null, NOW)).getId();
+        entityManager.clear();
+
+        var implicit = details.get(fixture.itemId(), null, null, 10.8, 106.7);
+        assertThat(implicit.resolvedLocation().id()).isEqualTo(secondLocation);
+        assertThat(implicit.variants().getFirst().offer().locationVariantId()).isEqualTo(secondOffer);
+        assertThat(implicit.variants().getFirst().offer().available()).isTrue();
+        assertThat(details.get(fixture.itemId(), null, null, null, null).resolvedLocation().id()).isEqualTo(secondLocation);
+
+        var explicit = details.get(fixture.itemId(), fixture.locationId(), null, 10.8, 106.7);
+        assertThat(explicit.resolvedLocation().id()).isEqualTo(fixture.locationId());
+        assertThat(explicit.variants().getFirst().offer().locationVariantId()).isEqualTo(fixture.offerId());
+        assertThat(explicit.variants().getFirst().offer().stockQuantity()).isZero();
+        assertThat(explicit.variants().getFirst().offer().available()).isFalse();
+    }
+
+    @Test
     void returnsNotFoundForNonPublicCatalogOrUnbuyableExplicitLocation() {
         Fixture fixture = publicFixture();
         jdbc.update("update catalog_items set listing_status = 'DRAFT' where id = ?", fixture.itemId());

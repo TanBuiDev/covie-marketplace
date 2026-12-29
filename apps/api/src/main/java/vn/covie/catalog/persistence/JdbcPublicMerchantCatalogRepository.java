@@ -105,14 +105,18 @@ public class JdbcPublicMerchantCatalogRepository implements PublicMerchantCatalo
                 with public_item as (
                     select distinct on (ci.id)
                            ci.id as item_id, ci.item_type, ci.listing_kind, ci.name, ci.slug, ci.created_at,
-                           lv.price, lv.currency_code
+                           lv.price, lv.currency_code, v.id as variant_id, ml.id as location_id,
+                           ((ci.item_type <> 'SERVICE' or ml.service_enabled) and
+                              (lv.inventory_mode = 'UNTRACKED' or
+                               (lv.inventory_mode = 'TRACKED' and coalesce(ib.stock_on_hand - ib.reserved_quantity, 0) > 0))) as in_stock
                     from catalog_items ci
                     join variants v on v.catalog_item_id = ci.id
                     join location_variants lv on lv.variant_id = v.id
                     join merchant_locations ml on ml.id = lv.merchant_location_id
+                    left join inventory_balances ib on ib.location_variant_id = lv.id
                     where ci.merchant_profile_id = :merchantId
                       and %s
-                    order by ci.id, lv.price asc, lv.id asc
+                    order by ci.id, in_stock desc, lv.price asc, lv.id asc
                 )
                 select public_item.*,
                        media.id as primary_media_id,
@@ -151,7 +155,7 @@ public class JdbcPublicMerchantCatalogRepository implements PublicMerchantCatalo
                 with public_item as (
                     select distinct on (ci.id)
                            ci.id as item_id, ci.item_type, ci.listing_kind, ci.name, ci.slug, ci.created_at,
-                           lv.price, lv.currency_code, v.id as variant_id, v.variant_name, ml.id as location_id
+                           lv.price, lv.currency_code, v.id as variant_id, v.variant_name, ml.id as location_id, true as in_stock
                     from catalog_items ci
                     join variants v on v.catalog_item_id = ci.id
                     join location_variants lv on lv.variant_id = v.id
@@ -190,7 +194,9 @@ public class JdbcPublicMerchantCatalogRepository implements PublicMerchantCatalo
                 CatalogItemType.valueOf(result.getString("item_type")),
                 ListingKind.valueOf(result.getString("listing_kind")), result.getString("name"),
                 result.getString("slug"), result.getTimestamp("created_at").toInstant(), result.getLong("price"),
-                result.getString("currency_code"), result.getObject("primary_media_id", UUID.class),
+                result.getString("currency_code"), result.getObject("variant_id", UUID.class),
+                result.getObject("location_id", UUID.class), result.getBoolean("in_stock"),
+                result.getObject("primary_media_id", UUID.class),
                 result.getString("primary_media_mime_type"), result.getString("primary_media_storage_key"));
     }
 }

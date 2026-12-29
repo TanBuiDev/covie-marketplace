@@ -33,7 +33,7 @@ public class NearbyController {
 
     public record NearbyHit(UUID id, String kind, String name, Long price, UUID imageId,
             UUID merchantId, String merchant, UUID branchId, String branch, String address,
-            double lat, double lng, long meters, Boolean open, boolean delivers, boolean suggestion) {}
+            double lat, double lng, long meters, Boolean open, boolean delivers, boolean suggestion, Boolean inStock) {}
 
     @GetMapping("/nearby")
     public List<NearbyHit> nearby(@RequestParam(required=false) Double lat, @RequestParam(required=false) Double lng,
@@ -52,10 +52,12 @@ public class NearbyController {
                 r.getString("name"), r.getObject("price", Long.class), r.getObject("image_id", UUID.class),
                 r.getObject("merchant_id", UUID.class), r.getString("merchant"), r.getObject("branch_id", UUID.class),
                 r.getString("branch"), r.getString("address_text"), r.getDouble("lat"), r.getDouble("lng"),
-                r.getLong("meters"), r.getObject("is_open", Boolean.class), r.getBoolean("delivers"), r.getBoolean("suggestion")));
+                r.getLong("meters"), r.getObject("is_open", Boolean.class), r.getBoolean("delivers"),
+                r.getBoolean("suggestion"), r.getObject("in_stock", Boolean.class)));
     }
 
-    // Resolve filters on the same branch before picking the nearest offer of each item.
+    // Resolve existing filters on the same branch before preferring the nearest buyable offer.
+    // Preserve sold-out hits and search relevance (including explicit branch-name matches).
     private static final String SEARCH = """
         with origin as (
           select st_setsrid(st_makepoint(:lng,:lat),4326)::geography point, lower(unaccent(:q)) term
@@ -63,7 +65,7 @@ public class NearbyController {
           select ml.id branch_id, mp.id merchant_id, mp.name merchant, ml.name branch, ml.address_text,
             st_y(ml.geo_point::geometry) lat, st_x(ml.geo_point::geometry) lng,
             round(st_distance(ml.geo_point,o.point))::bigint meters, o.term,
-            case when ex.n>0 then ex.active else regular.active end is_open,
+            case when ex.n>0 then ex.active else regular.active end is_open, ml.service_enabled,
             ml.seller_delivery_enabled and exists (
               select 1 from delivery_coverages dc where dc.merchant_location_id=ml.id
                 and dc.coverage_type='PRODUCT_DELIVERY' and dc.coverage_status='ACTIVE'
@@ -91,21 +93,28 @@ public class NearbyController {
               where g.merchant_id=mp.id and g.revoked_at is null and g.valid_from<=:now and g.valid_until>:now))
         ), eligible as (
           select * from branches where (not :openNow or is_open) and (not :delivery or delivers)
-        ), offers as (
-          select ci.id, ci.item_type::text kind, ci.name, min(lv.price)::bigint price, e.branch_id
+        ), branch_offers as (
+          select ci.id, ci.item_type::text kind, ci.name, lv.price, e.branch_id,
+            ((ci.item_type <> 'SERVICE' or e.service_enabled) and
+             (lv.inventory_mode = 'UNTRACKED' or
+              (lv.inventory_mode = 'TRACKED' and coalesce(ib.stock_on_hand - ib.reserved_quantity, 0) > 0))) in_stock
           from eligible e join location_variants lv on lv.merchant_location_id=e.branch_id
             and lv.deleted_at is null and lv.is_available
           join variants v on v.id=lv.variant_id and v.deleted_at is null and v.variant_status='ACTIVE'
           join catalog_items ci on ci.id=v.catalog_item_id and ci.merchant_profile_id=e.merchant_id
+          left join inventory_balances ib on ib.location_variant_id=lv.id
           where ci.deleted_at is null and ci.listing_status='ACTIVE' and ci.moderation_status in ('APPROVED','NOT_REQUIRED')
             and (not :delivery or ci.item_type='PRODUCT')
-          group by ci.id,e.branch_id
+          ), offers as (
+          select id, kind, name, coalesce(min(price) filter (where in_stock), min(price))::bigint price,
+                 branch_id, bool_or(in_stock) in_stock
+          from branch_offers group by id,kind,name,branch_id
         ), inventory as (
           select * from offers union all
-          select e.merchant_id,'SHOP',e.merchant,null::bigint,e.branch_id from eligible e
+          select e.merchant_id,'SHOP',e.merchant,null::bigint,e.branch_id,null::boolean from eligible e
           where not :delivery or exists (select 1 from offers x where x.branch_id=e.branch_id)
         ), candidates as (
-          select i.id,i.kind,i.name,i.price,e.*, lower(unaccent(i.name)) label,
+          select i.id,i.kind,i.name,i.price,i.in_stock,e.*, lower(unaccent(i.name)) label,
             lower(unaccent(e.merchant||' '||e.branch)) shop_label
           from inventory i join eligible e using(branch_id)
         ), scores as (
@@ -116,7 +125,7 @@ public class NearbyController {
         ), distinct_hits as (
           select distinct on (kind,id,case when kind='SHOP' then branch_id end) *
           from scores where score>0 or similarity>=0.42
-          order by kind,id,case when kind='SHOP' then branch_id end,score desc,meters,branch_id
+          order by kind,id,case when kind='SHOP' then branch_id end,score desc,in_stock desc nulls last,meters,branch_id
         ), ranked as (
           select *,score=0 suggestion, row_number() over(partition by kind,score=0
             order by score desc,case when score=0 then similarity end desc,meters,id,branch_id) pos

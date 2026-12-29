@@ -45,6 +45,7 @@ class DemoDealReleaseIntegrationTest extends PostgresIntegrationTest {
     @Autowired DealService deals;
     @Autowired MerchantPromotionDraftService drafts;
     @Autowired CatalogDetailService details;
+    @Autowired vn.covie.catalog.application.PublicMerchantCatalogService publicCatalog;
     @Autowired CheckoutPreviewService previews;
     @Autowired CheckoutCommitService commits;
     @Autowired OrderReadService orders;
@@ -117,6 +118,19 @@ class DemoDealReleaseIntegrationTest extends PostgresIntegrationTest {
         assertThat(deals.dashboard(MERCHANT).deals()).extracting(DealService.Deal::id).containsExactly(first);
         assertThat(deals.feed(null).offers()).hasSize(1);
         assertThat(deals.feed(otherMerchant).enabled()).isFalse();
+        UUID cheapVariant=UUID.randomUUID(),cheapOffer=UUID.randomUUID();
+        db.update("insert into variants(id,catalog_item_id,variant_name,is_default,variant_status,sort_order,created_at,updated_at,version) values (?,?,'Cheap sold-out variant',false,'ACTIVE',1,now(),now(),0)",cheapVariant,AVAILABLE);
+        db.update("insert into location_variants(id,merchant_location_id,variant_id,price,currency_code,is_available,inventory_mode,created_at,updated_at,version) values (?,?,?,5000,'VND',true,'TRACKED',now(),now(),0)",cheapOffer,location,cheapVariant);
+        db.update("insert into inventory_balances(location_variant_id,stock_on_hand,reserved_quantity,updated_at,version) values (?,0,0,now(),0)",cheapOffer);
+        var expectedPrice=new vn.covie.shared.money.Money(10000,"VND");
+        assertThat(deals.salePrices(MERCHANT,AVAILABLE,java.util.Map.of(buyable[0],expectedPrice))).containsKey(buyable[0]);
+        assertThat(deals.listingPromotions(List.of(new DealService.SummaryCandidate(AVAILABLE,MERCHANT,location,expectedPrice)))).containsKey(AVAILABLE);
+        var listing=publicCatalog.selectedWithPromotions(MERCHANT,List.of(AVAILABLE)).getFirst();
+        assertThat(listing.inStock()).isTrue();
+        assertThat(listing.variantId()).isEqualTo(buyable[0]);
+        assertThat(listing.locationId()).isEqualTo(location);
+        assertThat(listing.priceFrom().amount()).isEqualTo(10000);
+        assertThat(listing.promotion().promotionalPrice().amount()).isEqualTo(9000);
         var card=deals.feed(null).offers().getFirst().productCards().getFirst();
         assertThat(card.id()).isEqualTo(AVAILABLE);
         assertThat(card.variantId()).isEqualTo(buyable[0]);
@@ -128,6 +142,10 @@ class DemoDealReleaseIntegrationTest extends PostgresIntegrationTest {
                 new vn.covie.inventory.api.dto.SetStockRequest(0,"MANUAL_ADJUSTMENT","Fixture depletion",enriched.version()));
         assertThat(deals.feed(null).offers()).isEmpty();
         assertThat(details.get(AVAILABLE,location,null,null,null).variants().getFirst().offer().promotion()).isNull();
+        var soldOutListing=publicCatalog.selectedWithPromotions(MERCHANT,List.of(AVAILABLE)).getFirst();
+        assertThat(soldOutListing.inStock()).isFalse();
+        assertThat(soldOutListing.priceFrom().amount()).isEqualTo(5000);
+        assertThat(soldOutListing.promotion()).isNull();
         var restored=adjustments.setStock(MERCHANT,buyable[1],"demo-restore-"+buyable[1],
                 new vn.covie.inventory.api.dto.SetStockRequest(12,"MANUAL_ADJUSTMENT","Fixture restore",depleted.version()));
         assertThat(restored.availableQuantity()).isEqualTo(12);
