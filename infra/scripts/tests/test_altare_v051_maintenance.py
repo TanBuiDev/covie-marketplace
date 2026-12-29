@@ -296,7 +296,11 @@ class FlagTests(unittest.TestCase):
         h.command=lambda *a,**k:"version=50\nhistory_sha256=wrong"
         with self.assertRaises(m.Hold):
             h.offline("inspect",{},"fixture")
-        h.command=lambda *a,**k:"\n".join(f"{k}={v}" for k,v in INITIAL.items())
+        def inspect_command(args,env,timeout):
+            self.assertIn("-Duser.timezone=UTC",args)
+            self.assertNotIn("COVIE_V051_OPERATOR_CONFIRM",env)
+            return "\n".join(f"{k}={v}" for k,v in INITIAL.items())
+        h.command=inspect_command
         self.assertEqual(INITIAL,h.offline("inspect",{},"fixture"))
 
 

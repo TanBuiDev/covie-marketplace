@@ -543,7 +543,7 @@ class AltareHost:
         env={"PATH":"/usr/bin:/bin","LANG":"C.UTF-8",**db_env}
         if action=="apply-v051":
             env["COVIE_V051_OPERATOR_CONFIRM"]="V051-OFFLINE-MAINTENANCE"
-        text=self.command(["/usr/bin/java","-Dloader.main=vn.covie.database.NeedV051OfflineMigration",
+        text=self.command(["/usr/bin/java","-Duser.timezone=UTC","-Dloader.main=vn.covie.database.NeedV051OfflineMigration",
             "-cp",self.bundle/"api.jar","org.springframework.boot.loader.launch.PropertiesLauncher",
             action,name,*args],env,timeout=300)
         result={}
