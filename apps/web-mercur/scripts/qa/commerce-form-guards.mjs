@@ -7,7 +7,13 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
-const origin = 'http://127.0.0.1:34172';
+function localPort(raw,fallback){
+  const port=Number(raw??fallback);
+  assert.ok(Number.isInteger(port)&&port>1023&&port<=65535,'Invalid test-only loopback port');
+  return port;
+}
+const fixturePort=localPort(process.env.COVIE_QA_COMMERCE_FIXTURE_PORT,34171);
+const origin='http://127.0.0.1:'+localPort(process.env.COVIE_QA_COMMERCE_WEB_PORT,34172);
 const fixtureId = 'commerce-edges-synthetic';
 const seller = { id:'shop-a', name:'Fixture shop', slug:'shop-a', currentUserRole:'OWNER', status:'ACTIVE' };
 const user = { id:'00000000-0000-4000-8000-000000000001', displayName:'Fixture User', roles:['BUYER'], globalRoles:['BUYER'] };
@@ -26,7 +32,7 @@ if (process.argv.includes('--fixture')) {
     const body=data[new URL(req.url,origin).pathname] ?? [];
     res.writeHead(req.method==='GET'?200:405,{'Content-Type':'application/json'});
     res.end(JSON.stringify(req.method==='GET'?body:{}));
-  }).listen(34171,'127.0.0.1',()=>console.log('Read-only synthetic fixture ready on 34171'));
+  }).listen(fixturePort,'127.0.0.1',()=>console.log('Read-only synthetic fixture ready on '+fixturePort));
 } else {
   assert.deepEqual(await (await fetch(origin+'/api/v1/qa-commerce-fixture')).json(),{fixtureId});
   const { chromium,expect }=createRequire(new URL('../../../web/package.json',import.meta.url))('@playwright/test');
@@ -145,17 +151,20 @@ if (process.argv.includes('--fixture')) {
       const need='00000000-0000-4000-8000-000000000031',offer='00000000-0000-4000-8000-000000000032';
       await page.route('**/api/v1/me/need-requests/'+need,route=>route.fulfill({json:{id:need,type:'PRODUCT',requestedQuantity:3}}));
       await page.route('**/api/v1/me/need-requests/'+need+'/responses',route=>route.fulfill({json:[{id:'response-a',merchantId:'shop-a',merchantName:'Quoted seller',merchantLocationId:'loc-1',merchantLocationName:'Branch',version:1,items:[{id:offer,locationVariantId:'quote-variant',catalogItemId:'item-a',catalogItemName:'Quoted rice',currentPrice:{amount:7000,currency:'VND'},available:true,actionable:true}]}]}));
-      let body;
-      await page.route('**/api/v1/checkouts/preview',route=>{body=route.request().postDataJSON();return route.fulfill({json:{checkoutToken:'need-quote',expiresAt:new Date(Date.now()+60000).toISOString(),currency:'VND',subtotal:21000,knownTotal:21000,total:21000,shippingFee:0,fulfillmentMethod:body.fulfillmentMethod}})});
+      let body,previews=0;
+      await page.route('**/api/v1/checkouts/preview',route=>{body=route.request().postDataJSON();previews++;return route.fulfill({json:{checkoutToken:'need-quote-'+previews,expiresAt:new Date(Date.now()+60000).toISOString(),currency:'VND',subtotal:21000,knownTotal:21000,total:21000,shippingFee:0,fulfillmentMethod:body.fulfillmentMethod}})});
       await page.goto(origin+'/checkout?needRequestId='+need+'&needResponseItemId='+offer,{waitUntil:'domcontentloaded',timeout:120000});
       await expect(page.getByText('Quoted rice',{exact:true})).toBeVisible({timeout:120000});
       await expect(page.getByTestId('checkout-commit-btn')).toBeEnabled();
       assert.deepEqual(body.source,{type:'NEED_REQUEST',needRequestId:need,needResponseItemId:offer});
       assert.deepEqual(body.items,[{locationVariantId:'quote-variant',quantity:3}]);
-      let commit;
-      await page.route('**/api/v1/checkouts/commit',route=>{commit=route.request().postDataJSON();return route.fulfill({status:422,json:{message:'Synthetic stop'}})});
+      const commits=[];
+      await page.route('**/api/v1/checkouts/commit',route=>{commits.push(route.request().postDataJSON());return route.fulfill({status:409,json:{error:{code:'CHECKOUT_CHANGED',message:'Synthetic changed price'}}})});
       await page.getByTestId('checkout-commit-btn').click();
-      await expect.poll(()=>commit?.checkoutToken).toBe('need-quote');
+      await expect.poll(()=>commits[0]?.checkoutToken).toBe('need-quote-1');
+      await expect.poll(()=>previews).toBeGreaterThan(1);
+      await expect(page.getByTestId('checkout-commit-btn')).toBeEnabled();
+      assert.equal(commits.length,1,'a new quote must be reviewed and deliberately resubmitted');
     });
     await run('Responsive layout and no false order success',async(page,expect)=>{
       await page.route('**/api/v1/checkouts/preview',route=>route.fulfill({json:{checkoutToken:'layout-quote',expiresAt:new Date(Date.now()+60000).toISOString(),currency:'VND',subtotal:20000,knownTotal:20000,fulfillmentMethod:'SELLER_DELIVERY'}}));
@@ -169,6 +178,20 @@ if (process.argv.includes('--fixture')) {
           await page.getByRole('link',{name:'Mua hàng (1)'}).click();
           await expect(page.getByTestId('checkout-commit-btn')).toBeEnabled({timeout:120000});
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'checkout overflows '+w+' '+scheme);
+          if(w<1024){
+            const position=await page.getByTestId('checkout-commit-btn').evaluate(button=>{
+              const aside=button.closest('aside');
+              const lastGroup=Array.from(document.querySelectorAll('[data-checkout-group]')).at(-1);
+              return {position:getComputedStyle(aside).position,afterGroups:aside.getBoundingClientRect().top>=lastGroup.getBoundingClientRect().bottom-1};
+            });
+            assert.equal(position.position,'static','summary must not obscure the form on '+w);
+            assert.equal(position.afterGroups,true,'summary follows the final shop on '+w);
+            const control=page.locator('[data-checkout-group] textarea').first();
+            await control.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+            assert.ok(await control.evaluate(el=>{
+              const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+            }),'shop note remains touchable at '+w+' '+scheme);
+          }
           await expect(page.getByText('1 đơn còn phí cần thỏa thuận.',{exact:false})).toBeVisible();
         }
       }

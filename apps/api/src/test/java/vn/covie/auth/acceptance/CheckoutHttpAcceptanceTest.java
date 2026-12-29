@@ -785,6 +785,20 @@ class CheckoutHttpAcceptanceTest extends AuthAcceptanceSupport {
         mvc.perform(post("/api/v1/checkouts/commit").header("Authorization",bearer).header("Idempotency-Key",key).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated()).andExpect(content().json(created));
         assertThat(jdbc.queryForObject("select count(*) from orders where buyer_user_id=? and source_type='NEED_REQUEST' and source_need_request_id=? and source_need_response_item_id=? and total_amount=20000",Integer.class,buyer.getId(),need,item)).isEqualTo(1);
+        // A new quote is not authority to silently buy later terms. Neither change may create a second order.
+        var futureQuote=mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer).contentType(MediaType.APPLICATION_JSON).content(req.toString()))
+                .andExpect(status().isOk()).andReturn();
+        String futureToken=mapper.readTree(futureQuote.getResponse().getContentAsString()).path("checkoutToken").asText();
+        jdbc.update("update location_variants set price=15000,version=version+1 where id=?",offer);
+        mvc.perform(post("/api/v1/checkouts/commit").header("Authorization",bearer).header("Idempotency-Key",UUID.randomUUID().toString()).contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(java.util.Map.of("checkoutToken",futureToken)))).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("CHECKOUT_CHANGED"));
+        var changed=mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer).contentType(MediaType.APPLICATION_JSON).content(req.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(30000)).andReturn();
+        jdbc.update("update need_responses set response_status='WITHDRAWN',version=version+1 where id=?",response);
+        String updated=mapper.readTree(changed.getResponse().getContentAsString()).path("checkoutToken").asText();
+        mvc.perform(post("/api/v1/checkouts/commit").header("Authorization",bearer).header("Idempotency-Key",UUID.randomUUID().toString()).contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(java.util.Map.of("checkoutToken",updated)))).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("CHECKOUT_CHANGED"));
+        assertThat(jdbc.queryForObject("select count(*) from orders where buyer_user_id=?",Integer.class,buyer.getId())).isEqualTo(1);
     }
 
     @Test

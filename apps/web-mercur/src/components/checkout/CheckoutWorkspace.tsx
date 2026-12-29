@@ -207,7 +207,13 @@ function CheckoutWorkspaceInner(){
         const result=await clientApi<{id?:string;orderId?:string;order?:{id?:string}}>('/checkouts/commit',{method:'POST',headers:{'Idempotency-Key':'checkout-'+quote.checkoutToken.slice(0,48)},body:{checkoutToken:quote.checkoutToken,buyerNote:groups[0].buyerNote||undefined,appointmentStart:slots.need?.start||undefined}});
         const id=result.data?.id||result.data?.orderId||result.data?.order?.id;
         if(result.ok&&id){await navigateReceipt({orders:[{id}]});return;}
-        if(!handleFailure(result))setCommitError(result.error||'Không thể xác nhận kết quả của yêu cầu. Kiểm tra đơn hàng trước khi thử lại.');
+        const code=(result.data as {error?:{code?:string}}|null)?.error?.code;
+      if(result.status===409&&(code==='CHECKOUT_CHANGED'||code==='CHECKOUT_SESSION_EXPIRED')){
+        // The previous request was definitively rejected: show fresh source/terms and require another deliberate click.
+        setCommitError('Báo giá trước không còn hiệu lực. Hãy kiểm tra giá và điều kiện mới trước khi xác nhận lại.');
+        setNeedData(undefined);resetQuotes();reloadNeed(n=>n+1);return;
+      }
+      if(!handleFailure(result))setCommitError(result.error||'Không thể xác nhận kết quả của yêu cầu. Kiểm tra đơn hàng trước khi thử lại.');
         return;
       }
       const key=crypto.randomUUID();

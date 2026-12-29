@@ -33,7 +33,7 @@
 .amountRow > * { min-width:0; overflow-wrap:anywhere; }
 .amountRow > :last-child { font-weight:600; color:var(--covie-ink-primary); text-align:right;font-variant-numeric:tabular-nums; }
 .totalRow { border-top:1px solid var(--covie-border-subtle); padding-top:.65rem; font-weight:700;color:var(--covie-ink-primary); }
-.totalRow > :last-child { font-size:1.1rem;color:var(--covie-accent-primary); }
+.totalRow > :last-child { flex:0 0 auto; white-space:nowrap; font-size:1.1rem;color:var(--covie-accent-primary); }
 .notice { border:1px solid var(--covie-border-subtle); border-radius:.7rem;padding:.7rem .85rem; background:var(--covie-status-pending-bg);color:var(--covie-status-pending-ink);font-size:.83rem;overflow-wrap:anywhere; }
 .alert { border:1px solid var(--covie-border-subtle); border-radius:.7rem;padding:.7rem .85rem;background:var(--covie-status-danger-bg);color:var(--covie-status-danger-ink);font-size:.83rem;overflow-wrap:anywhere; }
 .link { color:var(--covie-accent-primary); font-size:.875rem;font-weight:650;text-decoration:underline;text-underline-offset:.18em; }
@@ -45,10 +45,11 @@
 .secondary:hover { background:var(--covie-bg-subtle); }
 .shell :is(input,button,a,select,textarea,summary):focus-visible { outline:2px solid var(--covie-focus-ring);outline-offset:3px; }
 .note { width:100%;border:1px solid var(--covie-border-control);background:var(--covie-bg-surface);color:var(--covie-ink-primary);border-radius:.7rem;padding:.6rem;font-size:.875rem;resize:vertical;min-height:3rem; }
-.summary { position:relative; }
+/* Below desktop, the full breakdown belongs after the form, never over it. */
+.summary { position:static; }
 .receipt { max-width:49rem;margin-inline:auto;display:grid;gap:1rem; }
 @media (min-width:1024px) { .layout {grid-template-columns:minmax(0,1fr) minmax(320px,35%);gap:1.75rem;} .summary {position:sticky;top:8.5rem;} }
-@media (max-width:1023px) { .summary {position:sticky;bottom:0;z-index:15;box-shadow:0 -4px 20px rgb(0 0 0 / 10%);border-radius:1rem 1rem 0 0;} }
-@media (max-width:430px) { .line {gap:.45rem;} .lineCore {gap:.45rem;} .lineEnd {gap:.2rem;} .qty {gap:.18rem;} .control {width:2rem;height:2rem;} .amountRow {gap:.45rem;} .panel {padding:.8rem;} }
+@media (max-width:1023px) { .control { width:2.75rem; height:2.75rem; } .checkLabel { min-height:2.75rem; } }
+@media (max-width:430px) { .line {gap:.45rem;} .lineCore {gap:.45rem;} .lineEnd {gap:.2rem;} .qty {gap:.18rem;} .amountRow {gap:.45rem;} .panel {padding:.8rem;} }
 :global(.dark) .primary:not(:disabled) {color:var(--covie-bg-page);}
 :global(.dark) .primary:hover:not(:disabled) {background:var(--covie-focus-ring);}
