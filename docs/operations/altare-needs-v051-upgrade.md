@@ -192,8 +192,8 @@ replacement or an automatic artifact promoter:
   archives and the fail-closed recovery classifier. `NeedV051OfflineMigrationTest`
   rehearses the migrator via pg_dump/pg_restore on isolated PostgreSQL18/PostGIS
   fixtures, not on actual customer data. The normal installation guard and its
-  tests are unchanged. A production-approved promotion/rollback controller is
-  still required, as described above.
+  tests are unchanged. The separate staged controller described below was added
+  and locally tested; no production invocation or authorization is implied.
 
 Example **read-only** preflight (values must come from independently verified
 CI evidence; never derive the expected values from the same untrusted bundle):
@@ -303,3 +303,209 @@ COVIE_V051_OPERATOR_CONFIRM=V051-OFFLINE-MAINTENANCE \
    recovery if all writes were fenced and the snapshot remains current. After any
    mutation/traffic since the snapshot no full restore or unrestricted V050; shut
    affected paths as necessary and forward-fix.
+
+
+## Staged maintenance controller (implemented, not invoked on Altare)
+
+`infra/scripts/altare-v051-maintenance.py` is the separate manual V051 controller.
+It does **not** modify or call the normal migration guard to force a release. It
+is a Linux/Altare-root-only executable, pinned to `/opt/covie` and the one exact
+migration. Dry run is inert; this wrapper has passed isolated tests but has not
+been executed against the live supervisor or database. Obtain separate owner
+consent covering the exact commit, maintenance downtime, private backup,
+disposable clone and cleanup, and optional flag enable **only after verified OFF
+smoke**. Do not grant broader DB privileges, purchase storage, send data off-host
+or create a production need/order to prove rollout.
+
+### Prepare immutable evidence before the main push
+
+Use root-owned mode 0700 directory
+`/opt/covie/maintenance-v051/<exact-40-character-candidate-sha>/`, beneath a
+root-owned 0700 `maintenance-v051` parent. Place the independently reviewed
+controller and neighboring `altare-v051-preflight.py` there. These are manual
+tools, not a replacement for host `release.sh`, `update.py`, monitoring, or
+the disk guard. Every plan and evidence file below is mode 0600; pass the
+SHA-256 computed and explicitly approved for the exact file, not a convenient
+placeholder. The scripts cannot themselves manufacture owner consent.
+
+`hold.json` contains exactly:
+
+- `expires_epoch` (actual approved window end, UTC seconds); `prior_revision`
+  and `candidate_revision` (distinct full Git SHAs). Before publishing to main,
+  prior must equal both active-demo and current main.
+- `prior_api_sha256`, `prior_web_tree_sha256` (controller `tree_hash` of current
+  web-v2, ignoring only .next/cache; verify prior pair against the reviewed CI
+  release).
+- `launcher_sha256`, `supervisor_sha256`, `space_helper_sha256`,
+  `ctl_sha256`, `updater_sha256`, `release_guard_sha256` of exact existing
+  root-owned controls. Review changes; don't just re-attest modified files.
+
+Read-only historical observation: 29 December 2026, the authenticated Altare
+CoVie overview on Dallas03 reported actual node-fed disk usage **4.55 GiB of
+15.00 GiB** (not the resource-allocation bar, not host df). The rounded
+conservative observation implies at least 10.44 GiB headroom at that instant.
+This is NOT a fresh sample for any future window. The app DB is PostgreSQL18,
+UTF8/libc C.UTF-8, with 26.4 MB measured earlier, existing postgres OS user can
+traverse /opt/covie, and the app role cannot create databases. The controller
+requires actual current provider quota sample using existing owner-controlled
+`/opt/covie/altare-quota.json` and the original disk helper: round used up,
+limit down, record the **actual** provider observation time. Keep file mode 0600;
+never restamp the old value or derive quota from physical space. No change to
+global `require-app-quota`. It checks at each critical transition, and requires
+the sample at most 120 seconds old immediately before live DDL. Re-observe
+provider usage during the maintenance window if needed; inability to do so
+means abort/hold rather than waive quota. Initial minimum 1.5 GiB before
+publication; exact activation floor plus database scratch reserve at upgrade.
+
+```sh
+python3 -B "$MAINT/altare-v051-maintenance.py" dry-run
+# After exact owner approval of maintenance scope, while prior main remains active:
+python3 -B "$MAINT/altare-v051-maintenance.py" hold --candidate "$CANDIDATE_SHA" \
+  --approved-hold-sha256 "$APPROVED_HOLD_FILE_SHA"
+```
+
+Verify private journal phase `paused` and fresh paused updater heartbeat.
+Only after that may the approved exact reviewed candidate be pushed to main.
+The running application continues while CI/package complete. The hold refuses
+existing marker ownership and no automatic marker takeover is permitted.
+If interrupted, preserve journal and marker; never clear another pause or
+restart a partially verified stage. No automatic retry after any intent.
+
+### Exact candidate CI and offline transition
+
+Stage the untouched three CI release assets in root-only `bundle/`, with mode
+0600 files `api.jar`, `web.tgz`, `SHA256SUMS`. Retain separate provider artifact
+digest evidence. `ci-evidence.json` attestation contains full
+`candidate_revision`, `ci_conclusion`, `codeql_conclusion`, `bundle_conclusion`
+(all three actual "success"), `candidate_api_sha256`, `candidate_web_sha256`,
+and reviewed run identifiers. The controller also independently verifies current
+main, successful push CI, GitHub Actions publisher/tag and exact three asset
+digests before stopping anything.
+
+`clone-procedure-review.json` records actual reviewed host/disposable evidence:
+`pg_major=18`, `private_loopback_port=55351`,
+`source_db_role_unchanged=true`, `disposable_host_style_rehearsal_passed=true`,
+`disposable_v051_migrator_rehearsal_passed=true`,
+`no_production_service_credentials_in_clone=true`. These are review
+attestations, not fabricated proof. Review extension/locale availability,
+port freedom, OS permissions and separate clone auth; the controller rechecks
+these and actually restores/migrates the exact quiesced dump before touching V051.
+
+`upgrade.json` contains exactly `expires_epoch`, `hold_sha256`,
+`candidate_api_sha256`, `candidate_web_sha256`, `ci_provenance_sha256`,
+`reviewed_clone_procedure_sha256`, `dispose_rehearsal_clone=true` (explicit
+authorization to remove **only the exact owned stopped disposable clone**
+after successful rehearsal; failed/uncertain clone remains stopped and private
+for review). Backup/metadata/checksum remain private on host through the agreed
+retention window. No external export or incidental app-data cleanup.
+
+```sh
+python3 -B "$MAINT/altare-v051-maintenance.py" upgrade --candidate "$CANDIDATE_SHA" \
+  --approved-hold-sha256 "$APPROVED_HOLD_FILE_SHA" \
+  --approved-stage-sha256 "$APPROVED_UPGRADE_FILE_SHA"
+```
+
+The controller captures only existing private DB process environment keys
+in memory, never prints/writes credentials; stops updater, takes update then
+release lock, stages app pair, stops API/web (this is the buyer/seller downtime),
+requires zero other client sessions, takes exact offline custom dump plus
+standard checksum/meta, restores private new PostgreSQL18 cluster, applies V051
+to clone and checks both digests. After successful clone disposal and rechecking
+source, artifact main, approvals, quota, controls and writers, it journals the
+irreversible intent and invokes only the candidate Flyway-only migrator.
+It checks history/business preserved, stages previous app pair under standard
+release directory, journals promotion prior to renames, verifies candidate
+bytes and marks exposure **before** starting API/web. No fake promise of
+pre-exposure HTTP health. If healthy, it records new active-demo, restarts
+updater **still paused**, and waits for fresh paused heartbeat.
+
+Any failure before live DDL invocation attempts recovery of exact prior
+unmodified API/web and original updater still paused (do not let a published
+V051 main hit ordinary guard). Any failure after recorded DDL intent, even if
+ambiguous transaction outcome, leaves deliberate hold and never auto-starts
+V050 or restores a dump. If app is already verified serving and updater restart
+fails, keep the verified candidate and hold for updater recovery. SIGTERM/SIGHUP
+attempt same recovery, but a kill/power failure may leave an intent; reconcile
+actual DB/history, processes, candidate pair and private backup manually.
+Application promotion is not crash-atomic across all renames; the journal
+prevents retrying an incomplete switch as if clean.
+
+### OFF smoke, approved opt-in, finalize
+
+With phase `awaiting-capability-proof`, verify authenticated buyer
+`GET /api/v1/me/need-requests/composer-capabilities` actually returns
+`enhancedWritesEnabled:false`, new basic composer and access boundaries remain
+correct. Only read-only authenticated checks and UI inspection here; mutation
+tests belong on disposable clones. Keep normalized redacted evidence (no
+tokens, identity data or records) containing:
+
+- `candidate_revision`, `method:"GET"`,
+  `path:"/api/v1/me/need-requests/composer-capabilities"`, `status:200`;
+- `composer_capabilities_enabled:false` (or true for later verified ON);
+- `authenticated_basic_composer_verified:true`,
+  `read_authorization_checked:true`, `no_business_mutations:true`.
+
+Optional enable: save the verified OFF evidence at
+`capability-off-evidence.json`; exact `enable.json` has
+`expires_epoch`, `hold_sha256`, `upgrade_sha256`, `off_evidence_sha256`,
+`enable_enhanced_writes:true`. This step must have explicit owner approval
+conditional on verified OFF state. The current launcher was observed root
+0700, exact LF, one unindented final exec java -jar and no flag. The controller
+requires that exact approved hash/placement, preserves original bytes as a
+root-only 0600 launcher backup (contains secret config; never export), then
+atomically inserts the one `export COVIE_NEED_COMPOSER_WRITES_ENABLED=true`
+line and validates shell syntax. It restarts **only API**, verifies same
+V051 artifact, actual runtime flag and fresh monitor, and waits for an
+authenticated read-only ON capability proof. On failure, restore original
+launcher bytes and restart the same V051-aware binary. No old binary, row
+deletion or DB restore. If proof cannot be supplied or enable was interrupted,
+run the scoped `disable` command under the same approved enable plan while
+updater remains paused; it checks original and enabled hashes and refuses
+unrelated modifications. Failed rollback remains an explicit hold.
+
+```sh
+python3 -B "$MAINT/altare-v051-maintenance.py" enable --candidate "$CANDIDATE_SHA" \
+  --approved-hold-sha256 "$APPROVED_HOLD_FILE_SHA" \
+  --approved-stage-sha256 "$APPROVED_ENABLE_FILE_SHA"
+# If the ON proof fails or operation interrupted:
+python3 -B "$MAINT/altare-v051-maintenance.py" disable --candidate "$CANDIDATE_SHA" \
+  --approved-hold-sha256 "$APPROVED_HOLD_FILE_SHA" \
+  --approved-stage-sha256 "$APPROVED_ENABLE_FILE_SHA"
+```
+
+Final evidence file `capability-evidence.json` records actual authenticated GET
+matching expected gate, with the normalized fields above. `finalize.json`
+contains exactly `expires_epoch`, `hold_sha256`, `upgrade_sha256`,
+`capability_evidence_sha256`, `expected_enhanced_writes_enabled` (boolean).
+
+```sh
+python3 -B "$MAINT/altare-v051-maintenance.py" finalize --candidate "$CANDIDATE_SHA" \
+  --approved-hold-sha256 "$APPROVED_HOLD_FILE_SHA" \
+  --approved-stage-sha256 "$APPROVED_FINALIZE_FILE_SHA"
+```
+
+It refuses wrong capability, current main/active SHA, API artifact/control/launcher
+hash, stale health, pending retention or another pause marker. On failed ON
+proof prior to unpause, it attempts scoped flag rollback. On success it removes
+only its own marker and verifies a **new** updater current-candidate heartbeat
+and all eight services healthy. No mutation of other flags or release policy.
+
+### Reproducible isolated testing
+
+- `python3 -B infra/scripts/tests/test_altare_v051_preflight.py` (archive tests).
+- `python3 -B infra/scripts/tests/test_altare_v051_maintenance.py` (fault matrix,
+  actual parser/session/flag guards, durable journal test on Linux). No live
+  execution. Test failures before vs after DDL, mismatched invariants/flag,
+  interruptions, explicit enable rollback, no retry or V050 after exposure.
+- `docker run --rm --network none --user 0:0 -e COVIE_V051_FIXTURE_ONLY=YES -v "$PWD/infra/scripts/tests/altare-v051-clone-fixture.sh:/fixture.sh:ro" --entrypoint /bin/bash postgis/postgis:18-3.6 /fixture.sh`
+  (only disposable fixture container, two loopback clusters, private SCRAM,
+  C.UTF-8, PostGIS, actual pg_dump/checksum/list/restore/data comparison,
+  clone stop; no source impact).
+- `./mvnw -q -Dtest=NeedV051OfflineMigrationTest test` from apps/api
+  (both canonical/Social V050 fixtures restored, exact one V051, history and
+  selected business row digests unchanged, source untouched, canonical resource
+  hash, rejects CRLF, unknown state, other client and repeat/post-exposure apply).
+
+These isolated tests do not certify the exact eventual CI candidate package,
+actual provider quota at deployment time, or real host migration until the
+approved guarded procedure passes. Do not claim live completion on test success alone.
