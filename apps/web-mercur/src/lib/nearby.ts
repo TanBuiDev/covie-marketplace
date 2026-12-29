@@ -4,6 +4,7 @@ export type Hit = Point & {
   kind: 'SHOP' | 'SERVICE' | 'PRODUCT';
   name: string;
   price?: number;
+  inStock?: boolean | null;
   imageId?: string;
   merchantId: string;
   merchant: string;
@@ -16,6 +17,10 @@ export type Hit = Point & {
   suggestion: boolean;
 };
 export const labels = { SHOP: 'Cửa hàng', SERVICE: 'Dịch vụ', PRODUCT: 'Sản phẩm' };
+export function hitAvailabilityLabel(h: Pick<Hit, 'kind' | 'inStock'>): string | null {
+  if (h.inStock !== false || h.kind === 'SHOP') return null;
+  return h.kind === 'SERVICE' ? 'Tạm ngưng nhận dịch vụ' : 'Tạm hết hàng';
+}
 export function hitUrl(h: Hit) {
   return h.kind === 'SHOP' ? '/sellers/' + h.merchantId : '/products/' + h.id + '?location=' + h.branchId;
 }

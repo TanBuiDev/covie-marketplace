@@ -67,13 +67,13 @@ export function EnterpriseProductCard({
   // Do not turn listingKind into an unsupported certification claim.
   const badgeLabel = isResale ? 'Thanh lý' : isService ? 'Dịch vụ' : null;
   const inStock = item.inStock;
-  const promotion = useCatalogPromotion(!isService && inStock === true && item.locationId && item.variantId ? item.promotion : null, item.priceFrom);
+  const promotion = useCatalogPromotion(!isService && inStock !== false && item.locationId && item.variantId ? item.promotion : null, item.priceFrom);
   const isPromotional = promotion !== null;
   const productHref = catalogProductHref(item.id, item.locationId, item.variantId);
   // Exact location+variant is bound to a sale card. Navigate instead of adding
   // an arbitrary cheaper base-price variant; PDP checks availability again.
   const openDetail = isPromotional || isService || inStock === undefined;
-  const detailLabel = isService ? 'Chọn gói' : 'Xem sản phẩm';
+  const detailLabel = isService ? (inStock === false ? 'Xem dịch vụ' : 'Chọn gói') : 'Xem sản phẩm';
   const badgeClass = isService
     ? 'bg-white/95 text-[#065F46] border border-[#DEDAD1]/80'
     : isResale
@@ -182,7 +182,7 @@ export function EnterpriseProductCard({
           </h3>
 
           <p className="mt-1 line-clamp-1 text-[13px] leading-5 text-[#555C54]">
-            {fulfillmentLine}
+            {isService && inStock === false ? 'Tạm ngưng nhận dịch vụ' : fulfillmentLine}
           </p>
 
         </div>

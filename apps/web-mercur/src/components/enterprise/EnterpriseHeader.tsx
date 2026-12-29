@@ -39,7 +39,7 @@ import {
   resolveCategoryVisual
 } from '@/lib/covie-api';
 import { COVIE_DISCOVERY_AREA_PRESETS, PUBLIC_BROWSE_RADIUS_METERS, NEARBY_RADIUS_METERS, isPublicBrowseScope } from '@/lib/covie-areas';
-import { hitUrl, labels, searchHistory, type Hit } from '@/lib/nearby';
+import { hitAvailabilityLabel, hitUrl, labels, searchHistory, type Hit } from '@/lib/nearby';
 
 import { AccessibleDialog } from './AccessibleDialog';
 import { useStorefront } from './StorefrontContext';
@@ -772,8 +772,8 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
                                   {formatDistance(item.meters) ? ` · ${formatDistance(item.meters)}` : ''}
                                 </p>
                               </div>
-                              <span className="shrink-0 text-[13px] font-bold tabular-nums text-[#252824]">
-                                {item.price != null ? formatVnd(item.price) : labels[item.kind]}
+                              <span className="max-w-[116px] shrink-0 text-right text-[13px] font-bold tabular-nums text-[#252824]">
+                                {hitAvailabilityLabel(item) ?? (item.price != null ? formatVnd(item.price) : labels[item.kind])}
                               </span>
                             </Link>
                           </li>

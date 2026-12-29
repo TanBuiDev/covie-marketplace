@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { Button } from '@/components/atoms/Button/Button';
 import { clientApi, formatVnd } from '@/lib/covie-api';
 import { COVIE_DISCOVERY_AREA_PRESETS, ALL_PUBLIC_COVIE_AREA, PUBLIC_BROWSE_RADIUS_METERS, NEARBY_RADIUS_METERS, isPublicBrowseScope } from '@/lib/covie-areas';
-import { hitUrl, labels, searchHistory, type Hit, type Point } from '@/lib/nearby';
+import { hitAvailabilityLabel, hitUrl, labels, searchHistory, type Hit, type Point } from '@/lib/nearby';
 
 import { useStorefront } from './StorefrontContext';
 
@@ -518,7 +518,7 @@ export function Nearby({ initial, locate }: { initial: string; locate: boolean }
                       >
                         {h.name}
                       </Link>
-                      {h.price != null && <p className="font-bold text-emerald-800">{formatVnd(h.price)}</p>}
+                      {hitAvailabilityLabel(h) ? <p className="text-sm font-semibold text-[#942F28]">{hitAvailabilityLabel(h)}</p> : h.price != null && <p className="font-bold text-emerald-800">{formatVnd(h.price)}</p>}
                       <p className="mt-1 break-words text-xs leading-5 text-stone-600">
                         {h.branch} · {h.address}
                       </p>

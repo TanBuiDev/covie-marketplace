@@ -54,3 +54,17 @@ test('payment sandbox and genuine server quote remain explicit',()=>{
   assert.match(checkout,/checkouts\/preview/); assert.match(checkout,/checkouts\/commit/);
   assert.match(checkout,/checkoutToken/);
 });
+
+test('nearby search and map show explicit unavailable states but maintain detail links',()=>{
+ const url=new URL('lib/nearby.ts',src),file=fileURLToPath(url),compiledNearby=new Module(file);
+ compiledNearby._compile(ts.transpileModule(get('lib/nearby.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);
+ const {hitAvailabilityLabel,hitUrl}=compiledNearby.exports;
+ for(const [kind,expected] of [['PRODUCT','Tạm hết hàng'],['SERVICE','Tạm ngưng nhận dịch vụ'],['SHOP',null]]){
+   assert.equal(hitAvailabilityLabel({kind,inStock:false}),expected);
+   assert.equal(hitAvailabilityLabel({kind,inStock:true}),null);
+   assert.equal(hitAvailabilityLabel({kind}),null);
+   const url=hitUrl({kind,id:'p',branchId:'b',merchantId:'m'});
+   assert.equal(url,kind==='SHOP'?'/sellers/m':'/products/p?location=b');
+ }
+ for(const file of ['EnterpriseHeader','Nearby'])assert.match(get('components/enterprise/'+file+'.tsx'),/hitAvailabilityLabel\(/);
+});

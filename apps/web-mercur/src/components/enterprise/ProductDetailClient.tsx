@@ -266,7 +266,7 @@ export function ProductDetailClient({
                     ? isResale
                       ? 'Còn hàng'
                       : 'Sẵn sàng tại chi nhánh'
-                    : 'Tạm hết hàng'}
+                    : isService ? 'Tạm ngưng nhận dịch vụ' : 'Tạm hết hàng'}
                 </span>
               )}
             </div>
@@ -447,7 +447,7 @@ export function ProductDetailClient({
                         ? 'Đã thêm dịch vụ vào giỏ'
                         : 'Đã thêm vào giỏ'
                       : !canBuy
-                        ? 'Tạm hết hàng'
+                        ? isService ? 'Tạm ngưng nhận dịch vụ' : 'Tạm hết hàng'
                         : isService
                           ? 'Thêm dịch vụ vào giỏ'
                           : 'Thêm vào giỏ'}

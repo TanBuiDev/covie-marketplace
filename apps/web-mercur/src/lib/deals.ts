@@ -83,7 +83,7 @@ export function selectPromotedProducts(
         !(Date.parse(deal.startsAt) <= serverTime && serverTime < Date.parse(deal.endsAt))) continue;
     for (const product of productCards ?? []) {
       const quote = product.promotion;
-      if (!quote?.originalPrice || !quote.promotionalPrice || !product.variantId || !product.locationId || product.type !== 'PRODUCT' ||
+      if (product.inStock === false || !quote?.originalPrice || !quote.promotionalPrice || !product.variantId || !product.locationId || product.type !== 'PRODUCT' ||
           !Number.isFinite(Date.parse(quote.evaluatedAt)) ||
           !(Date.parse(quote.startsAt) <= serverTime && serverTime < Date.parse(quote.endsAt)) ||
           quote.originalPrice.currency !== 'VND' || quote.promotionalPrice.currency !== 'VND' ||

@@ -37,6 +37,7 @@ test('accent-insensitive search and real backend prices, deduplicated per produc
 });
 test('never turn conditional, expired, malformed or missing-price campaigns into discount claims',()=>{
  const a =product('a');
+ assert.deepEqual(selectPromotedProducts([offer('SALE',[{...a,inStock:false}])],'ALL','',now),[]);
  const bad=[{...a,promotion:undefined},{...a,type:'SERVICE'},{...a,variantId:''},{...a,locationId:''},{...a,priceFrom:money(99)},
  {...a,promotion:{...a.promotion,promotionalPrice:money(0)}},{...a,promotion:{...a.promotion,promotionalPrice:money(100)}},
  {...a,promotion:{...a.promotion,promotionalPrice:{amount:80,currency:'USD'}}},{...a,promotion:{...a.promotion,endsAt:evaluatedAt}},

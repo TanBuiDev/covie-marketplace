@@ -37,6 +37,7 @@ function fixture(path){
  if(path.endsWith('/slots'))return {configured:false,minutes:30,capacity:1,slots:[]};
  if(path==='/api/v1/auth/csrf')return {token:'synthetic-only'};
  if(path==='/api/v1/me')return {id:'qa-buyer',displayName:'QA Buyer',roles:['BUYER']};
+ if(path==='/api/v1/chat/rooms')return [];
  if(path.includes('location-areas')||path.endsWith('/categories')||path.endsWith('/categories/tree')||path.includes('/me/')||path.includes('/favorites'))return [];
  return {};
 }
@@ -106,6 +107,33 @@ if(process.argv.includes('--fixture')){
   await expect(page.getByTestId('catalog-reference-reviews')).toHaveCount(0);
   await open('promo-1');await expect(page.getByTestId('pdp-promo-price')).toContainText('45.000');
   await expect(page.getByTestId('pdp-add-to-cart')).toBeEnabled();
+  // Checkout must use the server's response, not a display-only product total.
+  const quotes=[];
+  await page.route('**/api/v1/me/carts',r=>r.fulfill({json:[{id:'qa-cart',version:1,cartType:'PRODUCT',merchantName:'QA Shop',items:[{id:'qa-line',locationVariantId:former+'-offer',itemName:live.name,quantity:2,priceSnapshot:17000}]}]}));
+  await page.route('**/api/v1/me/addresses',r=>r.fulfill({json:[{id:'qa-address',label:'QA address',addressText:'Synthetic only'}]}));
+  await page.route('**/api/v1/checkouts/preview',r=>{
+   assert.equal(r.request().method(),'POST');quotes.push(r.request().postDataJSON());
+   return r.fulfill({json:{checkoutToken:'synthetic-quote',subtotal:34000,shippingFee:12000,total:46000}});
+  });
+  await go('/checkout');await expect(page.getByTestId('checkout-preview-btn')).toBeEnabled({timeout:30000});
+  await expect(page.getByTestId('checkout-commit-btn')).toBeDisabled();
+  await page.getByTestId('checkout-preview-btn').click();await expect.poll(()=>quotes.length).toBe(1);
+  assert.deepEqual(quotes[0].source,{type:'CART',cartId:'qa-cart'});
+  await expect(page.getByTestId('checkout-preview-summary')).toContainText('46.000');
+  await expect(page.getByTestId('checkout-commit-btn')).toBeEnabled();
+  await page.getByRole('radio',{name:'Chuyển khoản thỏa thuận'}).click();
+  await expect(page.getByTestId('checkout-commit-btn')).toBeDisabled();
+  await expect(page.getByTestId('checkout-preview-summary')).toHaveCount(0);
+  // The production DealService feed has no inStock field; its location-bound quote
+  // is already availability-checked. It must still show all three sale cards.
+  const saleRows=rows.slice(-3).map(({inStock,merchant,...item})=>({...item,variantName:item.variants[0].name}));
+  await page.route('**/api/v1/catalog/deals',r=>r.fulfill({json:{enabled:true,serverNow:new Date(now).toISOString(),offers:[{
+   deal:{id:'qa-deal',kind:'SALE',state:'ACTIVE',merchantId:merchant.id,merchantName:merchant.name,code:'QA-ONLY',title:'QA sale',discountType:'PERCENT',discountValue:25,minimum:0,minQuantity:1,startsAt:new Date(now-60000).toISOString(),endsAt:new Date(now+3600000).toISOString(),itemIds:saleRows.map(x=>x.id)},
+   products:Object.fromEntries(saleRows.map(x=>[x.id,x.name])),productCards:saleRows
+  }]}}));
+  await go('/deals');const deals=page.getByTestId('deals-product-grid');
+  await expect(deals.getByTestId('promo-ribbon')).toHaveCount(3,{timeout:30000});
+  await expect(deals.getByTestId('promo-price-info').first()).toContainText('45.000');
   await page.setViewportSize({width:390,height:844});await go('/categories');
   await expect(page.getByTestId('enterprise-product-card')).toHaveCount(rows.length);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
