@@ -23,6 +23,12 @@ public class UserAddressService {
         this.actors = actors; this.addresses = addresses; this.clock = clock;
     }
 
+    /** Optional browser assertion guards in-flight form requests across account switches. */
+    public void assertOwner(UUID expectedOwner) {
+        if (expectedOwner != null && !actors.currentActor().userId().equals(expectedOwner))
+            throw new ApiException(ErrorCode.ACCESS_DENIED, HttpStatus.FORBIDDEN, "Buyer changed.");
+    }
+
     @Transactional(readOnly = true)
     public List<UserAddressEntity> active() { return addresses.findAllByUserIdAndStatusOrderByUpdatedAtDesc(actors.currentActor().userId(), ACTIVE); }
 
@@ -37,17 +43,25 @@ public class UserAddressService {
                 request.pinSource(), request.note(), false, clock.now());
         address = addresses.save(address);
         if (request.defaultAddress() || addresses.countByUserIdAndStatus(userId, ACTIVE) == 1) makeDefault(userId, address);
+        addresses.flush();
         return address;
     }
 
     @Transactional
     public UserAddressEntity update(UUID id, UpdateUserAddressRequest request) {
+        return update(id, request, null);
+    }
+
+    @Transactional
+    public UserAddressEntity update(UUID id, UpdateUserAddressRequest request, Long expectedVersion) {
         UUID userId = actors.currentActor().userId();
         UserAddressEntity address = owned(id, userId);
+        if (expectedVersion != null) vn.covie.shared.concurrency.VersionPrecondition.require(expectedVersion, address.getVersion());
         address.update(request.label().trim(), request.recipientName(), request.phone(), request.addressText().trim(),
                 request.latitude(), request.longitude(), request.pinSource(), request.note(), clock.now());
         if (request.defaultAddress()) makeDefault(userId, address);
         else address.setDefaultAddress(false);
+        addresses.flush();
         return address;
     }
 
