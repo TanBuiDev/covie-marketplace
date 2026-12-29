@@ -152,7 +152,6 @@ class BuyerEngagementIntegrationTest extends PostgresIntegrationTest {
         jdbc.update("update catalog_items set item_type='SERVICE' where id=?", item);
         jdbc.update("update location_variants set inventory_mode=null where merchant_location_id=?", branch);
         jdbc.update("update merchant_locations set service_enabled=true, pickup_enabled=false, seller_delivery_enabled=false where id=?", branch);
-        entityManager.clear();
         String nearby = "/api/v1/catalog/nearby?lat=10.8&lng=106.7&radiusMeters=300";
         http.perform(get("/api/v1/catalog/items/{itemId}", item).param("locationId",branch.toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.type").value("SERVICE"))
@@ -174,6 +173,8 @@ class BuyerEngagementIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].inStock").value(true));
 
         jdbc.update("update merchant_locations set service_enabled=false where id=?", branch);
+        // The test uses one transaction for many HTTP calls; preserve pending authentication/session writes before detaching.
+        entityManager.flush();
         entityManager.clear();
         http.perform(get("/api/v1/catalog/items/{itemId}", item).param("locationId",branch.toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.variants[0].offer.available").value(false));
