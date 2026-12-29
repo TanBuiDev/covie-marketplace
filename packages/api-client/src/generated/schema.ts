@@ -6247,6 +6247,8 @@ export interface components {
             token?: string;
         };
         CursorPageResponseCatalogItemSummaryResponse: {
+            /** Format: date-time */
+            discoveryAsOf?: string;
             hasMore?: boolean;
             items?: components["schemas"]["CatalogItemSummaryResponse"][];
             nextCursor?: string;
@@ -12082,13 +12084,16 @@ export interface operations {
                 openNow?: boolean;
                 minPrice?: number;
                 maxPrice?: number;
-                sort?: string;
+                /** @description DISCOVERY is for numbered, non-search browsing; explicit sorts keep their own order. */
+                sort?: "RELEVANCE" | "DISTANCE" | "PRICE_ASC" | "PRICE_DESC" | "DISCOVERY" | "NEWEST";
                 limit?: number;
                 cursor?: string;
                 canServe?: boolean;
                 shipping?: string;
                 /** @description Optional one-based page number. Cannot be combined with a cursor; out-of-range pages clamp to the last filtered page. */
                 page?: number;
+                /** @description UTC creation cutoff returned by the first numbered DISCOVERY page; current visibility and offers are always enforced. */
+                discoveryAsOf?: string;
             };
             header?: never;
             path?: never;

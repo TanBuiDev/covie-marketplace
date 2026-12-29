@@ -1,1 +1,2 @@
 *.sh text eol=lf
+apps/api/src/main/resources/db/migration/future/V051__need_composer.sql text eol=lf
