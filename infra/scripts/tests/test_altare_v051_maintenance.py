@@ -871,5 +871,110 @@ class StaticRouteCacheTests(unittest.TestCase):
             with self.assertRaises(m.Hold):
                 m.verify_route_cache_archive(path)
 
+class BuiltinNotFoundCacheTests(unittest.TestCase):
+    def fixture(self,tmp):
+        import hashlib,json,shutil
+        root=Path(tmp); app=root/".next/server/app"
+        key=hashlib.sha256(b"/_not-found/page").hexdigest()
+        route={"owner":{"kind":"APP_PAGE","sourceRoute":"/_not-found/page"},
+               "key":"/route-cache/APP_PAGE/"+key+"/$/_not-found","isFallback":False}
+        data={"status":404,"routeCache":route,"headers":{"x-nextjs-prerender":"1"},
+              "prefetchHints":[],"segmentPaths":["/_index","/_tree","/_full","/_not-found/__PAGE__"]}
+        # Fixed shape independently taken from the running b240 predecessor's 404
+        # warmup, without copying any actual HTML/RSC or private application data.
+        names=("_not-found.html","_not-found.rsc","_not-found.meta",
+               "_not-found.segments/_index.segment.rsc","_not-found.segments/_tree.segment.rsc",
+               "_not-found.segments/_full.segment.rsc","_not-found.segments/_not-found/__PAGE__.segment.rsc")
+        for name in names:
+            target=app/name;target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_bytes(json.dumps(data).encode() if name.endswith(".meta") else (name+" STATIC 404").encode())
+        cold=m.tree_hash(root,allow_route_cache=False)
+        cache=root/m.ROUTE_CACHE_PATH/"APP_PAGE"/key/"$";shutil.copytree(app,cache)
+        (cache/"_not-found.meta").write_text(json.dumps({**data,"routeCacheLastModified":1798556812000}),encoding="utf-8")
+        return root,app,cache,cold,data
+
+    def test_exact_static_404_payloads_match_the_cold_immutable_release(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            root,app,cache,cold,data=self.fixture(t)
+            self.assertEqual(cold,m.tree_hash(root))
+            with self.assertRaises(m.Hold):
+                m.tree_hash(root,allow_route_cache=False)
+            for p in (app,cache):
+                (p/"_not-found.html").write_bytes(b"new compiled and matching cached 404")
+            self.assertNotEqual(cold,m.tree_hash(root))
+
+    def test_unexpected_missing_or_ambiguous_404_material_fails(self):
+        import tempfile
+        for case in ("empty-namespace","other-owner","wrong-prefix","extra-html","extra-dir","extra-segment",
+                     "missing-rsc","swapped-segment","changed-html","missing-compiled","oversize","file-as-dir"):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as t:
+                root,app,cache,cold,data=self.fixture(t)
+                seg=cache/"_not-found.segments"
+                if case=="empty-namespace":(cache.parent.parent/"0").mkdir()
+                if case=="other-owner":cache.parent.rename(cache.parent.with_name("a"*64))
+                if case=="wrong-prefix":cache.rename(cache.with_name("unexpected"))
+                if case=="extra-html":(cache/"customer.html").write_bytes(b"x")
+                if case=="extra-dir":(cache/"other").mkdir()
+                if case=="extra-segment":(seg/"extra.segment.rsc").write_bytes(b"extra")
+                if case=="missing-rsc":(cache/"_not-found.rsc").unlink()
+                if case=="swapped-segment":(seg/"_index.segment.rsc").write_bytes((seg/"_tree.segment.rsc").read_bytes())
+                if case=="changed-html":(cache/"_not-found.html").write_bytes(b"unrelated page")
+                if case=="missing-compiled":(app/"_not-found.rsc").unlink()
+                if case=="oversize":
+                    for p in (app,cache):(p/"_not-found.rsc").write_bytes(b"x"*(1024*1024+1))
+                if case=="file-as-dir":
+                    import shutil
+                    shutil.rmtree(seg);seg.write_bytes(b"not a dir")
+                with self.assertRaises((m.Hold,OSError)):
+                    m.tree_hash(root)
+
+    def test_404_metadata_requires_exact_keys_types_owner_status_and_payload(self):
+        import copy,json,tempfile
+        for case in ("extra","missing-hints","wrong-header","wrong-segment","wrong-owner-both","wrong-route-key-both",
+                     "status-200-both","status-float-both","fallback-int-both","missing-ts","ts-bool","ts-negative",
+                     "ts-overflow","ts-inf","duplicate"):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as t:
+                root,app,cache,cold,data=self.fixture(t)
+                obj=copy.deepcopy(data)
+                if case=="wrong-owner-both":obj["routeCache"]["owner"]["sourceRoute"]="/users/page"
+                if case=="wrong-route-key-both":obj["routeCache"]["key"]+="/changed"
+                if case=="status-200-both":obj["status"]=200
+                if case=="status-float-both":obj["status"]=404.0
+                if case=="fallback-int-both":obj["routeCache"]["isFallback"]=0
+                if case.endswith("-both"):(app/"_not-found.meta").write_text(json.dumps(obj))
+                obj["routeCacheLastModified"]=1
+                if case=="extra":obj["arbitrary"]=1
+                if case=="missing-hints":del obj["prefetchHints"]
+                if case=="wrong-header":obj["headers"]["set-cookie"]="invalid"
+                if case=="wrong-segment":obj["segmentPaths"]=[]
+                if case=="missing-ts":del obj["routeCacheLastModified"]
+                if case=="ts-bool":obj["routeCacheLastModified"]=False
+                if case=="ts-negative":obj["routeCacheLastModified"]=-1
+                if case=="ts-overflow":obj["routeCacheLastModified"]=2**53
+                if case=="ts-inf":obj["routeCacheLastModified"]=float("inf")
+                raw=json.dumps(obj)
+                if case=="duplicate":raw=raw[:-1]+',"status":404}'
+                (cache/"_not-found.meta").write_text(raw,encoding="utf-8")
+                with self.assertRaises(m.Hold):m.tree_hash(root)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"),"POSIX mode, link and ancestry checks")
+    def test_404_rejects_untrusted_files_and_ancestors_cached_and_compiled(self):
+        import os,tempfile
+        for case in ("symlink-file","symlink-dir","hardlink","executable","world-writable","writable-compiled-dir"):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as t:
+                root,app,cache,cold,data=self.fixture(t)
+                target=cache/"_not-found.rsc"
+                if case=="symlink-file":
+                    target.unlink();target.symlink_to(app/"_not-found.rsc")
+                if case=="hardlink":
+                    target.unlink();os.link(app/"_not-found.rsc",target)
+                if case=="symlink-dir":
+                    seg=cache/"_not-found.segments";seg.rename(root/"real-segments");seg.symlink_to(root/"real-segments",target_is_directory=True)
+                if case=="executable":target.chmod(0o755)
+                if case=="world-writable":target.chmod(0o666)
+                if case=="writable-compiled-dir":(app/"_not-found.segments").chmod(0o777)
+                with self.assertRaises(m.Hold):m.tree_hash(root)
+
 if __name__=="__main__":
     unittest.main()

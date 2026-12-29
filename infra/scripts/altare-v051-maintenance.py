@@ -217,11 +217,72 @@ def canonical_route_json(value):
     except (ValueError,TypeError):
         raise Hold("Unsupported runtime metadata JSON value.") from None
 
+# A built-in static 404 is the only reviewed APP_PAGE. Next materializes this
+# exact subtree on the first not-found request. Dynamic/other error pages,
+# partial trees and user-controlled cache keys remain ineligible.
+_NOT_FOUND_NS=hashlib.sha256(b"/_not-found/page").hexdigest()
+_NOT_FOUND_FILES={
+    "_not-found.html", "_not-found.meta", "_not-found.rsc",
+    "_not-found.segments/_full.segment.rsc", "_not-found.segments/_index.segment.rsc",
+    "_not-found.segments/_tree.segment.rsc", "_not-found.segments/_not-found/__PAGE__.segment.rsc",
+}
+
+
+def validate_not_found_page_cache(root,category):
+    def exact_children(directory,expected):
+        cache_directory(directory)
+        # Fixed, bounded tree; stop on any unexpected member.
+        seen=set()
+        for item in directory.iterdir():
+            require(item.name in expected,"Unreviewed static 404 cache member.")
+            seen.add(item.name)
+        require(seen==expected,"Incomplete static 404 cache tree.")
+
+    exact_children(category,{_NOT_FOUND_NS})
+    namespace=category/_NOT_FOUND_NS
+    exact_children(namespace,{"$"})
+    cache=namespace/"$"
+    exact_children(cache,{"_not-found.html","_not-found.meta","_not-found.rsc","_not-found.segments"})
+    for prefix,expected in (
+        ("_not-found.segments",{"_full.segment.rsc","_index.segment.rsc","_tree.segment.rsc","_not-found"}),
+        ("_not-found.segments/_not-found",{"__PAGE__.segment.rsc"}),
+    ):
+        exact_children(cache/prefix,expected)
+    app=root/".next/server/app"
+    for parent in (app,app/"_not-found.segments",app/"_not-found.segments/_not-found"):
+        cache_directory(parent)
+    for name in sorted(_NOT_FOUND_FILES):
+        actual=cache/name
+        compiled=app/name
+        is_meta=name=="_not-found.meta"
+        cap=64*1024 if is_meta else 1024*1024
+        cache_file(actual,cap)
+        cache_file(compiled,cap)
+        if not is_meta:
+            require(actual.stat().st_size==compiled.stat().st_size and sha_file(actual)==sha_file(compiled),
+                    "Static 404 payload differs from its exact compiled counterpart.")
+            continue
+        src=route_cache_json(compiled)
+        copy=route_cache_json(actual)
+        route={"owner":{"kind":"APP_PAGE","sourceRoute":"/_not-found/page"},
+               "key":"/route-cache/APP_PAGE/"+_NOT_FOUND_NS+"/$/_not-found","isFallback":False}
+        require(isinstance(src,dict) and set(src)=={"headers","prefetchHints","routeCache","segmentPaths","status"}
+                and type(src["status"]) is int and src["status"]==404
+                and canonical_route_json(src["routeCache"])==canonical_route_json(route)
+                and isinstance(copy,dict) and set(copy)==set(src)|{"routeCacheLastModified"}
+                and type(copy["routeCacheLastModified"]) is int
+                and 0<=copy["routeCacheLastModified"]<=9007199254740991
+                and canonical_route_json({k:v for k,v in copy.items() if k!="routeCacheLastModified"})
+                ==canonical_route_json(src),
+                "Cached 404 metadata differs from immutable compiled page.")
+
+
 def validate_static_route_cache(root,allow_route_cache):
     """Permit only exact copies of reviewed static metadata-route artifacts.
 
     Next 16.4.5 migrates legacy static APP_ROUTE body/meta into route-cache
-    on first access. Body and all metadata except the generated timestamp
+    on first access, as well as the reviewed built-in 404 APP_PAGE. Runtime
+    payloads and all metadata except the generated timestamp
     must match the immutable compiled artifact. Every compiled file stays
     in the web fingerprint; this does NOT permit arbitrary response caches.
     """
@@ -232,6 +293,9 @@ def validate_static_route_cache(root,allow_route_cache):
     for parent in (root/".next",root/".next/server",cache):
         cache_directory(parent)
     for category in cache.iterdir():
+        if category.name=="APP_PAGE":
+            validate_not_found_page_cache(root,category)
+            continue
         require(category.name=="APP_ROUTE","Unreviewed runtime cache category.")
         cache_directory(category)
         for namespace in category.iterdir():
