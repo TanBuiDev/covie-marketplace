@@ -393,6 +393,14 @@ and positive integer `ci_run_id`, `codeql_run_id`, `bundle_run_id` (bundle may h
 the same run ID as CI when called as a reusable workflow). It directly verifies
 each exact run ID, main candidate, conclusion, workflow identity, publisher/tag,
 ancestry, and exact three asset digests before stopping anything.
+The actual GitHub default-setup CodeQL run has display name "Push on main",
+path `dynamic/github-code-scanning/codeql`, event `dynamic`, workflow ID 381278173.
+Display name is not an identity. All four actual Analyze jobs (actions,
+java-kotlin, javascript-typescript, python) must have exact run ID/SHA and be
+completed/success. CI uses `.github/workflows/ci.yml`, event push, workflow ID
+332152809, and the six actual jobs (backend, frontend-and-contract,
+release-security-source, secret-history, altare / build, altare / publish)
+must also match exact run ID/SHA and be completed/success.
 
 `clone-procedure-review.json` records actual reviewed host/disposable evidence:
 `pg_major=18`, `private_loopback_port=55351`,

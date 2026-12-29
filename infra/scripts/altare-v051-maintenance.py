@@ -360,6 +360,45 @@ def verify_ancestry_result(compare,prior,rev):
             and type(compare.get("behind_by")) is int and compare["behind_by"]==0,
             "Candidate is not a descendant of approved active prior.")
 
+CI_WORKFLOW_ID = 332152809
+CODEQL_WORKFLOW_ID = 381278173
+CI_JOB_NAMES = {"backend","frontend-and-contract","release-security-source","secret-history",
+                "altare / build","altare / publish"}
+CODEQL_JOB_NAMES = {"Analyze (javascript-typescript)","Analyze (python)","Analyze (java-kotlin)","Analyze (actions)"}
+
+
+def verify_workflow_identity(run,kind,run_id,rev,ci_run_id):
+    require(type(run_id) is int and run_id>0 and run.get("id")==run_id and
+            run.get("head_sha")==rev and run.get("head_branch")=="main" and
+            run.get("status")=="completed" and run.get("conclusion")=="success",
+            "Exact approved workflow run is not successful.")
+    # The actual default-setup CodeQL display name is "Push on main". A display
+    # name is neither stable nor proof of workflow identity.
+    if kind=="CI" or (kind=="Bundle" and run_id==ci_run_id):
+        require(run.get("path")==".github/workflows/ci.yml" and run.get("event")=="push"
+                and run.get("workflow_id")==CI_WORKFLOW_ID,
+                "Unexpected CI/reusable bundle workflow identity.")
+        return CI_JOB_NAMES
+    if kind=="CodeQL":
+        require(run.get("path")=="dynamic/github-code-scanning/codeql" and run.get("event")=="dynamic"
+                and run.get("workflow_id")==CODEQL_WORKFLOW_ID,
+                "Unexpected CodeQL default-setup workflow identity.")
+        return CODEQL_JOB_NAMES
+    require(kind=="Bundle" and run.get("path")==".github/workflows/altare-demo.yml"
+            and run.get("event")=="workflow_dispatch" and type(run.get("workflow_id")) is int
+            and run["workflow_id"]>0,"Unexpected standalone bundle workflow identity.")
+    return {"build","publish"}
+
+
+def verify_workflow_jobs(response,expected,run_id,rev):
+    jobs=response.get("jobs")
+    require(isinstance(jobs,list) and response.get("total_count")==len(expected) and
+            len(jobs)==len(expected) and {job.get("name") for job in jobs}==expected,
+            "Exact required workflow jobs are absent or ambiguous.")
+    require(all(job.get("run_id")==run_id and job.get("head_sha")==rev and
+                job.get("status")=="completed" and job.get("conclusion")=="success" for job in jobs),
+            "Approved workflow contains incomplete, unsuccessful or different jobs.")
+
 def service_manifest():
     import configparser
     import shlex
@@ -562,22 +601,16 @@ class AltareHost:
         evidence=self.maintenance/"ci-evidence.json"
         verify_evidence(evidence,self.upgrade_plan["ci_provenance_sha256"])
         attestation=json.loads(evidence.read_text())
+        verified={}
         for key,kind in (("ci_run_id","CI"),("codeql_run_id","CodeQL"),("bundle_run_id","Bundle")):
             run_id=attestation.get(key)
             require(type(run_id) is int and run_id>0,"Missing exact verified workflow run ID.")
-            run=fetch("/actions/runs/"+str(run_id))
-            require(run.get("id")==run_id and run.get("head_sha")==rev and run.get("head_branch")=="main"
-                    and run.get("conclusion")=="success","Exact approved workflow run is not successful.")
-            if kind=="CI":
-                require(run.get("name")=="CI" and run.get("event")=="push","Unexpected CI workflow identity.")
-            elif kind=="CodeQL":
-                require(isinstance(run.get("name"),str) and run["name"].lower().startswith("codeql"),
-                        "Unexpected CodeQL workflow identity.")
-            else:
-                # Reusable Altare bundle may be in the successful CI run itself.
-                require(run.get("name")=="Altare demo bundle" or
-                        (run_id==attestation["ci_run_id"] and run.get("name")=="CI"),
-                        "Unexpected bundle workflow identity.")
+            if run_id not in verified:
+                verified[run_id]=(fetch("/actions/runs/"+str(run_id)),
+                    fetch("/actions/runs/"+str(run_id)+"/jobs?per_page=100&filter=latest"))
+            run,jobs=verified[run_id]
+            expected=verify_workflow_identity(run,kind,run_id,rev,attestation["ci_run_id"])
+            verify_workflow_jobs(jobs,expected,run_id,rev)
         release=fetch("/releases/tags/demo-"+rev)
         require(not release["draft"] and release["prerelease"] and release["tag_name"]=="demo-"+rev
                 and release["target_commitish"]==rev and release["author"]["login"]=="github-actions[bot]",

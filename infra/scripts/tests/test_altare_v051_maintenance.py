@@ -491,5 +491,60 @@ class EmergencyTests(unittest.TestCase):
             m.run_emergency_disable(h,j,p,"a"*64)
         self.assertEqual(j.data["phase"],"hold-emergency-gate-off-unverified")
 
+
+class WorkflowProvenanceTests(unittest.TestCase):
+    # Real GitHub default-setup metadata shape. Display name intentionally is not
+    # CodeQL. IDs/path/event are from the independently observed existing workflow.
+    REV="d8a3f89b055b542a55ec552df6b8e3c6201afd75"
+    CI_ID=52483790610
+    QL_ID=52483788955
+
+    def run_record(self,kind):
+        if kind=="CodeQL":
+            return {"id":self.QL_ID,"name":"Push on main","path":"dynamic/github-code-scanning/codeql",
+                    "workflow_id":381278173,"event":"dynamic","head_branch":"main","head_sha":self.REV,
+                    "status":"completed","conclusion":"success"}
+        return {"id":self.CI_ID,"name":"CI","path":".github/workflows/ci.yml",
+                "workflow_id":332152809,"event":"push","head_branch":"main","head_sha":self.REV,
+                "status":"completed","conclusion":"success"}
+
+    def jobs(self,run_id,names):
+        return {"total_count":len(names),"jobs":[{"name":name,"run_id":run_id,"head_sha":self.REV,
+                "status":"completed","conclusion":"success"} for name in sorted(names)]}
+
+    def test_actual_dynamic_codeql_with_non_codeql_display_name(self):
+        expected=m.verify_workflow_identity(self.run_record("CodeQL"),"CodeQL",self.QL_ID,self.REV,self.CI_ID)
+        self.assertEqual(expected,{"Analyze (javascript-typescript)","Analyze (python)","Analyze (java-kotlin)","Analyze (actions)"})
+        m.verify_workflow_jobs(self.jobs(self.QL_ID,expected),expected,self.QL_ID,self.REV)
+
+    def test_exact_ci_and_reusable_altare_bundle(self):
+        for kind in ("CI","Bundle"):
+            expected=m.verify_workflow_identity(self.run_record("CI"),kind,self.CI_ID,self.REV,self.CI_ID)
+            self.assertEqual(expected,{"backend","frontend-and-contract","release-security-source","secret-history",
+                                       "altare / build","altare / publish"})
+            m.verify_workflow_jobs(self.jobs(self.CI_ID,expected),expected,self.CI_ID,self.REV)
+
+    def test_similarly_named_wrong_codeql_wrong_sha_path_or_state_refused(self):
+        base=self.run_record("CodeQL")
+        for patch in ({"path":".github/workflows/codeql-lookalike.yml","name":"CodeQL"},
+                      {"workflow_id":99},{"event":"push"},{"head_sha":"f"*40},{"head_branch":"other"},
+                      {"id":1},{"status":"in_progress"},{"conclusion":"failure"}):
+            with self.subTest(patch=patch):
+                with self.assertRaises(m.Hold):
+                    m.verify_workflow_identity({**base,**patch},"CodeQL",self.QL_ID,self.REV,self.CI_ID)
+
+    def test_jobs_must_be_exact_complete_and_successful(self):
+        expected=m.CODEQL_JOB_NAMES
+        for patch in ({"run_id":1},{"head_sha":"1"*40},{"status":"queued"},{"conclusion":"failure"},
+                      {"name":"Analyze (other)"}):
+            bad=self.jobs(self.QL_ID,expected)
+            bad["jobs"][0].update(patch)
+            with self.assertRaises(m.Hold):
+                m.verify_workflow_jobs(bad,expected,self.QL_ID,self.REV)
+        missing=self.jobs(self.QL_ID,expected)
+        missing["jobs"].pop()
+        with self.assertRaises(m.Hold):
+            m.verify_workflow_jobs(missing,expected,self.QL_ID,self.REV)
+
 if __name__=="__main__":
     unittest.main()
