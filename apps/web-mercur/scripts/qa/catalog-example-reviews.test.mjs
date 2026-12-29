@@ -5,9 +5,9 @@ import {createRequire,Module} from 'node:module';
 import {fileURLToPath} from 'node:url';
 const src=new URL('../../src/',import.meta.url),req=createRequire(import.meta.url),ts=req('typescript');
 const get = p=>readFileSync(new URL(p,src),'utf8');
-const u=new URL('lib/catalog-purchasing.ts',src), f=fileURLToPath(u), module=new Module(f);
-module._compile(ts.transpileModule(get('lib/catalog-purchasing.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f);
-const {isCatalogOfferBuyable,catalogQuantityLimit,clampCatalogQuantity,MAX_UNTRACKED_SELECTION}=module.exports;
+const u=new URL('lib/catalog-purchasing.ts',src), f=fileURLToPath(u), compiled=new Module(f);
+compiled._compile(ts.transpileModule(get('lib/catalog-purchasing.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f);
+const {isCatalogOfferBuyable,catalogQuantityLimit,clampCatalogQuantity,MAX_UNTRACKED_SELECTION}=compiled.exports;
 const offer={locationVariantId:'offer',available:true,price:{amount:17000,currency:'VND'},stockQuantity:7};
 
 test('actual positive tracked stock supports bounded quantity; no item identity override',()=>{
