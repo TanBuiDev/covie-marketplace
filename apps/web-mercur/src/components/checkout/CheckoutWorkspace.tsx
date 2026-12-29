@@ -1,0 +1,251 @@
+'use client';
+
+import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import Link from 'next/link';
+import {useRouter,useSearchParams} from 'next/navigation';
+import {ShieldCheck,MapPin} from 'lucide-react';
+import {clientApi,formatVnd,CovieCart} from '@/lib/covie-api';
+import {useStorefront} from '@/components/enterprise/StorefrontContext';
+import {readServicePreference,clearServicePreference} from '@/lib/service-preference';
+import {CheckoutAddressPicker} from '@/components/buyer/CheckoutAddressPicker';
+import {useCheckoutDraft,type CheckoutDraft,type CheckoutDraftGroup} from '@/lib/checkout-draft';
+import {validQuote,summarizeQuotes,type CheckoutQuote} from '@/lib/checkout-pricing';
+import {CheckoutGroup,defaultGroup,availableModes,type GroupConfig,type GroupQuote} from './CheckoutGroup';
+import styles from './checkout.module.css';
+
+type NeedDetail={id:string;type:string;requestedQuantity?:number};
+type NeedItem={id:string;locationVariantId:string;catalogItemId:string;catalogItemName:string;variantId?:string;currentPrice?:{amount:number;currency:string};priceAtResponse?:{amount:number;currency:string};available:boolean;actionable:boolean};
+type NeedResponse={id:string;merchantId:string;merchantName:string;merchantLocationId:string;merchantLocationName:string;version:number;items:NeedItem[]};
+type AddressValue={id:string;version?:number};
+type Receipt={orders:Array<{cartId?:string;id:string;orderCode?:string;status?:string}>};
+type CommitGroup={cartId:string;checkoutToken:string;appointmentStart?:string;buyerNote?:string};
+const isReceipt=(r:unknown):r is Receipt=>{
+  if(!r||typeof r!=='object')return false;
+  const orders=(r as Receipt).orders;
+  return Array.isArray(orders)&&orders.length>0&&orders.length<=20&&orders.every(o=>o&&typeof o.id==='string'&&o.id.length>0);
+};
+function selectedGroups(carts:CovieCart[],draft:CheckoutDraft|null,selection:string[]|null,owner:string|null){
+  const selected=selection===null?(draft?.groups?draft.groups.flatMap(g=>g.cartItemIds):null):selection;
+  const selectedSet=selected===null?null:new Set(selected);
+  return carts.flatMap(c=>{
+    const ids=c.items.filter(i=>i.available!==false&&(selectedSet===null||selectedSet.has(i.id))).map(i=>i.id);
+    const existing=draft?.groups.find(g=>g.cartId===c.id);
+    const group=defaultGroup(c,ids,existing);
+    if(!group.appointmentStart&&owner&&c.cartType==="SERVICE"&&typeof window!=="undefined"){for(const item of c.items){if(!ids.includes(item.id))continue; const pref=readServicePreference(owner,item.locationVariantId);if(pref){group.appointmentStart=pref;break}}}
+    return ids.length?[group]:[];
+  });
+}
+
+export function CheckoutWorkspace(){
+  const {user}=useStorefront();
+  const params=useSearchParams();
+  return <CheckoutWorkspaceInner key={JSON.stringify([user?.id||user?.userId,params.get("needRequestId"),params.get("needResponseItemId")])}/>;
+}
+function CheckoutWorkspaceInner(){
+  const params=useSearchParams();
+  const router=useRouter();
+  const {user,isAuthLoading,carts,cartError,isMutatingCart,refreshCarts}=useStorefront();
+  const owner=user?.id||user?.userId||null;
+  const needRequestId=params.get('needRequestId'),needResponseItemId=params.get('needResponseItemId');
+  const isNeed=Boolean(needRequestId&&needResponseItemId);
+  const flow=isNeed?'need:'+needRequestId+':'+needResponseItemId:'cart';
+  const selectedParam=params.get('items');
+  const selection=useMemo(()=>selectedParam===null?null:[...new Set(selectedParam.split(',').filter(Boolean))],[selectedParam]);
+  const draftState=useCheckoutDraft(owner,flow);
+  const {draft,ready,save,flush,clear,pendingKey,setPendingKey,persistenceError}=draftState;
+  const [needData,setNeedData]=useState<{cart?:CovieCart;error?:string}>();
+  const [needRevision,reloadNeed]=useState(0);
+  const [address,setAddress]=useState<AddressValue|null>(null);
+  const [quotes,setQuotes]=useState<Record<string,GroupQuote>>({});
+  const [slots,setSlots]=useState<Record<string,{start:string;required:boolean}>>({});
+  const [busy,setBusy]=useState(false);
+  const [commitError,setCommitError]=useState('');
+  const [pendingMessage,setPendingMessage]=useState('');
+  const [recoveryRevision,checkAgain]=useState(0);
+  const [noRecordedReceipt,setNoRecordedReceipt]=useState(false);
+  const commitLock=useRef(false);
+  const [localAttemptKey,setLocalAttemptKey]=useState<string|null>(null);
+  const attempt=useRef<{key:string;body:{groups:CommitGroup[]}}|null>(null);
+  const isCurrent=useRef(owner);
+  const active=useRef(false);
+  const finalizing=useRef(false);
+  const cartsRef=useRef(carts);
+  useEffect(()=>{isCurrent.current=owner;cartsRef.current=carts},[owner,carts]);
+  useEffect(()=>{active.current=true;return ()=>{active.current=false}},[]);
+  useEffect(()=>{
+    if(!owner||!isNeed||!needRequestId||!needResponseItemId)return;
+    const controller=new AbortController();
+    const base='/me/need-requests/'+encodeURIComponent(needRequestId);
+    void Promise.all([clientApi<NeedDetail>(base,{signal:controller.signal}),clientApi<NeedResponse[]|{items?:NeedResponse[]}>(base+'/responses',{signal:controller.signal})]).then(([n,r])=>{
+      if(controller.signal.aborted)return;
+      const responses=Array.isArray(r.data)?r.data:r.data?.items??[];
+      const response=responses.find(x=>x.items?.some(i=>i.id===needResponseItemId));
+      const item=response?.items.find(x=>x.id===needResponseItemId);
+      if(!n.ok||!r.ok||!n.data||!response||!item||!item.available||!item.actionable||!item.currentPrice){setNeedData({error:n.error||r.error||'Báo giá đã không còn khả dụng. Hãy kiểm tra lại nhu cầu.'});return}
+      const quantity=n.data.type==='SERVICE'?1:Math.max(1,n.data.requestedQuantity??1);
+      setNeedData({cart:{id:'need',version:response.version,cartType:n.data.type,merchantName:response.merchantName,merchantId:response.merchantId,locationName:response.merchantLocationName,merchantLocationId:response.merchantLocationId,items:[{id:item.id,locationVariantId:item.locationVariantId,catalogItemId:item.catalogItemId,variantId:item.variantId,itemName:item.catalogItemName,quantity,unitPrice:item.currentPrice,priceSnapshot:item.priceAtResponse?.amount,available:true}]}});
+    });return ()=>controller.abort();
+  },[owner,isNeed,needRequestId,needResponseItemId,needRevision]);
+  const groups=useMemo(()=>isNeed?(needData?.cart?[defaultGroup(needData.cart,needData.cart.items.map(i=>i.id),draft?.need?{...draft.need,cartId:'need',cartItemIds:[]}:undefined)]:[]):selectedGroups(carts,draft,selection,owner),[isNeed,needData,carts,draft,selection,owner]);
+  const missingSelection=useMemo(()=>{
+    if(isNeed)return false;
+    const requested=selection??draft?.groups.flatMap(g=>g.cartItemIds);
+    return Boolean(requested?.some(id=>!groups.some(g=>g.cartItemIds.includes(id))));
+  },[isNeed,selection,draft,groups]);
+  const effectiveDraft=useMemo<CheckoutDraft>(()=>isNeed?{
+    addressId:draft?.addressId,groups:[],
+    need:{needRequestId:needRequestId!,needResponseItemId:needResponseItemId!,fulfillmentMethod:groups[0]?.fulfillmentMethod,paymentMethod:groups[0]?.paymentMethod,buyerNote:groups[0]?.buyerNote,appointmentStart:groups[0]?.appointmentStart}
+  }:{addressId:draft?.addressId,groups},[isNeed,groups,draft?.addressId,needRequestId,needResponseItemId]);
+  const effectiveRef=useRef(effectiveDraft);
+  useEffect(()=>{effectiveRef.current=effectiveDraft},[effectiveDraft]);
+  // On explicit cart selection, store just that selection and existing compatible group choices.
+  // Keeping the explicit URL also ensures a refresh cannot accidentally select other lines.
+  useEffect(()=>{
+    if(!owner||!ready||isAuthLoading||(!isNeed&&cartError)||pendingKey||missingSelection||finalizing.current)return;
+    const next=JSON.stringify(effectiveDraft),previous=JSON.stringify(draft);
+    if(next!==previous&&groups.length>0)save(effectiveDraft);
+  },[owner,ready,isAuthLoading,cartError,pendingKey,missingSelection,isNeed,effectiveDraft,draft,groups.length,save]);
+
+  const onAddress=useCallback((a:AddressValue|null)=>{
+    setAddress(a);
+    // A missing/deleted restored address must remain visible until a verified replacement is chosen.
+    if(a&&effectiveRef.current.addressId!==a.id){const next={...effectiveRef.current,addressId:a.id};effectiveRef.current=next;save(next)}
+  },[save]);
+  const changeGroup=useCallback((id:string,patch:Partial<CheckoutDraftGroup>)=>{
+    setCommitError('');
+    const current=effectiveRef.current;
+    if(id==='need'&&current.need){
+      const next={...current,need:{...current.need,...patch}};
+      effectiveRef.current=next;save(next);
+    }else{
+      const next={...current,groups:current.groups.map(g=>g.cartId===id?{...g,...patch}:g)};
+      effectiveRef.current=next;save(next);
+    }
+  },[save]);
+  const onSlot=useCallback((id:string,start:string,required:boolean)=>{
+    setSlots(old=>old[id]?.start===start&&old[id]?.required===required?old:{...old,[id]:{start,required}});
+    const prior=id==="need"?effectiveRef.current.need?.appointmentStart:effectiveRef.current.groups.find(g=>g.cartId===id)?.appointmentStart;if(start&&prior!==start)changeGroup(id,{appointmentStart:start});
+  },[changeGroup]);
+  const onQuote=useCallback((id:string,value:GroupQuote)=>setQuotes(old=>({...old,[id]:value})),[]);
+  const configs=groups.map(g=>{
+    const cart=isNeed?needData?.cart:carts.find(c=>c.id===g.cartId);
+    const needsAddress=g.fulfillmentMethod==='SELLER_DELIVERY'||g.fulfillmentMethod==='SERVICE';
+    const slot=slots[g.cartId];
+    const serviceReady=g.fulfillmentMethod!=='SERVICE'||(slot&&(!slot.required||Boolean(slot.start)));
+    const body={source:isNeed?{type:'NEED_REQUEST',needRequestId,needResponseItemId}:{type:'CART',cartId:g.cartId,cartItemIds:g.cartItemIds},
+      fulfillmentMethod:g.fulfillmentMethod,addressId:needsAddress?address?.id:undefined,paymentMethod:g.paymentMethod,voucherCode:!isNeed&&g.voucherCode?g.voucherCode:undefined,items:isNeed?cart?.items.map(i=>({locationVariantId:i.locationVariantId,quantity:i.quantity})):undefined};
+    const eligible=Boolean(ready&&owner&&!isAuthLoading&&(isNeed||!cartError)&&!isMutatingCart&&!missingSelection&&g.fulfillmentMethod&&availableModes(cart).includes(g.fulfillmentMethod)&&g.paymentMethod&&(!needsAddress||address)&&serviceReady);
+    return {cartId:g.cartId,isNeed,cart,draft:g,body,eligible,addressNeeded:needsAddress,key:JSON.stringify([owner,flow,cart?.version,address?.id,address?.version,body,slot?.start])} satisfies GroupConfig;
+  });
+  const quoteList=configs.map(c=>quotes[c.cartId]?.key===c.key&&validQuote(quotes[c.cartId].data)?quotes[c.cartId].data:undefined).filter((q):q is CheckoutQuote=>Boolean(q));
+  const fullyQuoted=configs.length>0&&configs.length===quoteList.length&&configs.every(c=>c.eligible);
+  const aggregate=summarizeQuotes(quoteList);
+  const needsAddress=configs.some(c=>c.addressNeeded);
+  const outOfBounds=configs.length>20||groups.reduce((n,g)=>n+g.cartItemIds.length,0)>100;
+  const navigateReceipt=useCallback(async(r:Receipt)=>{
+    if(!active.current||finalizing.current)return;finalizing.current=true;
+    await clear();
+    setPendingKey(null);
+    await refreshCarts();
+    if(!active.current||isCurrent.current!==owner)return;
+    if(owner&&!isNeed)for(const order of r.orders){const committedCart=cartsRef.current.find(c=>c.id===order.cartId);if(committedCart?.cartType==="SERVICE")for(const item of committedCart.items)clearServicePreference(owner,item.locationVariantId)}
+    if(r.orders.length===1)router.replace('/checkout/success/'+encodeURIComponent(r.orders[0].id));
+    else router.replace('/checkout/success?orders='+encodeURIComponent(r.orders.map(o=>o.id).join(',')));
+  },[clear,setPendingKey,refreshCarts,owner,isNeed,router]);
+
+  useEffect(()=>{
+    if(!pendingKey||!owner||busy||isNeed)return;
+    const controller=new AbortController();
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    const check=async()=>{
+      const res=await clientApi<Receipt>('/checkouts/batch/result',{headers:{'Idempotency-Key':pendingKey},signal:controller.signal});
+      if(controller.signal.aborted)return;
+      if(res.status===200&&isReceipt(res.data)){void navigateReceipt(res.data);return}
+      if(res.status===202){setPendingMessage('Hệ thống đang xác nhận đơn hàng. Không gửi yêu cầu mới.');setNoRecordedReceipt(false);timer=setTimeout(check,2000);return}
+      if(res.status===404){setPendingMessage('Chưa ghi nhận kết quả của lần gửi trước. Kiểm tra giỏ hàng và danh sách đơn trước khi đặt lại.');setNoRecordedReceipt(true);void refreshCarts();return}
+      setNoRecordedReceipt(false);setPendingMessage(res.error||'Chưa thể kiểm tra kết quả lần gửi trước. Không đặt lại để tránh trùng đơn.');
+    };
+    void check();
+    return ()=>{controller.abort();if(timer)clearTimeout(timer)};
+  },[pendingKey,owner,busy,isNeed,recoveryRevision,navigateReceipt,refreshCarts]);
+
+  async function submit(){
+    if(commitLock.current||pendingKey||!fullyQuoted||outOfBounds||!owner)return;
+    commitLock.current=true;setBusy(true);setCommitError('');
+    try{
+      save(effectiveRef.current);
+      // Draft save can fail independently; do not let failure fabricate an order.
+      // For batch recovery the local idempotency handle must be durable before POST.
+      await flush();
+      if(!quoteList.every(validQuote)){setCommitError("Báo giá hết hạn, vui lòng chờ cập nhật.");setQuotes({});return;}
+      if(!active.current||isCurrent.current!==owner)return;
+      if(isNeed){
+        const quote=quoteList[0];
+        const result=await clientApi<{id?:string;orderId?:string;order?:{id?:string}}>('/checkouts/commit',{method:'POST',headers:{'Idempotency-Key':'checkout-'+quote.checkoutToken.slice(0,48)},body:{checkoutToken:quote.checkoutToken,buyerNote:groups[0].buyerNote||undefined,appointmentStart:slots.need?.start||undefined}});
+        const id=result.data?.id||result.data?.orderId||result.data?.order?.id;
+        if(result.ok&&id){await navigateReceipt({orders:[{id}]});return;}
+        setCommitError(result.error||'Không thể xác nhận kết quả của yêu cầu. Kiểm tra đơn hàng trước khi thử lại.');
+        return;
+      }
+      const key=crypto.randomUUID();
+      const body={groups:configs.map((c,i)=>({cartId:c.cartId,checkoutToken:quoteList[i].checkoutToken,appointmentStart:slots[c.cartId]?.start||undefined,buyerNote:c.draft.buyerNote||undefined}))};
+      if(!setPendingKey(key)){setCommitError('Không thể lưu mã khôi phục. Hãy bật lưu trữ phiên trước khi đặt hàng.');return;}
+      attempt.current={key,body};setLocalAttemptKey(key);
+      const res=await clientApi<Receipt>('/checkouts/batch/commit',{method:'POST',headers:{'Idempotency-Key':key},body});
+      if(res.ok&&isReceipt(res.data)){attempt.current=null;setLocalAttemptKey(null);await navigateReceipt(res.data);return;}
+      if([400,403,410,422].includes(res.status)){
+        setPendingKey(null);attempt.current=null;setLocalAttemptKey(null);setCommitError(res.error||'Thông tin đơn hàng đã thay đổi. Vui lòng kiểm tra lại.');setQuotes({});await refreshCarts();return;
+      }
+      setPendingMessage('Đang kiểm tra lần đặt hàng vừa gửi. Không gửi lại yêu cầu mới.');
+    }catch{setCommitError('Kết nối bị gián đoạn. Kiểm tra kết quả trước khi thử lại.');}
+    finally{commitLock.current=false;setBusy(false);}
+  }
+
+  async function retrySameAttempt(){
+    const request=attempt.current;
+    if(commitLock.current||!request||request.key!==pendingKey||!owner)return;
+    commitLock.current=true;setBusy(true);setNoRecordedReceipt(false);
+    try{
+      const response=await clientApi<Receipt>('/checkouts/batch/commit',{method:'POST',headers:{'Idempotency-Key':request.key},body:request.body});
+      if(response.ok&&isReceipt(response.data)){attempt.current=null;setLocalAttemptKey(null);await navigateReceipt(response.data);return;}
+      setPendingMessage('Chưa xác minh được kết quả. Hệ thống sẽ kiểm tra lại cùng mã yêu cầu.');
+    }finally{commitLock.current=false;setBusy(false);checkAgain(i=>i+1);}
+  }
+  if(isAuthLoading||!ready&&owner&&!pendingKey)return <main id="main-content" className={'mercur-container py-8 '+styles.shell}><p role="status">Đang tải thông tin thanh toán…</p></main>;
+  if(!user||!owner)return <main id="main-content" className={'mercur-container py-8 '+styles.shell}><h1 className={styles.heading}>Đăng nhập để thanh toán</h1><Link className={styles.link} href={'/login?next='+encodeURIComponent('/checkout'+(params.toString()?'?'+params.toString():''))}>Đăng nhập</Link></main>;
+
+  return <main id="main-content" className={'mercur-container py-6 sm:py-8 '+styles.shell}>
+    <h1 className={styles.heading}>Thanh toán</h1>
+    <p className={styles.muted}>{isNeed?'Xác nhận báo giá đã chọn.':'Kiểm tra sản phẩm, địa chỉ và điều kiện giao dịch của từng cửa hàng.'}</p>
+    {persistenceError&&<p role="status" className={styles.notice+' mt-3'}>{persistenceError}</p>}
+    {pendingKey?<section className={styles.panel+' mt-5 space-y-3'}>
+      <h2 className={styles.title}>Kiểm tra kết quả đặt hàng</h2>
+      <p role="status">{busy?"Đang gửi đơn hàng…":pendingMessage||'Đang kiểm tra lần đặt hàng trước…'}</p>
+      <button className={styles.secondary} disabled={busy} onClick={()=>checkAgain(i=>i+1)}>Kiểm tra lại</button>
+      <Link href="/orders" className={styles.link}>Xem đơn hàng của tôi</Link>
+      {noRecordedReceipt&&localAttemptKey===pendingKey&&<button disabled={busy} className={styles.secondary} onClick={()=>void retrySameAttempt()}>Thử lại đúng yêu cầu trước (không tạo đơn trùng)</button>}
+      {noRecordedReceipt&&<button className={styles.secondary} onClick={()=>{setPendingKey(null);attempt.current=null;setLocalAttemptKey(null);setQuotes({});setPendingMessage('');setNoRecordedReceipt(false);void refreshCarts()}}>Tôi đã kiểm tra đơn hàng, quay lại xem giỏ</button>}
+    </section>:isNeed&&!needData?.cart?<section className={styles.panel+" mt-5"}>{needData?.error?<p role="alert">{needData.error} <button className={styles.link} onClick={()=>reloadNeed(i=>i+1)}>Thử lại</button></p>:<p role="status">Đang tải báo giá đã chọn…</p>}</section>:cartError&&!isNeed?<p className={styles.alert+' mt-4'} role="alert">{cartError} <button className={styles.link} onClick={()=>void refreshCarts()}>Thử lại</button></p>:missingSelection||outOfBounds?<section className={styles.panel+' mt-5 space-y-3'}><p role="alert">{missingSelection?'Một số sản phẩm đã không còn khả dụng trong giỏ. Hãy kiểm tra lại lựa chọn trước khi đặt.':'Chọn tối đa 20 nhóm và 100 dòng sản phẩm mỗi lần đặt.'}</p><Link className={styles.secondary} href="/cart">Quay lại giỏ hàng</Link></section>:configs.length===0?<section className={styles.panel+' mt-5 space-y-3'}><p>Chưa có sản phẩm được chọn.</p><Link className={styles.secondary} href="/cart">Quay lại giỏ hàng</Link></section>:
+      <div className={styles.layout}>
+        <div className={styles.stack}>
+          {needsAddress&&<section className={styles.panel}><h2 className={styles.title+" mb-3"}><MapPin/>Địa chỉ nhận hàng / phục vụ</h2><CheckoutAddressPicker ownerId={owner} selectedId={draft?.addressId} onChange={onAddress} recipient={user.displayName}/></section>}
+          {configs.map(c=><CheckoutGroup config={c} key={c.cartId} quote={quotes[c.cartId]} onQuote={onQuote} change={patch=>changeGroup(c.cartId,patch)} onSlot={onSlot} disabled={busy}/>)}
+        </div>
+        <aside className={styles.panel+' '+styles.summary}>
+          <h2 className={styles.title}>Tổng kết thanh toán</h2>
+          <p className={styles.muted+' mt-1'}>{configs.length} {isNeed?'đơn từ báo giá':'đơn dự kiến'} · Mỗi cửa hàng xử lý độc lập</p>
+          {fullyQuoted?<div className={styles.pricing}>
+            <div className={styles.amountRow}><span>Tổng tiền hàng</span><span>{formatVnd(aggregate.goods)}</span></div>
+            <div className={styles.amountRow}><span>Phí giao nhận đã xác định</span><span>{formatVnd(aggregate.delivery)}</span></div>
+            <div className={styles.amountRow}><span>Tổng ưu đãi</span><span>{aggregate.discount?'-'+formatVnd(aggregate.discount):formatVnd(0)}</span></div>
+            <div className={styles.amountRow+' '+styles.totalRow}><span>{aggregate.pending?'Tạm tính chưa gồm phí':'Tổng thanh toán'}</span><span>{formatVnd(aggregate.known)}</span></div>
+            {aggregate.pending>0&&<p className={styles.notice}>{aggregate.pending} đơn còn phí cần thỏa thuận. Tổng cuối cùng sẽ được cửa hàng xác nhận.</p>}
+          </div>:<p role="status" className={styles.muted+' mt-3'}>Tổng phí sẽ hiển thị khi tất cả đơn được xác minh ({quoteList.length}/{configs.length}).</p>}
+          {commitError&&<div className={styles.alert+' mt-3'} role="alert">{commitError} <Link href="/orders" className={styles.link}>Xem đơn hàng</Link></div>}
+          <button data-testid="checkout-commit-btn" disabled={busy||!fullyQuoted||outOfBounds} className={styles.primary+' mt-4'} type="button" onClick={()=>void submit()}>{busy?'Đang gửi đơn…':configs.every(c=>c.draft.fulfillmentMethod==='SERVICE')?'Gửi yêu cầu hẹn lịch ('+configs.length+')':'Đặt hàng ('+configs.length+' đơn)'}</button>
+          <p className={styles.muted+' mt-2 flex items-start gap-1.5'}><ShieldCheck size={16} className="shrink-0"/> Đặt hàng không có nghĩa là đã thanh toán. Nhà bán hàng sẽ xác nhận từng đơn.</p>
+          <Link href="/cart" className={styles.link+' mt-3 block'}>Quay lại giỏ hàng</Link>
+        </aside>
+      </div>}
+  </main>;
+}

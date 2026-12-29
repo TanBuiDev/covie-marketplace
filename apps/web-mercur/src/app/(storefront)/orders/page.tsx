@@ -20,6 +20,7 @@ interface OrderSummary {
     shippingFee?: MoneyValue;
     shippingFeeType?: string | null;
     total?: MoneyValue;
+    totalAmount?: number | null;
     knownTotal?: MoneyValue;
   };
   total?: { amount: number };
@@ -183,7 +184,7 @@ export default function OrdersPage() {
         ) : (
           <div className="space-y-3">
             {filteredOrders.map((o) => {
-              const totalAmt = extractMoneyAmount(o.pricing?.total);
+              const totalAmt = extractMoneyAmount(o.pricing?.totalAmount ?? o.pricing?.total);
               const knownAmt =
                 totalAmt ??
                 extractMoneyAmount(o.pricing?.knownTotal) ??
@@ -225,7 +226,7 @@ export default function OrdersPage() {
 
                   <div className="flex items-center gap-3">
                     <div className="text-right">
-                      <span className="block text-[11px] text-[#555C54]">Giá trị đơn</span>
+                      <span className="block text-[11px] text-[#555C54]">{isNegotiated?"Tạm tính chưa gồm phí":"Giá trị đơn"}</span>
                       <span className="whitespace-nowrap text-[16px] font-bold tabular-nums text-[#252824]">
                         {formatVnd(knownAmt)}
                       </span>

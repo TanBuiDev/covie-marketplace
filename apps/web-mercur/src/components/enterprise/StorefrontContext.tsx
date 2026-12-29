@@ -24,6 +24,8 @@ interface StorefrontContextValue {
   isAuthLoading: boolean;
   carts: CovieCart[];
   totalCartItems: number;
+  cartSelectedIds: string[] | null;
+  setCartSelectedIds: (ids: string[] | null) => void;
   isCartOpen: boolean;
   isMutatingCart: boolean;
   cartError: string | null;
@@ -84,6 +86,9 @@ export function StorefrontProvider({
   const favFlushScheduledRef = useRef(false);
 
   const currentUserId = user?.id || user?.userId || null;
+  const [selection,setSelection]=useState<{owner:string|null;ids:string[]|null}>({owner:null,ids:null});
+  const cartSelectedIds=selection.owner===currentUserId?selection.ids:null;
+  const setCartSelectedIds=useCallback((ids:string[]|null)=>setSelection({owner:currentUserId,ids}),[currentUserId]);
   const favoritedItemIds = useMemo(
     () => (favState.ownerId === currentUserId && currentUserId ? favState.ids : new Set<string>()),
     [favState, currentUserId]
@@ -480,6 +485,8 @@ export function StorefrontProvider({
       isAuthLoading,
       carts,
       totalCartItems,
+      cartSelectedIds,
+      setCartSelectedIds,
       isCartOpen,
       isMutatingCart,
       cartError,
@@ -510,6 +517,8 @@ export function StorefrontProvider({
       isAuthLoading,
       carts,
       totalCartItems,
+      cartSelectedIds,
+      setCartSelectedIds,
       isCartOpen,
       isMutatingCart,
       cartError,

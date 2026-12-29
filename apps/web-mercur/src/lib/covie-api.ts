@@ -142,6 +142,11 @@ export interface CovieReview {
 }
 
 export interface CovieCartItem {
+  variantId?: string;
+  available?: boolean;
+  availableQuantity?: number | null;
+  listingKind?: string;
+  primaryMedia?: { id: string; contentType: string; url: string } | null;
   id: string;
   locationVariantId: string;
   catalogItemId?: string;
@@ -154,6 +159,10 @@ export interface CovieCartItem {
 }
 
 export interface CovieCart {
+  pickupEnabled?: boolean;
+  sellerDeliveryEnabled?: boolean;
+  serviceEnabled?: boolean;
+  minimumDeliveryOrder?: number | null;
   id: string;
   version: number;
   cartType?: 'PRODUCT' | 'SERVICE' | string;
@@ -166,8 +175,8 @@ export interface CovieCart {
 }
 
 export function getCartItemUnitPrice(item: CovieCartItem): number {
-  if (typeof item.priceSnapshot === 'number') return item.priceSnapshot;
   if (typeof item.unitPrice?.amount === 'number') return item.unitPrice.amount;
+  if (typeof item.priceSnapshot === 'number') return item.priceSnapshot;
   return 0;
 }
 

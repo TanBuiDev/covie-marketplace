@@ -46,6 +46,7 @@ import type { CatalogReadFailure } from '@/lib/catalog-read';
 import { CatalogReadRecovery } from './CatalogReadRecovery';
 import { EnterpriseProductCard } from './EnterpriseProductCard';
 import { useStorefront } from './StorefrontContext';
+import {saveServicePreference} from '@/lib/service-preference';
 import { useCatalogPromotion } from '@/lib/use-catalog-promotion';
 import { catalogQuantityLimit, isCatalogOfferBuyable, clampCatalogQuantity } from '@/lib/catalog-purchasing';
 import { CATALOG_UNAVAILABLE_IMAGE } from '@/lib/catalog-media-policy';
@@ -71,6 +72,7 @@ export function ProductDetailClient({
   initialVariantId
 }: ProductDetailClientProps) {
   const {
+    user,
     addToCart,
     activeArea,
     isMutatingCart,
@@ -156,7 +158,7 @@ export function ProductDetailClient({
     const ok = await addToCart(locVarId, isService ? 1 : effectiveQuantity, label);
     if (ok) {
       if(isService){
-       try{sessionStorage.setItem('covie_service_schedule_pref',JSON.stringify({offer:locVarId,start}))}catch{/* Pick again at checkout when storage is disabled. */}
+       const owner=user?.id||user?.userId;if(owner&&start)saveServicePreference(owner,locVarId,start);
       }
       setJustAddedPrimary(true);
       setTimeout(() => setJustAddedPrimary(false), 1600);
