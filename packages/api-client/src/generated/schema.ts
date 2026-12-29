@@ -2769,6 +2769,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/need-requests/composer-capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["capabilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/need-requests/{needId}/images/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["buyer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/need-requests/{needRequestId}": {
         parameters: {
             query?: never;
@@ -4068,6 +4100,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["discover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchants/{merchantId}/need-requests/{needId}/images/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["seller"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6023,6 +6071,9 @@ export interface components {
             reasonVi?: string;
             windowStatus?: string;
         };
+        ComposerCapabilities: {
+            enhancedWritesEnabled?: boolean;
+        };
         ContactMethodResponse: {
             /** Format: date-time */
             createdAt?: string;
@@ -6104,18 +6155,27 @@ export interface components {
         CreateNeedRequest: {
             /** Format: uuid */
             addressId?: string;
+            /** Format: int64 */
+            budgetMaxVnd?: number;
+            /** Format: int64 */
+            budgetMinVnd?: number;
             /** Format: uuid */
             categoryId: string;
             description?: string;
+            /** Format: date */
+            desiredOn?: string;
             /** Format: date-time */
             expiresAt: string;
             /** Format: double */
             lat?: number;
+            /** @enum {string} */
+            listingKind?: "STANDARD" | "RESALE";
             /** Format: double */
             lng?: number;
             queryText: string;
             /** Format: int32 */
             radiusMeters?: number;
+            referenceImages?: string[];
             /** Format: int64 */
             requestedQuantity?: number;
             title: string;
@@ -7005,13 +7065,25 @@ export interface components {
             suggestion?: boolean;
         };
         Need: {
+            /** Format: int64 */
+            budgetMaxVnd?: number;
+            /** Format: int64 */
+            budgetMinVnd?: number;
             /** Format: uuid */
             categoryId?: string;
             description?: string;
+            /** Format: date */
+            desiredOn?: string;
             /** Format: date-time */
             expiresAt?: string;
             /** Format: uuid */
             id?: string;
+            /** Format: int32 */
+            imageCount?: number;
+            /** @enum {string} */
+            listingKind?: "STANDARD" | "RESALE";
+            /** Format: int64 */
+            requestedQuantity?: number;
             title?: string;
             /** @enum {string} */
             type?: "PRODUCT" | "SERVICE";
@@ -7023,6 +7095,11 @@ export interface components {
         };
         NeedDetailResponse: {
             allowedActions?: "CANCEL"[];
+            areaLabel?: string;
+            /** Format: int64 */
+            budgetMaxVnd?: number;
+            /** Format: int64 */
+            budgetMinVnd?: number;
             /** Format: uuid */
             categoryId?: string;
             /** Format: date-time */
@@ -7030,13 +7107,21 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
             description?: string;
+            /** Format: date */
+            desiredOn?: string;
             /** Format: date-time */
             expiresAt?: string;
             /** Format: uuid */
             fulfilledOrderId?: string;
             /** Format: uuid */
             id?: string;
+            /** Format: int32 */
+            imageCount?: number;
+            /** @enum {string} */
+            listingKind?: "STANDARD" | "RESALE";
             locationSummary?: components["schemas"]["NeedLocationSummaryResponse"];
+            /** @enum {string} */
+            moderationStatus?: "NOT_REQUIRED" | "PENDING" | "APPROVED" | "REJECTED" | "HIDDEN";
             queryText?: string;
             /** Format: int32 */
             radiusMeters?: number;
@@ -7120,16 +7205,32 @@ export interface components {
             version?: number;
         };
         NeedSummaryResponse: {
+            areaLabel?: string;
+            /** Format: int64 */
+            budgetMaxVnd?: number;
+            /** Format: int64 */
+            budgetMinVnd?: number;
             /** Format: uuid */
             categoryId?: string;
             /** Format: date-time */
             createdAt?: string;
+            description?: string;
+            /** Format: date */
+            desiredOn?: string;
             /** Format: date-time */
             expiresAt?: string;
             /** Format: uuid */
             id?: string;
             /** Format: int32 */
+            imageCount?: number;
+            /** @enum {string} */
+            listingKind?: "STANDARD" | "RESALE";
+            /** @enum {string} */
+            moderationStatus?: "NOT_REQUIRED" | "PENDING" | "APPROVED" | "REJECTED" | "HIDDEN";
+            /** Format: int32 */
             radiusMeters?: number;
+            /** Format: int64 */
+            requestedQuantity?: number;
             /** Format: int64 */
             responseCount?: number;
             /** @enum {string} */
@@ -13779,6 +13880,49 @@ export interface operations {
             };
         };
     };
+    capabilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ComposerCapabilities"];
+                };
+            };
+        };
+    };
+    buyer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                needId: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+        };
+    };
     detail_6: {
         parameters: {
             query?: never;
@@ -16326,6 +16470,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MerchantNeedCursorPage"];
+                };
+            };
+        };
+    };
+    seller: {
+        parameters: {
+            query: {
+                locationId: string;
+            };
+            header?: never;
+            path: {
+                merchantId: string;
+                needId: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
                 };
             };
         };

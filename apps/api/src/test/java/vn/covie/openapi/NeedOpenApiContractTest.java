@@ -66,6 +66,19 @@ class NeedOpenApiContractTest extends PostgresIntegrationTest {
                 "NeedResponseCursorPage");
     }
 
+    @Test void documentsPrivateImagesAndOptionalComposerData() throws Exception {
+        var doc=objectMapper.readTree(mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        var paths=doc.path("paths");
+        assertThat(paths.has("/api/v1/me/need-requests/composer-capabilities")).isTrue();
+        assertThat(paths.has("/api/v1/me/need-requests/{needId}/images/{index}")).isTrue();
+        assertThat(paths.has("/api/v1/merchants/{merchantId}/need-requests/{needId}/images/{index}")).isTrue();
+        var create=doc.at("/components/schemas/CreateNeedRequest");
+        assertThat(create.path("required").toString()).doesNotContain("listingKind","budgetMinVnd","desiredOn","referenceImages");
+        assertThat(create.path("properties").has("referenceImages")).isTrue();
+        var summary=doc.at("/components/schemas/NeedSummaryResponse/properties");
+        assertThat(summary.has("imageCount")).isTrue(); assertThat(summary.has("referenceImages")).isFalse();
+    }
+
     private static void assertHeader(JsonNode paths, String path, String method, String headerName) {
         assertThat(paths.path(path).path(method).path("parameters").findValuesAsText("name"))
                 .contains(headerName);

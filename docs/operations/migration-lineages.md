@@ -63,3 +63,11 @@ Shared future migration V049__web_push.sql adds push_devices (one endpoint per a
 ### V050 · Merchant promotions
 
 Both migration lineages load future/V050__merchant_deals.sql after V049. The additive merchant_deals and order_deals tables separate launched copies from V042 drafts and store savings per order. Applying V050 does not activate promotions. See the opt-in instructions in local-development.md. Disable the sandbox without removing order history or changing migration checksums.
+
+### V051 - Private need requests
+
+Both lineages load shared future/V051__need_composer.sql. Existing posts retain null
+optional budgets, listing preference and desired date. No backfill or public URLs.
+New reference images are bounded, metadata-stripped and readable only by their buyer
+or currently matching authorized sellers. Enhanced writes must be explicitly enabled.
+See [V051 upgrade and rollback gates](need-composer-v051.md) before any release.

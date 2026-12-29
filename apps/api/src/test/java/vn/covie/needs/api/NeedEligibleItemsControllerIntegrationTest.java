@@ -241,10 +241,34 @@ class NeedEligibleItemsControllerIntegrationTest extends PostgresIntegrationTest
                 .andExpect(status().isNotFound());
         mockMvc.perform(get(sellerPath).param(sellerQuery,seller.locationId().toString()).with(seller.seller().jwt()))
                 .andExpect(status().isOk());
-        mockMvc.perform(post("/api/v1/need-requests/{id}/responses",id).with(seller.seller().jwt()).with(csrf)
+        // Membership alone is insufficient if the branch cannot fulfill this request.
+        jdbc.update("update merchant_locations set pickup_enabled=false,seller_delivery_enabled=false where id=?",seller.locationId());
+        mockMvc.perform(get(sellerPath).param(sellerQuery,seller.locationId().toString()).with(seller.seller().jwt()))
+                .andExpect(status().isNotFound());
+        jdbc.update("update merchant_locations set pickup_enabled=true where id=?",seller.locationId());
+        var quote = mockMvc.perform(post("/api/v1/need-requests/{id}/responses",id).with(seller.seller().jwt()).with(csrf)
                 .header("Idempotency-Key",UUID.randomUUID().toString()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"merchantLocationId\":\""+seller.locationId()+"\",\"locationVariantIds\":[\""+seller.offerId()+"\"]}"))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated()).andReturn().getResponse();
+        UUID responseItem=UUID.fromString(client.readTree(quote.getContentAsByteArray()).path("items").get(0).path("id").asText());
+        var source=new Fixture(seller.seller(),seller.merchantId(),seller.locationId(),id,seller.itemId(),seller.variantId(),seller.offerId());
+        String buyerBearer=bearer(buyer.userId());
+        String preview=needPreview(source,buyerBearer,responseItem);
+        String commitKey=UUID.randomUUID().toString();
+        String commitBody=client.writeValueAsString(java.util.Map.of("checkoutToken",preview));
+        UUID order=committedOrder(mockMvc.perform(post("/api/v1/checkouts/commit").header("Authorization",buyerBearer)
+                .header("Idempotency-Key",commitKey).contentType(MediaType.APPLICATION_JSON).content(commitBody)).andReturn().getResponse());
+        var replay=mockMvc.perform(post("/api/v1/checkouts/commit").header("Authorization",buyerBearer)
+                .header("Idempotency-Key",commitKey).contentType(MediaType.APPLICATION_JSON).content(commitBody)).andReturn().getResponse();
+        assertThat(replay.getStatus()).isBetween(200,201);
+        assertThat(client.readTree(replay.getContentAsByteArray()).path("id").asText()).isEqualTo(order.toString());
+        assertThat(jdbc.queryForObject("""
+                select count(*) from orders o join order_items i on i.order_id=o.id
+                where o.id=? and o.merchant_profile_id=? and o.merchant_location_id=? and o.source_need_request_id=?
+                  and o.source_need_response_item_id=? and i.variant_id=? and i.location_variant_id=?
+                  and i.unit_price=45000 and i.quantity=1 and i.line_total=45000 and o.total_amount=45000
+                """,Integer.class,order,seller.merchantId(),seller.locationId(),id,responseItem,seller.variantId(),seller.offerId())).isOne();
+        assertThat(jdbc.queryForObject("select count(*) from orders where source_need_request_id=?",Integer.class,id)).isOne();
         // TTL applies before scheduler runs, and moderation makes reference inaccessible immediately.
         NeedRaceClock.at(now.plusSeconds(86401),()->mockMvc.perform(get(sellerPath)
                 .param(sellerQuery,seller.locationId().toString()).with(seller.seller().jwt())).andExpect(status().isNotFound()));

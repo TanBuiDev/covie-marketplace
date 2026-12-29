@@ -46,4 +46,7 @@ optional enhanced fields fail without side effects (503), not silently degraded.
 Completed idempotency replays, reads, authorization, listing-kind filtering and
 lifecycle protections remain active. Confirm gate=false with API and old web, then
 deploy compatible web and explicitly enable the gate only after approved smoke.
-Fallback: keep V051-aware API with gate=false and previous UI, never unrestricted V050.
+Fallback: keep V051-aware API with gate=false and the capability-aware web in its
+minimal mode. The V050 UI supplies hardcoded coordinates/quantity on publish; if
+restoring that UI, disable its old composer until authentic user-selected location
+can be guaranteed. Never expose unrestricted V050 API or silently drop newer data.
