@@ -133,11 +133,12 @@ public final class NeedV051OfflineMigration {
     private static void verifyResource() throws Exception {
         try (var in = NeedV051OfflineMigration.class.getResourceAsStream(RESOURCE)) {
             check(in != null);
-            // Local Windows checkout may use CRLF. CI operator preflight enforces raw
-            // artifact bytes; this local test guard pins LF-normalized content.
-            var sql = new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
-            check(SQL_SHA.equals(digest(sql)));
+            verifyResourceBytes(in.readAllBytes());
         }
+    }
+
+    static void verifyResourceBytes(byte[] sql) throws Exception {
+        check(SQL_SHA.equals(HexFormat.of().formatHex(sha().digest(sql))));
     }
 
     private static void validateHistoryRows(Connection c, int version) throws Exception {

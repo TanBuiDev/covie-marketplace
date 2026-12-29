@@ -1,6 +1,7 @@
 package vn.covie.database;
 
 import static org.assertj.core.api.Assertions.*;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
@@ -11,6 +12,20 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 class NeedV051OfflineMigrationTest {
+    @Test void requiresExactCanonicalMigrationResourceBytes() throws Exception {
+        try (var in = NeedV051OfflineMigrationTest.class.getResourceAsStream(
+                    "/db/migration/future/V051__need_composer.sql")) {
+            assertThat(in).isNotNull();
+            byte[] canonical = in.readAllBytes();
+            NeedV051OfflineMigration.verifyResourceBytes(canonical);
+            byte[] crlf = new String(canonical, StandardCharsets.UTF_8)
+                    .replace("\n", "\r\n").getBytes(StandardCharsets.UTF_8);
+            assertThat(crlf).isNotEqualTo(canonical);
+            assertThatThrownBy(() -> NeedV051OfflineMigration.verifyResourceBytes(crlf))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+    }
+
     @Test void offlineOnlyOneVersionAndNoNeedOrCommerceDataChanges() throws Exception {
         try (var pg = new PostgreSQLContainer<>(DockerImageName.parse("postgis/postgis:18-3.6")
                 .asCompatibleSubstituteFor("postgres"))
