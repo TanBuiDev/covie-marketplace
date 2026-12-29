@@ -37,6 +37,7 @@ class BuyerEngagementIntegrationTest extends PostgresIntegrationTest {
     @Autowired MockMvc http;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
+    @Autowired jakarta.persistence.EntityManager entityManager;
     @Autowired UserRepository users;
     @Autowired InitialSessionIssuer issuer;
     @Autowired AppClock clock;
@@ -46,7 +47,10 @@ class BuyerEngagementIntegrationTest extends PostgresIntegrationTest {
         UUID shop=createMerchant("Chợ Vườn"), branch=createLocation(shop), category=createCategory();
         createItem(shop, branch, category, "Đậu xanh", "ACTIVE", 25000);
         createItem(shop, branch, category, "Đậu đỏ", "DRAFT", 22000);
-        String url="/api/v1/catalog/nearby?lat=10.8&lng=106.7&radiusMeters=300";
+        // Checkout acceptance commits other test shops around 10.8/106.7. Keep the
+        // radius intentionally isolated without deleting unrelated fixtures or weakening assertions.
+        jdbc.update("update merchant_locations set geo_point=ST_SetSRID(ST_MakePoint(107.375,11.235),4326)::geography where id=?",branch);
+        String url="/api/v1/catalog/nearby?lat=11.235&lng=107.375&radiusMeters=300";
         http.perform(get(url).param("q","dau xanh")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Đậu xanh")).andExpect(jsonPath("$[0].meters").value(0))
                 .andExpect(jsonPath("$[0].suggestion").value(false));
@@ -65,10 +69,10 @@ class BuyerEngagementIntegrationTest extends PostgresIntegrationTest {
         http.perform(get(url).param("openNow","true").param("delivery","true"))
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].open").value(true)).andExpect(jsonPath("$[0].delivers").value(true));
-        http.perform(get("/api/v1/catalog/nearby?lat=10.81&lng=106.7&radiusMeters=3000&delivery=true"))
+        http.perform(get("/api/v1/catalog/nearby?lat=11.245&lng=107.375&radiusMeters=3000&delivery=true"))
                 .andExpect(jsonPath("$.length()").value(0));
         http.perform(get(url).param("addressId",UUID.randomUUID().toString())).andExpect(status().isUnprocessableEntity());
-        http.perform(get("/api/v1/catalog/nearby?lat=10.9&lng=106.7&radiusMeters=300"))
+        http.perform(get("/api/v1/catalog/nearby?lat=11.335&lng=107.375&radiusMeters=300"))
                 .andExpect(jsonPath("$.length()").value(0));
     }
     @Test
@@ -172,6 +176,9 @@ class BuyerEngagementIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].inStock").value(true));
 
         jdbc.update("update merchant_locations set service_enabled=false where id=?", branch);
+        // The test uses one transaction for many HTTP calls; preserve pending authentication/session writes before detaching.
+        entityManager.flush();
+        entityManager.clear();
         http.perform(get("/api/v1/catalog/items/{itemId}", item).param("locationId",branch.toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.variants[0].offer.available").value(false));
         http.perform(get("/api/v1/catalog/merchants/{merchantId}/items",shop))

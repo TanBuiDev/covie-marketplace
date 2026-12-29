@@ -53,7 +53,8 @@ record CatalogDistributionSeed(JdbcTemplate db, CategoryRepository categories,
                 """);
         db.update("""
                 insert into location_variants(id,merchant_location_id,variant_id,price,currency_code,is_available,inventory_mode,created_at,updated_at)
-                select o,loc,v,10000+i,'VND',true,'UNTRACKED',stamp,stamp from distribution_fixture
+                select o,loc,v,10000+i,'VND',true,case when item_type='PRODUCT' then 'UNTRACKED' end,stamp,stamp
+                from distribution_fixture
                 """);
         return new Fixture(roots[0],techLeft,merchant[0]);
     }

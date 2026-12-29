@@ -709,7 +709,8 @@ class OrderSnapshotImmutabilityIntegrationTest extends PostgresIntegrationTest {
                 variantName, timestamp, timestamp);
         jdbc.update("insert into location_variants(id,merchant_location_id,variant_id,price,currency_code,is_available,"
                 + "inventory_mode,preparation_time_minutes,created_at,updated_at,version) values (?,?,?,?,'VND',true,"
-                + "'UNTRACKED',?,?,?,0)", offer, locationId, variant, price, preparationMinutes, timestamp, timestamp);
+                + "?,?,?,?,0)", offer, locationId, variant, price, type==CatalogItemType.SERVICE ? null : "UNTRACKED",
+                preparationMinutes, timestamp, timestamp);
         return new ItemIds(item, variant, offer);
     }
 

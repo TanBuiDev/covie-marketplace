@@ -235,7 +235,7 @@ class CheckoutPreviewSnapshotTest {
         when(candidates.resolve(eq(buyer), any())).thenReturn(candidate);
         LocationVariantRepository offers = mock(LocationVariantRepository.class);
         when(offers.findUsableById(offerId)).thenReturn(Optional.of(LocationVariantEntity.create(offerId, locationId,
-                variantId, 20_000, "VND", true, InventoryMode.UNTRACKED, 15, Instant.now())));
+                variantId, 20_000, "VND", true, type==CatalogItemType.SERVICE ? null : InventoryMode.UNTRACKED, 15, Instant.now())));
         MerchantLocationRepository locations = mock(MerchantLocationRepository.class);
         MerchantLocationEntity location = mock(MerchantLocationEntity.class);
         when(location.getId()).thenReturn(locationId);
