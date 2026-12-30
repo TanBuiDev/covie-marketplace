@@ -7,6 +7,7 @@ import { toast } from '@/lib/notifications';
 
 import { Button } from '@/components/atoms/Button/Button';
 import { clientApi } from '@/lib/covie-api';
+import { publicSlotErrorMessage, readPublicAvailability, type PublicAvailability, type PublicSlot } from '@/lib/public-slot-availability';
 
 export const tz = 'Asia/Ho_Chi_Minh';
 export const dayKey = (d = new Date()) => d.toLocaleDateString('sv-SE', { timeZone: tz });
@@ -24,8 +25,8 @@ export const stamp = (s: string) =>
     month: '2-digit',
     year: 'numeric'
   });
-export type Slot = { start: string; end: string; remaining: number };
-type Availability = { configured: boolean; minutes: number; capacity: number; slots: Slot[] };
+export type Slot = PublicSlot;
+type Availability = PublicAvailability;
 export type Booking = {
   orderId: string;
   code: string;
@@ -67,10 +68,11 @@ export function SlotPicker({
     if (!date || date < today || date > plus(today, 90)) return;
     const c = new AbortController();
     clientApi<Availability>('/catalog/locations/' + location + '/slots?date=' + date, {
-      signal: c.signal
+      signal: c.signal, anonymousRead: true
     }).then(r => {
       if (c.signal.aborted) return;
-      load({ key, data: r.ok && r.data ? r.data : undefined, error: r.ok ? undefined : r.error || 'Không tải được lịch.' });
+      const availability=r.ok?readPublicAvailability(r.data):undefined;
+      load({ key, data: availability, error: availability ? undefined : publicSlotErrorMessage(r.status) });
     });
     return () => c.abort();
   }, [location, date, key, today]);

@@ -11,6 +11,7 @@ import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
+import vn.covie.shared.web.PublicCatalogReadRoutes;
 
 @Configuration
 public class AuthSecurityConfiguration {
@@ -24,6 +25,7 @@ public class AuthSecurityConfiguration {
             .requestMatchers(HttpMethod.GET,"/api/v1/health","/api/v1/auth/csrf","/api/v1/auth/google/status","/api/v1/auth/google/start","/api/v1/auth/onboarding/status").permitAll()
             .requestMatchers(HttpMethod.GET,"/api/v1/media/*/content").permitAll()
             .requestMatchers(HttpMethod.HEAD,"/api/v1/media/*/content").permitAll()
+            .requestMatchers(request -> PublicCatalogReadRoutes.imageRead(request.getMethod(), request.getRequestURI())).permitAll()
             .requestMatchers(HttpMethod.GET,
                 "/api/v1/location-areas",
                 "/api/v1/location-areas/browse",

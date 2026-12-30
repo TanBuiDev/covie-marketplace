@@ -40,6 +40,11 @@ class PublicCatalogMetadataIntegrationTest extends PostgresIntegrationTest {
     @Autowired MockMvc http;
     @Autowired JdbcTemplate db;
     @Autowired ObjectMapper json;
+    @Autowired vn.covie.auth.application.InitialSessionIssuer issuer;
+    @Autowired vn.covie.auth.application.SessionManagementService sessionManagement;
+    @Autowired vn.covie.auth.security.AuthProperties authProperties;
+    @Autowired org.springframework.security.oauth2.jwt.JwtEncoder jwtEncoder;
+    @Autowired vn.covie.users.persistence.UserRepository users;
     @org.springframework.test.context.bean.override.mockito.MockitoBean vn.covie.media.storage.ObjectStorage objectStore;
 
     @Test
@@ -167,6 +172,98 @@ class PublicCatalogMetadataIntegrationTest extends PostgresIntegrationTest {
             .andExpect(status().isUnauthorized());
         http.perform(get("/api/v1/admin/catalog-items/"+f.rated+"/images/"+imageIds.getFirst()))
             .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void identityIndependentImageAndSlotsIgnoreOnlyIncidentalCookieEvenWhenExpiredOrRevoked() throws Exception {
+        var f=fixture();
+        byte[] bytes={(byte)0xff,(byte)0xd8,(byte)0xff,(byte)0xd9};
+        UUID img=UUID.randomUUID();
+        String storageKey="u3-catalog/cookie-fixture-"+img;
+        db.update("""
+            insert into media_assets(id,storage_provider,storage_key,upload_purpose,mime_type,size_bytes,media_status,upload_expires_at,verified_at,created_at)
+            values (?,'S3',?,'CATALOG_IMAGE','image/jpeg',?,'READY',now()+interval '1 hour',now(),now())
+            """,img,storageKey,bytes.length);
+        db.update("insert into catalog_item_media(catalog_item_id,media_asset_id,media_type,sort_order,is_primary) values (?,?,'IMAGE',0,true),(?,?,'IMAGE',0,true)",
+            f.rated,img,f.hidden,img);
+        org.mockito.Mockito.when(objectStore.openRange(storageKey,0,bytes.length-1,bytes.length))
+            .thenAnswer(call->new java.io.ByteArrayInputStream(bytes));
+
+        UUID location=db.queryForObject("""
+            select lv.merchant_location_id from location_variants lv join variants v on v.id=lv.variant_id
+            where v.catalog_item_id=? limit 1
+            """,UUID.class,f.rated);
+        db.update("update merchant_locations set service_enabled=true where id=?",location);
+        var tomorrow=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(1);
+        db.update("""
+            insert into merchant_location_hours(id,merchant_location_id,day_of_week,operation_type,open_time,close_time)
+            values (?,?,?,'SHOP','08:00'::time,'12:00'::time)
+            """,UUID.randomUUID(),location,tomorrow.getDayOfWeek().getValue());
+        String imagePath="/api/v1/catalog/items/"+f.rated+"/images/"+img;
+        String slotPath="/api/v1/catalog/locations/"+location+"/slots?date="+tomorrow;
+        var user=users.saveAndFlush(vn.covie.users.model.UserEntity.active(UUID.randomUUID(),"Cookie test buyer",java.time.Instant.now()));
+        db.update("insert into system_role_assignments(id,user_id,role,created_at) values (?,?,'USER',now())",UUID.randomUUID(),user.getId());
+        var device=new vn.covie.auth.model.DeviceMetadata("Cookie regression test","local-test");
+        var active=issuer.issue(user.getId(),device);
+        var revoked=issuer.issue(user.getId(),device);
+        sessionManagement.revokeSession(user.getId(),revoked.sessionId(),vn.covie.auth.model.AuthSessionRevocationReason.USER_REVOKED);
+        var expiredService=new vn.covie.auth.security.JwtTokenService(jwtEncoder,authProperties,
+            ()->java.time.Instant.now().minus(authProperties.accessTokenTtl()).minusSeconds(300),new vn.covie.shared.id.UuidV7Generator());
+        String expired=expiredService.issueAccessToken(user.getId(),active.sessionId(),java.util.Set.of(vn.covie.shared.security.SystemRole.USER)).value();
+        String malformed="synthetic-invalid-cookie";
+        var tokens=java.util.Arrays.asList(null,malformed,expired,revoked.accessToken().value(),active.accessToken().value());
+        final String ip="192.0.2.90";
+        for(String token:tokens) {
+            var imageReq=withCookie(get(imagePath),token,ip);
+            http.perform(imageReq).andExpect(status().isOk()).andExpect(content().bytes(bytes))
+                .andExpect(header().string("Cache-Control","no-store")).andExpect(content().contentType("image/jpeg"));
+            http.perform(withCookie(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head(imagePath),token,ip))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"));
+            http.perform(withCookie(get(slotPath),token,ip)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.slots.length()").value(4));
+            // Protected route still requires valid browser session.
+            http.perform(withCookie(get("/api/v1/me"),token,ip))
+                .andExpect(token!=null&&token.equals(active.accessToken().value()) ? status().isOk():status().isUnauthorized());
+        }
+        for(String token:List.of(malformed,expired,revoked.accessToken().value())) {
+            // An explicitly supplied Authorization bearer never downgrades to guest,
+            // even when a normal browser session cookie is also present.
+            http.perform(withCookie(get(imagePath),active.accessToken().value(),ip).header("Authorization","Bearer "+token))
+                .andExpect(status().isUnauthorized());
+            http.perform(withCookie(get(slotPath),active.accessToken().value(),ip).header("Authorization","Bearer "+token))
+                .andExpect(status().isUnauthorized());
+        }
+        http.perform(withCookie(get(imagePath),malformed,ip).header("Authorization","Bearer "+active.accessToken().value()))
+            .andExpect(status().isOk()).andExpect(content().bytes(bytes));
+        http.perform(withCookie(get(slotPath),malformed,ip).header("Authorization","Bearer "+active.accessToken().value()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.slots.length()").value(4));
+        final String fresh="192.0.2.91";
+        http.perform(withCookie(get("/api/v1/catalog/items/"+f.hidden+"/images/"+img),malformed,fresh))
+            .andExpect(status().isNotFound());
+        http.perform(withCookie(get("/api/v1/catalog/items/"+f.rated+"/images/"+UUID.randomUUID()),malformed,fresh))
+            .andExpect(status().isNotFound());
+        // Broad/public-but-potentially-personalized, malformed and private
+        // routes are not covered by this narrow cookie-independent allowlist.
+        http.perform(withCookie(get("/api/v1/catalog/items/not-a-uuid/images/"+img),malformed,fresh))
+            .andExpect(status().isUnauthorized());
+        http.perform(withCookie(get("/api/v1/catalog/items/"+f.rated),malformed,fresh))
+            .andExpect(status().isUnauthorized());
+        http.perform(withCookie(get("/api/v1/catalog/items/"+f.rated),active.accessToken().value(),fresh))
+            .andExpect(status().isOk());
+        http.perform(withCookie(get("/api/v1/merchants/"+UUID.randomUUID()+"/catalog-items/"+f.rated+"/images/"+img),malformed,fresh))
+            .andExpect(status().isUnauthorized());
+        http.perform(withCookie(get("/api/v1/admin/catalog-items/"+f.rated+"/images/"+img),malformed,fresh))
+            .andExpect(status().isUnauthorized());
+        // HEAD for the image intentionally matches GET; slots HEAD was
+        // never public and remains protected.
+        http.perform(withCookie(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head(slotPath),malformed,fresh))
+            .andExpect(status().isUnauthorized());
+    }
+
+    private MockHttpServletRequestBuilder withCookie(MockHttpServletRequestBuilder request,String token,String ip) {
+        request.with(r->{r.setRemoteAddr(ip);return r;});
+        if(token!=null) request.cookie(new jakarta.servlet.http.Cookie(authProperties.cookies().accessName(),token));
+        return request;
     }
 
     private JsonNode body(MockHttpServletRequestBuilder request,String ip) throws Exception {

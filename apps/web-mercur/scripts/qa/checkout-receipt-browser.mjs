@@ -74,6 +74,8 @@ function commit(s,key,body,single){
 const server=createServer(async(req,res)=>{
   const url=new URL(req.url,api),p=url.pathname;
   if(p==='/api/v1/qa-checkout-fixture')return json(res,200,{marker});
+  // Public service availability has no session requirement. Match the real controller.
+  if(req.method==='GET'&&/^\/api\/v1\/catalog\/locations\/[^/]+\/slots$/.test(p))return json(res,200,{configured:false,minutes:60,capacity:1,slots:[]});
   const token=req.headers.cookie?.match(/(?:^|;\s*)qa_checkout_case=([0-9a-f-]+)/)?.[1];
   const s=cases.get(token);
   if(!s)return fail(res,401,'AUTH_REQUIRED');
@@ -89,7 +91,6 @@ const server=createServer(async(req,res)=>{
       if(s.committed&&s.failRefresh)return fail(res,503,'SYNTHETIC_CART_REFRESH_FAILURE');
       return json(res,200,s.carts);
     }
-    if(/^\/api\/v1\/catalog\/locations\/[^/]+\/slots$/.test(p))return json(res,200,{configured:false,minutes:0,capacity:0,slots:[]});
     if(p==='/api/v1/me/need-requests/'+s.need.id)return json(res,200,{id:s.need.id,type:'PRODUCT',requestedQuantity:1});
     if(p==='/api/v1/me/need-requests/'+s.need.id+'/responses')return json(res,200,[{id:s.need.responseId,merchantId:s.need.merchantId,merchantName:'Cửa hàng báo giá QA',
       merchantLocationId:s.need.locationId,merchantLocationName:'Cửa hàng báo giá QA',version:1,items:[{id:s.need.responseItemId,locationVariantId:s.need.item.locationVariantId,

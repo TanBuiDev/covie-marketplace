@@ -75,7 +75,7 @@ const server=createServer(async(req,res)=>{
     if(/^\/api\/v1\/catalog\/items\/[^/]+$/.test(p)&&!p.endsWith('/ratings')){
       const product=products.find(x=>p.endsWith('/'+x.id));return product?json(res,200,product):fail(res,404,'RESOURCE_NOT_FOUND');
     }
-    if(/^\/api\/v1\/catalog\/locations\/[^/]+\/slots$/.test(p))return json(res,200,{configured:false,minutes:0,capacity:0,slots:[]});
+    if(/^\/api\/v1\/catalog\/locations\/[^/]+\/slots$/.test(p))return json(res,200,{configured:false,minutes:60,capacity:1,slots:[]});
     if(p.endsWith('/reviews'))return json(res,200,{items:[],rating:{reviewCount:0,averageRating:0}});
     if(p.endsWith('/ratings'))return json(res,200,{});
     if(p.includes('/deals'))return json(res,200,{enabled:false,offers:[]});

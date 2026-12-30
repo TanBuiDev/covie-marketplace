@@ -232,6 +232,16 @@ class PublicCatalogDiscoveryControllerIntegrationTest extends PostgresIntegratio
                         .param("categoryId", fixture.categoryId().toString()).header("Authorization", ownerBearer))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("RESOURCE_NOT_FOUND"));
+        // Public discovery still honours a valid ambient cookie and never
+        // discloses another buyer's saved address. It is not an identity-
+        // independent image/slot read.
+        var ownerCookie=new jakarta.servlet.http.Cookie("covie_at",ownerBearer.substring(7));
+        mockMvc.perform(get("/api/v1/catalog/items").param("addressId",ownedAddress.toString())
+                        .param("categoryId",fixture.categoryId().toString()).cookie(ownerCookie))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.page.items[0].id").value(fixture.itemId().toString()));
+        mockMvc.perform(get("/api/v1/catalog/items").param("addressId",foreignAddress.toString())
+                        .param("categoryId",fixture.categoryId().toString()).cookie(ownerCookie))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.error.code").value("RESOURCE_NOT_FOUND"));
     }
 
     private Fixture fixture() {

@@ -534,6 +534,8 @@ export interface ClientApiOptions {
   headers?: Record<string, string>;
   signal?: AbortSignal;
   skipAuthRetry?: boolean;
+  /** GET-only opt-in for actor-independent public reads. Never omit mutation credentials. */
+  anonymousRead?: boolean;
 }
 
 function generateIdempotencyKey(): string {
@@ -558,6 +560,7 @@ export async function clientApi<T = unknown>(
 
   const isAuthEndpoint = path.startsWith('/auth/');
   const isMutation = method !== 'GET';
+  const anonymous = !isMutation && options.anonymousRead === true;
   if (method === 'POST' && !isAuthEndpoint && !baseHeaders['Idempotency-Key']) {
     baseHeaders['Idempotency-Key'] = generateIdempotencyKey();
   }
@@ -572,7 +575,7 @@ export async function clientApi<T = unknown>(
     }
     return fetch(`/api/v1${path}`, {
       method,
-      credentials: 'include',
+      credentials: anonymous ? 'omit' : 'include',
       cache: 'no-store',
       headers: attemptHeaders,
       signal: options.signal,
@@ -584,6 +587,7 @@ export async function clientApi<T = unknown>(
     let res = await executeAttempt();
     const canRetryForAuth =
       !options.skipAuthRetry &&
+      !anonymous &&
       !isAuthEndpoint &&
       (method !== 'POST' || Boolean(baseHeaders['Idempotency-Key']));
 

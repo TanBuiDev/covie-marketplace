@@ -112,11 +112,11 @@ export async function refreshServerSession(request: Request): Promise<Response> 
     return new Response('Refresh requires a same-origin navigation.', { status: 403, headers });
   }
 
-  const login = (clear: boolean) => {
+  const login = (clear: boolean, accessOnly = false) => {
     if (clear) {
       const secure = new URL(publicBase).protocol === 'https:' ? '; Secure' : '';
       headers.append('Set-Cookie', `covie_at=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secure}`);
-      headers.append(
+      if (!accessOnly) headers.append(
         'Set-Cookie',
         `covie_rt=; Path=/api/v1/auth; Max-Age=0; HttpOnly; SameSite=Lax${secure}`
       );
@@ -140,10 +140,35 @@ export async function refreshServerSession(request: Request): Promise<Response> 
     return new Response(null, { status: 303, headers });
   };
 
+  const authenticated = () => {
+    if (client) return Response.json({ refreshed: true }, { headers });
+    headers.set('Location', new URL(destination, publicBase).href);
+    return new Response(null, { status: 303, headers });
+  };
+  const temporarilyUnavailable = (status: 429 | 503 = 503) => {
+    headers.set('Retry-After', status === 429 ? '5' : '2');
+    return new Response('Session service temporarily unavailable. Retry navigation.', {status,headers});
+  };
+
   const cookie = request.headers.get('cookie') ?? '';
-  const refresh = cookieJar(cookie).get('covie_rt');
-  if (!refresh) return login(false);
-  const binding = cookieJar(cookie).get('covie_refresh_binding');
+  const jar = cookieJar(cookie);
+  const refresh = jar.get('covie_rt');
+  if (!refresh) {
+    if (!jar.has('covie_at')) return login(false);
+    // Access-only cookies can still be valid (e.g. refresh expired separately).
+    // Do not treat their mere presence or a transient auth outage as a logout.
+    // Only the authoritative private /me probe's 401 proves this access cookie
+    // is unusable. No refresh rotation, logout or clearing unrelated cookies.
+    try {
+      const current = await api('/api/v1/me', cookie);
+      if (current.ok) return authenticated();
+      if (current.status === 401) return login(true, true);
+      return temporarilyUnavailable(current.status === 429 ? 429 : 503);
+    } catch {
+      return temporarilyUnavailable();
+    }
+  }
+  const binding = jar.get('covie_refresh_binding');
   if (!binding || !/^[A-Za-z0-9_-]{43}$/.test(binding)) {
     const secure = new URL(publicBase).protocol === 'https:' ? '; Secure' : '';
     headers.append(
@@ -200,9 +225,7 @@ export async function refreshServerSession(request: Request): Promise<Response> 
         headers,
       });
     }
-    if (client) return Response.json({ refreshed: true }, { headers });
-    headers.set('Location', new URL(destination, publicBase).href);
-    return new Response(null, { status: 303, headers });
+    return authenticated();
   } catch {
     return new Response('Session service temporarily unavailable. Retry navigation.', {
       status: 503,
