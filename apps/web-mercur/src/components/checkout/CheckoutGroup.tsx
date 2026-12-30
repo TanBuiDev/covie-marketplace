@@ -6,6 +6,7 @@ import { CheckoutOffers } from '@/components/deals/offers';
 import { SlotPicker } from '@/components/appointments/booking';
 import type { CheckoutDraftGroup } from '@/lib/checkout-draft';
 import { validQuote,normalizeQuote,priceBreakdown,type CheckoutQuote } from '@/lib/checkout-pricing';
+import { checkoutErrorMessage } from '@/lib/checkout-messages';
 import { CheckoutLine } from './CheckoutLine';
 import styles from './checkout.module.css';
 
@@ -40,6 +41,7 @@ function QuoteRunner({config,onQuote,revision}: {config:GroupConfig;onQuote:(id:
   const {key,cartId,eligible}=config;
   // Key includes serialized body, address revision, cart revision and user.
   const bodyString=JSON.stringify(config.body);
+  const pickupAvailable=availableModes(config.cart).includes('PICKUP');
   useEffect(()=>{
     if(!eligible)return;
     const controller=new AbortController();
@@ -49,7 +51,7 @@ function QuoteRunner({config,onQuote,revision}: {config:GroupConfig;onQuote:(id:
       if(controller.signal.aborted)return;
       const normalized=result?.ok?normalizeQuote(result.data):null;
       if(!normalized||normalized.fulfillmentMethod!==JSON.parse(bodyString).fulfillmentMethod){
-        onQuote(cartId,{key,error:result?.error||'Không thể xác minh chi phí. Vui lòng thử lại.'});
+        onQuote(cartId,{key,error:checkoutErrorMessage(result,{pickupAvailable})});
         return;
       }
       const quote=normalized;
@@ -57,7 +59,7 @@ function QuoteRunner({config,onQuote,revision}: {config:GroupConfig;onQuote:(id:
       expires=setTimeout(()=>{onQuote(cartId,{key});refresh(x=>x+1)},Math.max(100,Date.parse(quote.expiresAt)-Date.now()));
     },600);
     return ()=>{controller.abort();clearTimeout(timer);if(expires)clearTimeout(expires)};
-  },[eligible,bodyString,key,cartId,onQuote,revision,renew]);
+  },[eligible,bodyString,key,cartId,onQuote,revision,renew,pickupAvailable]);
   return null;
 }
 
@@ -95,6 +97,7 @@ export function CheckoutGroup({config,quote,onQuote,change,onSlot,disabled,quote
     <fieldset className={styles.section} disabled={disabled}>
       <legend className={styles.title+' mb-2'}>{service?<CalendarClock/>:<Truck/>}{service?'Thực hiện dịch vụ':'Hình thức giao nhận'}</legend>
       {modes.length===0&&<p className={styles.notice}>Chi nhánh chưa có hình thức nhận hàng phù hợp. Chưa thể đặt đơn.</p>}
+      {!service&&cart?.sellerDeliveryEnabled===false&&modes.length===1&&modes[0]==='PICKUP'&&<p className={styles.muted+' mb-2'}>Chi nhánh hiện chỉ hỗ trợ tự đến lấy tại cửa hàng.</p>}
       {modes.map(mode=> <label className={styles.option} key={mode}>
         <input type="radio" name={groupField+'-fulfillment'} checked={draft.fulfillmentMethod===mode} onChange={()=>change({fulfillmentMethod:mode})}/>
         <span>{mode==='SERVICE'?'Thực hiện dịch vụ tại địa chỉ đã chọn':mode==='PICKUP'?'Tự đến lấy tại cửa hàng':'Cửa hàng giao tận nơi'}

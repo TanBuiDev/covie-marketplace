@@ -144,11 +144,28 @@ test('ordinary or replacement image and old missing-image sentinel never inherit
   }
 });
 
-test('credit shows named creator, original source, and license links with correct safe target', () => {
+test('credit is collapsed by default, with accessible source control and intact attribution', () => {
   const html = renderToStaticMarkup(React.createElement(CatalogIllustrationCredit,{provenance:photo}));
+  assert.match(html, /^<details(?=[\s>])(?![^>]*\bopen(?:=|\s|>))/);
+  assert.match(html, /<summary[^>]*>Nguồn ảnh<\/summary>/);
+  const control=html.match(/<summary[^>]*>(.*?)<\/summary>/)?.[1];
+  assert.equal(control, 'Nguồn ảnh');
   for (const value of ['Ảnh minh họa', photo.creator, photo.title, photo.license,
     photo.creatorUrl, photo.sourceUrl, photo.licenseUrl, photo.modifications, 'noopener noreferrer',
     'Không xác nhận mẫu mã, tình trạng, chứng nhận của sản phẩm hoặc đơn vị thực hiện dịch vụ.']) assert.ok(html.includes(value),value);
+});
+
+test('all seven registered photos keep full provenance in data and present only necessary concise customer notices',()=>{
+  const manifest=JSON.parse(readFileSync(new URL('../../src/lib/covie/catalog-illustration-provenance.json',import.meta.url),'utf8'));
+  assert.equal(Object.keys(manifest).length,7);
+  for(const entry of Object.values(manifest)){
+    const html=renderToStaticMarkup(React.createElement(CatalogIllustrationCredit,{provenance:entry}));
+    assert.match(html,/<summary[^>]*>Nguồn ảnh<\/summary>/);
+    assert.ok(html.includes(entry.creator));assert.ok(html.includes(entry.sourceUrl));assert.ok(html.includes(entry.licenseUrl));
+    assert.ok(entry.modifications.includes('metadata'));assert.ok(!html.includes(entry.modifications));
+    if(entry.license.startsWith('CC BY'))assert.match(html,/thu nhỏ, chuyển định dạng.+Bản chuyển đổi theo cùng giấy phép/);
+    else assert.ok(!html.includes('Thay đổi đối với ảnh:'));
+  }
 });
 
 const { ImageLightbox } = load('components/commerce/ImageLightbox.tsx', {

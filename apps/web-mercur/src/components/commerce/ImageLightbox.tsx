@@ -59,7 +59,7 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
   const nav = count > 1 && (
     <div
       onClick={e => e.stopPropagation()}
-      className="mt-3 flex w-full max-w-3xl items-center gap-2"
+      className={'mt-3 flex w-full max-w-3xl items-center gap-2' + (open && illustration ? ' shrink-0' : '')}
     >
       <Button
         type="button"
@@ -119,6 +119,7 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
   );
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -128,7 +129,19 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
     const raf = requestAnimationFrame(() => closeRef.current?.focus());
 
     const onKey = (e: KeyboardEvent) => {
-      if (count > 1 && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      const dialog = dialogRef.current;
+      if (e.key === 'Tab' && dialog) {
+        const focusable = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], summary'))
+          .filter(el => el.getClientRects().length > 0 &&
+            (!el.closest('details:not([open])') || el.tagName === 'SUMMARY'));
+        const first = focusable[0], last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+        if (first && last && (!dialog.contains(active) || (e.shiftKey ? active === first : active === last))) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+      }
+      if (count > 1 && ['ArrowLeft', 'ArrowRight'].includes(e.key) && !document.activeElement?.closest('[data-testid="catalog-illustration-credit"]')) {
         setScale(1);
         select(i => (i + (e.key === 'ArrowLeft' ? -1 : 1) + count) % count);
       }
@@ -177,16 +190,18 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
       </button>
 
       {!open && nav}
-      {!open && illustration && <CatalogIllustrationCredit provenance={illustration}/>}
+      {!open && illustration && <CatalogIllustrationCredit key={src} provenance={illustration}/>}
       {open &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
+            ref={dialogRef}
             role="dialog"
             {...swipe}
             aria-modal="true"
             aria-label={`Xem ảnh phóng to: ${alt}${illustrationLabel}`}
-            className="backdrop-blur-xs fixed inset-0 z-[70] flex flex-col items-center justify-center bg-[#0F172A]/90 p-6"
+            className={'backdrop-blur-xs fixed inset-0 z-[70] flex flex-col items-center bg-[#0F172A]/90 ' + (illustration ? 'overflow-y-auto px-3 pb-4 pt-16 sm:px-6' : 'justify-center p-6')}
+            style={illustration ? { justifyContent: 'safe center' } : undefined}
             onClick={() => {
               setOpen(false);
               setScale(1);
@@ -200,7 +215,7 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
                 setScale(1);
               }}
               aria-label="Đóng xem ảnh phóng to"
-              className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+              className={(illustration ? 'fixed z-10 right-3 top-3' : 'absolute right-5 top-5') + ' flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25'}
             >
               <X
                 className="h-5 w-5"
@@ -209,7 +224,7 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
             </button>
 
             <div
-              className="relative flex max-h-[82vh] max-w-[90vw] items-center justify-center overflow-auto"
+              className={'relative flex max-h-[82vh] max-w-[90vw] items-center justify-center overflow-auto' + (illustration ? ' shrink-0' : '')}
               onClick={e => e.stopPropagation()}
             >
               <CatalogMediaImage
@@ -217,12 +232,12 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
                 surface="zoom"
                 alt={alt}
                 style={{ transform: `scale(${scale})` }}
-                className={(illustration ? 'max-h-[48dvh]' : 'max-h-[60dvh]') + ' max-w-full rounded-2xl transition-transform duration-150 motion-reduce:transition-none'}
+                className="max-h-[60dvh] max-w-full rounded-2xl transition-transform duration-150 motion-reduce:transition-none"
               />
             </div>
 
             <div
-              className="backdrop-blur-xs mt-4 flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-white"
+              className={'backdrop-blur-xs mt-4 flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-white' + (illustration ? ' shrink-0' : '')}
               onClick={e => e.stopPropagation()}
             >
               <button
@@ -254,8 +269,8 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
               </button>
             </div>
             {nav}
-            {illustration && <div className="max-w-[90vw]" onClick={e => e.stopPropagation()}>
-              <CatalogIllustrationCredit provenance={illustration} dark/>
+            {illustration && <div className="w-full max-w-2xl shrink-0" onClick={e => e.stopPropagation()}>
+              <CatalogIllustrationCredit key={src} provenance={illustration} dark/>
             </div>}
           </div>,
           document.body

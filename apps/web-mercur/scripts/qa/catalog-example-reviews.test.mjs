@@ -44,10 +44,11 @@ test('no unrelated product image is substituted, category artwork remains availa
   assert.doesNotMatch(resolver,/studio\/item-|studio\/cat-/);
   assert.match(api,/CATEGORY_VISUAL_BY_SLUG/);
 });
-test('payment sandbox and genuine server quote remain explicit',()=>{
+test('buyer payment availability and genuine server quote remain explicit',()=>{
   for(const name of ['EnterpriseFooter','EnterpriseHeader']) {
     const s=get('components/enterprise/'+name+'.tsx');
-    assert.match(s,/Thanh toán trực tuyến đang ở chế độ thử nghiệm/);
+    assert.match(s,/CoVie chưa hỗ trợ thanh toán trực tuyến\. Bạn thanh toán trực tiếp với cửa hàng\./);
+    assert.doesNotMatch(s,/chế độ thử nghiệm|sandbox/i);
     assert.doesNotMatch(s,/Tồn kho và đánh giá có dữ liệu mô phỏng/);
   }
   const route=get('app/(storefront)/checkout/page.tsx');

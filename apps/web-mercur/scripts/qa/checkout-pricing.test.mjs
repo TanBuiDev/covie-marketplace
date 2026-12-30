@@ -1,7 +1,18 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {validQuote,normalizeQuote,priceBreakdown,summarizeQuotes,checkoutWithinLimits} from '../../src/lib/checkout-pricing.ts';
+import {checkoutErrorMessage} from '../../src/lib/checkout-messages.ts';
 const base={checkoutToken:'fixture',expiresAt:new Date(Date.now()+60000).toISOString(),currency:'VND',fulfillmentMethod:'SELLER_DELIVERY',subtotal:360000,shippingFee:25000,knownTotal:385000,total:385000,promotion:{originalSubtotal:400000,itemDiscount:40000,shippingDiscount:0}};
+test('shipping policy failure is localized, actionable, and distinct from unavailable branch or unknown error',()=>{
+ const missing={status:422,data:{error:{code:'CHECKOUT_LOCATION_UNAVAILABLE',message:'Shipping policy unavailable.'}}};
+ assert.match(checkoutErrorMessage(missing,{pickupAvailable:true}),/chưa thiết lập chính sách giao tận nơi.+tự đến lấy/);
+ assert.doesNotMatch(checkoutErrorMessage(missing,{pickupAvailable:false}),/tự đến lấy|Shipping policy/);
+ assert.match(checkoutErrorMessage({status:422,data:{error:{code:'CHECKOUT_LOCATION_UNAVAILABLE',message:'Location unavailable.'}}}),/Chi nhánh này/);
+ assert.match(checkoutErrorMessage({status:422,data:{error:{code:'CHECKOUT_FULFILLMENT_NOT_SUPPORTED',message:'Destination is outside the supported coverage area.'}}}),/ngoài khu vực/);
+ assert.doesNotMatch(checkoutErrorMessage({status:500,error:'SQLSTATE: 500 internal details'}),/SQLSTATE|internal/);
+ assert.match(checkoutErrorMessage(undefined,{fallback:'Thông tin đơn hàng đã thay đổi.'}),/Thông tin đơn hàng/);
+ assert.equal(normalizeQuote(missing.data),null);
+});
 test('aggregate fixed prices and per-shop discounts without double deduction',()=>{
  const b={...base,fulfillmentMethod:'PICKUP',subtotal:300000,shippingFee:0,knownTotal:300000,total:300000,promotion:{originalSubtotal:320000,itemDiscount:20000,shippingDiscount:0}};
  assert.deepEqual(summarizeQuotes([base,b]),{goods:720000,discount:60000,delivery:25000,known:685000,pending:0,total:685000});

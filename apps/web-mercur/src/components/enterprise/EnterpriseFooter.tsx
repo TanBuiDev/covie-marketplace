@@ -135,7 +135,7 @@ export function EnterpriseFooter() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[#DEDAD1] pt-6 text-[12px] text-[#555C54] sm:flex-row">
           <p>© {new Date().getFullYear()} CoVie — Chợ Việt quanh bạn. Bảo lưu mọi quyền.</p>
-          <p id="catalog-data-disclosure">CoVie · Thanh toán trực tuyến đang ở chế độ thử nghiệm; không thu tiền thật.</p>
+          <p id="catalog-data-disclosure">CoVie chưa hỗ trợ thanh toán trực tuyến. Bạn thanh toán trực tiếp với cửa hàng.</p>
         </div>
       </div>
     </footer>

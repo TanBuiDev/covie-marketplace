@@ -11,6 +11,7 @@ import {CheckoutAddressPicker} from '@/components/buyer/CheckoutAddressPicker';
 import {useCheckoutDraft,type CheckoutDraft,type CheckoutDraftGroup} from '@/lib/checkout-draft';
 import {receiptHref,settleCheckoutFollowups,validReceiptIds} from '@/lib/checkout-receipt';
 import {CheckoutProgress} from './CheckoutProgress';
+import {checkoutErrorMessage} from '@/lib/checkout-messages';
 import {validQuote,summarizeQuotes,checkoutWithinLimits,type CheckoutQuote} from '@/lib/checkout-pricing';
 import {CheckoutGroup,defaultGroup,availableModes,type GroupConfig,type GroupQuote} from './CheckoutGroup';
 import styles from './checkout.module.css';
@@ -87,7 +88,7 @@ function CheckoutWorkspaceInner(){
       const responses=Array.isArray(r.data)?r.data:r.data?.items??[];
       const response=responses.find(x=>x.items?.some(i=>i.id===needResponseItemId));
       const item=response?.items.find(x=>x.id===needResponseItemId);
-      if(!n.ok||!r.ok||!n.data||!response||!item||!item.available||!item.actionable||!item.currentPrice){setNeedData({error:n.error||r.error||'Báo giá đã không còn khả dụng. Hãy kiểm tra lại nhu cầu.'});return}
+      if(!n.ok||!r.ok||!n.data||!response||!item||!item.available||!item.actionable||!item.currentPrice){setNeedData({error:!n.ok||!r.ok?'Chưa thể kiểm tra báo giá. Vui lòng thử lại.':'Báo giá đã không còn khả dụng. Hãy kiểm tra lại nhu cầu.'});return}
       const quantity=n.data.type==='SERVICE'?1:Math.max(1,n.data.requestedQuantity??1);
       setNeedData({cart:{id:'need',version:response.version,cartType:n.data.type,merchantName:response.merchantName,merchantId:response.merchantId,locationName:response.merchantLocationName,merchantLocationId:response.merchantLocationId,items:[{id:item.id,locationVariantId:item.locationVariantId,catalogItemId:item.catalogItemId,variantId:item.variantId,itemName:item.catalogItemName,quantity,unitPrice:item.currentPrice,priceSnapshot:item.priceAtResponse?.amount,available:true}]}});
     });return ()=>controller.abort();
@@ -164,7 +165,8 @@ function CheckoutWorkspaceInner(){
     const rolledBack=Boolean(groupId&&configs.some(c=>c.cartId===groupId)&&failure?.code&&
       !['CHECKOUT_SESSION_CONSUMED','IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST'].includes(failure.code));
     if(![400,403,410,422].includes(response.status)&&!(response.status===409&&rolledBack))return false;
-    const message=response.error||'Thông tin đơn hàng đã thay đổi. Vui lòng kiểm tra lại.';
+    const failedConfig=configs.find(c=>c.cartId===groupId)??(configs.length===1?configs[0]:undefined);
+    const message=checkoutErrorMessage(response,{pickupAvailable:failedConfig?availableModes(failedConfig.cart).includes('PICKUP'):false,fallback:'Thông tin đơn hàng đã thay đổi. Vui lòng kiểm tra lại.'});
     if(groupId&&configs.some(c=>c.cartId===groupId))setFailedGroup({cartId:groupId,message});
     setCommitError(message);resetQuotes();void refreshCarts();return true;
   }
@@ -197,7 +199,7 @@ function CheckoutWorkspaceInner(){
       if(res.status===200&&isReceipt(res.data)){void navigateReceipt(res.data);return}
       if(res.status===202){setPendingMessage('Hệ thống đang xác nhận đơn hàng. Không gửi yêu cầu mới.');setNoRecordedReceipt(false);timer=setTimeout(check,2000);return}
       if(res.status===404){setPendingMessage('Chưa ghi nhận kết quả của lần gửi trước. Kiểm tra giỏ hàng và danh sách đơn trước khi đặt lại.');setNoRecordedReceipt(true);void refreshCarts();return}
-      setNoRecordedReceipt(false);setPendingMessage(res.error||'Chưa thể kiểm tra kết quả lần gửi trước. Không đặt lại để tránh trùng đơn.');
+      setNoRecordedReceipt(false);setPendingMessage('Chưa thể kiểm tra kết quả lần gửi trước. Không đặt lại để tránh trùng đơn.');
     };
     void check();
     return ()=>{controller.abort();if(timer)clearTimeout(timer)};
@@ -224,7 +226,7 @@ function CheckoutWorkspaceInner(){
         setCommitError('Báo giá trước không còn hiệu lực. Hãy kiểm tra giá và điều kiện mới trước khi xác nhận lại.');
         setNeedData(undefined);resetQuotes();reloadNeed(n=>n+1);return;
       }
-      if(!handleFailure(result))setCommitError(result.error||'Không thể xác nhận kết quả của yêu cầu. Kiểm tra đơn hàng trước khi thử lại.');
+      if(!handleFailure(result))setCommitError('Không thể xác nhận kết quả của yêu cầu. Kiểm tra đơn hàng trước khi thử lại.');
         return;
       }
       const key=crypto.randomUUID();
@@ -266,7 +268,7 @@ function CheckoutWorkspaceInner(){
       <Link href="/orders" className={styles.link}>Xem đơn hàng của tôi</Link>
       {noRecordedReceipt&&localAttemptKey===pendingKey&&<button disabled={busy} className={styles.secondary} onClick={()=>void retrySameAttempt()}>Thử lại đúng yêu cầu trước (không tạo đơn trùng)</button>}
       {noRecordedReceipt&&<button className={styles.secondary} onClick={()=>{setPendingKey(null);attempt.current=null;setLocalAttemptKey(null);setQuotes({});setPendingMessage('');setNoRecordedReceipt(false);void refreshCarts()}}>Tôi đã kiểm tra đơn hàng, quay lại xem giỏ</button>}
-    </section>:isNeed&&!needData?.cart?<section className={styles.panel+" mt-5"}>{needData?.error?<p role="alert">{needData.error} <button className={styles.link} onClick={()=>reloadNeed(i=>i+1)}>Thử lại</button></p>:<p role="status">Đang tải báo giá đã chọn…</p>}</section>:cartError&&!isNeed?<p className={styles.alert+' mt-4'} role="alert">{cartError} <button className={styles.link} onClick={()=>void refreshCarts()}>Thử lại</button></p>:missingSelection||outOfBounds?<section className={styles.panel+' mt-5 space-y-3'}><p role="alert">{missingSelection?'Một số sản phẩm đã không còn khả dụng trong giỏ. Hãy kiểm tra lại lựa chọn trước khi đặt.':'Chọn tối đa 20 nhóm, 50 dòng mỗi cửa hàng/chi nhánh và 100 dòng mỗi lần đặt.'}</p><Link className={styles.secondary} href="/cart">Quay lại giỏ hàng</Link></section>:configs.length===0?<section className={styles.panel+' mt-5 space-y-3'}><p>Chưa có sản phẩm được chọn.</p><Link className={styles.secondary} href="/cart">Quay lại giỏ hàng</Link></section>:
+    </section>:isNeed&&!needData?.cart?<section className={styles.panel+" mt-5"}>{needData?.error?<p role="alert">{needData.error} <button className={styles.link} onClick={()=>reloadNeed(i=>i+1)}>Thử lại</button></p>:<p role="status">Đang tải báo giá đã chọn…</p>}</section>:cartError&&!isNeed?<p className={styles.alert+' mt-4'} role="alert">Chưa thể tải giỏ hàng. Vui lòng thử lại. <button className={styles.link} onClick={()=>void refreshCarts()}>Thử lại</button></p>:missingSelection||outOfBounds?<section className={styles.panel+' mt-5 space-y-3'}><p role="alert">{missingSelection?'Một số sản phẩm đã không còn khả dụng trong giỏ. Hãy kiểm tra lại lựa chọn trước khi đặt.':'Chọn tối đa 20 nhóm, 50 dòng mỗi cửa hàng/chi nhánh và 100 dòng mỗi lần đặt.'}</p><Link className={styles.secondary} href="/cart">Quay lại giỏ hàng</Link></section>:configs.length===0?<section className={styles.panel+' mt-5 space-y-3'}><p>Chưa có sản phẩm được chọn.</p><Link className={styles.secondary} href="/cart">Quay lại giỏ hàng</Link></section>:
       <div className={styles.layout}>
         <div className={styles.stack}>
           {needsAddress&&<section className={styles.panel}><h2 className={styles.title+" mb-3"}><MapPin/>Địa chỉ nhận hàng / phục vụ</h2><fieldset disabled={busy}><CheckoutAddressPicker ownerId={owner} selectedId={draft?.addressId} onChange={onAddress} recipient={user.displayName}/></fieldset></section>}
