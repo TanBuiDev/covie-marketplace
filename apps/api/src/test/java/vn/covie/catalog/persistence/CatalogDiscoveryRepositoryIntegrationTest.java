@@ -58,6 +58,25 @@ class CatalogDiscoveryRepositoryIntegrationTest extends PostgresIntegrationTest 
     @Autowired MerchantLocationHourExceptionRepository exceptions;
 
     @Test
+    void canServeRequiresDeliveryPolicyWhenPickupIsDisabled() {
+        Fixture f=fixture();
+        jdbc.update("update merchant_locations set pickup_enabled=false,seller_delivery_enabled=true where id=?", f.nearLocationId());
+        jdbc.update("insert into delivery_coverages(id,merchant_location_id,coverage_type,radius_enabled,radius_meters,area_enabled,coverage_status,created_at,updated_at) values (?,?,'PRODUCT_DELIVERY',true,5000,false,'ACTIVE',now(),now())",
+                UUID.randomUUID(), f.nearLocationId());
+        var canServe = new CatalogDiscoveryQuery(null,null,null,f.categoryId(),10.8,106.7,null,
+                5000,false,false,null,null,CatalogSort.DISTANCE,20,null,true,null);
+        assertThat(discovery.find(canServe,context(),null,NOW)).isEmpty();
+        UUID policy=UUID.randomUUID();
+        jdbc.update("insert into shipping_policies(id,merchant_location_id,mode,base_fee,currency_code,policy_status,created_at,updated_at) values (?,?,'FIXED',25000,'VND','ACTIVE',now(),now())",
+                policy,f.nearLocationId());
+        assertThat(discovery.find(canServe,context(),null,NOW)).extracting(Row::itemId).containsExactly(f.itemId());
+        jdbc.update("update shipping_policies set policy_status='INACTIVE' where id=?",policy);
+        assertThat(discovery.find(canServe,context(),null,NOW)).isEmpty();
+        jdbc.update("update merchant_locations set pickup_enabled=true where id=?",f.nearLocationId());
+        assertThat(discovery.find(canServe,context(),null,NOW)).extracting(Row::itemId).containsExactly(f.itemId());
+    }
+
+    @Test
     void shippingFilterResolvesOnlyLocationsWithAnActiveMatchingPolicy() {
         Fixture fixture = fixture();
         UUID farther = locations.saveAndFlush(MerchantLocationEntity.create(UUID.randomUUID(), fixture.merchantId(),

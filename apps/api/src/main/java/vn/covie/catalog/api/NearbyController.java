@@ -67,6 +67,8 @@ public class NearbyController {
             round(st_distance(ml.geo_point,o.point))::bigint meters, o.term,
             case when ex.n>0 then ex.active else regular.active end is_open, ml.service_enabled,
             ml.seller_delivery_enabled and exists (
+              select 1 from shipping_policies sp where sp.merchant_location_id=ml.id and sp.policy_status='ACTIVE'
+            ) and exists (
               select 1 from delivery_coverages dc where dc.merchant_location_id=ml.id
                 and dc.coverage_type='PRODUCT_DELIVERY' and dc.coverage_status='ACTIVE'
                 and ((dc.radius_enabled and st_dwithin(ml.geo_point,o.point,dc.radius_meters))

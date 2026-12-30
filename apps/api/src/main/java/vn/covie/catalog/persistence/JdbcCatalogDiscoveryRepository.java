@@ -217,6 +217,9 @@ public class JdbcCatalogDiscoveryRepository implements CatalogDiscoveryRepositor
                       and (:canServe = false or (
                             (ci.item_type = 'PRODUCT' and (cl.pickup_enabled or (
                                 cl.seller_delivery_enabled and exists (
+                                    select 1 from shipping_policies sp
+                                    where sp.merchant_location_id=cl.id and sp.policy_status='ACTIVE'
+                                ) and exists (
                                     select 1 from delivery_coverages dc
                                     where dc.merchant_location_id = cl.id and dc.coverage_type = 'PRODUCT_DELIVERY'
                                       and dc.coverage_status = 'ACTIVE' and (

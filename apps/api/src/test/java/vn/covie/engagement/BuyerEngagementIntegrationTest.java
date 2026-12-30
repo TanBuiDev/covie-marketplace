@@ -66,6 +66,13 @@ class BuyerEngagementIntegrationTest extends PostgresIntegrationTest {
                 insert into delivery_coverages(id,merchant_location_id,coverage_type,radius_enabled,radius_meters,
                     coverage_status,created_at,updated_at) values (?,?,'PRODUCT_DELIVERY',true,500,'ACTIVE',now(),now())
                 """, UUID.randomUUID(), branch);
+        // Coverage alone is not enough to deliver: checkout needs an active fee policy.
+        http.perform(get(url).param("delivery","true")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        jdbc.update("""
+                insert into shipping_policies(id,merchant_location_id,mode,base_fee,currency_code,
+                    policy_status,created_at,updated_at) values (?,?,'FIXED',25000,'VND','ACTIVE',now(),now())
+                """, UUID.randomUUID(), branch);
         http.perform(get(url).param("openNow","true").param("delivery","true"))
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].open").value(true)).andExpect(jsonPath("$[0].delivers").value(true));

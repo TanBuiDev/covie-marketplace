@@ -401,6 +401,66 @@ class CheckoutHttpAcceptanceTest extends AuthAcceptanceSupport {
                 UUID.fromString(cart.path("id").asText()))).isEqualTo("ABANDONED");
     }
 
+    @Test
+    void shippingPolicyAndCoverageControlCartAvailabilityAndCheckoutWithoutChangingPickup() throws Exception {
+        var buyer=activeUser("Shipping configuration buyer");
+        String bearer="Bearer "+issuer.issue(buyer.getId(),device()).accessToken().value();
+        UUID offer=offer(), address=UUID.randomUUID(), policy=UUID.randomUUID(), coverage=UUID.randomUUID();
+        UUID location=jdbc.queryForObject("select merchant_location_id from location_variants where id=?",UUID.class,offer);
+        Timestamp now=Timestamp.from(Instant.now());
+        jdbc.update("update merchant_locations set seller_delivery_enabled=true where id=?",location);
+        jdbc.update("insert into delivery_coverages(id,merchant_location_id,coverage_type,radius_enabled,radius_meters,area_enabled,coverage_status,created_at,updated_at,version) values (?,?,'PRODUCT_DELIVERY',true,5000,false,'ACTIVE',?,?,0)",coverage,location,now,now);
+        jdbc.update("insert into user_addresses(id,user_id,label,recipient_name,phone,address_text,geo_point,pin_source,is_default,status,created_at,updated_at,version) values (?,?,'Home','Buyer','0900000001','Street',ST_GeogFromText('SRID=4326;POINT(106.705 10.805)'),'GPS',true,'ACTIVE',?,?,0)",address,buyer.getId(),now,now);
+        var added=mvc.perform(post("/api/v1/me/carts/items").header("Authorization",bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(java.util.Map.of("locationVariantId",offer,"quantity",1))))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.sellerDeliveryEnabled").value(false))
+                .andExpect(jsonPath("$.pickupEnabled").value(true)).andReturn();
+        String cartPath="/api/v1/me/carts/"+mapper.readTree(added.getResponse().getContentAsString()).path("id").asText();
+        String delivery="""
+                {"sourceType":"DIRECT","items":[{"locationVariantId":"%s","quantity":1}],
+                 "fulfillmentMethod":"SELLER_DELIVERY","addressId":"%s","paymentMethod":"COD"}
+                """.formatted(offer,address);
+        String pickup="""
+                {"sourceType":"DIRECT","items":[{"locationVariantId":"%s","quantity":1}],
+                 "fulfillmentMethod":"PICKUP","paymentMethod":"COD"}
+                """.formatted(offer);
+        mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(delivery)).andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.code").value("CHECKOUT_LOCATION_UNAVAILABLE"));
+        mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(pickup)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.shippingFee").value(0)).andExpect(jsonPath("$.total").value(10000));
+
+        jdbc.update("insert into shipping_policies(id,merchant_location_id,mode,base_fee,currency_code,rule_match_mode,policy_status,created_at,updated_at,version) values (?,?,'FIXED',25000,'VND',null,'ACTIVE',?,?,0)",policy,location,now,now);
+        mvc.perform(get(cartPath).header("Authorization",bearer)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.sellerDeliveryEnabled").value(true))
+                .andExpect(jsonPath("$.pickupEnabled").value(true));
+        var quoted=mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(delivery)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.shippingFee").value(25000)).andExpect(jsonPath("$.total").value(35000)).andReturn();
+        String token=mapper.readTree(quoted.getResponse().getContentAsString()).path("checkoutToken").asText();
+
+        jdbc.update("update shipping_policies set policy_status='INACTIVE',version=version+1 where id=?",policy);
+        mvc.perform(get(cartPath).header("Authorization",bearer)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.sellerDeliveryEnabled").value(false)).andExpect(jsonPath("$.pickupEnabled").value(true));
+        mvc.perform(post("/api/v1/checkouts/commit").header("Authorization",bearer)
+                .header("Idempotency-Key",UUID.randomUUID().toString()).contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(java.util.Map.of("checkoutToken",token))))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("CHECKOUT_CHANGED"));
+        jdbc.update("update shipping_policies set policy_status='ACTIVE' where id=?",policy);
+        jdbc.update("update delivery_coverages set coverage_status='INACTIVE' where id=?",coverage);
+        mvc.perform(get(cartPath).header("Authorization",bearer)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.sellerDeliveryEnabled").value(false)).andExpect(jsonPath("$.pickupEnabled").value(true));
+        mvc.perform(post("/api/v1/checkouts/preview").header("Authorization",bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(delivery)).andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.code").value("CHECKOUT_FULFILLMENT_NOT_SUPPORTED"));
+        jdbc.update("update delivery_coverages set coverage_status='ACTIVE' where id=?",coverage);
+        jdbc.update("update merchant_locations set seller_delivery_enabled=false where id=?",location);
+        mvc.perform(get(cartPath).header("Authorization",bearer)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.sellerDeliveryEnabled").value(false)).andExpect(jsonPath("$.pickupEnabled").value(true));
+        assertThat(jdbc.queryForObject("select count(*) from orders where buyer_user_id=?",Long.class,buyer.getId())).isZero();
+    }
+
     @ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({"FIXED,false", "NEGOTIATED,false", "FIXED,true", "NEGOTIATED,true"})
     void deliveryHttpRequiresFreshPreviewAfterShippingChanges(String mode, boolean tracked) throws Exception {

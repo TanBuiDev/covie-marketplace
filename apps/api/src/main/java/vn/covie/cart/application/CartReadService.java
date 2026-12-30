@@ -33,7 +33,16 @@ public class CartReadService {
         var rows=jdbc.query("""
             select c.id cart_id,c.version,c.cart_type,c.merchant_location_id,
                    ml.name location_name,ml.merchant_profile_id merchant_id,mp.name merchant_name,
-                   ml.pickup_enabled,ml.seller_delivery_enabled,ml.service_enabled,ml.minimum_delivery_order,
+                   ml.pickup_enabled,
+                   (ml.seller_delivery_enabled and exists (
+                       select 1 from shipping_policies sp
+                       where sp.merchant_location_id=ml.id and sp.policy_status='ACTIVE'
+                   ) and exists (
+                       select 1 from delivery_coverages dc
+                       where dc.merchant_location_id=ml.id and dc.coverage_type='PRODUCT_DELIVERY'
+                         and dc.coverage_status='ACTIVE'
+                   )) seller_delivery_enabled,
+                   ml.service_enabled,ml.minimum_delivery_order,
                    (ml.deleted_at is null and ml.location_status='ACTIVE' and mp.deleted_at is null
                        and mp.merchant_status='ACTIVE' and mp.moderation_status in ('APPROVED','NOT_REQUIRED')) trading,
                    line.id line_id,line.location_variant_id,line.quantity,line.price_snapshot,line.item_name_snapshot,

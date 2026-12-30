@@ -405,7 +405,8 @@ insert into delivery_coverages(id,merchant_location_id,coverage_type,radius_enab
 on conflict(id) do update set merchant_location_id=excluded.merchant_location_id,coverage_type=excluded.coverage_type,coverage_status='ACTIVE',radius_enabled=true,radius_meters=10000,updated_at=now();
 
 insert into shipping_policies(id,merchant_location_id,mode,base_fee,currency_code,policy_status,created_at,updated_at,version)
-values('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','$locationId','FIXED',25000,'VND','ACTIVE',now(),now(),0)
+values('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','$locationId','FIXED',25000,'VND','ACTIVE',now(),now(),0),
+('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb6','$publicMixedLocationId','FIXED',25000,'VND','ACTIVE',now(),now(),0)
 on conflict(id) do update set mode='FIXED',base_fee=25000,policy_status='ACTIVE',updated_at=now();
 
 insert into merchant_reputation_stats(merchant_profile_id,eligible_order_count,completed_order_count,seller_cancel_after_confirm_count,excluded_issue_count,completion_rate_basis_points,updated_at)
