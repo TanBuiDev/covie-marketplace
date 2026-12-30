@@ -26,7 +26,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     "covie.rate-limit.policies.PUBLIC_DISCOVERY.capacity=12",
     "covie.rate-limit.policies.PUBLIC_DISCOVERY.refill-tokens=12",
     "covie.rate-limit.policies.PUBLIC_DISCOVERY.refill-period=1h",
-    "covie.rate-limit.policies.PUBLIC_DISCOVERY.fail-closed=true"})
+    "covie.rate-limit.policies.PUBLIC_DISCOVERY.fail-closed=true",
+    "covie.rate-limit.policies.PUBLIC_CATALOG_MEDIA_READ.capacity=24",
+    "covie.rate-limit.policies.PUBLIC_CATALOG_MEDIA_READ.refill-tokens=24",
+    "covie.rate-limit.policies.PUBLIC_CATALOG_MEDIA_READ.refill-period=1h",
+    "covie.rate-limit.policies.PUBLIC_CATALOG_MEDIA_READ.fail-closed=true"})
 class PublicCatalogMetadataIntegrationTest extends PostgresIntegrationTest {
     static final GenericContainer<?> REDIS=new GenericContainer<>(DockerImageName.parse("redis:8-alpine")).withExposedPorts(6379);
     static {REDIS.start();}
@@ -36,6 +40,7 @@ class PublicCatalogMetadataIntegrationTest extends PostgresIntegrationTest {
     @Autowired MockMvc http;
     @Autowired JdbcTemplate db;
     @Autowired ObjectMapper json;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean vn.covie.media.storage.ObjectStorage objectStore;
 
     @Test
     void treesMatchPreviousRootAndChildReadsAndOmitInactiveParents() throws Exception {
@@ -107,6 +112,61 @@ class PublicCatalogMetadataIntegrationTest extends PostgresIntegrationTest {
         var raw=new org.springframework.mock.web.MockHttpServletRequest();
         raw.setRemoteAddr("198.51.100.10");raw.addHeader("X-Forwarded-For","203.0.113.55");raw.addHeader("X-Real-IP","203.0.113.55");
         assertThat(new vn.covie.ratelimit.ClientIpResolver().resolve(raw)).isEqualTo("198.51.100.10");
+    }
+
+    @Test
+    void pageSizedPublicImagesUseIndependentBoundedBudgetAndRetainVisibilityAndNoStore() throws Exception {
+        var f=fixture();
+        byte[] imageBytes={(byte)0xff,(byte)0xd8,(byte)0xff,(byte)0xd9};
+        java.util.List<UUID> imageIds=new ArrayList<>();
+        for(int i=0;i<24;i++) {
+            UUID img=UUID.randomUUID();imageIds.add(img);
+            db.update("""
+                insert into media_assets(id,storage_provider,storage_key,upload_purpose,mime_type,size_bytes,media_status,upload_expires_at,verified_at,created_at)
+                values (?,'S3',?,'CATALOG_IMAGE','image/jpeg',?,'READY',now()+interval '1 hour',now(),now())
+                """,img,"u3-catalog/test-"+img,imageBytes.length);
+            db.update("insert into catalog_item_media(catalog_item_id,media_asset_id,media_type,sort_order,is_primary) values (?,?,'IMAGE',?,?)",
+                f.rated,img,i,i==0);
+        }
+        org.mockito.Mockito.when(objectStore.openRange(org.mockito.ArgumentMatchers.anyString(),org.mockito.ArgumentMatchers.eq(0L),
+            org.mockito.ArgumentMatchers.eq((long)imageBytes.length-1),org.mockito.ArgumentMatchers.eq((long)imageBytes.length)))
+            .thenAnswer(call->new java.io.ByteArrayInputStream(imageBytes));
+        final String ip="192.0.2.80";
+        String publicPath="/api/v1/catalog/items/"+f.rated+"/images/";
+        // One page-sized burst must not consume the existing metadata bucket.
+        for(UUID id:imageIds) http.perform(get(publicPath+id).with(r->{r.setRemoteAddr(ip);return r;}))
+            .andExpect(status().isOk()).andExpect(content().bytes(imageBytes)).andExpect(content().contentType("image/jpeg"))
+            .andExpect(header().string("Cache-Control","no-store"));
+        http.perform(get(publicPath+imageIds.getFirst()).with(r->{r.setRemoteAddr(ip);return r;}))
+            .andExpect(status().isTooManyRequests()).andExpect(header().exists("Retry-After"));
+        for(int i=0;i<12;i++) body(get("/api/v1/categories/tree"),ip);
+        http.perform(get("/api/v1/categories/tree").with(r->{r.setRemoteAddr(ip);return r;}))
+            .andExpect(status().isTooManyRequests()).andExpect(header().exists("Retry-After"));
+
+        // Distinct IP can serve the same public asset. Hidden listings and
+        // unrelated media remain 404 before any bytes are read.
+        final String fresh="192.0.2.81";
+        http.perform(get(publicPath+imageIds.getFirst()).with(r->{r.setRemoteAddr(fresh);return r;}))
+            .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"));
+        http.perform(get("/api/v1/catalog/items/"+f.hidden+"/images/"+imageIds.getFirst()).with(r->{r.setRemoteAddr(fresh);return r;}))
+            .andExpect(status().isNotFound());
+        http.perform(get(publicPath+UUID.randomUUID()).with(r->{r.setRemoteAddr(fresh);return r;}))
+            .andExpect(status().isNotFound());
+        org.mockito.Mockito.verify(objectStore,org.mockito.Mockito.times(25)).openRange(
+            org.mockito.ArgumentMatchers.anyString(),org.mockito.ArgumentMatchers.anyLong(),
+            org.mockito.ArgumentMatchers.anyLong(),org.mockito.ArgumentMatchers.anyLong());
+
+        // A malformed URI continues to consume metadata quota rather than
+        // exploiting the dedicated image classification.
+        final String malformed="192.0.2.82";
+        for(int i=0;i<12;i++) http.perform(get("/api/v1/catalog/items/not-a-uuid/images/"+imageIds.getFirst())
+                .with(r->{r.setRemoteAddr(malformed);return r;})).andExpect(status().isUnprocessableEntity());
+        http.perform(get("/api/v1/categories/tree").with(r->{r.setRemoteAddr(malformed);return r;}))
+            .andExpect(status().isTooManyRequests());
+        http.perform(get("/api/v1/merchants/"+UUID.randomUUID()+"/catalog-items/"+f.rated+"/images/"+imageIds.getFirst()))
+            .andExpect(status().isUnauthorized());
+        http.perform(get("/api/v1/admin/catalog-items/"+f.rated+"/images/"+imageIds.getFirst()))
+            .andExpect(status().isUnauthorized());
     }
 
     private JsonNode body(MockHttpServletRequestBuilder request,String ip) throws Exception {

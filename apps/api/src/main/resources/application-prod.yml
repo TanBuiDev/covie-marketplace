@@ -83,6 +83,7 @@ covie:
       AUTH_REFRESH_IP: { capacity: 30, refill-tokens: 30, refill-period: 1m, fail-closed: true }
       AUTH_REFRESH_TOKEN: { capacity: 30, refill-tokens: 30, refill-period: 1m, fail-closed: true }
       PUBLIC_DISCOVERY: { capacity: 120, refill-tokens: 120, refill-period: 1m, fail-closed: false }
+      PUBLIC_CATALOG_MEDIA_READ: { capacity: 240, refill-tokens: 240, refill-period: 1m, fail-closed: false }
       CHECKOUT: { capacity: 30, refill-tokens: 30, refill-period: 1m, fail-closed: false }
       ORDER_COMMAND: { capacity: 60, refill-tokens: 60, refill-period: 1m, fail-closed: false }
       NEED_CREATE: { capacity: 10, refill-tokens: 10, refill-period: 1h, fail-closed: true }

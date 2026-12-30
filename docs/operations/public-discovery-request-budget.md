@@ -2,9 +2,14 @@
 
 Public discovery uses a Redis token bucket keyed by the client IP resolved by
 the existing trusted ingress configuration. The production policy currently
-allows 120 requests/minute per IP across catalog, category and location reads
-(including catalog images). Do not disable, inflate or bypass that policy to
-make navigation work.
+allows 120 requests/minute per IP across catalog metadata, category and location
+reads (`PUBLIC_DISCOVERY`). Exact public catalog image GET/HEAD requests at
+`/api/v1/catalog/items/<uuid>/images/<uuid>` use a separate bounded
+`PUBLIC_CATALOG_MEDIA_READ` budget of 240 requests/minute per IP. They retain
+the existing visibility, storage, trusted ingress and Redis failure rules.
+Malformed paths and other catalog GETs remain in the metadata group; private
+media and write routes do not acquire this public-media policy. Do not disable,
+inflate or bypass either policy to make navigation work.
 
 The storefront shell used to request category roots, each root's children,
 location roots and each location root's children on every page (including
@@ -35,7 +40,13 @@ These reduce an ordinary cold category navigation to one catalog list,
 one ratings batch, one taxonomy tree and one location list, apart from
 legitimate card image requests. Shared public metadata can be briefly cached
 and deduplicated (never cache user-specific checkout, auth or private media
-responses for this purpose). Honor 429 Retry-After; no retry storm.
+responses for this purpose). Honor 429 Retry-After. Public image elements cannot
+read HTTP response headers directly; retry only the same canonical public
+image URL, while visible and online, using at most two automatic retries
+(2-4 seconds, then 12-18 seconds) plus one recovery after a visible online/tab
+return following a 30-second cooldown. A tab-local pacer spaces retry starts
+by at least 200 ms. Hide failed images behind an honest placeholder, never
+cache-bust or retry private/unknown media.
 
 ## Ingress identity
 
@@ -49,8 +60,8 @@ server-only trusted-edge setup may pass a validated **single literal IP**
 to the internal API. Reject malformed/comma-chained input, do not trust
 caller-controlled X-Real-IP or custom SSR bypass headers, and never forward
 authentication/cookies for public metadata. Re-audit the complete edge and
-internal proxy route before changing runtime configuration. The API rate
-cap remains unchanged.
+internal proxy route before changing runtime configuration. Both API rate
+caps remain bounded and independently keyed by the same trusted client IP.
 
 Test in a disposable PostGIS/Redis database. The regression simulates several
 SSR page loads through the shared loopback IP, then checks that over-budget

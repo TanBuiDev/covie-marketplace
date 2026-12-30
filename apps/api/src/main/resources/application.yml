@@ -58,6 +58,10 @@ covie:
   rate-limit:
     enabled: false
     hmac-key: ${COVIE_RATE_LIMIT_HMAC_KEY:}
+    policies:
+      # Read-only media gets its own bounded IP budget. Base policy also
+      # applies when an older external demo profile overrides other groups.
+      PUBLIC_CATALOG_MEDIA_READ: { capacity: 240, refill-tokens: 240, refill-period: 1m, fail-closed: false }
   retention:
     enabled: false
     batch-size: 500
