@@ -13,7 +13,8 @@ function tsModule(path, api) {
     fileName:filename,compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022,esModuleInterop:true}
   });
   const m=new Module(filename);m.filename=filename;m.paths=Module._nodeModulePaths(fileURLToPath(new URL('.',url)));
-  const oldRequire=m.require.bind(m);m.require=id=>id==='@/lib/covie-api'?{clientApi:api}:oldRequire(id);
+  const oldRequire=m.require.bind(m);
+  m.require = id => id === './checkout-receipt' ? tsModule('lib/checkout-receipt.ts',api) : id === '@/lib/covie-api' ? {clientApi:api} : oldRequire(id);
   m._compile(outputText,filename);return m.exports;
 }
 const owner = '00000000-0000-4000-8000-000000000001';
@@ -29,7 +30,7 @@ function fakeBrowser(t) {
   const prior = {window:globalThis.window,sessionStorage:globalThis.sessionStorage};
   const tab = new Map();
   globalThis.window=new EventTarget();
-  globalThis.sessionStorage={getItem:k=>tab.get(k)??null,setItem:(k,v)=>tab.set(k,v)};
+  globalThis.sessionStorage={getItem:k=>tab.get(k)??null,setItem:(k,v)=>tab.set(k,v),removeItem:k=>tab.delete(k),key:i=>[...tab.keys()][i]??null,get length(){return tab.size;}};
   t.after(()=>{
     for(const [k,v] of Object.entries(prior)) if(v===undefined)delete globalThis[k];else globalThis[k]=v;
   });
@@ -111,6 +112,73 @@ test('expired persisted draft is explicitly empty, never auto-selects every cart
   assert.match(restored.getSnapshot().persistenceError,/hết hạn/);
   stop();
 });
+const orderA='00000000-0000-4000-8000-000000000101';
+const orderB='00000000-0000-4000-8000-000000000102';
+test('confirmed multi-seller receipt retires local draft before slow cleanup and survives reload',async t=>{
+  const tab=fakeBrowser(t);const fake=fixtureApi();
+  const hold=Promise.withResolvers();
+  const api=(path,options={})=>options.method==='DELETE'?hold.promise.then(()=>fake.api(path,options)):fake.api(path,options);
+  const {createCheckoutDraftStore,acknowledgeCheckoutReceipt}=tsModule('lib/checkout-draft.ts',api);
+  const first=createCheckoutDraftStore(owner,'cart');const stop=first.start();
+  await nextTick();first.save(sample());await first.flush();assert(first.setPendingKey(pending));
+  const finishing=first.completeReceipt([orderA,orderB]);
+  assert.deepEqual(first.getSnapshot().receiptIds,[orderA,orderB]);
+  assert.equal(first.getSnapshot().pendingKey,pending);
+  assert.equal(first.getSnapshot().draft,null);
+  assert.equal(first.setPendingKey(null),false);
+  first.save(sample('cannot recreate retired draft'));assert.equal(await first.flush(),false);
+  const key=[...tab.keys()][0];const retired=JSON.parse(tab.get(key));assert.deepEqual(retired.receiptIds,[orderA,orderB]);
+  assert(!JSON.stringify(retired).includes('never-store'));stop();
+  const restored=createCheckoutDraftStore(owner,'cart');let stopRestored=restored.start();
+  assert(restored.getSnapshot().ready);assert.deepEqual(restored.getSnapshot().receiptIds,[orderA,orderB]);
+  acknowledgeCheckoutReceipt(other,[orderA,orderB]);acknowledgeCheckoutReceipt(owner,[orderA]);
+  assert(tab.has(key));stopRestored();
+  const otherBuyer=createCheckoutDraftStore(other,'cart');const stopOther=otherBuyer.start();
+  assert.equal(otherBuyer.getSnapshot().receiptIds,null);
+  acknowledgeCheckoutReceipt(owner,[orderB,orderA]);assert(!tab.has(key));
+  const next=createCheckoutDraftStore(owner,'cart');stopRestored=next.start();await nextTick();
+  next.save(sample('legitimate next purchase'));await next.flush();const newHandle=tab.get(key);
+  hold.resolve();await finishing;
+  assert.equal(tab.get(key),newHandle,'late cleanup must not recreate acknowledged receipt');
+  assert.equal(next.getSnapshot().receiptIds,null);assert.equal(next.getSnapshot().draft.groups[0].buyerNote,'legitimate next purchase');
+  stopOther();stopRestored();
+});
+
+test('single receipt with pending draft write and cleanup failure remains recoverable, without late storage rewrite',async t=>{
+  const tab=fakeBrowser(t);const fake=fixtureApi();const {createCheckoutDraftStore,acknowledgeCheckoutReceipt}=tsModule('lib/checkout-draft.ts',fake.api);
+  const store=createCheckoutDraftStore(owner,'cart');let stop=store.start();await nextTick();
+  const delayed=fake.delay();store.save(sample());const writing=store.flush();
+  const finishing=store.completeReceipt([orderA]);assert.deepEqual(store.getSnapshot().receiptIds,[orderA]);
+  fake.setOffline(true);delayed.resolve();
+  await Promise.all([writing,finishing]);stop();
+  const restored=createCheckoutDraftStore(owner,'cart');stop=restored.start();
+  assert(restored.getSnapshot().ready);assert.deepEqual(restored.getSnapshot().receiptIds,[orderA]);
+  acknowledgeCheckoutReceipt(owner,[orderA]);assert.equal(tab.size,0);stop();
+});
+
+test('pending key persistence failure cannot publish an unsent attempt',async t=>{
+  fakeBrowser(t);const fake=fixtureApi();const {createCheckoutDraftStore}=tsModule('lib/checkout-draft.ts',fake.api);
+  const store=createCheckoutDraftStore(owner,'cart');const stop=store.start();await nextTick();
+  const write=sessionStorage.setItem;sessionStorage.setItem=()=>{throw new Error('disabled')};
+  assert.equal(store.setPendingKey(pending),false);assert.equal(store.getSnapshot().pendingKey,null);
+  assert(store.getSnapshot().persistenceError);
+  sessionStorage.setItem=write;assert(store.setPendingKey(pending));assert.equal(store.getSnapshot().pendingKey,pending);
+  stop();
+});
+
+test('receipt paths are exact, bounded and cleanup rejection or delay never blocks routing',async()=>{
+  const {validReceiptIds,receiptHref,settleCheckoutFollowups}=tsModule('lib/checkout-receipt.ts');
+  assert.equal(receiptHref([orderA]),'/checkout/success/'+orderA);
+  assert.equal(receiptHref([orderA,orderB]),'/checkout/success?orders='+encodeURIComponent(orderA+','+orderB));
+  assert(!validReceiptIds([orderA,orderA]));assert(!validReceiptIds(['https://invalid.test']));
+  assert(!validReceiptIds([]));assert(!validReceiptIds(Array.from({length:21},()=>crypto.randomUUID())));
+  assert.equal(receiptHref(['invalid']),'/orders');
+  const unresolved=Promise.withResolvers();
+  await settleCheckoutFollowups([Promise.reject(new Error('offline')),unresolved.promise],10);
+  unresolved.resolve();
+  await settleCheckoutFollowups([Promise.reject(new Error('offline')),Promise.resolve()],500);
+});
+
 test('address full PATCH carries real saved fields, not fake phones or preset coordinates',async ()=>{
   let actual;
   const {addressPayload,setDefaultBuyerAddress}=tsModule('components/buyer/BuyerAddressEditor.tsx',async (path,options)=>{

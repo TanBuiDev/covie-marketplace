@@ -48,6 +48,8 @@
 /* Below desktop, the full breakdown belongs after the form, never over it. */
 .summary { position:static; }
 .receipt { max-width:49rem;margin-inline:auto;display:grid;gap:1rem; }
+.progressShell { min-height:65vh; display:grid; align-content:start; padding-block-start:clamp(1.5rem,5vw,3rem); }
+.progressPanel { width:100%;max-width:35rem;margin-inline:auto;display:grid;gap:1rem;text-align:center; }
 @media (min-width:1024px) { .layout {grid-template-columns:minmax(0,1fr) minmax(320px,35%);gap:1.75rem;} .summary {position:sticky;top:8.5rem;} }
 @media (max-width:1023px) { .control { width:2.75rem; height:2.75rem; } .checkLabel { min-height:2.75rem; } }
 @media (max-width:430px) { .line {gap:.45rem;} .lineCore {gap:.45rem;} .lineEnd {gap:.2rem;} .qty {gap:.18rem;} .amountRow {gap:.45rem;} .panel {padding:.8rem;} }

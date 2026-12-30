@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { clientApi } from '@/lib/covie-api';
+import { validReceiptIds } from './checkout-receipt';
 
 export type CheckoutFulfillment = 'PICKUP' | 'SELLER_DELIVERY' | 'SERVICE';
 export type CheckoutPayment = 'COD' | 'BANK_TRANSFER_NEGOTIATED';
@@ -29,18 +30,19 @@ export interface CheckoutDraft {
   need?: CheckoutDraftNeed;
 }
 interface Snapshot { revision: string | null; draft: CheckoutDraft | null }
-interface Handle { id: string; pendingKey: string | null; savedRevision?: string | null }
+interface Handle { id: string; pendingKey: string | null; savedRevision?: string | null; receiptIds?: string[] }
 interface View {
   draft: CheckoutDraft | null;
   ready: boolean;
   persistenceError: string | null;
   pendingKey: string | null;
+  receiptIds: string[] | null;
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const unavailable = 'Chưa thể lưu phiên thanh toán. Giữ trang này mở để không mất các lựa chọn.';
 const conflict = 'Phiên thanh toán đã thay đổi hoặc hết hạn. Kiểm tra lại lựa chọn trước khi tiếp tục.';
 const expiredNotice = 'Phiên thanh toán đã hết hạn. Chọn lại các sản phẩm muốn mua.';
-const initial: View = { draft: null, ready: false, persistenceError: null, pendingKey: null };
+const initial: View = { draft: null, ready: false, persistenceError: null, pendingKey: null, receiptIds: null };
 
 function validId(value: unknown): value is string { return typeof value === 'string' && UUID.test(value); }
 function storageKey(owner: string, flow: string) {
@@ -50,16 +52,32 @@ function storageKey(owner: string, flow: string) {
 function readHandle(key: string): Handle {
   try {
     const raw = JSON.parse(sessionStorage.getItem(key) || 'null');
-    if (validId(raw?.id)) return { id: raw.id, pendingKey: validId(raw?.pendingKey) ? raw.pendingKey : null, savedRevision: validId(raw?.savedRevision) ? raw.savedRevision : null };
+    if (validId(raw?.id)) return { id: raw.id, pendingKey: validId(raw?.pendingKey) ? raw.pendingKey : null, savedRevision: validId(raw?.savedRevision) ? raw.savedRevision : null, receiptIds: validReceiptIds(raw?.receiptIds) ? raw.receiptIds : undefined };
   } catch { /* Browser storage may be disabled. */ }
   return { id: crypto.randomUUID(), pendingKey: null };
 }
 function writeHandle(key: string, handle: Handle): boolean {
   try {
     // This is the entire browser-persisted payload. Never put a complete draft, quote, payment token or note here.
-    sessionStorage.setItem(key, JSON.stringify({ id: handle.id, pendingKey: handle.pendingKey, savedRevision: handle.savedRevision ?? null }));
+    sessionStorage.setItem(key, JSON.stringify({ id: handle.id, pendingKey: handle.pendingKey, savedRevision: handle.savedRevision ?? null, receiptIds: handle.receiptIds }));
     return true;
   } catch { return false; }
+}
+
+/** Only the signed-in buyer's matching receipt route may consume a confirmed handoff.
+ * The route URL then becomes the durable recovery link; subsequent checkouts need a fresh draft.
+ */
+export function acknowledgeCheckoutReceipt(owner: string | null, ids: string[]) {
+  if (!validId(owner) || !validReceiptIds(ids)) return;
+  try {
+    const prefix = storageKey(owner, '');
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const key = sessionStorage.key(i);
+      if (!key || !key.startsWith(prefix)) continue;
+      const receipt = readHandle(key).receiptIds;
+      if (receipt && receipt.length === ids.length && receipt.every(id => ids.includes(id))) sessionStorage.removeItem(key);
+    }
+  } catch { /* The receipt URL remains available if tab storage is disabled. */ }
 }
 
 function sanitize(draft: CheckoutDraft): CheckoutDraft {
@@ -109,7 +127,7 @@ export function createCheckoutDraftStore(ownerId: string | null, flowKey: string
   let snapshot = initial;
   const listeners = new Set<() => void>();
   function publish() {
-    snapshot = { draft: value, ready, persistenceError: error || (expired ? expiredNotice : null), pendingKey: handle?.pendingKey ?? null };
+    snapshot = { draft: value, ready, persistenceError: error || (expired ? expiredNotice : null), pendingKey: handle?.pendingKey ?? null, receiptIds: handle?.receiptIds ?? null };
     for (const listener of listeners) listener();
   }
   const endpoint = () => '/me/checkout-drafts/' + handle!.id;
@@ -143,7 +161,7 @@ export function createCheckoutDraftStore(ownerId: string | null, flowKey: string
           error = conflicted ? conflict : unavailable; publish(); return false;
         }
         revision = result.data.revision;
-        if (handle && key) { handle = { ...handle, savedRevision: revision }; storageAvailable = writeHandle(key, handle); }
+        if (!clearing && handle && key) { handle = { ...handle, savedRevision: revision }; storageAvailable = writeHandle(key, handle); }
       }
       error = storageAvailable ? null : unavailable;
       publish();
@@ -164,7 +182,8 @@ export function createCheckoutDraftStore(ownerId: string | null, flowKey: string
     active = true;
     handle ??= readHandle(key);
     storageAvailable = writeHandle(key, handle);
-    publish(); // Pending receipt lookup is available before server draft hydration.
+    if (handle.receiptIds) { ready = true; clearing = true; }
+    publish(); // Pending or confirmed receipt lookup is available before server draft hydration.
     // StrictMode effect replay may issue a harmless second GET; stale results are ignored.
     if (!ready) void clientApi<Snapshot>(endpoint(), { headers: headers() }).then(result => {
       if (version !== generation) return;
@@ -205,12 +224,37 @@ export function createCheckoutDraftStore(ownerId: string | null, flowKey: string
   }
 
   function setPendingKey(pendingKey: string | null): boolean {
-    if (!handle || !key || !active || (pendingKey !== null && !validId(pendingKey))) return false;
-    handle = { ...handle, pendingKey };
-    storageAvailable = writeHandle(key, handle);
+    if (!handle || !key || !active || clearing || (pendingKey !== null && !validId(pendingKey))) return false;
+    const candidate = { ...handle, pendingKey };
+    storageAvailable = writeHandle(key, candidate);
+    if (storageAvailable) handle = candidate;
     error = storageAvailable ? error : unavailable;
     publish();
     return storageAvailable;
+  }
+
+  /**
+   * Once a server receipt is known, retire the editable draft locally before any asynchronous
+   * cleanup. Keep the preceding idempotency key and exact receipt IDs together until handoff.
+   * Old writes may finish, but must never recreate a retired/acknowledged handle.
+   */
+  async function completeReceipt(ids: string[]) {
+    if (!handle || !key || !active || clearing || !validReceiptIds(ids)) return;
+    const old = handle;
+    ++generation; // Ignore an old initial restore that may still be in flight.
+    clearing = true; queued = false;
+    if (timer) { clearTimeout(timer); timer = undefined; }
+    handle = { id: crypto.randomUUID(), pendingKey: old.pendingKey, receiptIds: [...ids] };
+    storageAvailable = writeHandle(key, handle);
+    value = null; ready = true; edited = false; expired = false;
+    error = storageAvailable ? null : unavailable;
+    publish();
+    // All subsequent work refers to the old draft only. No further storage writes.
+    if (running) await running;
+    if (revisionKnown) await clientApi('/me/checkout-drafts/' + old.id, {
+      method: 'DELETE', headers: { ...headers(), ...(revision ? { 'X-Checkout-Draft-Revision': revision } : {}) }
+    });
+    // If cleanup fails, the retired server draft expires normally.
   }
 
   async function clear() {
@@ -232,7 +276,7 @@ export function createCheckoutDraftStore(ownerId: string | null, flowKey: string
     clearing = false; publish();
   }
 
-  return { start, save, flush, clear, setPendingKey, getSnapshot: () => snapshot,
+  return { start, save, flush, clear, completeReceipt, setPendingKey, getSnapshot: () => snapshot,
     subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; } };
 }
 
@@ -240,5 +284,5 @@ export function useCheckoutDraft(ownerId: string | null, flowKey: string) {
   const store = useMemo(() => createCheckoutDraftStore(ownerId, flowKey), [ownerId, flowKey]);
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, () => initial);
   useEffect(() => store.start(), [store]);
-  return { ...state, save: store.save, flush: store.flush, clear: store.clear, setPendingKey: store.setPendingKey };
+  return { ...state, save: store.save, flush: store.flush, clear: store.clear, completeReceipt: store.completeReceipt, setPendingKey: store.setPendingKey };
 }

@@ -9,6 +9,8 @@ import {useStorefront} from '@/components/enterprise/StorefrontContext';
 import {readServicePreference,clearServicePreference} from '@/lib/service-preference';
 import {CheckoutAddressPicker} from '@/components/buyer/CheckoutAddressPicker';
 import {useCheckoutDraft,type CheckoutDraft,type CheckoutDraftGroup} from '@/lib/checkout-draft';
+import {receiptHref,settleCheckoutFollowups,validReceiptIds} from '@/lib/checkout-receipt';
+import {CheckoutProgress} from './CheckoutProgress';
 import {validQuote,summarizeQuotes,checkoutWithinLimits,type CheckoutQuote} from '@/lib/checkout-pricing';
 import {CheckoutGroup,defaultGroup,availableModes,type GroupConfig,type GroupQuote} from './CheckoutGroup';
 import styles from './checkout.module.css';
@@ -22,7 +24,7 @@ type CommitGroup={cartId:string;checkoutToken:string;appointmentStart?:string;bu
 const isReceipt=(r:unknown):r is Receipt=>{
   if(!r||typeof r!=='object')return false;
   const orders=(r as Receipt).orders;
-  return Array.isArray(orders)&&orders.length>0&&orders.length<=20&&orders.every(o=>o&&typeof o.id==='string'&&o.id.length>0);
+  return Array.isArray(orders)&&validReceiptIds(orders.map(o=>o?.id));
 };
 function selectedGroups(carts:CovieCart[],draft:CheckoutDraft|null,selection:string[]|null,owner:string|null){
   const selected=selection===null?(draft?.groups?draft.groups.flatMap(g=>g.cartItemIds):null):selection;
@@ -52,13 +54,15 @@ function CheckoutWorkspaceInner(){
   const selectedParam=params.get('items');
   const selection=useMemo(()=>selectedParam===null?null:[...new Set(selectedParam.split(',').filter(Boolean))],[selectedParam]);
   const draftState=useCheckoutDraft(owner,flow);
-  const {draft,ready,save,flush,clear,pendingKey,setPendingKey,persistenceError}=draftState;
+  const {draft,ready,save,flush,completeReceipt,pendingKey,setPendingKey,persistenceError,receiptIds:storedReceiptIds}=draftState;
   const [needData,setNeedData]=useState<{cart?:CovieCart;error?:string}>();
   const [needRevision,reloadNeed]=useState(0);
   const [address,setAddress]=useState<AddressValue|null>(null);
   const [quotes,setQuotes]=useState<Record<string,GroupQuote>>({});
   const [slots,setSlots]=useState<Record<string,{start:string;required:boolean}>>({});
   const [busy,setBusy]=useState(false);
+  const [confirmedIds,setConfirmedIds]=useState<string[]|null>(null);
+  const completedIds=confirmedIds??storedReceiptIds;
   const [commitError,setCommitError]=useState('');
   const [quoteRevision,refreshQuotes]=useState(0);
   const [failedGroup,setFailedGroup]=useState<{cartId:string;message:string}|null>(null);
@@ -103,10 +107,10 @@ function CheckoutWorkspaceInner(){
   // On explicit cart selection, store just that selection and existing compatible group choices.
   // Keeping the explicit URL also ensures a refresh cannot accidentally select other lines.
   useEffect(()=>{
-    if(!owner||!ready||isAuthLoading||(!isNeed&&cartError)||pendingKey||missingSelection||finalizing.current)return;
+    if(!owner||!ready||isAuthLoading||(!isNeed&&cartError)||pendingKey||missingSelection||busy||finalizing.current)return;
     const next=JSON.stringify(effectiveDraft),previous=JSON.stringify(draft);
     if(next!==previous&&groups.length>0)save(effectiveDraft);
-  },[owner,ready,isAuthLoading,cartError,pendingKey,missingSelection,isNeed,effectiveDraft,draft,groups.length,save]);
+  },[owner,ready,isAuthLoading,cartError,pendingKey,missingSelection,isNeed,effectiveDraft,draft,groups.length,save,busy]);
 
   const onAddress=useCallback((a:AddressValue|null)=>{
     setAddress(a);
@@ -165,19 +169,26 @@ function CheckoutWorkspaceInner(){
     setCommitError(message);resetQuotes();void refreshCarts();return true;
   }
   const navigateReceipt=useCallback(async(r:Receipt)=>{
-    if(!active.current||finalizing.current)return;finalizing.current=true;
+    if(!active.current||isCurrent.current!==owner||finalizing.current||!isReceipt(r))return;
+    finalizing.current=true;commitLock.current=true;
+    const ids=r.orders.map(o=>o.id);
+    // Absorbing state: never go back to selection checks after a confirmed commit.
+    setConfirmedIds(ids);
     const purchasedOffers=r.orders.flatMap(order=>{const selected=effectiveRef.current.groups.find(g=>g.cartId===order.cartId);const cart=cartsRef.current.find(c=>c.id===order.cartId);return cart?.cartType==="SERVICE"&&selected?cart.items.filter(i=>selected.cartItemIds.includes(i.id)).map(i=>i.locationVariantId):[];});
-    await clear();
-    setPendingKey(null);
-    await refreshCarts();
-    if(!active.current||isCurrent.current!==owner)return;
     if(owner&&!isNeed)for(const offerId of purchasedOffers)clearServicePreference(owner,offerId);
-    if(r.orders.length===1)router.replace('/checkout/success/'+encodeURIComponent(r.orders[0].id));
-    else router.replace('/checkout/success?orders='+encodeURIComponent(r.orders.map(o=>o.id).join(',')));
-  },[clear,setPendingKey,refreshCarts,owner,isNeed,router]);
+    // Record the receipt before discarding the old draft and refreshing any consumed lines.
+    // Network failures cannot turn a confirmed order into an unavailable cart/error form.
+    await settleCheckoutFollowups([completeReceipt(ids),Promise.resolve().then(()=>refreshCarts())]);
+    if(!active.current||isCurrent.current!==owner)return;
+    try {router.replace(receiptHref(ids));} catch {/* The matching receipt link remains available. */}
+  },[completeReceipt,refreshCarts,owner,isNeed,router]);
 
   useEffect(()=>{
-    if(!pendingKey||!owner||busy||isNeed)return;
+    if(owner&&storedReceiptIds&&!finalizing.current)void navigateReceipt({orders:storedReceiptIds.map(id=>({id}))});
+  },[owner,storedReceiptIds,navigateReceipt]);
+
+  useEffect(()=>{
+    if(!pendingKey||!owner||busy||isNeed||finalizing.current||storedReceiptIds)return;
     const controller=new AbortController();
     let timer:ReturnType<typeof setTimeout>|undefined;
     const check=async()=>{
@@ -190,10 +201,10 @@ function CheckoutWorkspaceInner(){
     };
     void check();
     return ()=>{controller.abort();if(timer)clearTimeout(timer)};
-  },[pendingKey,owner,busy,isNeed,recoveryRevision,navigateReceipt,refreshCarts]);
+  },[pendingKey,owner,busy,isNeed,recoveryRevision,navigateReceipt,refreshCarts,storedReceiptIds]);
 
   async function submit(){
-    if(commitLock.current||pendingKey||!fullyQuoted||outOfBounds||!owner)return;
+    if(commitLock.current||finalizing.current||completedIds||pendingKey||!fullyQuoted||outOfBounds||!owner)return;
     commitLock.current=true;setBusy(true);setCommitError('');setFailedGroup(null);
     try{
       save(effectiveRef.current);
@@ -206,7 +217,7 @@ function CheckoutWorkspaceInner(){
         const quote=quoteList[0];
         const result=await clientApi<{id?:string;orderId?:string;order?:{id?:string}}>('/checkouts/commit',{method:'POST',headers:{'Idempotency-Key':'checkout-'+quote.checkoutToken.slice(0,48)},body:{checkoutToken:quote.checkoutToken,buyerNote:groups[0].buyerNote||undefined,appointmentStart:slots.need?.start||undefined}});
         const id=result.data?.id||result.data?.orderId||result.data?.order?.id;
-        if(result.ok&&id){await navigateReceipt({orders:[{id}]});return;}
+        if(result.ok&&id&&validReceiptIds([id])){await navigateReceipt({orders:[{id}]});return;}
         const code=(result.data as {error?:{code?:string}}|null)?.error?.code;
       if(result.status===409&&(code==='CHECKOUT_CHANGED'||code==='CHECKOUT_SESSION_EXPIRED')){
         // The previous request was definitively rejected: show fresh source/terms and require another deliberate click.
@@ -225,20 +236,22 @@ function CheckoutWorkspaceInner(){
       if(handleFailure(res)){setPendingKey(null);attempt.current=null;setLocalAttemptKey(null);return;}
       setPendingMessage('Đang kiểm tra lần đặt hàng vừa gửi. Không gửi lại yêu cầu mới.');
     }catch{setCommitError('Kết nối bị gián đoạn. Kiểm tra kết quả trước khi thử lại.');}
-    finally{commitLock.current=false;setBusy(false);}
+    finally{if(!finalizing.current){commitLock.current=false;setBusy(false);}}
   }
 
   async function retrySameAttempt(){
     const request=attempt.current;
-    if(commitLock.current||!request||request.key!==pendingKey||!owner)return;
+    if(commitLock.current||finalizing.current||completedIds||!request||request.key!==pendingKey||!owner)return;
     commitLock.current=true;setBusy(true);setNoRecordedReceipt(false);
     try{
       const response=await clientApi<Receipt>('/checkouts/batch/commit',{method:'POST',headers:{'Idempotency-Key':request.key},body:request.body});
       if(response.ok&&isReceipt(response.data)){attempt.current=null;setLocalAttemptKey(null);await navigateReceipt(response.data);return;}
       if(handleFailure(response)){setPendingKey(null);attempt.current=null;setLocalAttemptKey(null);return;}
       setPendingMessage('Chưa xác minh được kết quả. Hệ thống sẽ kiểm tra lại cùng mã yêu cầu.');
-    }finally{commitLock.current=false;setBusy(false);checkAgain(i=>i+1);}
+    }finally{if(!finalizing.current){commitLock.current=false;setBusy(false);checkAgain(i=>i+1);}}
   }
+  if(owner&&completedIds)return <CheckoutProgress title="Đang hoàn tất đơn hàng…" message="CoVie đã ghi nhận mã đơn hàng. Đang mở trang xác nhận; không gửi lại yêu cầu." receiptLink={receiptHref(completedIds)}/>;
+  if(owner&&busy)return <CheckoutProgress title="Đang gửi đơn hàng…" message="Vui lòng chờ xác minh kết quả, không gửi yêu cầu khác."/>;
   if(isAuthLoading||!ready&&owner&&!pendingKey)return <main id="main-content" className={'mercur-container py-8 '+styles.shell}><p role="status">Đang tải thông tin thanh toán…</p></main>;
   if(!user||!owner)return <main id="main-content" className={'mercur-container py-8 '+styles.shell}><h1 className={styles.heading}>Đăng nhập để thanh toán</h1><Link className={styles.link} href={'/login?next='+encodeURIComponent('/checkout'+(params.toString()?'?'+params.toString():''))}>Đăng nhập</Link></main>;
 

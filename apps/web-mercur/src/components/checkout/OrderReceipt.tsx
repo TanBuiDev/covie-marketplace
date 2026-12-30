@@ -5,6 +5,8 @@ import {ArrowRight,CheckCircle2,ClipboardList,Store} from 'lucide-react';
 import {clientApi,formatVnd,type CovieMerchant} from '@/lib/covie-api';
 import {formatOrderStatusVi,getServiceScheduleStatusVi} from '@/lib/order-status';
 import {useStorefront} from '@/components/enterprise/StorefrontContext';
+import {acknowledgeCheckoutReceipt} from '@/lib/checkout-draft';
+import {CheckoutProgress} from './CheckoutProgress';
 import styles from './checkout.module.css';
 
 interface OrderDetail {
@@ -26,6 +28,11 @@ export function OrderReceipt({ids}:{ids:string[]}){
   const [revision,retry]=useState(0);
   const [result,setResult]=useState<{key:string;orders:OrderDetail[];error?:string}>();
   const queryKey=JSON.stringify([owner,idsKey,revision]);
+  const verified=result?.key===queryKey&&result.orders.length===ids.length&&!result.error;
+  const acceptHandoff=()=>{if(owner&&!isAuthLoading)acknowledgeCheckoutReceipt(owner,ids)};
+  useEffect(()=>{
+    if(owner&&!isAuthLoading&&verified)acknowledgeCheckoutReceipt(owner,JSON.parse(idsKey));
+  },[owner,isAuthLoading,idsKey,verified]);
   useEffect(()=>{
     if(!owner||isAuthLoading||!ids.length||ids.length>20)return;
     const controller=new AbortController();
@@ -56,10 +63,9 @@ export function OrderReceipt({ids}:{ids:string[]}){
     return ()=>controller.abort();
   },[owner,isAuthLoading,ids.length,idsKey,queryKey]);
   if(!ids.length||ids.length>20)return <main id="main-content" className={'mercur-container py-8 '+styles.shell}><div className={styles.alert}>Không có mã đơn hợp lệ.</div><Link href="/orders" className={styles.link}>Xem đơn hàng của tôi</Link></main>;
-  if(isAuthLoading||owner&&result?.key!==queryKey)return <main id="main-content" className={'mercur-container py-8 '+styles.shell}><p role="status">Đang xác minh đơn hàng…</p></main>;
+  if(isAuthLoading||owner&&result?.key!==queryKey)return <CheckoutProgress title="Đang xác minh đơn hàng…" message="Vui lòng chờ trong giây lát." showOrdersLink onOrdersClick={acceptHandoff}/>;
   if(!owner)return <main id="main-content" className={'mercur-container py-8 '+styles.shell}><p>Đăng nhập để xem đơn hàng của bạn.</p><Link href="/login?next=/orders" className={styles.link}>Đăng nhập</Link></main>;
   const orders=result?.orders??[];
-  const verified=orders.length===ids.length&&!result?.error;
   return <main id="main-content" className={'mercur-container py-8 '+styles.shell}>
     <div className={styles.receipt}>
       <header className={styles.panel+' text-center'}>
@@ -80,8 +86,8 @@ export function OrderReceipt({ids}:{ids:string[]}){
           <Link className={styles.link+' mt-3 flex items-center justify-between'} href={'/orders/'+encodeURIComponent(o.id)}>Chi tiết đơn hàng <ArrowRight size={16}/></Link>
         </section>
       })}
-      <Link className={styles.secondary} href="/orders"><ClipboardList size={18}/> Xem tất cả đơn hàng</Link>
-      <Link className={styles.primary} href="/categories">Tiếp tục mua sắm</Link>
+      <Link className={styles.secondary} href="/orders" onClick={acceptHandoff}><ClipboardList size={18}/> Xem tất cả đơn hàng</Link>
+      <Link className={styles.primary} href="/categories" onClick={acceptHandoff}>Tiếp tục mua sắm</Link>
     </div>
   </main>;
 }

@@ -1,7 +1,8 @@
 'use client';
 import {Suspense} from 'react';
 import {CheckoutWorkspace} from '@/components/checkout/CheckoutWorkspace';
+import {CheckoutProgress} from '@/components/checkout/CheckoutProgress';
 
 export default function CheckoutPage(){
-  return <Suspense fallback={<main className="mercur-container py-10" role="status">Đang tải trang thanh toán…</main>}><CheckoutWorkspace/></Suspense>;
+  return <Suspense fallback={<CheckoutProgress title="Đang tải trang thanh toán…"/>}><CheckoutWorkspace/></Suspense>;
 }
