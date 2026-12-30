@@ -30,7 +30,7 @@ Prometheus names are listed below (Micrometer names use dots).
 | `covie_billing_database_last_success_unixtime` | Last successful snapshot epoch seconds; zero before any successful refresh, retained after failures. |
 | `covie_billing_database_refresh_failures_total` | Process counter of failed refreshes. Snapshot business gauges become `NaN`, not misleading zero, on failure. |
 | `covie_billing_reconciliation_enabled` | Existing reconciliation worker configuration, 0/1. No activation or provider call. |
-| `covie_billing_payment_creation_enabled` | Existing gateway `isEnabled()` capability, 0/1. Not provider reachability or permission to move money. |
+| `covie_billing_payment_creation_enabled` | Effective creation capability: the sampled Admin lock must be open and the gateway deployment gates ready. Zero before a successful sample and after a database refresh failure; allow one refresh interval for lock changes. Not proof of provider reachability or permission to move money. |
 | `covie_billing_operations_seconds_count`, `_sum`, `_max` | Finite operation/outcome timer series: checkout request completion/rejection/failure; webhook settled/duplicate/ignored/sample/other/rejected/failed; entitlement and entitlement_batch observed duration. Replays remain requests, not extra invoices or settlements. |
 
 Webhook service timing is recorded outside the transactional service proxy: a
