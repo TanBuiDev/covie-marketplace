@@ -15,6 +15,7 @@ import vn.covie.shared.web.ErrorCode;
 
 @Component
 public class SystemSettingRegistry {
+    public static final String BILLING_PAYMENT_LOCK = "billing.payment_locked";
     private static final List<SettingScopeType> GLOBAL = List.of(SettingScopeType.GLOBAL);
     private static final List<SettingScopeType> MERCHANT_CATEGORY_AREA_GLOBAL = List.of(SettingScopeType.MERCHANT, SettingScopeType.CATEGORY, SettingScopeType.LOCATION_AREA, SettingScopeType.GLOBAL);
     private static final List<SettingScopeType> MERCHANT_AREA_GLOBAL = List.of(SettingScopeType.MERCHANT, SettingScopeType.LOCATION_AREA, SettingScopeType.GLOBAL);
@@ -34,6 +35,7 @@ public class SystemSettingRegistry {
         add(values, integer("moderation.hybrid_adverse_lookback_days", 90, 1, 3650, GLOBAL));
         add(values, integer("bulk.max_items", 100, 1, 500, GLOBAL));
         // Billing flags are deliberately OFF by default. Enforce only after legacy grants/pilot acceptance.
+        add(values, bool(BILLING_PAYMENT_LOCK, true));
         add(values, bool("billing.enforcement_enabled", false));
         add(values, bool("billing.seller_registration_enabled", true));
         add(values, bool("billing.reminders_enabled", false));

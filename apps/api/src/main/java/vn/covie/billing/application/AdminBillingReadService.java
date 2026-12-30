@@ -20,17 +20,21 @@ public class AdminBillingReadService {
     private final JdbcTemplate jdbc;
     private final AdminAccessPolicy admins;
     private final AppClock clock;
+    private final BillingPaymentPolicy paymentPolicy;
     private BillingFinanceAccessPolicy finance;
     @Autowired public void setFinanceAccess(BillingFinanceAccessPolicy finance){this.finance=finance;}
     private void requireReader(){if(finance!=null)finance.requireReader();else admins.requireAdmin();}
 
-    public AdminBillingReadService(JdbcTemplate jdbc, AdminAccessPolicy admins, AppClock clock) {
-        this.jdbc=jdbc; this.admins=admins; this.clock=clock;
+    public AdminBillingReadService(JdbcTemplate jdbc, AdminAccessPolicy admins, AppClock clock, BillingPaymentPolicy paymentPolicy) {
+        this.jdbc=jdbc; this.admins=admins; this.clock=clock; this.paymentPolicy=paymentPolicy;
     }
 
     @Transactional(readOnly=true)
     public Overview overview() {
         requireReader();
+        var policy = paymentPolicy.state();
+        var actor = admins.currentActor();
+        boolean canManage = admins.isSystemAdmin(actor) && finance.canApprove(actor);
         return jdbc.query("""
             select
               (select coalesce(sum(amount_vnd),0) from billing_invoices
@@ -47,7 +51,8 @@ public class AdminBillingReadService {
             rs.next();
             return new Overview(rs.getLong("collected_vnd"),rs.getLong("paid_invoices"),
                 rs.getLong("pending_invoices"), rs.getLong("entitled_shops"),
-                rs.getLong("reconcile_alerts"));
+                rs.getLong("reconcile_alerts"),policy.paymentLocked(),policy.paymentEnabled(),
+                policy.paymentProviderReady(),canManage);
         }, Timestamp.from(clock.now()),Timestamp.from(clock.now()));
     }
 
@@ -118,7 +123,8 @@ public class AdminBillingReadService {
     }
 
     public record Overview(long collectedVnd,long paidInvoices,long pendingInvoices,
-                           long entitledShops,long reconciliationAlerts) {}
+                           long entitledShops,long reconciliationAlerts,boolean paymentLocked,
+                           boolean paymentEnabled, boolean paymentProviderReady, boolean canManagePaymentLock) {}
     public record Invoice(UUID id,UUID merchantId,String invoiceNumber,String status,
                           long amountVnd,Instant createdAt,Instant paidAt,List<String> allowedActions) {}
 }

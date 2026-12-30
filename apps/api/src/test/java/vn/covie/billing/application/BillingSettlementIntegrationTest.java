@@ -115,6 +115,7 @@ class BillingSettlementIntegrationTest {
     private final AtomicReference<UUID> actor = new AtomicReference<>();
 
     @BeforeEach void actorLookup() {
+        BillingPaymentLockFixture.unlock(jdbc);
         provider.beforeLinkReturn = null;
         provider.loseNextResponse.set(false);
         when(actors.currentActor()).thenAnswer(invocation -> new CurrentActor(actor.get(), Set.of(), UUID.randomUUID()));

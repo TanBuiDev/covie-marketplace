@@ -38,6 +38,7 @@ public class BillingCheckoutService {
     private final BillingVoucherService vouchers;
     private final SystemSettingResolver billingSettings;
     private final PayosGateway payos;
+    private final BillingPaymentPolicy paymentPolicy;
     private final MerchantMembershipRepository memberships;
     private final CurrentActorProvider actors;
     private final TransactionTemplate transactions;
@@ -46,11 +47,12 @@ public class BillingCheckoutService {
             BillingCatalogService catalog, PayosGateway payos,
             MerchantMembershipRepository memberships, CurrentActorProvider actors,
             PlatformTransactionManager transactionManager, BillingVoucherService vouchers,
-            SystemSettingResolver billingSettings) {
+            SystemSettingResolver billingSettings, BillingPaymentPolicy paymentPolicy) {
         this.jdbc = jdbc; this.json = json; this.clock = clock; this.catalog = catalog;
         this.payos = payos; this.memberships = memberships; this.actors = actors;
         this.vouchers = vouchers;
         this.billingSettings = billingSettings;
+        this.paymentPolicy = paymentPolicy;
         this.transactions = new TransactionTemplate(transactionManager);
     }
 
@@ -73,13 +75,27 @@ public class BillingCheckoutService {
         // No DB transaction holds merchant locks during a potentially slow network call.
         PayosGateway.PaymentLink link;
         try {
-            link = payos.createPaymentLink(merchantId, reservation.orderCode(),
-                reservation.amountVnd(), PayosGateway.paymentDescription(reservation.orderCode()),
-                reservation.expiresAt().getEpochSecond());
+            link = transactions.execute(tx -> {
+                // Reservation is already committed. The only lock spanning the bounded
+                // provider call is the shared switch row (never merchant/invoice locks).
+                // A completed admin lock therefore cannot race a subsequent provider POST.
+                if (!paymentPolicy.admission().paymentEnabled()) {
+                    // This request owns the reservation and has NOT sent the external
+                    // request. Only this pre-dispatch case is safe to void locally.
+                    int attempt = jdbc.update("update billing_payment_attempts set status='FAILED',version=version+1 where id=? and status='CREATED' and provider_payment_link_id is null", reservation.attemptId());
+                    int invoice = jdbc.update("update billing_invoices set status='VOID',version=version+1 where id=? and status='PENDING_PAYMENT'", reservation.invoiceId());
+                    if (attempt != 1 || invoice != 1) throw new IllegalStateException("Unexpected pre-dispatch invoice state.");
+                    return null;
+                }
+                return payos.createPaymentLink(merchantId, reservation.orderCode(),
+                    reservation.amountVnd(), PayosGateway.paymentDescription(reservation.orderCode()),
+                    reservation.expiresAt().getEpochSecond());
+            });
         } catch (PayosGateway.ProviderUnavailableException unavailable) {
             throw error(ErrorCode.BILLING_PAYMENT_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE,
                 "Payment initialization is pending. Check its status or request reconciliation.");
         }
+        if (link == null) throw paymentUnavailable();
         transactions.executeWithoutResult(tx -> {
             int updated = jdbc.update("""
                 update billing_payment_attempts
@@ -150,6 +166,9 @@ public class BillingCheckoutService {
                 prior.invoiceId(), prior.orderCode(), prior.amount(),
                 prior.checkoutUrl(), prior.qrPayload(), prior.expiresAt(), prior.status()));
         }
+        // A replay only returned a previously issued link. All NEW reservations
+        // must pass the switch before touching invoices, attempts, quotes or vouchers.
+        if (!paymentPolicy.admission().paymentEnabled()) throw paymentUnavailable();
         Boolean pending = jdbc.queryForObject("""
             select exists (
               select 1 from billing_invoices
@@ -298,6 +317,11 @@ public class BillingCheckoutService {
             id,expiry,offer.revision());
     }
 
+    private static ApiException paymentUnavailable() {
+        return error(ErrorCode.BILLING_PAYMENT_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE,
+            "Hiện không thể tạo liên kết thanh toán payOS mới.");
+    }
+
     private static ApiException expiredQuote() {
         return error(ErrorCode.BILLING_PRICE_INVALID,HttpStatus.CONFLICT,
             "Quote expired, was used, or pricing changed. Request and confirm a new quote.");
@@ -369,6 +393,7 @@ public class BillingCheckoutService {
     @Transactional(readOnly = true)
     public SubscriptionState subscription(UUID merchantId) {
         requireOwner(merchantId);
+        var policy = paymentPolicy.state();
         var results = jdbc.query("""
             select status,plan_code,cancel_at_period_end,period_start,period_end
             from merchant_subscriptions where merchant_id=?
@@ -376,13 +401,14 @@ public class BillingCheckoutService {
                 rs.getString("plan_code"), rs.getBoolean("cancel_at_period_end"),
                 rs.getTimestamp("period_start") == null ? null : rs.getTimestamp("period_start").toInstant(),
                 rs.getTimestamp("period_end") == null ? null : rs.getTimestamp("period_end").toInstant(),
-                payos.isEnabled()),
+                policy.paymentEnabled(), policy.paymentLocked(), policy.paymentProviderReady()),
             merchantId);
-        return results.isEmpty() ? new SubscriptionState("NONE", null, false, null, null, payos.isEnabled()) : results.getFirst();
+        return results.isEmpty() ? new SubscriptionState("NONE", null, false, null, null, policy.paymentEnabled(), policy.paymentLocked(), policy.paymentProviderReady()) : results.getFirst();
     }
 
     public record SubscriptionState(String status, String planCode, boolean cancelAtPeriodEnd,
-                                    Instant periodStart, Instant periodEnd, boolean paymentEnabled) {}
+                                    Instant periodStart, Instant periodEnd, boolean paymentEnabled,
+                                    boolean paymentLocked, boolean paymentProviderReady) {}
 
     @Transactional(readOnly = true)
     public PaymentStatus paymentStatus(UUID merchantId, UUID invoiceId) {

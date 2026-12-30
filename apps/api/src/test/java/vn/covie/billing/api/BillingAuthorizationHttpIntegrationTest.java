@@ -111,11 +111,74 @@ class BillingAuthorizationHttpIntegrationTest {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
     private record Actor(UUID id, String token) {}
 
-    @BeforeEach void resetFixtureSettings() { clearFixtureEnforcement(); provider.creations.set(0); }
+    @BeforeEach void resetFixtureSettings() {
+        clearFixtureEnforcement();
+        vn.covie.billing.application.BillingPaymentLockFixture.unlock(jdbc);
+        provider.creations.set(0);
+    }
     @AfterEach void clearFixtureEnforcement() {
         jdbc.update("delete from system_settings where setting_key='billing.enforcement_enabled' and scope_type='GLOBAL'");
         jdbc.update("update system_settings set value_json='false'::jsonb where setting_key='billing.finance_roles_enabled' and scope_type='GLOBAL'");
         provider.assertHealthy();
+    }
+
+    @Test void paymentLockIsDefaultClosedVersionedAuditedAndDoesNotFreezeExistingSettlement() throws Exception {
+        Actor admin=administrator(), owner=actor(), otherOwner=actor();
+        UUID shop=merchant(owner), otherShop=merchant(otherOwner);
+        String key="billing.payment_locked", path="/api/v1/admin/settings/"+key;
+        jdbc.update("delete from system_settings where setting_key=? and scope_type='GLOBAL'",key);
+        var body=json.createObjectNode().put("scopeType","GLOBAL").put("value",false);
+        assertThat(json.readTree(request("GET",path,admin,null,null).body()).path("effectiveValue").asBoolean()).isTrue();
+        var deniedQuote=quote(otherOwner,otherShop);
+        var denied=request("POST",base(otherShop)+"/checkout",otherOwner,deniedQuote,"blocked-first-key");
+        assertThat(denied.statusCode()).isEqualTo(503);
+        assertThat(jdbc.queryForObject("select count(*) from billing_invoices where merchant_id=?",Long.class,otherShop)).isZero();
+        assertThat(provider.creations.get()).isZero();
+        assertThat(request("PATCH",path,admin,body,null).statusCode()).isEqualTo(422);
+        body.put("reason","Mở liên kết cho thử nghiệm nội bộ");
+        assertThat(request("PATCH",path,owner,body,null).statusCode()).isEqualTo(403);
+        var created=request("PATCH",path,admin,body,null);
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        long v=json.readTree(created.body()).path("version").asLong();
+        var precondition=Map.of("If-Match",vn.covie.shared.concurrency.VersionPrecondition.format(v));
+        JsonNode invoice=purchase(owner,shop);
+        assertThat(provider.creations.get()).isOne();
+        body.put("value",true).put("reason","Khóa tạo liên kết mới");
+        assertThat(request("PATCH",path,admin,body,null).statusCode()).isEqualTo(428);
+        var locked=requestWithHeaders("PATCH",path,admin,body,null,precondition);
+        assertThat(locked.statusCode()).as(locked.body()).isEqualTo(200);
+        assertThat(requestWithHeaders("PATCH",path,admin,body.put("value",false),null,precondition).statusCode()).isEqualTo(409);
+        var state=json.readTree(request("GET",base(otherShop)+"/subscription",otherOwner,null,null).body());
+        assertThat(state.path("paymentLocked").asBoolean()).isTrue();
+        assertThat(state.path("paymentEnabled").asBoolean()).isFalse();
+        assertThat(state.path("paymentProviderReady").asBoolean()).isTrue();
+        assertThat(request("POST",base(otherShop)+"/checkout",otherOwner,deniedQuote,"blocked-second-key").statusCode()).isEqualTo(503);
+        assertThat(jdbc.queryForObject("select count(*) from billing_invoices where merchant_id=?",Long.class,otherShop)).isZero();
+        assertThat(jdbc.queryForObject("select consumed_by_idempotency_key is null from billing_quotes where id=?",Boolean.class,UUID.fromString(deniedQuote.path("quoteId").asText()))).isTrue();
+        assertThat(provider.creations.get()).isOne();
+        var h=request("GET",path+"/history?scopeType=GLOBAL&page=0&size=10",admin,null,null);
+        assertThat(h.statusCode()).as(h.body()).isEqualTo(200);
+        var events=json.readTree(h.body()).path("content");
+        assertThat(events.size()).isEqualTo(2);
+        assertThat(events.get(0).path("reason").asText()).isEqualTo("Khóa tạo liên kết mới");
+        assertThat(events.get(0).path("changedByUserId").asText()).isEqualTo(admin.id().toString());
+        assertThat(events.get(0).path("oldValue").asBoolean()).isFalse();
+        assertThat(events.get(0).path("newValue").asBoolean()).isTrue();
+        assertThat(events.get(1).path("oldValue").asBoolean()).isTrue();
+        var overview=json.readTree(request("GET","/api/v1/admin/billing/overview",admin,null,null).body());
+        assertThat(overview.path("canManagePaymentLock").asBoolean()).isTrue();
+        assertThat(overview.path("paymentEnabled").asBoolean()).isFalse();
+        settle(invoice); // Existing issued payment still settles through the normal callback.
+        String statusPath=base(shop)+"/invoices/"+invoice.path("invoiceId").asText();
+        assertThat(json.readTree(request("GET",statusPath,owner,null,null).body()).path("invoiceStatus").asText()).isEqualTo("PAID");
+
+        Actor reader=administrator();
+        enableFixtureFinanceRoles(admin);
+        assignFinanceRole(admin,reader,"READER");
+        var readerView=request("GET","/api/v1/admin/billing/overview",reader,null,null);
+        assertThat(readerView.statusCode()).isEqualTo(200);
+        assertThat(json.readTree(readerView.body()).path("canManagePaymentLock").asBoolean()).isFalse();
+        assertThat(requestWithHeaders("PATCH",path,reader,body,null,Map.of("If-Match",vn.covie.shared.concurrency.VersionPrecondition.format(v+1))).statusCode()).isEqualTo(403);
     }
 
     private Actor actor() {

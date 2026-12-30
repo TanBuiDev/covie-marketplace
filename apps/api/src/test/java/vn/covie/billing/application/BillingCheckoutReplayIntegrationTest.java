@@ -61,6 +61,11 @@ class BillingCheckoutReplayIntegrationTest {
     private record Fixture(UUID merchant, BillingCheckoutService checkout, AtomicInteger providerCalls) {}
 
     private Fixture fixture(boolean providerTimeout) {
+        return fixture(providerTimeout, true, () -> {}, () -> {});
+    }
+
+    private Fixture fixture(boolean providerTimeout, boolean providerReady, Runnable inProvider, Runnable beforeDispatchAdmission) {
+        BillingPaymentLockFixture.unlock(jdbc);
         UUID merchant = UUID.randomUUID();
         UUID owner = UUID.randomUUID();
         Instant now = Instant.now();
@@ -83,11 +88,12 @@ class BillingCheckoutReplayIntegrationTest {
             mock(OutboxEventWriter.class));
         var vouchers = new BillingVoucherService(jdbc, Instant::now, admins, audit, requestIds);
         var provider = mock(PayosGateway.class);
-        when(provider.isEnabled()).thenReturn(true);
+        when(provider.isEnabled()).thenReturn(providerReady);
         var calls = new AtomicInteger();
         when(provider.createPaymentLink(any(), anyLong(), anyLong(), anyString(), anyLong()))
             .thenAnswer(invocation -> {
                 calls.incrementAndGet();
+                inProvider.run();
                 assertThat(jdbc.queryForObject("select count(*) from billing_invoices where merchant_id=?",
                     Long.class, merchant)).isEqualTo(1L);
                 if (providerTimeout) throw new IllegalStateException("Test provider response lost");
@@ -96,7 +102,13 @@ class BillingCheckoutReplayIntegrationTest {
                     "https://payment.invalid/" + orderCode, "fixture-qr");
             });
         return new Fixture(merchant, new BillingCheckoutService(jdbc, new ObjectMapper(), Instant::now,
-            catalog, provider, memberships, actors, transactionManager, vouchers, settings), calls);
+            catalog, provider, memberships, actors, transactionManager, vouchers, settings, new BillingPaymentPolicy(jdbc,provider) {
+                private int gates;
+                @Override State admission() {
+                    if (++gates == 2) beforeDispatchAdmission.run();
+                    return super.admission();
+                }
+            }), calls);
     }
 
     private BillingCheckoutService.CheckoutRequest request(Fixture fixture) {
@@ -114,6 +126,76 @@ class BillingCheckoutReplayIntegrationTest {
             where i.merchant_id=?
             """, Long.class, fixture.merchant())).isEqualTo(1L);
         assertThat(fixture.providerCalls()).hasValue(1);
+    }
+
+    private static void lockNewPayments() {
+        jdbc.update("update system_settings set value_json='true'::jsonb where setting_key='billing.payment_locked' and scope_type='GLOBAL'");
+    }
+
+    @Test void onlyUnlockedAndProviderReadyAllowsCreationOrAdvertisesItToTheSeller() {
+        for (boolean locked : java.util.List.of(true,false)) {
+            for (boolean ready : java.util.List.of(true,false)) {
+                var f=fixture(false,ready,()->{},()->{});
+                if (locked) lockNewPayments();
+                var state=f.checkout().subscription(f.merchant());
+                assertThat(state.paymentLocked()).isEqualTo(locked);
+                assertThat(state.paymentProviderReady()).isEqualTo(ready);
+                assertThat(state.paymentEnabled()).isEqualTo(!locked && ready);
+                var req=request(f);
+                if (!locked && ready) {
+                    f.checkout().create(f.merchant(),"matrix-ok-key",req);
+                    oneReservation(f);
+                } else {
+                    var err=assertThrows(ApiException.class,()->f.checkout().create(f.merchant(),"matrix-no-key",req));
+                    assertThat(err.status().value()).isEqualTo(503);
+                    assertThat(f.providerCalls()).hasValue(0);
+                    assertThat(jdbc.queryForObject("select count(*) from billing_invoices where merchant_id=?",Long.class,f.merchant())).isZero();
+                }
+            }
+        }
+    }
+
+    @Test void lockedBetweenReservationAndDispatchNeverPostsAndReleasesTheUnsentInvoice() {
+        var f=fixture(false,true,()->{},BillingCheckoutReplayIntegrationTest::lockNewPayments);
+        var req=request(f);
+        var e=assertThrows(ApiException.class,()->f.checkout().create(f.merchant(),"gate-between-phases",req));
+        assertThat(e.status().value()).isEqualTo(503);
+        assertThat(f.providerCalls()).hasValue(0);
+        var status=jdbc.queryForMap("""
+            select i.status invoice,a.status attempt from billing_invoices i
+            join billing_payment_attempts a on a.invoice_id=i.id where i.merchant_id=?
+            """,f.merchant());
+        assertThat(status).containsEntry("invoice","VOID").containsEntry("attempt","FAILED");
+    }
+
+    @Test void adminUpdateCannotFinishWhileTheProviderPostIsInFlight() throws Exception {
+        var entered=new java.util.concurrent.CountDownLatch(1);
+        var release=new java.util.concurrent.CountDownLatch(1);
+        var f=fixture(false,true,()->{
+            entered.countDown();
+            try { if(!release.await(10,java.util.concurrent.TimeUnit.SECONDS)) throw new AssertionError("release timeout"); }
+            catch(InterruptedException e) { Thread.currentThread().interrupt(); throw new AssertionError(e); }
+        },()->{});
+        var fresh=fixture(false);
+        var req=request(f);
+        try(var executor=java.util.concurrent.Executors.newSingleThreadExecutor()) {
+            var post=executor.submit(()->f.checkout().create(f.merchant(),"in-flight-key",req));
+            try {
+                assertThat(entered.await(6,java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+                var tx=new TransactionTemplate(transactionManager);
+                var refused=assertThrows(org.springframework.dao.DataAccessException.class,()->tx.executeWithoutResult(x->{
+                    jdbc.execute("set local lock_timeout='300ms'");
+                    lockNewPayments();
+                }));
+                assertThat(refused.getMostSpecificCause()).isInstanceOf(java.sql.SQLException.class);
+                assertThat(((java.sql.SQLException)refused.getMostSpecificCause()).getSQLState()).isEqualTo("55P03");
+            } finally { release.countDown(); }
+            assertThat(post.get(6,java.util.concurrent.TimeUnit.SECONDS).checkoutUrl()).isNotBlank();
+        }
+        lockNewPayments();
+        var freshQuote=request(fresh);
+        assertThrows(ApiException.class,()->fresh.checkout().create(fresh.merchant(),"after-admin-lock",freshQuote));
+        assertThat(fresh.providerCalls()).hasValue(0);
     }
 
     @Test void consumedAndExpiredQuoteReplaysTheOriginalPayment() {

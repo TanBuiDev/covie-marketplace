@@ -24,6 +24,10 @@ class BillingDatabaseMetricsTest {
             assertThat(registry.get("covie.billing.reconciliation.enabled").gauge().value()).isEqualTo(1);
             assertThat(registry.get("covie.billing.payment.creation.enabled").gauge().value()).isZero();
             when(gateway.isEnabled()).thenReturn(true);
+            assertThat(registry.get("covie.billing.payment.creation.enabled").gauge().value()).isZero();
+            when(jdbc.queryForMap(anyString())).thenReturn(Map.of("entitled", 0, "pending", 0, "review_required", 0, "age", 0, "payment_unlocked", true));
+            metrics.refresh();
+            clearInvocations(jdbc);
             assertThat(registry.get("covie.billing.payment.creation.enabled").gauge().value()).isEqualTo(1);
             verifyNoInteractions(jdbc);
         } finally {

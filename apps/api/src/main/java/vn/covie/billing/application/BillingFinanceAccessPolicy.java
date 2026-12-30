@@ -46,6 +46,11 @@ public class BillingFinanceAccessPolicy {
     public CurrentActor requireOperator(){return requireRank(2);}
     public CurrentActor requireApprover(){return requireRank(3);}
 
+    public boolean canApprove(CurrentActor actor) {
+        return !settings.bool("billing.finance_roles_enabled",SystemSettingContext.globalOnly())
+            || financeRank(actor.userId()) >= 3;
+    }
+
     public boolean canOperate(){
         var actor=admins.requireAnyGroup(vn.covie.admin.security.AdminGroup.FINANCE);
         return !settings.bool("billing.finance_roles_enabled",SystemSettingContext.globalOnly())

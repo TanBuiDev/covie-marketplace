@@ -7595,12 +7595,16 @@ export interface components {
             toStatus?: "PENDING_CONFIRMATION" | "CONFIRMED" | "OUT_FOR_DELIVERY" | "READY_FOR_PICKUP" | "AWAITING_BUYER_CONFIRMATION" | "CANCELLATION_REQUESTED" | "DELIVERY_ISSUE_REPORTED" | "SERVICE_ISSUE_REPORTED" | "BUYER_NO_SHOW" | "NO_SHOW_CONTESTED" | "COMPLETED" | "EXPIRED" | "REJECTED_BY_SELLER" | "CANCELLED_BEFORE_CONFIRMATION" | "CANCELLED_BY_BUYER_AFTER_CONFIRMATION" | "CANCELLED_BY_SELLER_AFTER_CONFIRMATION" | "CLOSED_WITH_ISSUE";
         };
         Overview: {
+            canManagePaymentLock?: boolean;
             /** Format: int64 */
             collectedVnd?: number;
             /** Format: int64 */
             entitledShops?: number;
             /** Format: int64 */
             paidInvoices?: number;
+            paymentEnabled?: boolean;
+            paymentLocked?: boolean;
+            paymentProviderReady?: boolean;
             /** Format: int64 */
             pendingInvoices?: number;
             /** Format: int64 */
@@ -7692,6 +7696,7 @@ export interface components {
             totalElements?: number;
         };
         PatchSystemSettingRequest: {
+            reason?: string;
             /** Format: uuid */
             scopeId?: string;
             /** @enum {string} */
@@ -8509,6 +8514,8 @@ export interface components {
         SubscriptionState: {
             cancelAtPeriodEnd?: boolean;
             paymentEnabled?: boolean;
+            paymentLocked?: boolean;
+            paymentProviderReady?: boolean;
             /** Format: date-time */
             periodEnd?: string;
             /** Format: date-time */
@@ -8669,6 +8676,7 @@ export interface components {
             oldValue?: unknown;
             /** Format: int64 */
             oldVersion?: number;
+            reason?: string;
         };
         SystemSettingOverrideResponse: {
             /** Format: uuid */
