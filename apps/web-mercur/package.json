@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack -p 3001",
     "build": "next build",
     "start": "next start -p 3001",
-    "test": "pnpm qa:admin:audit && pnpm qa:seller:audit && node --test scripts/qa/catalog-public-scope.test.mjs scripts/qa/catalog-promotion.test.mjs scripts/qa/demo-sale-policy.test.mjs scripts/qa/catalog-example-reviews.test.mjs scripts/qa/catalog-description-facts.test.mjs scripts/qa/catalog-media-policy.test.mjs scripts/qa/catalog-illustration-provenance.test.mjs scripts/qa/deals-feed.test.mjs scripts/qa/catalog-read-recovery.test.mjs scripts/qa/checkout-pricing.test.mjs scripts/qa/checkout-state.test.mjs scripts/qa/needs-ui.test.mjs",
+    "test": "pnpm qa:admin:audit && pnpm qa:seller:audit && node --test scripts/qa/catalog-public-scope.test.mjs scripts/qa/catalog-promotion.test.mjs scripts/qa/demo-sale-policy.test.mjs scripts/qa/catalog-example-reviews.test.mjs scripts/qa/catalog-description-facts.test.mjs scripts/qa/catalog-media-policy.test.mjs scripts/qa/catalog-illustration-provenance.test.mjs scripts/qa/deals-feed.test.mjs scripts/qa/catalog-read-recovery.test.mjs scripts/qa/checkout-pricing.test.mjs scripts/qa/checkout-state.test.mjs scripts/qa/needs-ui.test.mjs scripts/qa/billing-payment-lock.test.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "qa:admin:audit": "node scripts/qa/audit-admin-inventory.mjs",

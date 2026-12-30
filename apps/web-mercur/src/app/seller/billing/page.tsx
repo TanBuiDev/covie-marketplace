@@ -5,10 +5,11 @@ import { useSeller } from '@/components/seller-core/seller-context';
 import { MercurPageHeader, SingleColumnPage, MercurContainer, MercurBadge } from '@/components/seller-core/page-layouts';
 import { clientApi, formatVnd } from '@/lib/covie-api';
 import { formatInvoiceStatusVi } from '@/lib/order-status';
+import { canCreatePayment, paymentCreationLabel, type PaymentAvailability } from '@/lib/billing-payment-lock';
 import { InvoiceDetail, type Invoice, type Payment } from './payment';
 
 type Plan = { code: string; name: string; priceVnd: number; cycleMonths: number };
-type Subscription = { status: string; paymentEnabled: boolean; planCode?: string; cancelAtPeriodEnd: boolean; periodEnd?: string };
+type Subscription = PaymentAvailability & { status: string; planCode?: string; cancelAtPeriodEnd: boolean; periodEnd?: string };
 type Quote = { code?: string; quoteId: string; planRevision: number; discountVnd: number; amountDueVnd: number; quoteExpiresAt: string };
 type Overview = { sub: Subscription; plans: Plan[]; invoices: Invoice[]; canSell: boolean };
 const action = 'rounded-md border border-[var(--ms-border-base)] px-3 py-2 text-sm font-medium disabled:opacity-50';
@@ -80,12 +81,16 @@ function Billing({ merchant }: { merchant: string }) {
     tick(Date.now()); review(res.data);
   }
   async function pay() {
-    if (!data?.sub.paymentEnabled || !plan || !quote || !(Date.parse(quote.quoteExpiresAt) > Date.now())) return;
+    if (!canCreatePayment(data?.sub) || !plan || !quote || !(Date.parse(quote.quoteExpiresAt) > Date.now())) return;
     const res = await clientApi<Payment>(base + '/checkout', {method:'POST',
       headers:{'Idempotency-Key':quote.quoteId},
       body:{planCode:plan.code, voucherCode:voucher.trim() || null, quoteId:quote.quoteId,
         expectedAmountVnd:quote.amountDueVnd,expectedPlanRevision:quote.planRevision}});
     if (!res.ok || !res.data?.invoiceId) {
+      if (res.status === 503) {
+        reload();
+        return warn('Chưa thể tạo liên kết mới. Hãy kiểm tra trạng thái thu phí và lịch sử hóa đơn trước khi thử lại.');
+      }
       if (res.status === 409 || res.status === 422) review(undefined);
       return warn('Chưa thể tạo thanh toán. Kiểm tra hóa đơn đang chờ hoặc lấy lại báo giá.');
     }
@@ -112,7 +117,8 @@ function Billing({ merchant }: { merchant: string }) {
           <MercurBadge tone={data.canSell ? 'green' : 'neutral'}>{data.canSell ? 'Có quyền mở bán' : 'Chưa có quyền mở bán'}</MercurBadge>
         </div>
         {sub.periodEnd && <p>Kết thúc kỳ ngày {new Date(sub.periodEnd).toLocaleDateString('vi-VN')}</p>}
-        {!sub.paymentEnabled && <p>Thanh toán PayOS đang tắt. Bạn có thể xem báo giá mà không phát sinh giao dịch.</p>}
+        <p role="status">{paymentCreationLabel(sub)}.</p>
+        {!canCreatePayment(sub) && <p>Bạn vẫn có thể xem báo giá và kiểm tra các hóa đơn đã tạo.</p>}
         {['ACTIVE','TRIALING','PAST_DUE'].includes(sub.status) && (confirm ? <div className="space-y-2">
           <p>{sub.cancelAtPeriodEnd ? 'Tiếp tục gia hạn gói?' : 'Dừng gia hạn khi hết kỳ hiện tại?'} Thao tác này không trừ tiền.</p>
           <button disabled={busy} className={action} onClick={()=>run(toggle)}>Xác nhận</button>{' '}
@@ -138,9 +144,9 @@ function Billing({ merchant }: { merchant: string }) {
           <p>{now>=Date.parse(quote.quoteExpiresAt) ? 'Báo giá đã hết hạn' : 'Có hiệu lực đến ' + new Date(quote.quoteExpiresAt).toLocaleTimeString('vi-VN')}</p>
         </div>}
         <button disabled={busy} className={action} onClick={()=>run(getQuote)}>{quote ? 'Lấy lại báo giá' : 'Xem báo giá'}</button>{' '}
-        {quote && sub.paymentEnabled && <button className={primary} disabled={busy || now>=Date.parse(quote.quoteExpiresAt)} onClick={()=>run(pay)}>Tạo hóa đơn PayOS</button>}
+        {quote && <button className={primary} disabled={busy || !canCreatePayment(sub) || now>=Date.parse(quote.quoteExpiresAt)} onClick={()=>run(pay)}>Tạo hóa đơn PayOS</button>}
       </MercurContainer>}
-      {invoice && <InvoiceDetail key={invoice} merchant={merchant} invoice={invoice} enabled={sub.paymentEnabled} />}
+      {invoice && <InvoiceDetail key={invoice} merchant={merchant} invoice={invoice} enabled={sub.paymentProviderReady === true} />}
       <MercurContainer className="space-y-3 p-5 text-sm">
         <h2 className="font-semibold">Lịch sử hóa đơn</h2>
         {!data.invoices.length && <p>Chưa có hóa đơn.</p>}

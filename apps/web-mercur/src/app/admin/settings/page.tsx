@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { IconRefresh, IconEdit, IconTool, IconSettings } from '@tabler/icons-react';
 import { toast } from 'sonner';
 
+import Link from 'next/link';
+import { PAYMENT_LOCK_KEY } from '@/lib/billing-payment-lock';
 import { clientApi } from '@/lib/covie-api';
 import { PageHeader } from '@/components/admin-core/page-header';
 import {
@@ -221,13 +223,15 @@ export default function AdminSettingsPage() {
                         </span>
                       </p>
                     </div>
-                    <Button
+                    {def.key === PAYMENT_LOCK_KEY ? (
+                      <Button variant="outline" size="xs" asChild><Link href="/admin/billing#payment-lock">Quản lý khóa thanh toán</Link></Button>
+                    ) : <Button
                       variant="outline"
                       size="xs"
                       onClick={() => void openEditor(def)}
                     >
                       <IconEdit className="size-3.5" /> Cấu hình
-                    </Button>
+                    </Button>}
                   </CardContent>
                 </Card>
               ))}

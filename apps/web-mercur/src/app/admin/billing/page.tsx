@@ -27,7 +27,9 @@ import {
   CardTitle,
 } from '@/components/admin-core/ui/card';
 
-interface BillingOverview {
+import { PaymentLockCard, type AdminPaymentState } from './payment-lock-card';
+
+interface BillingOverview extends AdminPaymentState {
   collectedVnd?: number;
   paidInvoices?: number;
   pendingInvoices?: number;
@@ -63,6 +65,7 @@ interface FinanceAssignment {
 
 /** Ported from OrbynAdmin src/app/(app)/invoices/page.tsx (MIT) */
 export default function AdminBillingPage() {
+  const [revision, setRevision] = useState(0);
   const [overview, setOverview] = useState<BillingOverview | null>(null);
   const [subscriptions, setSubscriptions] = useState<BillingSubscription[]>([]);
   const [invoices, setInvoices] = useState<BillingInvoice[]>([]);
@@ -71,6 +74,7 @@ export default function AdminBillingPage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadAll = useCallback(async (manual = false) => {
+    setRevision(n => n + 1);
     setError(null);
     const [ovRes, subRes, invRes, finRes] = await Promise.all([
       clientApi<BillingOverview>('/admin/billing/overview'),
@@ -79,7 +83,7 @@ export default function AdminBillingPage() {
       clientApi<FinanceAssignment[]>('/admin/billing/finance-access'),
     ]);
     if (ovRes.ok && ovRes.data) setOverview(ovRes.data);
-    else setError(ovRes.error || 'Không thể tải dữ liệu thanh toán & đối soát.');
+    else { setOverview(null); setError(ovRes.error || 'Không thể tải dữ liệu thanh toán & đối soát.'); }
     if (subRes.ok && Array.isArray(subRes.data)) setSubscriptions(subRes.data);
     if (invRes.ok && Array.isArray(invRes.data)) setInvoices(invRes.data);
     if (finRes.ok && Array.isArray(finRes.data)) setFinanceAccess(finRes.data);
@@ -97,7 +101,7 @@ export default function AdminBillingPage() {
     ]).then(([ovRes, subRes, invRes, finRes]) => {
       if (!active) return;
       if (ovRes.ok && ovRes.data) setOverview(ovRes.data);
-      else setError(ovRes.error || 'Không thể tải dữ liệu thanh toán & đối soát.');
+      else { setOverview(null); setError(ovRes.error || 'Không thể tải dữ liệu thanh toán & đối soát.'); }
       if (subRes.ok && Array.isArray(subRes.data)) setSubscriptions(subRes.data);
       if (invRes.ok && Array.isArray(invRes.data)) setInvoices(invRes.data);
       if (finRes.ok && Array.isArray(finRes.data)) setFinanceAccess(finRes.data);
@@ -230,6 +234,8 @@ export default function AdminBillingPage() {
       </PageHeader>
 
       {error && <AdminErrorBanner message={error} onRetry={() => void loadAll(true)} />}
+
+      <PaymentLockCard status={overview} revision={revision} onRefresh={loadAll} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {kpis.map((stat) => (
