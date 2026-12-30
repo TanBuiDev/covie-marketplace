@@ -1,9 +1,11 @@
 'use client';
 
+import { NotificationSlot } from './NotificationHost';
+
 import { useRef, useState } from 'react';
 
 import { Copy, QrCode, Share2, Star, X } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import { Button } from '@/components/atoms/Button/Button';
 import {EnterpriseProductCard} from './EnterpriseProductCard'
@@ -75,6 +77,7 @@ export function ShopTools({ id, name }: { id: string; name: string }) {
             <X size={18} />
           </Button>
         </div>
+        <NotificationSlot />
         {code && (
           <a
             download={'CoVie-' + id + '.png'}

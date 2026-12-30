@@ -1,5 +1,7 @@
 'use client';
 
+import { NotificationSlot } from '@/components/enterprise/NotificationHost';
+
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -12,7 +14,7 @@ import {
   Plus,
   XMark,
 } from '@medusajs/icons';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { useSeller } from '@/components/seller-core/seller-context';
 import { sellerApi } from '@/components/seller-core/seller-api';
 import {
@@ -583,7 +585,8 @@ export default function SellerCatalogPage() {
                 </button>
               </div>
 
-              <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 text-[13px]">
+              <NotificationSlot className="shrink-0 px-4"/>
+              <div className="flex-1 min-h-0 space-y-4 overflow-y-auto px-5 py-4 text-[13px]">
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ms-border-base)] bg-[var(--ms-bg-subtle)] px-3.5 py-2.5">
                   <span className="text-[12px] text-[var(--ms-fg-subtle)]">
                     Định dạng cột: name, type, listing_kind, category_slug, description, location_id, price_vnd, inventory_mode

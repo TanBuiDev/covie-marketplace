@@ -4,7 +4,7 @@ import {Hours,box,weekdays} from '@/components/seller-core/branch-hours'
 import { useEffect, useState } from 'react';
 
 import Link from 'next/link';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import {
   AppointmentCard,

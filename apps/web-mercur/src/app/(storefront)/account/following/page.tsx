@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, MapPin, Store, UserMinus, Users } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { BuyerAccountShell } from '@/components/buyer/BuyerAccountShell';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 import { clientApi } from '@/lib/covie-api';

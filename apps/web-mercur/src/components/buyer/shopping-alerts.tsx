@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { BellRing } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import { Button } from '@/components/atoms/Button/Button';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';

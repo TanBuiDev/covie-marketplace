@@ -43,7 +43,7 @@ async function bundle(){
   // upload/init/complete handling, browser fetch/File, and actual clientApi code.
   const entry="import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {CatalogMediaUploader as U} from './src/components/seller-core/catalog-media-uploader';function App(){const [i,set]=useState([]);return React.createElement(U,{items:i,onChange:set})}createRoot(document.getElementById('app')).render(React.createElement(App));";
   const result=await build({stdin:{contents:entry,resolveDir:app,loader:'js'},absWorkingDir:app,tsconfig:join(app,'tsconfig.json'),bundle:true,write:false,platform:'browser',jsx:'automatic',target:'es2022',define:{'process.env.NODE_ENV':'"production"','process.env.COVIE_API_INTERNAL_URL':'undefined'},plugins:[{name:'presentation-fixture',setup(b){
-    b.onResolve({filter:/^(sonner|@medusajs\/icons|@\/components\/commerce\/ImageLightbox|@\/components\/atoms\/Button\/Button)$/},args=>({path:args.path,namespace:'presentation'}));
+    b.onResolve({filter:/^(sonner|@\/lib\/notifications|@medusajs\/icons|@\/components\/commerce\/ImageLightbox|@\/components\/atoms\/Button\/Button)$/},args=>({path:args.path,namespace:'presentation'}));
     b.onLoad({filter:/.*/,namespace:'presentation'},()=>({contents:"export const toast={success(){},error(){}};export const Button='button';export const ArrowLeft=()=>null,ArrowRight=()=>null,Plus=()=>null,Trash=()=>null,ImageLightbox=()=>null;"}));
   }}]});
   return result.outputFiles[0].contents;

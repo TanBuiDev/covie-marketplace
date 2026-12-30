@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ImagePlus, Package, Send, Truck, CalendarClock, Flag, Ban } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { clientApi, formatVnd } from '@/lib/covie-api';
 import { chatPath, inboxPath, type Room } from './chat-links';
 

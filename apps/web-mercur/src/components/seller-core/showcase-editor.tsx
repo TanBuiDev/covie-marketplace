@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ArrowDown, ArrowUp, Upload, X } from 'lucide-react';
 import Link from 'next/link';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import { Button } from '@/components/atoms/Button/Button';
 import { ShopTools } from '@/components/enterprise/ShopTools';

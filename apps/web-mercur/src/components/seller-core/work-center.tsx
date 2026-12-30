@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { clientApi, formatVnd } from '@/lib/covie-api';
 import { MercurButton, MercurContainer } from './page-layouts';
 import { sellerApi } from './seller-api';

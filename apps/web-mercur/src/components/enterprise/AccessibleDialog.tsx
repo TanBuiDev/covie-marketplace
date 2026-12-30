@@ -3,6 +3,7 @@
 import React, { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { NotificationSlot } from './NotificationHost';
 
 const emptySubscribe = () => () => {};
 
@@ -190,7 +191,8 @@ export function AccessibleDialog({
           </button>
         </div>
 
-        <div className={'flex-1 overflow-y-auto py-5 '+(addressEditor?'px-4 sm:px-6':'px-6')}>{children}</div>
+        <NotificationSlot active={open} className="shrink-0 px-4 sm:px-6"/>
+        <div className={'flex-1 min-h-0 overflow-y-auto py-5 '+(addressEditor?'px-4 sm:px-6':'px-6')}>{children}</div>
 
         {footer && (
           <div className="border-t border-[#DEDAD1] bg-[#FAF8F4] px-6 py-4">{footer}</div>

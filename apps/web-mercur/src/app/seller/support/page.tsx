@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowPath, CheckCircleSolid, Clock } from '@medusajs/icons';
 import { LifeBuoy, MessageSquare, Send } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { clientApi, formatVnd } from '@/lib/covie-api';
 import { useSeller } from '@/components/seller-core/seller-context';
 import {

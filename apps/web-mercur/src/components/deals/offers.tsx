@@ -4,7 +4,7 @@ import { useId, useEffect, useRef, useState } from 'react';
 
 import { ArrowRight, Clock3, Copy, Store, TicketPercent } from 'lucide-react';
 import Link from 'next/link';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import { Button } from '@/components/atoms/Button/Button';
 import { formatVnd } from '@/lib/covie-api';

@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 
 import { ArrowPath } from '@medusajs/icons';
 import Link from 'next/link';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import { ContactEditor, type Contact as MerchantContactRow } from '@/components/seller-core/contact-editor';
 import {

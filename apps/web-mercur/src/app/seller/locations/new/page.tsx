@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from '@medusajs/icons';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { clientApi } from '@/lib/covie-api';
 import { useSeller } from '@/components/seller-core/seller-context';
 import { sellerApi } from '@/components/seller-core/seller-api';

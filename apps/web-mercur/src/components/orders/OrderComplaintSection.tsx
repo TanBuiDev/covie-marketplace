@@ -9,7 +9,7 @@ import {
   Send,
   ShieldCheck,
 } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { clientApi, formatVnd } from '@/lib/covie-api';
 
 interface ComplaintEligibility {

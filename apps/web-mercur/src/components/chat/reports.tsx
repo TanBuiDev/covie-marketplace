@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { clientApi } from '@/lib/covie-api';
 import { Button } from '@/components/admin-core/ui/button';
 import { History } from './messages';

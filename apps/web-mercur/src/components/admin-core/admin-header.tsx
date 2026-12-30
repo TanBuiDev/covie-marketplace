@@ -122,6 +122,7 @@ export function AdminHeader({
   return (
     <header
       data-slot="admin-topbar"
+      data-covie-toast-header=""
       className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-background/85 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/70"
     >
       <SidebarTrigger className="-ml-1" />

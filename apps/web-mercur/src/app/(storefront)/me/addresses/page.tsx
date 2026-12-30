@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 import { BuyerAccountShell } from '@/components/buyer/BuyerAccountShell';
 import { BuyerAddressEditor, deleteBuyerAddress, listBuyerAddresses, setDefaultBuyerAddress, type SavedBuyerAddress } from '@/components/buyer/BuyerAddressEditor';

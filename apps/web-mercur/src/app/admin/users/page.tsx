@@ -9,7 +9,7 @@ import {
   IconBan,
   IconCheck,
 } from '@tabler/icons-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import { clientApi } from '@/lib/covie-api';
 import { useAdminRead } from '@/components/admin-core/use-admin-read';

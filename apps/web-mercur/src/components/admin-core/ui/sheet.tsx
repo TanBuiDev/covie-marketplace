@@ -5,6 +5,7 @@ import { Dialog as SheetPrimitive } from 'radix-ui';
 import { XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
+import { NotificationSlot } from '@/components/enterprise/NotificationHost';
 
 /** Ported from OrbynAdmin src/components/ui/sheet.tsx (MIT) */
 function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -64,6 +65,7 @@ function SheetContent({
         )}
         {...props}
       >
+        <NotificationSlot className={showCloseButton?'pl-4 pr-12':'px-4'}/>
         {children}
         {showCloseButton && (
           <SheetPrimitive.Close data-slot="sheet-close" asChild>

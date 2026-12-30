@@ -170,6 +170,7 @@ test('all seven registered photos keep full provenance in data and present only 
 
 const { ImageLightbox } = load('components/commerce/ImageLightbox.tsx', {
   '@/components/commerce/CatalogMediaImage': { CatalogMediaImage },
+  '@/components/enterprise/NotificationHost': { NotificationSlot: () => null },
   '@/components/commerce/CatalogIllustrationCredit': { CatalogIllustrationCredit },
   '@/lib/catalog-illustration-provenance': { catalogIllustrationForImage: lookup },
   '@/lib/use-catalog-image-origin': load('lib/use-catalog-image-origin.ts'),

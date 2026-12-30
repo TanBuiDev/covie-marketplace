@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { ArrowPath, Users } from '@medusajs/icons';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { formatMerchantRoleVi } from '@/lib/order-status';
 import { useSeller } from '@/components/seller-core/seller-context';
 import { sellerApi } from '@/components/seller-core/seller-api';

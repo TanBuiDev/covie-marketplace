@@ -1,5 +1,7 @@
 'use client';
 
+import { NotificationSlot } from '@/components/enterprise/NotificationHost';
+
 /**
  * Ported (L1) from Mercur:
  * - packages/vendor/src/components/layout/main-layout/main-layout.tsx
@@ -469,7 +471,8 @@ function SellerCommandPalette({
             </RadixDialog.Close>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-2">
+          <NotificationSlot className="shrink-0 px-3"/>
+          <div className="flex-1 min-h-0 overflow-y-auto p-2">
             {filtered.length === 0 ? (
               <p className="py-8 text-center text-[13px] text-[var(--ms-fg-muted)]">
                 Không tìm thấy mục phù hợp với &ldquo;{query}&rdquo;.
@@ -562,6 +565,7 @@ function SellerShortcutsModal({
               </button>
             </RadixDialog.Close>
           </div>
+          <NotificationSlot className="shrink-0 px-3"/>
           <div className="divide-y divide-[var(--ms-border-base)] overflow-y-auto">
             {SELLER_SHORTCUTS.map((sc) => (
               <div key={sc.label} className="flex items-center justify-between px-5 py-2.5 text-[13px]">

@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, MagnifyingGlass } from '@medusajs/icons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import { Button } from '@/components/atoms/Button/Button';
 import { CatalogFields, field, readFields } from '@/components/seller-core/catalog-fields';

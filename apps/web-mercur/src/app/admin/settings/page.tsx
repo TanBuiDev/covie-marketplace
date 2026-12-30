@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { IconRefresh, IconEdit, IconTool, IconSettings } from '@tabler/icons-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import Link from 'next/link';
 import { PAYMENT_LOCK_KEY } from '@/lib/billing-payment-lock';

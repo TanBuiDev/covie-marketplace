@@ -4,6 +4,7 @@ import * as React from 'react';
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
+import { NotificationSlot } from '@/components/enterprise/NotificationHost';
 
 /** Ported from OrbynAdmin src/components/ui/alert-dialog.tsx (MIT) */
 function AlertDialog(props: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
@@ -34,6 +35,7 @@ function AlertDialogOverlay({
 
 function AlertDialogContent({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
   return (
@@ -47,7 +49,10 @@ function AlertDialogContent({
           className
         )}
         {...props}
-      />
+      >
+        <NotificationSlot />
+        {children}
+      </AlertDialogPrimitive.Content>
     </AlertDialogPortal>
   );
 }

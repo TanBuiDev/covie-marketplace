@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowDownTray, ArrowPath, ExclamationCircle } from '@medusajs/icons';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import {
   Bar,
   BarChart,

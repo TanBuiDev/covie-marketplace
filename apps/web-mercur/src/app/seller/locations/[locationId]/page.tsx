@@ -4,7 +4,7 @@ import React, { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowPath, ExclamationCircle } from '@medusajs/icons';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { formatVnd } from '@/lib/covie-api';
 import { formatLocationStatusVi, formatShippingModeVi } from '@/lib/order-status';
 import {Hours} from '@/components/seller-core/branch-hours'

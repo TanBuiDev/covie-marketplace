@@ -1,8 +1,9 @@
 import { PwaRuntime } from '@/components/pwa/runtime'
 import type { Metadata,Viewport } from 'next';
-import { Toaster } from 'sonner';
+import { NotificationHost } from '@/components/enterprise/NotificationHost';
 import './globals.css';
 import './covie-colors.css';
+import './notifications.css';
 import { covieFontVariables } from '@/lib/fonts';
 
 /**
@@ -46,7 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen bg-[#FAF8F4] font-sans text-[#252824] antialiased">
         <PwaRuntime/>
         {children}
-        <Toaster position="bottom-right" richColors />
+        <NotificationHost />
       </body>
     </html>
   );

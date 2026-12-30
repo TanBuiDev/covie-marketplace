@@ -13,7 +13,7 @@ import {
   Tools,
 } from '@medusajs/icons';
 import { Printer } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { clientApi, formatVnd } from '@/lib/covie-api';
 import { formatOrderStatusVi, getOrderStatusMeta } from '@/lib/order-status';
 import { useSeller } from '@/components/seller-core/seller-context';

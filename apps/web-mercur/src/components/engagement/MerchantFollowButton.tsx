@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Check, Store, UserPlus, Users } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { clientApi } from '@/lib/covie-api';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 

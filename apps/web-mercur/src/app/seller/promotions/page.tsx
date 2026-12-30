@@ -4,7 +4,7 @@ import {DealManager} from '@/components/seller-core/deal-manager'
 import React, { useCallback, useEffect, useState } from 'react';
 import { DEMO_MIN_PERCENT, DEMO_MAX_PERCENT, isDemoSaleDraft } from '@/lib/demo-sale-policy';
 import { MagnifyingGlass, Plus, Tag, Trash } from '@medusajs/icons';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { clientApi, formatVnd } from '@/lib/covie-api';
 import { useSeller } from '@/components/seller-core/seller-context';
 import {

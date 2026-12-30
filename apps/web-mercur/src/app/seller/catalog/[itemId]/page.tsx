@@ -4,7 +4,7 @@ import React, { use, useCallback, useEffect, useState } from 'react';
 
 import { ArrowLeft, ArrowPath, ArrowUpRightOnBox, ExclamationCircle } from '@medusajs/icons';
 import Link from 'next/link';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import { Button } from '@/components/atoms/Button/Button';
 import { CatalogFields, field, readFields, type Attribute } from '@/components/seller-core/catalog-fields';

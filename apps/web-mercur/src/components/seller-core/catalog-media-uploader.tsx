@@ -4,7 +4,7 @@ import { CatalogMediaImage } from '@/components/commerce/CatalogMediaImage';
 import React, { useEffect, useRef, useState } from 'react';
 
 import { ArrowLeft, ArrowRight, Plus, Trash } from '@medusajs/icons';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import {ImageLightbox} from '@/components/commerce/ImageLightbox'
 import { Button } from '@/components/atoms/Button/Button';

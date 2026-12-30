@@ -13,7 +13,7 @@ import {
   Shield,
   Store,
 } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { clientApi } from '@/lib/covie-api';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 import { BuyerAccountShell } from '@/components/buyer/BuyerAccountShell';

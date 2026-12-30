@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useConfirmedLogout } from '@/components/auth/useConfirmedLogout';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { clientApi, CovieCart, CovieMe, CovieMerchantSummary } from '@/lib/covie-api';
 import {
   refreshClientSession,
@@ -393,7 +393,7 @@ export function StorefrontProvider({
         toast.info('Vui lòng đăng nhập để thêm vào giỏ hàng CoVie.', {
           action: {
             label: 'Đăng nhập',
-            onClick: () => router.push(`/login?next=${nextUrl}`),
+            onClick: () => {setIsCartOpen(false);router.push(`/login?next=${nextUrl}`);},
           },
         });
         return false;

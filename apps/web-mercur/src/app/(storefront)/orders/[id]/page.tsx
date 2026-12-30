@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Clock, MapPin, Star, Store, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import { Progress, RepeatOrder } from '@/components/buyer/repeat-order';
 import { ChatStart } from '@/components/chat/chat-links';

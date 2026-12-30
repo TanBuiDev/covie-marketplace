@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import { field, green } from '@/components/appointments/booking';
 import { Button } from '@/components/atoms/Button/Button';

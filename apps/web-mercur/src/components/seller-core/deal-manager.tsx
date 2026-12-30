@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 
 import Link from 'next/link';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import { Button } from '@/components/atoms/Button/Button';
 import { formatVnd } from '@/lib/covie-api';

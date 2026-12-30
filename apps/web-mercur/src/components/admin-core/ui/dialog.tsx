@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui';
 import { XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
+import { NotificationSlot } from '@/components/enterprise/NotificationHost';
 
 /** Ported from OrbynAdmin src/components/ui/dialog.tsx (MIT) */
 function Dialog(props: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -60,6 +61,7 @@ function DialogContent({
         )}
         {...props}
       >
+        <NotificationSlot className={showCloseButton?'pr-9':''}/>
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>

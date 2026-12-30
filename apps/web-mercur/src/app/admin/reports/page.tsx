@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { IconDownload, IconRefresh, IconInfoCircle } from '@tabler/icons-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import { formatVnd } from '@/lib/covie-api';
 import { useAdminRead } from '@/components/admin-core/use-admin-read';

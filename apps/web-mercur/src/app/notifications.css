@@ -1,0 +1,138 @@
+/* Single Sonner lane. General pages use a compact top band; modals reserve space
+   * inside their actual focus scope instead of competing with the footer/CTA. */
+[data-covie-toast-host] [data-sonner-toaster] {
+  --width: min(360px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
+  box-sizing: border-box;
+  pointer-events: none;
+  font-family: inherit;
+}
+
+[data-covie-toast-host][data-toast-mode="global"] [data-sonner-toaster] {
+  top: max(var(--covie-toast-top, 12px), calc(env(safe-area-inset-top, 0px) + 12px)) !important;
+  bottom: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  width: var(--width) !important;
+  transform: translateX(-50%) !important;
+  z-index: 45 !important;
+}
+
+[data-covie-toast-host] [data-sonner-toast][data-styled="true"] {
+  width: 100% !important;
+  min-width: 0;
+  padding: 10px 12px;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-radius: 12px;
+  pointer-events: none;
+  touch-action: auto;
+  font-size: 13px;
+}
+
+[data-covie-toast-host] [data-sonner-toast] [data-content] {
+  min-width: 0;
+  flex: 1 1 110px;
+  overflow-wrap: anywhere;
+}
+
+/* The notification body and any transparent stack area cannot intercept
+   a click. Real action, cancel and dismiss controls remain reachable. */
+[data-covie-toast-host] [data-sonner-toast][data-visible="true"][data-mounted="true"]:not([data-removed="true"]) button,
+[data-covie-toast-host] [data-sonner-toast][data-visible="true"][data-mounted="true"]:not([data-removed="true"]) a[href] {
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+[data-covie-toast-host] [data-sonner-toast] [data-button] {
+  min-height: 36px;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+}
+[data-covie-toast-host] [data-sonner-toast] [data-close-button] {
+  position: static !important;
+  transform: none !important;
+  order: 9;
+  margin: 0;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+[data-covie-toast-host] [data-sonner-toast] button:focus-visible,
+[data-covie-toast-host] [data-sonner-toast] a:focus-visible {
+  outline: 2px solid var(--covie-focus-ring, #047857);
+  outline-offset: 2px;
+}
+
+/* Empty slots contribute no hidden box or extra grid gap. Keep the aria-live
+   section mounted even when empty so future notifications are announced. */
+/* Slot padding is layout-only: never intercept a neighboring modal close control.
+   The actual embedded ol restores pointer events for scroll and its buttons. */
+[data-covie-toast-slot] {
+  pointer-events: none;
+}
+[data-covie-toast-slot]:not(:has([data-sonner-toaster])) {
+  display: contents;
+}
+[data-covie-toast-host][data-toast-mode="embedded"]:not(:has([data-sonner-toaster])) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+[data-covie-toast-slot]:has([data-sonner-toaster]) {
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 0;
+  z-index: 1;
+}
+[data-covie-toast-host][data-toast-mode="embedded"] [data-sonner-toaster] {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  width: 100% !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0;
+  max-height: min(26dvh, 176px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  z-index: auto !important;
+}
+[data-covie-toast-host][data-toast-mode="embedded"] [data-sonner-toast] {
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+  height: auto !important;
+  flex-shrink: 0;
+  box-shadow: none;
+  margin: 0;
+}
+[data-covie-toast-host][data-toast-mode="embedded"] [data-sonner-toast][data-removed="true"],
+[data-covie-toast-host][data-toast-mode="embedded"] [data-sonner-toast][data-visible="false"] {
+  display: none !important;
+}
+[data-slot="dialog-content"]:has([data-covie-toast-host] [data-sonner-toaster]),
+[data-slot="alert-dialog-content"]:has([data-covie-toast-host] [data-sonner-toaster]) {
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+}
+[data-covie-lightbox-dialog]:has([data-covie-toast-host] [data-sonner-toaster]) {
+  overflow-y: auto;
+  justify-content: safe center;
+}
+
+@media (max-width: 480px) {
+  [data-covie-toast-host] [data-sonner-toast][data-styled="true"] {padding: 8px 10px}
+  [data-covie-toast-host] [data-sonner-toast] [data-button] {min-height: 40px}
+  [data-covie-toast-host] [data-sonner-toast] [data-close-button] {width: 40px; height: 40px}
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-covie-toast-host] [data-sonner-toast],
+  [data-covie-toast-host] [data-sonner-toast] *,
+  [data-covie-toast-host] [data-sonner-toaster] {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -5,6 +5,7 @@
  * Lightweight keyboard-accessible lightbox with zoom controls and Escape focus restoration.
  */
 import { CatalogMediaImage } from '@/components/commerce/CatalogMediaImage';
+import { NotificationSlot } from '@/components/enterprise/NotificationHost';
 import { CatalogIllustrationCredit } from '@/components/commerce/CatalogIllustrationCredit';
 import { catalogIllustrationForImage } from '@/lib/catalog-illustration-provenance';
 import { useCatalogImageOrigin } from '@/lib/use-catalog-image-origin';
@@ -197,6 +198,7 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
           <div
             ref={dialogRef}
             role="dialog"
+            data-covie-lightbox-dialog=""
             {...swipe}
             aria-modal="true"
             aria-label={`Xem ảnh phóng to: ${alt}${illustrationLabel}`}
@@ -223,6 +225,7 @@ export function ImageLightbox({ src: fallback, images, alt }: ImageLightboxProps
               />
             </button>
 
+            <NotificationSlot className="w-full max-w-2xl shrink-0 pr-12"/>
             <div
               className={'relative flex max-h-[82vh] max-w-[90vw] items-center justify-center overflow-auto' + (illustration ? ' shrink-0' : '')}
               onClick={e => e.stopPropagation()}

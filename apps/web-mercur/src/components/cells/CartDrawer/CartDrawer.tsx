@@ -20,6 +20,8 @@ type CartLine = HttpTypes.StoreCartLineItem & {
   offer?: { seller?: { name?: string } | null } | null
 }
 
+import { NotificationSlot } from '@/components/enterprise/NotificationHost';
+
 export const CartDrawer = () => {
   const { closeDrawer, isDrawerOpen } = useCartDrawer()
 
@@ -47,6 +49,7 @@ export const CartDrawer = () => {
               <CloseIcon size={20} />
             </button>
           </div>
+          <NotificationSlot active={isDrawerOpen} className="shrink-0 px-4"/>
           <Suspense
             fallback={
               <div

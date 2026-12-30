@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, AlertCircle } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { clientApi } from '@/lib/covie-api';
 import { broadcastAuthEvent } from '@/lib/auth/client-refresh';
 import { safeReturnTo } from '@/lib/auth/return-to';

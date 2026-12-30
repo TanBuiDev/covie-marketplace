@@ -1,5 +1,7 @@
 'use client';
 
+import { NotificationSlot } from '@/components/enterprise/NotificationHost';
+
 /**
  * Ported (L1) from Mercur packages/vendor/src/components/layout/shell/shell.tsx
  * (MIT, commit fd2167a1a731ec1aadbbb39d68b760add6eda004).
@@ -121,6 +123,7 @@ function SellerTopbar() {
   return (
     <header
       data-slot="mercur-seller-topbar"
+      data-covie-toast-header=""
       className="flex h-[56px] w-full shrink-0 items-center justify-between gap-3 border-b border-[var(--ms-border-base)] bg-[var(--ms-bg-base)] px-4"
     >
       <div className="flex min-w-0 items-center gap-x-1.5">
@@ -227,6 +230,7 @@ function MobileSidebarContainer({ children }: { children: React.ReactNode }) {
               </button>
             </RadixDialog.Close>
           </div>
+          <NotificationSlot className="shrink-0 px-3"/>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
         </RadixDialog.Content>
       </RadixDialog.Portal>

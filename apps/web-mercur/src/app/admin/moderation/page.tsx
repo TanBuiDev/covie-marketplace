@@ -13,7 +13,7 @@ import {
   IconEyeOff,
   IconLock,
 } from '@tabler/icons-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import { clientApi } from '@/lib/covie-api';
 import { PageHeader } from '@/components/admin-core/page-header';

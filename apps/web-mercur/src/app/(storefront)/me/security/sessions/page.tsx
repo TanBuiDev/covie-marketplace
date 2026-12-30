@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { KeyRound, LogOut, Shield, Smartphone } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 import { clientApi } from '@/lib/covie-api';
 import { useStorefront } from '@/components/enterprise/StorefrontContext';
 import { BuyerAccountShell } from '@/components/buyer/BuyerAccountShell';

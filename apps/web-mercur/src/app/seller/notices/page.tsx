@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 
 import { ArrowPath, BellAlert, Check } from '@medusajs/icons';
 import Link from 'next/link';
-import { toast } from 'sonner';
+import { toast } from '@/lib/notifications';
 
 import { notifyInbox, useInboxEvents } from '@/components/pwa/inbox';
 import { PushPanel } from '@/components/pwa/push-panel';

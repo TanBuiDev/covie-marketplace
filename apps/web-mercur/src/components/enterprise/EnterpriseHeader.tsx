@@ -534,7 +534,7 @@ export function EnterpriseHeader({ categories }: EnterpriseHeaderProps) {
       {isHomeRoute && <div id="catalog-experience-notice" data-testid="catalog-experience-notice" aria-hidden={!isAtPageTop} className={`flex min-h-8 items-center border-b border-[#DEDAD1] bg-[#E6F3EB] px-3 py-1 text-center text-[12px] font-medium leading-4 text-[#284A39] md:h-8 md:justify-center ${isAtPageTop ? '' : 'invisible'}`}>
         <p>CoVie chưa hỗ trợ thanh toán trực tuyến. Bạn thanh toán trực tiếp với cửa hàng.</p>
       </div>}
-      <div className="sticky top-0 z-40 bg-[#FAF8F4]">
+      <div data-covie-toast-header="" className="sticky top-0 z-40 bg-[#FAF8F4]">
       <header
         data-seamless-home={hideBottomBorder ? 'true' : 'false'}
         className={`border-b bg-[#FAF8F4] transition-[border-color] duration-200 motion-reduce:transition-none ${
