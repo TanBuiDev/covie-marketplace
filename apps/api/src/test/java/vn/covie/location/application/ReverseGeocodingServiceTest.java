@@ -30,7 +30,7 @@ class ReverseGeocodingServiceTest {
                     case "MISSING" -> "{}";
                     case "BLANK" -> "{\"display_name\":\"   \"}";
                     case "LONG_ADDRESS" -> "{\"display_name\":\"" + "x".repeat(1001) + "\"}";
-                    case "OVERSIZED" -> "{\"display_name\":\"Valid\",\"extra\":\"" + "x".repeat(17000) + "\"}";
+                    case "OVERSIZED" -> "{\"display_name\":\"Valid\",\"extra\":\"" + "x".repeat(35000) + "\"}";
                     default -> "{\"display_name\":\"Valid\"}";
                 };
                 byte[] body = response.getBytes(StandardCharsets.UTF_8);
@@ -40,12 +40,12 @@ class ReverseGeocodingServiceTest {
         });
         server.start();
         try {
-            var service = new ReverseGeocodingService("http://localhost:" + server.getAddress().getPort() + "/reverse", "CoVie-test/1.0", new ObjectMapper());
+            var service = new ReverseGeocodingService("http://localhost:" + server.getAddress().getPort() + "/reverse", "", true, "CoVie-test/1.0", new ObjectMapper(), true);
             for (int attempt = 0; attempt < 2; attempt++) {
                 if (attempt > 0) Thread.sleep(1100);
                 assertThatThrownBy(() -> service.reverse(10.8, 106.8)).isInstanceOfSatisfying(ApiException.class, failure -> {
                     assertThat(failure.status()).isEqualTo(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE);
-                    assertThat(failure.getMessage()).contains("Enter the address manually");
+                    assertThat(failure.getMessage()).contains("nhập địa chỉ thủ công");
                 });
             }
             assertThat(requests).hasValue(2);
@@ -54,14 +54,14 @@ class ReverseGeocodingServiceTest {
 
     @Test
     void validatesBeforeContactingProviderAndRequiresExplicitConfiguration() {
-        var service = new ReverseGeocodingService("", "CoVie-test/1.0", new ObjectMapper());
+        var service = new ReverseGeocodingService("", "", false, "CoVie-test/1.0", new ObjectMapper(), true);
         assertThatThrownBy(() -> service.reverse(91, 106)).isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> service.reverse(Double.NaN, 106)).isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> service.reverse(10.8, 106.8)).isInstanceOf(ApiException.class);
     }
 
     @Test
-    void requestsOnceWithIdentificationCachesAndLimitsOtherCoordinates() throws Exception {
+    void requestsWithIdentificationAndNeverCachesPrivateCoordinates() throws Exception {
         var requests = new AtomicInteger();
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/reverse", exchange -> {
@@ -75,12 +75,14 @@ class ReverseGeocodingServiceTest {
         });
         server.start();
         try {
-            var service = new ReverseGeocodingService("http://localhost:" + server.getAddress().getPort() + "/reverse", "CoVie-test/1.0", new ObjectMapper());
+            var service = new ReverseGeocodingService("http://localhost:" + server.getAddress().getPort() + "/reverse", "", true, "CoVie-test/1.0", new ObjectMapper(), true);
             assertThat(service.reverse(10.8, 106.8).addressText()).contains("TP.HCM");
+            assertThatThrownBy(() -> service.reverse(10.8, 106.8)).isInstanceOfSatisfying(ApiException.class,
+                ex -> assertThat(ex.status().value()).isEqualTo(429));
+            assertThat(requests).hasValue(1);
+            Thread.sleep(1100);
             assertThat(service.reverse(10.8, 106.8).addressText()).contains("TP.HCM");
-            assertThat(requests).hasValue(1);
-            assertThatThrownBy(() -> service.reverse(10.81, 106.81)).isInstanceOf(ApiException.class);
-            assertThat(requests).hasValue(1);
+            assertThat(requests).hasValue(2);
         } finally { server.stop(0); }
     }
 }

@@ -46,6 +46,30 @@ class OpenApiExportTest extends PostgresIntegrationTest {
                 .endsWith("/CheckoutDraftGroup");
     }
 
+    @Test void geocodingDoesNotOverwriteBillingSchema() throws Exception {
+        var spec=objectMapper.readTree(mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        var schemas=spec.path("components").path("schemas");
+        var legacyBilling=schemas.path("Result").path("properties");
+        assertThat(legacyBilling.has("newlyGranted")).isTrue();
+        assertThat(legacyBilling.has("validUntil")).isTrue();
+        assertThat(legacyBilling.has("latitude")).isFalse();
+        assertThat(schemas.path("ForwardGeocodingResponse").at("/properties/results/items/$ref").asText())
+                .endsWith("/GeocodingPlaceResult");
+        var place=schemas.path("GeocodingPlaceResult").path("properties");
+        for (String field : List.of("addressText","latitude","longitude")) assertThat(place.has(field)).isTrue();
+
+        var paths=spec.path("paths");
+        String base="/api/v1/me/addresses";
+        assertThat(paths.path(base+"/reverse-geocode").path("get").path("operationId").asText()).isEqualTo("reverse");
+        assertThat(paths.path(base+"/geocoding/capabilities").path("get").path("operationId").asText())
+                .isEqualTo("addressGeocodingCapabilities");
+        assertThat(paths.path(base+"/geocoding/reverse").path("post").path("operationId").asText())
+                .isEqualTo("addressReverseGeocode");
+        assertThat(paths.path(base+"/geocoding/search").path("post").path("operationId").asText())
+                .isEqualTo("addressForwardGeocode");
+    }
+
     @Test void catalogSummariesAdvertiseStockAvailability() throws Exception {
         var document=objectMapper.readTree(mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());

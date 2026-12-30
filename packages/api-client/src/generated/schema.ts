@@ -2408,6 +2408,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/addresses/geocoding/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["addressGeocodingCapabilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/addresses/geocoding/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addressReverseGeocode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/addresses/geocoding/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addressForwardGeocode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/addresses/reverse-geocode": {
         parameters: {
             query?: never;
@@ -2415,6 +2463,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @deprecated */
         get: operations["reverse"];
         put?: never;
         post?: never;
@@ -6476,6 +6525,24 @@ export interface components {
             name?: string;
             slug?: string;
         };
+        ForwardGeocodingResponse: {
+            attribution?: string;
+            attributionUrl?: string;
+            dataAttribution?: string;
+            dataAttributionUrl?: string;
+            results?: components["schemas"]["GeocodingPlaceResult"][];
+        };
+        GeocodingCapabilitiesResponse: {
+            reverseAvailable?: boolean;
+            searchAvailable?: boolean;
+        };
+        GeocodingPlaceResult: {
+            addressText?: string;
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+        };
         GoogleAuthStatusResponse: {
             configured?: boolean;
         };
@@ -8162,6 +8229,14 @@ export interface components {
             addressText?: string;
             attribution?: string;
             attributionUrl?: string;
+            dataAttribution?: string;
+            dataAttributionUrl?: string;
+        };
+        ReverseRequest: {
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
         };
         Review: {
             /** @enum {string} */
@@ -8246,6 +8321,9 @@ export interface components {
             /** Format: int64 */
             shippingDiscount?: number;
             title?: string;
+        };
+        SearchRequest: {
+            query: string;
         };
         SellerRespondRequest: {
             body?: string;
@@ -13096,13 +13174,89 @@ export interface operations {
             };
         };
     };
+    addressGeocodingCapabilities: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Address-Owner"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GeocodingCapabilitiesResponse"];
+                };
+            };
+        };
+    };
+    addressReverseGeocode: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Address-Owner"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReverseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReverseGeocodingResponse"];
+                };
+            };
+        };
+    };
+    addressForwardGeocode: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Address-Owner"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForwardGeocodingResponse"];
+                };
+            };
+        };
+    };
     reverse: {
         parameters: {
             query: {
                 latitude: number;
                 longitude: number;
             };
-            header?: never;
+            header?: {
+                "X-Address-Owner"?: string;
+            };
             path?: never;
             cookie?: never;
         };

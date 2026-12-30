@@ -38,6 +38,7 @@ public class UserAddressService {
     @Transactional
     public UserAddressEntity create(CreateUserAddressRequest request) {
         UUID userId = actors.currentActor().userId();
+        requireCoordinates(request.latitude(), request.longitude());
         UserAddressEntity address = UserAddressEntity.create(UUID.randomUUID(), userId, request.label().trim(),
                 request.recipientName(), request.phone(), request.addressText().trim(), request.latitude(), request.longitude(),
                 request.pinSource(), request.note(), false, clock.now());
@@ -57,12 +58,19 @@ public class UserAddressService {
         UUID userId = actors.currentActor().userId();
         UserAddressEntity address = owned(id, userId);
         if (expectedVersion != null) vn.covie.shared.concurrency.VersionPrecondition.require(expectedVersion, address.getVersion());
+        requireCoordinates(request.latitude(), request.longitude());
         address.update(request.label().trim(), request.recipientName(), request.phone(), request.addressText().trim(),
                 request.latitude(), request.longitude(), request.pinSource(), request.note(), clock.now());
         if (request.defaultAddress()) makeDefault(userId, address);
         else address.setDefaultAddress(false);
         addresses.flush();
         return address;
+    }
+
+    private static void requireCoordinates(Double latitude, Double longitude) {
+        if (latitude == null || longitude == null || !Double.isFinite(latitude) || !Double.isFinite(longitude)
+            || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180)
+            throw new ApiException(ErrorCode.VALIDATION_FAILED,HttpStatus.UNPROCESSABLE_ENTITY,"Tọa độ địa chỉ không hợp lệ.");
     }
 
     private void makeDefault(UUID userId, UserAddressEntity target) {

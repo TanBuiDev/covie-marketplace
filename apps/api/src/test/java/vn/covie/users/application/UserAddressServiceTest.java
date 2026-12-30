@@ -122,6 +122,22 @@ class UserAddressServiceTest {
                 .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.code()).isEqualTo(ErrorCode.ACCESS_DENIED));
         service.assertOwner(user);
     }
+    @Test
+    void rejectsNonFiniteCoordinatesWithoutWritingToPostgis() {
+        UUID owner=UUID.randomUUID();var repository=mock(UserAddressRepository.class);
+        var service=serviceFor(owner,repository);
+        assertThatThrownBy(()->service.create(new CreateUserAddressRequest("Home",null,null,"Street",
+                Double.NaN,106.7,PinSource.USER_ADJUSTED,null,false)))
+            .isInstanceOfSatisfying(ApiException.class,ex->assertThat(ex.code()).isEqualTo(ErrorCode.VALIDATION_FAILED));
+        org.mockito.Mockito.verifyNoInteractions(repository);
+        var saved=address(UUID.randomUUID(),owner,true);
+        when(repository.findByIdAndUserIdAndStatus(saved.getId(),owner,"ACTIVE")).thenReturn(Optional.of(saved));
+        assertThatThrownBy(()->service.update(saved.getId(),new UpdateUserAddressRequest("Office",null,null,"Street",
+                10.8,Double.POSITIVE_INFINITY,PinSource.USER_ADJUSTED,null,false),saved.getVersion()))
+            .isInstanceOfSatisfying(ApiException.class,ex->assertThat(ex.code()).isEqualTo(ErrorCode.VALIDATION_FAILED));
+        assertThat(saved.getLabel()).isEqualTo("Home");
+    }
+
     private UserAddressService serviceFor(UUID userId, UserAddressRepository addresses) {
         CurrentActorProvider actors = mock(CurrentActorProvider.class);
         when(actors.currentActor()).thenReturn(new CurrentActor(userId, Set.of(SystemRole.USER), UUID.randomUUID()));

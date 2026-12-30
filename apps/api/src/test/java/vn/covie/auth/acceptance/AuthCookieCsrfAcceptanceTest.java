@@ -49,6 +49,31 @@ class AuthCookieCsrfAcceptanceTest extends AuthAcceptanceSupport {
     }
 
     @Test
+    void geocodingIsOwnerBoundRequiresAuthAndCsrfAndDisabledByDefault() throws Exception {
+        UserEntity user=activeUser("Address lookup user");
+        IssuedSession session=issuer.issue(user.getId(),device());
+        String bearer="Bearer "+session.accessToken().value();
+        String base="/api/v1/me/addresses/geocoding";
+        String request="{\"query\":\"Public building\"}";
+        mvc.perform(get(base+"/capabilities")).andExpect(status().isUnauthorized());
+        // With no bearer or CSRF token, the installed CSRF chain rejects first.
+        mvc.perform(post(base+"/search").contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isForbidden());
+        mvc.perform(get(base+"/capabilities").header("Authorization",bearer))
+            .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.searchAvailable").value(false))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.reverseAvailable").value(false));
+        mvc.perform(get(base+"/capabilities").header("Authorization",bearer).header("X-Address-Owner",java.util.UUID.randomUUID()))
+            .andExpect(status().isForbidden());
+        mvc.perform(post(base+"/search").header("Authorization",bearer).header("X-Address-Owner",java.util.UUID.randomUUID())
+            .contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isForbidden());
+        mvc.perform(post(base+"/search").cookie(new Cookie(authProperties.cookies().accessName(),session.accessToken().value()))
+            .contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isForbidden());
+        mvc.perform(post(base+"/search").header("Authorization",bearer).header("X-Address-Owner",user.getId())
+            .contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isServiceUnavailable());
+        mvc.perform(post(base+"/reverse").header("Authorization",bearer)
+            .contentType(MediaType.APPLICATION_JSON).content("{\"latitude\":91,\"longitude\":106}")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void csrfEndpointProvidesFreshCookieAndLoginInvalidatesIt() throws Exception {
         UserEntity user = activeUser("Login CSRF user");
         String email = "csrf-" + java.util.UUID.randomUUID() + "@example.com";
