@@ -231,13 +231,16 @@ async function main() {
     await page.waitForTimeout(300);
     const addrMarker = `Toa S5.03 QA-${Date.now().toString().slice(-5)}`;
     await page.locator('[data-testid="buyer-add-address-btn"]').click();
+    await page.getByRole('radio',{name:'Khác',exact:true}).check();
     await page.locator('#addr-label').fill('Dia chi QA Phase05');
     await page.locator('#addr-text').fill(addrMarker);
     await page.locator('#addr-recipient').fill('QA Buyer');
     await page.locator('#addr-phone').fill('0909000112');
     // Explicit local QA fixture coordinates, never used as production defaults.
+    if(!await page.locator('#addr-latitude').isVisible()) await page.getByTestId('address-manual-toggle').click();
     await page.locator('#addr-latitude').fill('10.8412');
     await page.locator('#addr-longitude').fill('106.8286');
+    await page.getByRole('button',{name:'Áp dụng tọa độ'}).click();
     await page.locator('#addr-confirm-point').check();
     const [addrCreate] = await Promise.all([
       page.waitForResponse(

@@ -99,7 +99,7 @@ function Picker({ ownerId, selectedId, onChange, recipient }: Props) {
           <Plus size={16} aria-hidden="true" /> Thêm địa chỉ
         </button>
       </div>
-      <AccessibleDialog open={open} onClose={close} title="Địa chỉ nhận hàng" icon={<MapPin size={20} className="text-emerald-700" />} maxWidthClass="max-w-[560px]" testId="checkout-address-dialog">
+      <AccessibleDialog open={open} onClose={close} title="Địa chỉ nhận hàng" icon={<MapPin size={20} className="text-emerald-700" />} maxWidthClass={editor?'max-w-[680px]':'max-w-[560px]'} addressEditor testId="checkout-address-dialog">
         {editor ? <BuyerAddressEditor key={editor === 'add' ? 'add' : editor.id} ownerId={ownerId}
           address={editor === 'add' ? undefined : editor} defaultAddress={!addresses?.length} recipient={recipient}
           onSaved={saved} onCancel={() => setEditor(null)} /> : (

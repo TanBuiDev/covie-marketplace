@@ -12,6 +12,8 @@ interface AccessibleDialogProps {
   title: string;
   icon?: React.ReactNode;
   maxWidthClass?: string;
+  /** Address editor uses a compact responsive panel with explicit theme contrast. */
+  addressEditor?: boolean;
   testId?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -26,6 +28,7 @@ export function AccessibleDialog({
   title,
   icon,
   maxWidthClass = 'max-w-[440px]',
+  addressEditor = false,
   testId,
   children,
   footer,
@@ -164,14 +167,14 @@ export function AccessibleDialog({
 
       <div
         ref={panelRef}
-        className={`relative z-10 flex h-full w-full ${maxWidthClass} flex-col bg-white shadow-2xl transition-transform ease-out ${
+        className={`relative z-10 flex h-full w-full ${maxWidthClass} flex-col bg-white ${addressEditor ? 'dark:bg-stone-900 dark:text-stone-100' : ''} shadow-2xl transition-transform ease-out ${
           visible ? 'translate-x-0 duration-[220ms]' : 'translate-x-full duration-[170ms]'
         }`}
       >
-        <div className="flex items-center justify-between border-b border-[#DEDAD1] px-6 py-3.5">
+        <div className={'flex items-center justify-between border-b border-[#DEDAD1] py-3.5 '+(addressEditor?'px-4 sm:px-6 dark:border-stone-700':'px-6')}>
           <div className="flex items-center gap-2.5">
             {icon}
-            <h2 id={titleId} className="text-[17px] font-semibold text-[#252824]">
+            <h2 id={titleId} className={'text-[17px] font-semibold text-[#252824] '+(addressEditor?'dark:text-stone-100':'')}>
               {title}
             </h2>
           </div>
@@ -181,13 +184,13 @@ export function AccessibleDialog({
             onClick={onClose}
             aria-label={`Đóng ${title}`}
             data-testid={testId ? `${testId}-close` : 'dialog-close'}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#555C54] transition-colors duration-150 hover:bg-[#F1EEE8] hover:text-[#252824]"
+            className={'inline-flex h-11 w-11 items-center justify-center rounded-full text-[#555C54] transition-colors duration-150 hover:bg-[#F1EEE8] hover:text-[#252824] '+(addressEditor?'dark:text-stone-200 dark:hover:bg-stone-800 dark:hover:text-white':'')}
           >
             <X className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div className={'flex-1 overflow-y-auto py-5 '+(addressEditor?'px-4 sm:px-6':'px-6')}>{children}</div>
 
         {footer && (
           <div className="border-t border-[#DEDAD1] bg-[#FAF8F4] px-6 py-4">{footer}</div>

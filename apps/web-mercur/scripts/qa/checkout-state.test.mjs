@@ -14,7 +14,7 @@ function tsModule(path, api) {
   });
   const m=new Module(filename);m.filename=filename;m.paths=Module._nodeModulePaths(fileURLToPath(new URL('.',url)));
   const oldRequire=m.require.bind(m);
-  m.require = id => id === './checkout-receipt' ? tsModule('lib/checkout-receipt.ts',api) : id === '@/lib/covie-api' ? {clientApi:api} : oldRequire(id);
+  m.require = id => id === './checkout-receipt' ? tsModule('lib/checkout-receipt.ts',api) : id === '@/lib/covie-api' ? {clientApi:api} : id === '@/lib/buyer-address-location' ? tsModule('lib/buyer-address-location.ts',api) : oldRequire(id);
   m._compile(outputText,filename);return m.exports;
 }
 const owner = '00000000-0000-4000-8000-000000000001';
@@ -179,6 +179,26 @@ test('receipt paths are exact, bounded and cleanup rejection or delay never bloc
   await settleCheckoutFollowups([Promise.reject(new Error('offline')),Promise.resolve()],500);
 });
 
+test('address pin coordinates require explicit finite valid values, never a default city viewport',()=>{
+ const {parseAddressPoint,validAddressPoint}=tsModule('lib/buyer-address-location.ts');
+ for(const [lat,lng] of [['','106.7'],['10.8',' '],['NaN','106.7'],['Infinity','106.7'],['91','106.7'],['10.8','181']])assert.equal(parseAddressPoint(lat,lng),null);
+ assert.deepEqual(parseAddressPoint('0','0'),{latitude:0,longitude:0});
+ assert.deepEqual(parseAddressPoint('10.8','106.7'),{latitude:10.8,longitude:106.7});
+ assert(!validAddressPoint({latitude:'10.8',longitude:106.7}));
+});
+test('address supplement and legacy labels are not lost; geocoder candidates and links are bounded',()=>{
+ const {composeAddressText,addressKind,readAddressSuggestions,safeAddressAttribution}=tsModule('lib/buyer-address-location.ts');
+ assert.equal(composeAddressText('  Đường thử nghiệm  ', ' Căn 2 '),'Căn 2, Đường thử nghiệm');
+ assert.equal(composeAddressText('Căn 2, Đường thử nghiệm',''),'Căn 2, Đường thử nghiệm');
+ assert.equal(addressKind('Nhãn cũ do người dùng đặt'),'Khác');
+ assert.equal(addressKind('Nhà riêng'),'Nhà riêng');assert.equal(addressKind('Văn phòng'),'Văn phòng');
+ const suggestion={addressText:'Synthetic fixture',latitude:10.8,longitude:106.7};
+ assert.deepEqual(readAddressSuggestions([{},null,{...suggestion,latitude:999},suggestion]),[suggestion]);
+ assert.equal(readAddressSuggestions(Array(8).fill(suggestion)).length,5);
+ assert.equal(safeAddressAttribution({attribution:'Source',attributionUrl:'javascript:alert(1)'}).url,undefined);
+ assert.equal(safeAddressAttribution({attribution:'Source',attributionUrl:'https://example.test/source'}).url,'https://example.test/source');
+ assert.equal(safeAddressAttribution({attribution:'Source',attributionUrl:'https://user:pass@example.test'}).url,undefined);
+});
 test('address full PATCH carries real saved fields, not fake phones or preset coordinates',async ()=>{
   let actual;
   const {addressPayload,setDefaultBuyerAddress}=tsModule('components/buyer/BuyerAddressEditor.tsx',async (path,options)=>{
